@@ -94,6 +94,17 @@ try {
       .getByText("Bronze axe from a fresh start", { exact: true })
       .waitFor();
     await shot("health");
+    await tab("Playstyles");
+    await page.getByText("Different choices on the way to bronze").waitFor();
+    await check();
+    await shot("playstyles");
+    await action("profile:spend-first");
+    assert.equal(await page.inputValue("#style-focus-id"), "spend-first");
+    await page.getByText("Stress test", { exact: true }).first().waitFor();
+    await page.selectOption("#style-reference", "builder");
+    await page.selectOption("#style-focus-id", "explorer");
+    assert.equal(await page.inputValue("#style-focus-id"), "explorer");
+    await check();
     await tab("Experiment");
     await page.fill("#exp-seconds", "15");
     await page.click("#exp-apply");

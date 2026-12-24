@@ -56,6 +56,7 @@
   const views = [
     "Map",
     "Health",
+    "Playstyles",
     "Experiment",
     "Insights",
     "Catalog",
@@ -834,6 +835,202 @@
         ),
     );
   }
+  let focusStyle = "trader",
+    referenceStyle = "traditional";
+  function stylesView() {
+    const rows = snapshot.playstyles ?? [];
+    if (!rows.length) return panel("This snapshot predates playstyle tests.");
+    const reference = rows.find((r) => r.id === referenceStyle) ?? rows[0];
+    const focus = rows.find((r) => r.id === focusStyle) ?? rows[0];
+    const options = rows.map((r) => [r.id, r.title]);
+    const earned = (r, id) => r.milestones.find((m) => m.id === id)?.ticks;
+    const seconds = (t) => (t == null ? "—" : num(t / 20) + " s");
+    const outcome = (r) =>
+      r.stop
+        ? badge("Stalled", "warning")
+        : r.status === "reached"
+          ? badge("Reached")
+          : badge("Review", "warning");
+    const completed = rows.filter(
+      (r) => r.scope !== "probe" && r.status === "reached",
+    );
+    const shared = completed.length
+      ? completed[0].milestones.filter((m) =>
+          completed.every((r) => earned(r, m.id) != null),
+        )
+      : [];
+    const all = new Set(
+      completed.flatMap((r) => r.milestones.map((m) => m.id)),
+    );
+    const styleCard = (r) =>
+      panel(
+        row(
+          badge(
+            r.scope === "probe" ? "Stress test" : human(r.scope),
+            "observed",
+          ) + outcome(r),
+        ) +
+          "<h3>" +
+          e(r.title) +
+          "</h3><p>" +
+          e(r.intent) +
+          "</p>" +
+          (r.stop ? '<p class="style-stop">' + e(r.stop) + "</p>" : "") +
+          "<ul>" +
+          r.goals
+            .map(
+              (g) => "<li>" + (g.met ? "✓ " : "Open · ") + e(g.label) + "</li>",
+            )
+            .join("") +
+          "</ul><p class='question'>" +
+          e(r.question) +
+          "</p>",
+        "insight",
+      );
+    const checkpoint = (id) => {
+      const a = earned(reference, id),
+        b = earned(focus, id);
+      return [
+        nodeLink("quest:" + id),
+        seconds(a),
+        seconds(b),
+        a == null || b == null ? "—" : (b > a ? "+" : "") + seconds(b - a),
+      ];
+    };
+    const keys = [
+      ...new Set(
+        [...reference.milestones, ...focus.milestones].map((m) => m.id),
+      ),
+    ];
+    const headings = [
+      "Quest",
+      e(reference.title),
+      e(focus.title),
+      "Difference",
+    ];
+    const max = Math.max(...rows.map((r) => earned(r, "bronzeGear") ?? 0), 1);
+    const distinct = keys.filter(
+      (id) => (earned(focus, id) == null) !== (earned(reference, id) == null),
+    );
+    const skillKeys = Object.keys(reference.skills).filter(
+      (k) => reference.skills[k] || focus.skills[k],
+    );
+    return (
+      panel(
+        '<div class="eyebrow">Fresh solo · Seed ' +
+          e(reference.seed) +
+          "</div><h3>Different choices on the way to bronze</h3>" +
+          "<p>Each run starts from scratch. All follow the same opening through Fern’s basket. Only Traditional continues into the seven-day town test in Health. A stalled strategy may have another way forward.</p>" +
+          table(
+            [
+              "Route",
+              "Result",
+              "Bronze quest",
+              "Quests",
+              "Raids repelled",
+              "Willowmere",
+              "Briar Glen",
+            ],
+            rows.map((r) => [
+              button(
+                "profile:" + r.id,
+                r.title,
+                r.id === focus.id ? "primary" : "link",
+              ) + (r.scope === "probe" ? "<br><small>Stress test</small>" : ""),
+              outcome(r),
+              seconds(earned(r, "bronzeGear")) +
+                '<span class="bar" style="width:' +
+                Math.round((75 * (earned(r, "bronzeGear") ?? 0)) / max) +
+                'px"></span>',
+              r.milestones.length,
+              r.raids,
+              ...r.relations,
+            ]),
+          ) +
+          "<p><strong>" +
+          shared.length +
+          " of " +
+          all.size +
+          " distinct earned quests</strong> were common to all " +
+          completed.length +
+          " successful routes. Shared steps can reflect the scripted choices. They do not prove those quests are mandatory.</p>",
+      ) +
+      '<div id="style-focus" class="row"><strong>Compare</strong>' +
+      select("style-reference", "Reference route", options, reference.id) +
+      " with " +
+      select("style-focus-id", "Comparison route", options, focus.id) +
+      "</div>" +
+      '<div class="insights">' +
+      styleCard(reference) +
+      styleCard(focus) +
+      "</div>" +
+      panel(
+        "<h3>Milestone timing</h3><p>Time from a fresh start. Positive differences mean the second route took longer. A dash means the quest was never earned on that route.</p>" +
+          table(
+            headings,
+            keys
+              .filter((k) =>
+                [
+                  "basketGift",
+                  "explore",
+                  "bench",
+                  "reed",
+                  "patrol",
+                  "furnace",
+                  "firstCopper",
+                  "firstBronze",
+                  "bronzeGear",
+                ].includes(k),
+              )
+              .map(checkpoint),
+          ) +
+          "<details><summary>All earned milestones · " +
+          keys.length +
+          "</summary>" +
+          table(headings, keys.map(checkpoint)) +
+          "</details>" +
+          (distinct.length
+            ? "<p>Earned on only one route · " +
+              distinct.map((k) => nodeLink("quest:" + k)).join(" · ") +
+              "</p>"
+            : "<p>Both routes earned the same set of quests.</p>"),
+      ) +
+      panel(
+        "<h3>Where each run ended</h3><p>These observations come from the end of each script, before any unattended trial. A stopped script can have much less time to accumulate resources.</p>" +
+          table(
+            ["Measure", e(reference.title), e(focus.title)],
+            [
+              ["Script time", (r) => seconds(r.elapsed)],
+              ["Gold", (r) => r.gold],
+              ["Stored food", (r) => r.food],
+              ["Health points", (r) => r.hp],
+              ["Residents", (r) => r.residents],
+              ["Regions", (r) => r.regions.length],
+              ["Building plans", (r) => r.plans.length],
+              ...skillKeys.map((k) => [human(k) + " XP", (r) => r.skills[k]]),
+            ].map(([k, get]) => [e(k), e(get(reference)), e(get(focus))]),
+          ),
+      ) +
+      "<h3>Playstyles to design</h3><div class='insights'>" +
+      (snapshot.proposals ?? [])
+        .map((s) =>
+          panel(
+            badge("Proposed · no simulation", "observed") +
+              "<h3>" +
+              e(s.title) +
+              "</h3><p>" +
+              e(s.goal) +
+              "</p><p>" +
+              e(s.needs) +
+              "</p>" +
+              row(s.systems.map((k) => nodeLink("system:" + k)).join("")),
+            "insight",
+          ),
+        )
+        .join("") +
+      "</div>"
+    );
+  }
   function healthView() {
     const h = snapshot.health;
     if (!h) return panel("This snapshot predates the health checks.");
@@ -1120,6 +1317,7 @@
             "changedCurves",
             "changedSimulations",
             "changedChecks",
+            "changedPlaystyles",
           ]
             .map(
               (k) =>
@@ -1181,6 +1379,7 @@
         old.health?.checks ?? [],
         next.health?.checks ?? [],
       ),
+      changedPlaystyles: changes(old.playstyles ?? [], next.playstyles ?? []),
       changedCurves: changes(old.curves, next.curves),
       changedSimulations: changes(old.simulations, next.simulations),
       addedEdges: subtract(after, before).length,
@@ -1317,21 +1516,23 @@
             ["Simulations", simulations.length],
             ["Findings", findings.length],
           ]) + diagram()
-        : view === "Health"
-          ? healthView()
-          : view === "Experiment"
-            ? ""
-            : view === "Insights"
-              ? insights()
-              : view === "Depth"
-                ? depth()
-                : view === "Catalog"
-                  ? catalog()
-                  : view === "History"
-                    ? diffView()
-                    : view === "Audit"
-                      ? audit()
-                      : studies();
+        : view === "Playstyles"
+          ? stylesView()
+          : view === "Health"
+            ? healthView()
+            : view === "Experiment"
+              ? ""
+              : view === "Insights"
+                ? insights()
+                : view === "Depth"
+                  ? depth()
+                  : view === "Catalog"
+                    ? catalog()
+                    : view === "History"
+                      ? diffView()
+                      : view === "Audit"
+                        ? audit()
+                        : studies();
     if (view === "Experiment")
       globalThis.amberExperiment.mount($("#output"), snapshot);
     // Preserve the full-size export and start the smaller viewport on the selected node.
@@ -1418,6 +1619,15 @@
         group = command === "catalog" ? selected.group : "";
         kind = "";
       }
+      if (command === "profile") {
+        focusStyle = arg;
+        if (referenceStyle === arg)
+          referenceStyle =
+            snapshot.playstyles.find((r) => r.id !== arg)?.id ?? arg;
+        render();
+        $("#style-focus").scrollIntoView({ block: "center" });
+        return;
+      }
       if (command === "sort") sort = arg;
       if (command === "curve") {
         view = "Scaling";
@@ -1456,6 +1666,13 @@
   });
   document.addEventListener("change", async (evt) => {
     const input = evt.target;
+    if (input.id === "style-reference" || input.id === "style-focus-id") {
+      if (input.id === "style-reference") referenceStyle = input.value;
+      else focusStyle = input.value;
+      render();
+      $("#" + input.id).focus({ preventScroll: true });
+      return;
+    }
     if (input.id === "previous") {
       try {
         diff = compare(JSON.parse(await input.files[0].text()));

@@ -1,3 +1,5 @@
+import { lots } from "../market.ts";
+import { invitation } from "../recruitment.ts";
 import { bronze } from "./bronze.ts";
 import { addSoloNeighbor } from "../world.ts";
 import { exerciseDiplomacy } from "./diplomacy.ts";
@@ -20,9 +22,25 @@ export type CampaignCheck = {
   detail: string;
 };
 
-export function route(w: World, built: Set<Kind>) {
-  beforeBronze(w, built);
+export type Policy = {
+  tour: boolean;
+  diplomacy: "rivalry" | "trade" | "neutral";
+  challenge: boolean;
+  budget?: boolean;
+};
+export const traditional: Policy = {
+  tour: true,
+  diplomacy: "rivalry",
+  challenge: true,
+};
+export function route(
+  w: World,
+  built: Set<Kind>,
+  policy: Policy = traditional,
+) {
+  beforeBronze(w, built, policy);
   bronze(w, built);
+  if (!policy.challenge) return;
   const p = w.players[0],
     { wait } = pioneer(w, built);
   const before = p.defenses;
@@ -32,7 +50,11 @@ export function route(w: World, built: Set<Kind>) {
   if (p.defenses === before)
     throw Error("Repel another raid after making a bronze axe");
 }
-export function beforeBronze(w: World, built: Set<Kind>) {
+export function beforeBronze(
+  w: World,
+  built: Set<Kind>,
+  policy: Policy = traditional,
+) {
   addSoloNeighbor(w, true);
   const p = w.players[0];
   function wait(n: number, done = () => false) {
@@ -115,43 +137,35 @@ export function beforeBronze(w: World, built: Set<Kind>) {
       key: "basket",
     });
   }
-  for (const key of [
-    "Outskirts",
-    "Deepwood",
-    "Ridge",
-    "Crossroads",
-    "Willowfen",
-    "Home",
-  ]) {
-    const exit = trails[region(p.zone)].find((t) => t.kind === key);
-    if (!exit) throw Error("Missing trail to " + key);
-    go(key, exit);
-    if (key === "Outskirts") go("meetreed", { x: -170, y: -80 });
-    if (region(p.zone) !== region(key)) throw Error("Travel to " + key);
-  }
-  develop(w, built);
+  if (policy.tour)
+    for (const key of [
+      "Outskirts",
+      "Deepwood",
+      "Ridge",
+      "Crossroads",
+      "Willowfen",
+      "Home",
+    ]) {
+      const exit = trails[region(p.zone)].find((t) => t.kind === key);
+      if (!exit) throw Error("Missing trail to " + key);
+      go(key, exit);
+      if (key === "Outskirts") go("meetreed", { x: -170, y: -80 });
+      if (region(p.zone) !== region(key)) throw Error("Travel to " + key);
+    }
+  develop(w, built, policy);
 }
 
 // One continuous solo run. Do not merge earned quests from prepared scenarios.
-export function campaign() {
+export function activeRun(policy: Policy) {
   const w = preset("fresh").world,
     p = w.players[0],
     start = w.t;
   const seed = w.terrain.seed;
   const initial = new Set(Object.keys(p.questHistory));
-  const checks: CampaignCheck[] = [];
-  function check(
-    id: string,
-    title: string,
-    status: CampaignCheck["status"],
-    detail: string,
-  ) {
-    checks.push({ id: "campaign-" + id, title, status, detail });
-  }
   let stop = "";
   const built = new Set<Kind>();
   try {
-    route(w, built);
+    route(w, built, policy);
   } catch (error) {
     stop = error instanceof Error ? error.message : "Unknown route failure";
   }
@@ -162,6 +176,21 @@ export function campaign() {
     id,
     ticks: p.questHistory[id]! - start,
   }));
+  return { w, p, start, seed, stop, built, earned, milestones };
+}
+export function campaign() {
+  const { w, p, start, seed, stop, built, earned, milestones } =
+    activeRun(traditional);
+  const active = observe(w, built, stop, milestones);
+  const checks: CampaignCheck[] = [];
+  function check(
+    id: string,
+    title: string,
+    status: CampaignCheck["status"],
+    detail: string,
+  ) {
+    checks.push({ id: "campaign-" + id, title, status, detail });
+  }
   const next = objective(p, w.t, w.drops, w).title;
   check(
     "route",
@@ -341,10 +370,36 @@ export function campaign() {
           ". Requires food delivery and meals, no destroyed buildings and no net food loss."
       : "No residents available for a seven-day trial.",
   );
-  return { seed, checks, earned, milestones, next, elapsed, town };
+  return { seed, checks, earned, milestones, next, elapsed, town, active };
 }
 
-function develop(w: World, built: Set<Kind>) {
+// Capture before unattended time advances or changes the resident roster.
+export function observe(
+  w: World,
+  built: Set<Kind>,
+  stop: string,
+  milestones: { id: string; ticks: number }[],
+) {
+  const p = w.players[0];
+  return {
+    seed: w.terrain.seed,
+    elapsed: w.t,
+    stop,
+    milestones,
+    plans: [...built],
+    regions: regions.filter((z) => p.discoveries.map(region).includes(z)),
+    residents: p.residents.length,
+    raids: p.defenses,
+    relations: p.relations.slice(1, 3),
+    gold: p.gold,
+    food: p.storage.food,
+    hp: p.hp,
+    skills: { ...p.skills },
+    axe: p.bag.some((s) => s?.id === "axe" && s.gear?.material === "bronze"),
+  };
+}
+
+function develop(w: World, built: Set<Kind>, policy: Policy) {
   const { build, ensure, go, wait, travel, store } = pioneer(w, built),
     p = w.players[0];
   ensure("wood", 12);
@@ -353,7 +408,21 @@ function develop(w: World, built: Set<Kind>) {
   build("bench");
   build("crate");
   store("rawSinew");
-  exerciseDiplomacy(w);
+  if (policy.diplomacy === "rivalry") exerciseDiplomacy(w);
+  if (policy.diplomacy === "trade") {
+    const recruitCost =
+      invitation(p, w.t, "reed").checks.find((c) => c.picture === "gold")
+        ?.needed ?? 0;
+    for (const i of [1, 2]) {
+      // Reserve the invitation cost after the two planned timber sales.
+      if (policy.budget && p.gold - 10 + 2 * lots.wood.sell < recruitCost)
+        break;
+      const before = p.relations[i];
+      command(w, p, { op: "trade", i });
+      if (p.relations[i] <= before)
+        throw Error("Trade with " + w.players[i].name + " · " + p.notice);
+    }
+  }
   const i = w.boars.findIndex((a) => a.zone === p.name && a.hp > 0);
   const boar = w.boars[i];
   go("boar-" + i, boar);
@@ -378,23 +447,37 @@ function develop(w: World, built: Set<Kind>) {
     command(w, p, { op: "tan", key: "collect", i: p.activeRack });
   }
   build("tent");
-  ensure("wood", 20);
+  const required =
+    invitation(p, w.t, "reed").checks.find((c) => c.picture === "gold")
+      ?.needed ?? 0;
+  const batches = policy.budget
+    ? Math.max(2, Math.ceil((required - p.gold) / lots.wood.sell))
+    : 2;
+  ensure("wood", lots.wood.amount * batches);
   travel("Crossroads");
-  for (let j = 0; j < 2; j++) command(w, p, { op: "fieldSell", key: "wood" });
+  for (let j = 0; j < batches; j++)
+    command(w, p, { op: "fieldSell", key: "wood" });
   travel("town");
   ensure("food", 10);
   travel("Outskirts");
   go("meetreed", { x: -170, y: -80 });
   command(w, p, { op: "recruit", key: "reed" });
-  if (!p.questHistory.reed) throw Error("Recruit Reed");
+  if (!p.questHistory.reed) {
+    const missing = invitation(p, w.t, "reed")
+      .checks.filter((c) => !c.met)
+      .map((c) => c.label + " " + c.current + " / " + c.needed);
+    throw Error("Recruit Reed · " + (missing.join(", ") || p.notice));
+  }
   travel("town");
   command(w, p, { op: "job", key: "guard", i: p.residents[1].id });
   wait(700, () => !!p.questHistory.patrol);
   build("tower");
   if (!p.wallHP || !built.has("crate") || !built.has("tower"))
     throw Error("Prepare wall, crate and tower before metallurgy");
-  command(w, p, { op: "raid" });
-  wait(3000, () => p.defenses > 0);
-  if (!p.defenses) throw Error("Repel raid");
+  if (policy.challenge) {
+    command(w, p, { op: "raid" });
+    wait(3000, () => p.defenses > 0);
+    if (!p.defenses) throw Error("Repel raid");
+  }
   store("rawSinew");
 }

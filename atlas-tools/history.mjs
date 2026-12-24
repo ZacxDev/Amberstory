@@ -98,6 +98,7 @@ export function compare(before, after) {
       before.health?.checks ?? [],
       after.health?.checks ?? [],
     ),
+    changedPlaystyles: changes(before.playstyles ?? [], after.playstyles ?? []),
     changedCurves: changes(before.curves, after.curves),
     changedSimulations: changes(before.simulations, after.simulations),
   };
@@ -110,6 +111,26 @@ export function validate(s) {
     assert.equal(index(s[key]).size, s[key].length, "Duplicate IDs in " + key);
     for (const row of s[key])
       assert.ok(typeof row.id === "string" && row.id.length);
+  }
+  if (s.playstyles) {
+    assert.equal(
+      index(s.playstyles).size,
+      s.playstyles.length,
+      "Duplicate playstyle",
+    );
+    assert.equal(s.playstyles.filter((r) => r.scope === "baseline").length, 1);
+    for (const r of s.playstyles) {
+      assert.equal(r.seed, s.health.seed);
+      assert.ok(["reached", "stalled", "review"].includes(r.status));
+      assert.ok(
+        r.milestones.every(
+          (m) =>
+            Number.isSafeInteger(m.ticks) &&
+            m.ticks >= 0 &&
+            m.ticks <= r.elapsed,
+        ),
+      );
+    }
   }
   if (s.health) {
     for (const rows of [s.health.checks, s.health.milestones]) {

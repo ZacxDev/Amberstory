@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { canonical, hashSources, root, validate } from "./history.mjs";
 import { simulate } from "./simulation.ts";
+import { playstyles, proposals } from "./playstyles.ts";
 import { campaign } from "./campaign.ts";
 import { health } from "./health.ts";
 import { journeys } from "./journeys.ts";
@@ -43,6 +44,8 @@ export async function generate() {
       sourceHash,
       generatorHash,
       health: health(graph, run),
+      playstyles: playstyles(run.active),
+      proposals,
       ...graph,
       ...measurements,
     };

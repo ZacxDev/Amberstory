@@ -57,6 +57,11 @@ function report(snapshot, earlier, dir = output) {
   if (delta) write(dir, "changes.json", canonical(delta));
   if (dir === output) {
     write(dir, "mechanics.json", canonical(snapshot));
+    if (snapshot.playstyles) {
+      write(dir, "playstyles.json", canonical(snapshot.playstyles));
+      for (const r of snapshot.playstyles)
+        console.log(r.id, r.status, r.stop || r.elapsed + " ticks");
+    }
     if (snapshot.health) {
       const { checks } = snapshot.health;
       write(
@@ -101,7 +106,25 @@ function report(snapshot, earlier, dir = output) {
       changed: delta.changed.length,
     });
 }
-if (task === "health") {
+if (task === "styles") {
+  if (args.length > 1) throw Error("Pass at most one playstyle ID");
+  const { playstyles } = await import("./playstyles.ts");
+  const rows = playstyles(undefined, args[0]);
+  write(
+    output,
+    args.length ? "playstyle-" + rows[0].id + ".json" : "playstyles.json",
+    canonical(rows),
+  );
+  for (const r of rows)
+    console.log(
+      r.title,
+      r.status,
+      r.stop || r.elapsed + " ticks",
+      r.milestones.length + " quests",
+    );
+  if (rows.some((r) => r.scope !== "probe" && r.status !== "reached"))
+    process.exitCode = 1;
+} else if (task === "health") {
   const snapshot = await generate();
   report(snapshot, baseline());
   const goals = snapshot.health.checks.filter(
@@ -160,6 +183,19 @@ if (task === "health") {
       0,
       "Atlas has blocking findings",
     );
+    for (const r of snapshot.playstyles)
+      if (r.scope !== "probe")
+        assert.equal(
+          r.status,
+          "reached",
+          r.title + " · " + (r.stop || "Missing goals"),
+        );
+    for (const r of base?.playstyles ?? [])
+      if (r.scope !== "probe")
+        assert.ok(
+          snapshot.playstyles.some((s) => s.id === r.id && s.scope === r.scope),
+          "Missing playstyle " + r.id,
+        );
     if (base?.health) {
       const current = new Map(
         snapshot.health.checks.map((c) => [c.id, c.status]),

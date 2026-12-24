@@ -32,5 +32,6 @@ jobs:
             atlas-output/mechanics.json
             atlas-output/changes.json
             atlas-output/health.json
+            atlas-output/playstyles.json
             atlas-output/simulations.json
           if-no-files-found: error

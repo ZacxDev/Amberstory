@@ -21,6 +21,7 @@
     "atlas": "node --import tsx atlas-tools/cli.mjs build",
     "atlas:snapshot": "node --import tsx atlas-tools/cli.mjs snapshot",
     "atlas:diff": "node --import tsx atlas-tools/cli.mjs diff",
+    "atlas:styles": "node --import tsx atlas-tools/cli.mjs styles",
     "atlas:health": "node --import tsx atlas-tools/cli.mjs health",
     "atlas:simulate": "node --import tsx atlas-tools/cli.mjs simulate",
     "atlas:private": "node --import tsx atlas-tools/cli.mjs private",

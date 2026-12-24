@@ -650,3 +650,13 @@ input[type="file"] {
   background: var(--bar);
   border-radius: 6px;
 }
+
+.style-stop {
+  padding: 8px 12px;
+  background: var(--caution);
+  color: var(--caution-text);
+  border-radius: 8px;
+}
+#style-focus select {
+  max-width: 100%;
+}
