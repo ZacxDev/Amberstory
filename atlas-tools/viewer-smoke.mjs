@@ -12,6 +12,7 @@ try {
     const page = await browser.newPage({
       viewport: { width, height: 840 },
       offline: true,
+      colorScheme: "dark",
     });
     page.setDefaultTimeout(5000);
     page.on("pageerror", (e) => errors.push(e.message));
@@ -42,6 +43,16 @@ try {
       const save = page.waitForEvent("download");
       await action("export");
       const xml = readFileSync(await (await save).path(), "utf8");
+      assert.doesNotMatch(xml, /var\(|light-dark\(/);
+      assert.ok(
+        xml.includes(
+          await page.evaluate(() =>
+            getComputedStyle(document.documentElement)
+              .getPropertyValue("--paper")
+              .trim(),
+          ),
+        ),
+      );
       assert.ok(
         await page.evaluate(
           (x) =>
@@ -52,8 +63,33 @@ try {
         ),
       );
     };
+    const theme = page.getByRole("combobox", { name: "Theme" });
+    const mode = () =>
+      page.evaluate(() => document.documentElement.dataset.mode);
+    assert.equal(await theme.inputValue(), "system");
+    assert.equal(await mode(), "dark");
+    await shot("dark-map");
+    await download();
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.waitForFunction(() => document.documentElement.dataset.mode === "light");
+    assert.equal(await mode(), "light");
     await check();
     await shot("map");
+    await theme.selectOption("dark");
+    await page.reload();
+    assert.equal(await mode(), "dark");
+    await tab("Insights");
+    await page.getByText(/% of processing time/).waitFor();
+    assert.equal(await page.locator(".insight").count(), 6);
+    await check();
+    await shot("insights");
+    await page.locator(".insight .link").first().click();
+    await page
+      .getByText(/One batch/)
+      .first()
+      .waitFor();
+    await action("all");
+    await theme.selectOption("light");
     await download();
     await page.locator('svg [data-id="system:combat"]').click();
     await action("catalog");
@@ -62,7 +98,10 @@ try {
     await tab("Catalog");
     await page.locator("#query").fill("recipe:bronzeAxe");
     await page.locator('.grid [data-id="recipe:bronzeAxe"]').first().click();
-    await page.getByText(/One batch/).first().waitFor();
+    await page
+      .getByText(/One batch/)
+      .first()
+      .waitFor();
     await shot("recipe");
     await tab("Catalog");
     await page.locator("#query").fill("quest:");
@@ -76,22 +115,32 @@ try {
     await check();
     await shot("scaling");
     await download();
+    await theme.selectOption("dark");
+    await shot("dark-scaling");
+    await download();
+    await check();
     await tab("Simulations");
     await check();
     await tab("Audit");
     await check();
     await page.getByText("Verified playthroughs").waitFor();
     await tab("History");
-    const old = await page.evaluate(() => JSON.stringify({...snapshot, sourceHash:"b".repeat(64), nodes:snapshot.nodes.map((n,i)=>i?n:{...n,label:"Old name"})}));
-    await page
-      .locator("#previous")
-      .setInputFiles({
-        name: "old.json",
-        mimeType: "application/json",
-        buffer: Buffer.from(old),
-      });
+    const old = await page.evaluate(() =>
+      JSON.stringify({
+        ...snapshot,
+        sourceHash: "b".repeat(64),
+        nodes: snapshot.nodes.map((n, i) =>
+          i ? n : { ...n, label: "Old name" },
+        ),
+      }),
+    );
+    await page.locator("#previous").setInputFiles({
+      name: "old.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(old),
+    });
     await page.locator("#output .stats").waitFor();
-    await page.getByText("Changed · 1",{exact:true}).waitFor();
+    await page.getByText("Changed · 1", { exact: true }).waitFor();
     await shot("history");
     await check();
     assert.deepEqual(errors, []);

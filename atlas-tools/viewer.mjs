@@ -30,8 +30,28 @@ export function render(snapshot, diff = null) {
   );
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>Amberstory · Mechanics Atlas</title><style>${asset("viewer.css")}</style></head>
-<body><header><div class="row frame"><img width="46" height="46" alt="" src="${art["system:progression"]}"><h1>Amberstory <em>Mechanics Atlas</em></h1><small id="build"></small></div><nav class="row frame" aria-label="Views"></nav></header>
+<title>Amberstory · Mechanics Atlas</title>
+<script>
+(() => {
+  const root = document.documentElement;
+  let pref = "system";
+  try { pref = localStorage.getItem("amberstory.atlas.theme") || pref; } catch {}
+  const media = matchMedia("(prefers-color-scheme: dark)");
+  root.dataset.theme = pref === "dark" || pref === "light" ? pref : "system";
+  const apply = () => {
+    root.dataset.mode = root.dataset.theme === "system" ? (media.matches ? "dark" : "light") : root.dataset.theme;
+  };
+  apply();
+  media.addEventListener("change",apply);
+  document.addEventListener("change",event=>{
+    if(event.target.id!=="theme")return;
+    root.dataset.theme=event.target.value;
+    apply();
+    try {localStorage.setItem("amberstory.atlas.theme",root.dataset.theme);} catch {}
+  });
+})();
+</script><style>${asset("viewer.css")}</style></head>
+<body><header><div class="row frame"><img width="46" height="46" alt="" src="${art["system:progression"]}"><h1>Amberstory <em>Mechanics Atlas</em></h1><small id="build"></small><label class="theme">Theme<select id="theme" aria-label="Theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label></div><nav class="row frame" aria-label="Views"></nav></header>
 <main class="frame"><div id="tools"></div><div id="output"></div></main>
 <footer class="frame">Generated from Amberstory · Artwork © <a href="https://github.com/ZacxDev/Amberstory">ZacxDev</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · The atlas works offline. Source links open GitHub.</footer>
 <script>const snapshot=${data(snapshot)}, comparison=${data(diff)}, icons=${data(art)};</script><script>${asset("viewer-client.js")}</script></body></html>`;

@@ -55,6 +55,7 @@
   };
   const views = [
     "Map",
+    "Insights",
     "Catalog",
     "Depth",
     "Scaling",
@@ -208,7 +209,11 @@
       "</div>"
     );
   }
-  const graphColors = ["#146750", "#b9662d", "#85a595"];
+  // Resolve SVG paints from the same palette as the page. On export the
+  // variables are replaced with literal colors so the SVG stands alone.
+  const graphColors = ["var(--incoming)", "var(--outgoing)", "var(--neutral)"];
+  const theme = $("#theme");
+  theme.value = document.documentElement.dataset.theme;
   function svg(width, height, body, label) {
     return (
       '<svg xmlns="http://www.w3.org/2000/svg" width="' +
@@ -246,15 +251,15 @@
       ')"><title>' +
       e(n.label + " · " + meta) +
       '</title><rect rx="12" width="182" height="72" fill="' +
-      (dark ? "#164d40" : "#fffdf6") +
+      (dark ? "var(--selected)" : "var(--node)") +
       '" stroke="' +
-      (dark ? "#d59c41" : "#b5b9a6") +
+      (dark ? "var(--selected-stroke)" : "var(--node-stroke)") +
       '" stroke-width="2"/>' +
       (img
         ? '<image href="' + img + '" x="8" y="13" width="41" height="45"/>'
         : "") +
       '<text x="55" y="31" fill="' +
-      (dark ? "white" : "#213f38") +
+      (dark ? "white" : "var(--ink)") +
       '" font-size="15" font-weight="700" ' +
       (label.length > 13
         ? 'textLength="118" lengthAdjust="spacingAndGlyphs"'
@@ -262,7 +267,7 @@
       ">" +
       e(label) +
       '</text><text x="55" y="51" font-size="12" fill="' +
-      (dark ? "#f8d289" : "#607468") +
+      (dark ? "var(--gold)" : "var(--muted)") +
       '">' +
       e(meta.slice(0, 18)) +
       "</text></g>"
@@ -496,7 +501,7 @@
           drawing +
           "</div>" +
           extra +
-          '<div class="legend"><span><i style="background:#146750"></i> Incoming</span><span><i style="background:#b9662d"></i> Outgoing</span><small>' +
+          '<div class="legend"><span><i style="background:var(--incoming)"></i> Incoming</span><span><i style="background:var(--outgoing)"></i> Outgoing</span><small>' +
           (overview
             ? "Select a system to trace its links."
             : "One link per neighbor here. See all relations below.") +
@@ -544,16 +549,10 @@
       )
     );
   }
-  const palette = [
-    "#146750",
-    "#bf5821",
-    "#6d4ea2",
-    "#00779c",
-    "#a23051",
-    "#ad7b00",
-    "#3668bd",
-    "#718331",
-  ];
+  const palette = Array.from(
+    { length: 8 },
+    (_, i) => "var(--series-" + i + ")",
+  );
   function chart(c) {
     const sets = c.series.filter((s) => s.points.length),
       xy = sets.flatMap((s) => s.points),
@@ -566,7 +565,7 @@
       hiY = Math.max(...ys);
     const X = (x) => 88 + (740 * (x - loX)) / (hiX - loX || 1),
       Y = (y) => 344 - (297 * (y - loY)) / (hiY - loY || 1);
-    let body = '<g fill="#44594e" font-size="13">';
+    let body = '<g fill="var(--axis)" font-size="13">';
     const label = (x, y, s, a = "middle") =>
       '<text x="' +
       x +
@@ -582,7 +581,7 @@
       body +=
         '<path d="M88 ' +
         y +
-        ' H828" stroke="#cbc8ba"/>' +
+        ' H828" stroke="var(--grid)"/>' +
         label(78, y + 4, num(loY + (i * (hiY - loY)) / 5), "end") +
         label(88 + (740 * i) / 5, 370, num(loX + (i * (hiX - loX)) / 5));
     }
@@ -677,6 +676,148 @@
       "</div>"
     );
   }
+  // Only display comparisons whose inputs exist in this snapshot.
+  function insights() {
+    const cards = [];
+    const study = (id) => simulations.find((s) => s.id === "sim:" + id);
+    function card(title, figure, detail, question, record) {
+      const sim = simulations.indexOf(study(record));
+      const link =
+        sim >= 0
+          ? button("simulation:" + sim, "View study")
+          : record === "Audit"
+            ? button("view:Audit", "Review evidence")
+            : nodeLink(record);
+      cards.push(
+        panel(
+          '<div class="eyebrow">' +
+            e(title) +
+            "</div><h3>" +
+            e(figure) +
+            "</h3><p>" +
+            e(detail) +
+            '</p><p class="question"><strong>Playtest</strong> ' +
+            e(question) +
+            "</p>" +
+            link,
+          "insight",
+        ),
+      );
+    }
+    const plan = byId.get("recipe:bronzeAxe")?.details.production;
+    if (plan?.ticks) {
+      const hot = plan.steps.reduce((sum, s) => {
+        const n = byId.get(s.id);
+        return (
+          sum +
+          (["recipe:copper", "recipe:tin", "recipe:bronze"].includes(s.id)
+            ? s.batches * n.details.ticks
+            : 0)
+        );
+      }, 0);
+      card(
+        "Production · Bronze axe",
+        Math.round((100 * hot) / plan.ticks) +
+          "% of processing time at the furnace",
+        "Smelting and alloying take " +
+          num(hot / 20) +
+          " of " +
+          num(plan.ticks / 20) +
+          " seconds in a sequential first batch. " +
+          (plan.surplus.bronze ?? 0) +
+          " bronze ingots remain. Gathering, fuel, travel and parallel work are excluded.",
+        "Can a player start a second tool with the surplus without reopening the furnace menu?",
+        "recipe:bronzeAxe",
+      );
+    }
+    const hammer = study("assembly")?.rows.find(
+      (r) => r.Tool === "Stone hammer",
+    );
+    if (hammer)
+      card(
+        "Crafting · Stone hammer",
+        hammer["Sinew uses"] + " uses with sinew, " + hammer["Woven uses"] + " with woven binding",
+        "A new hammer with plant cord lasts " +
+          hammer["Plant uses"] +
+          " uses. The first part to wear out limits the whole tool.",
+        "Can players tell which part will fail first before choosing a binding?",
+        "assembly",
+      );
+    const gather = study("gathering")?.rows.filter(
+      (r) => r.Resource === "tree" && r.Completed === "Yes",
+    );
+    const low = gather?.find((r) => r["Start level"] === 1),
+      high = gather?.find((r) => r["Start level"] === 10);
+    if (low && high)
+      card(
+        "Gathering · Logging",
+        num(high["Units dropped"] / low["Units dropped"]) +
+          "× the wood per tree",
+        "At levels 1 and 10 the same tree dropped " +
+          low["Units dropped"] +
+          " and " +
+          high["Units dropped"] +
+          " units in " +
+          low.Ticks +
+          " and " +
+          high.Ticks +
+          " ticks. Travel and pickup are excluded.",
+        "Measure delivered wood per day with and without a cart. Does hauling become the limiting step?",
+        "gathering",
+      );
+    const combat = study("combat"),
+      flail = combat?.rows.find((r) => r.Weapon === "Flail"),
+      axe = combat?.rows.find((r) => r.Weapon === "Axe");
+    if (flail && axe)
+      card(
+        "Combat · Learning curve",
+        flail["Hits at 1"] + " → " + flail["Hits at 10"] + " flail hits",
+        "From rank 1 to 10 the axe needs " +
+          axe["Hits at 1"] +
+          " then " +
+          axe["Hits at 10"] +
+          " hits against the same target. This benchmark excludes misses, recovery, armor and retaliation.",
+        "Compare time to defeat and damage taken. Does a new player keep the flail long enough to see its training payoff?",
+        "combat",
+      );
+    const nights = study("night")?.rows;
+    if (
+      nights?.length === 2 &&
+      nights[0]["Dusk score"] === nights[1]["Dusk score"]
+    )
+      card(
+        "Night Watch · Readiness",
+        "Same threat score, " +
+          nights[0].Destroyed +
+          " vs " +
+          nights[1].Destroyed +
+          " structures destroyed",
+        "Both fixtures scored " +
+          nights[0]["Dusk score"] +
+          " at dusk. Starting health, equipment and time differ. These are two cases, not a survival rate.",
+        "Hold the town, start time and intruders fixed. Vary only defender equipment, then repeat across seeds.",
+        "night",
+      );
+    const missed = nodes.filter(
+      (n) =>
+        n.kind === "quest" &&
+        !edges.some(
+          (r) => r.to === n.id && ["starts at", "verifies"].includes(r.kind),
+        ),
+    );
+    card(
+      "Quest evidence",
+      missed.length + " of " + metrics.quests + " quests need a closer look",
+      "These quests have neither an opening objective in a preset nor a verified journey completion. Existing tests and browser walkthroughs may still reach them.",
+      "Add an end-to-end trace for a missing link, then check the next snapshot for newly verified steps.",
+      "Audit",
+    );
+    return (
+      '<p>Observations use this snapshot. The playtest questions are design suggestions.</p><div class="insights">' +
+      cards.join("") +
+      "</div>"
+    );
+  }
   function depth() {
     const keys = [
       "progression",
@@ -725,9 +866,9 @@
       intro +
       panel(
         "<small>" +
-          e(String(d.from).slice(0,12)) +
+          e(String(d.from).slice(0, 12)) +
           " → " +
-          e(String(d.to).slice(0,12)) +
+          e(String(d.to).slice(0, 12)) +
           "</small>" +
           stats([
             ["Added", d.added.length],
@@ -933,15 +1074,17 @@
             ["Simulations", simulations.length],
             ["Findings", findings.length],
           ]) + diagram()
-        : view === "Depth"
-          ? depth()
-          : view === "Catalog"
-            ? catalog()
-            : view === "History"
-              ? diffView()
-              : view === "Audit"
-                ? audit()
-                : studies();
+        : view === "Insights"
+          ? insights()
+          : view === "Depth"
+            ? depth()
+            : view === "Catalog"
+              ? catalog()
+              : view === "History"
+                ? diffView()
+                : view === "Audit"
+                  ? audit()
+                  : studies();
     // Preserve the full-size export and start the smaller viewport on the selected node.
     const pane = $(".network .scroller");
     if (pane) {
@@ -965,7 +1108,20 @@
     desc.textContent =
       "Amberstory Mechanics Atlas · Artwork © ZacxDev, CC BY 4.0 · https://github.com/ZacxDev/Amberstory · https://creativecommons.org/licenses/by/4.0/";
     image.prepend(desc);
-    image.style.background = "#fffdf8";
+    const colors = getComputedStyle(document.documentElement);
+    for (const el of image.querySelectorAll("[stroke], [fill]")) {
+      for (const attr of ["fill", "stroke"]) {
+        const key = /^var\((--[a-z0-9-]+)\)$/.exec(
+          el.getAttribute(attr) ?? "",
+        )?.[1];
+        if (key) el.setAttribute(attr, colors.getPropertyValue(key).trim());
+      }
+    }
+    const bg = document.createElementNS(image.namespaceURI, "rect");
+    bg.setAttribute("width", "100%");
+    bg.setAttribute("height", "100%");
+    bg.setAttribute("fill", colors.getPropertyValue("--paper").trim());
+    image.prepend(bg);
     image.setAttribute("font-family", "sans-serif");
     const link = document.createElement("a");
     link.href = URL.createObjectURL(

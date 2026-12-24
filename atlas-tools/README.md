@@ -2,9 +2,12 @@
 
 The atlas is a static HTML file with inline artwork, data, styles and scripts. There is no report server. Open the downloaded file in a browser with JavaScript enabled. Source links point to the public main branch, so historical line numbers can move. Use the corresponding checkout when inspecting an older milestone.
 
+Choose **System**, **Light** or **Dark** in the header. System follows your device. The viewer saves your preference when the browser allows local storage. SVG exports keep the active colors.
+
 ## Explore
 
 - **Map** starts at Crafting. Select a system, then a record to see its inputs, outputs and evidence. Export the current diagram as an SVG.
+- **Insights** pairs observations from the current snapshot with playtest questions. Follow the links to inspect the recipes, simulation results and quest evidence.
 - **Catalog** searches by name or ID. Try `recipe:bronzeAxe`, `quest:craft_pickaxe` and `preset:fresh`.
 - **Depth** compares progression, choices, dependencies and scaling in separate columns. Select a column to sort. Counts are proxies for comparing systems over time. See [measurement definitions and limitations](GRAPH.md).
 - **Scaling** plots actual rule functions. Select a chart, expand Exact samples or export the SVG.
