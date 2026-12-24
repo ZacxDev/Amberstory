@@ -1,3 +1,4 @@
+import { weapons } from "./kit-weapons.ts";
 import { skillStep } from "./progression.ts";
 import { isTool, type Tool } from "./equipment.ts";
 import type { Player } from "./world.ts";
@@ -36,7 +37,7 @@ export function restoreWeapons(p: Player) {
   p.meleeSlot ??= "spear";
   p.weaponXP ??= weaponState().weaponXP;
 }
-export function validWeapons(p: Player) {
+export function validWeapons(p: Pick<Player,"weaponXP"|"meleeSlot">) {
   return (
     isTool(p.meleeSlot) &&
     !!p.weaponXP &&
@@ -47,7 +48,37 @@ export function validWeapons(p: Player) {
     )
   );
 }
+// A fabricated armory weapon has its own identity and durability. Leave it
+// with the resident instead of manufacturing an inventory stack on takeover.
+type Loadout = Partial<
+  Pick<Player, "controlledCharacterId" | "residents" | "equipped">
+>;
+export function issuedWeapon(p: Loadout, family: "bow" | "spear") {
+  if (
+    p.controlledCharacterId == null ||
+    p.equipped?.[family === "bow" ? "ranged" : "spear"]
+  )
+    return;
+  const kit = p.residents?.find((r) => r.id === p.controlledCharacterId)?.kit;
+  for (const item of [kit?.weapon, kit?.backup]) {
+    if (!item || !("uid" in item) || !item.hp) continue;
+    const id = item.id;
+    if (
+      family === "bow"
+        ? id === "bow" || id === "reinforcedBow"
+        : id === "woodenSpear" || id === "ironSpear"
+    )
+      return item;
+  }
+}
+export function wearIssuedSpear(p: Player) {
+  const item = issuedWeapon(p, "spear");
+  if (!item) return false;
+  item.hp--;
+  return true;
+}
 export function equippedMelee(p: Player, slot = p.meleeSlot) {
+  if (slot === "spear" && issuedWeapon(p, "spear")) return "spear";
   const id = p.equipped[slot];
   if (!id) return;
   if (isTool(id) && id === slot && p.toolCondition[id]?.hp) return id;
@@ -116,13 +147,25 @@ export const trainedDamage = (
   baseDamage = weaponBase(family),
 ) => baseDamage * proficiency(p, family).multiplier;
 export function weaponDamage(
-  p: Pick<Player, "weaponXP" | "skills">,
+  p: Pick<Player, "weaponXP" | "skills"> & Loadout,
   family: WeaponFamily,
   bonusDamage = 0,
 ) {
   const ranged = family === "bow";
+  const kit =
+    family === "bow" || family === "spear"
+      ? issuedWeapon(p, family)
+      : undefined;
+  const id = kit?.id;
+  const base =
+    id === "woodenSpear" ||
+    id === "ironSpear" ||
+    id === "bow" ||
+    id === "reinforcedBow"
+      ? weapons[id].damage
+      : undefined;
   return (
-    trainedDamage(p, family) +
+    trainedDamage(p, family, base) +
     bonusDamage +
     (ranged ? 2 : 3) *
       Math.floor(p.skills[ranged ? "archery" : "combat"] / skillStep)

@@ -1,3 +1,4 @@
+import { workCrew } from "./residents.ts";
 import { atHome } from "./inventory.ts";
 import type { Resident } from "./residents.ts";
 import { dist, interactionReach, note, type Player, type World } from "./world.ts";
@@ -108,7 +109,7 @@ export function trackSpending(p: Player, amount: number) {
 
 export function foodForecast(p: Player) {
   const home = atHome(p);
-  const mouths=p.residents.filter(r=>!r.companion || r.escort?.zone===p.name);
+  const mouths=workCrew(p).filter(r=>!r.fallen && (!r.companion || r.escort?.zone===p.name));
   const extra = mouths.reduce(
     (total, r) => total + (r.exertion ?? 0),
     home ? (p.exertion ?? 0) : 0,

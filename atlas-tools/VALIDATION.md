@@ -19,6 +19,8 @@ The full campaign requires all of the following in one world.
 
 [Maintenance](maintenance.ts) observes active worker tools. A transition to zero durability records a break. Issuing another functioning tool of the same type after a break counts as a replacement, including after a gap with an empty slot. Durability recovery on the same item counts as a repair. Structure repairs count decreases in building damage or increases in wall health. These are observations, with no target counts. A run with no broken tools provides no evidence of autonomous replacement.
 
+[Character control](control-study.ts) checks automatic transfer to Fern, one-food revival after a saved checkpoint, repeated falls and emergency recovery. [Delegator](delegator.ts) checks control of Fern while the founder delivers food.
+
 [Recovery](recovery.ts) starts each case with a selected setback and uses ordinary gameplay commands to recover. The broken tool runs use seed 5174. The depleted home flint runs use seeds 1, 2 and 5174. The findings apply to these scenarios.
 
 [Supply analysis](health.ts) starts with mapped yields and rewards. A recipe becomes available when every input has a source. Its output becomes another source. Repeat until no more products can be reached. Repeat separately without each external material to measure dependencies. This checks alternative producers and cycles. It assumes unlimited quantities, station access and unlocked rewards. A graph path alone cannot establish campaign completion.

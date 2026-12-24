@@ -1,3 +1,5 @@
+import { founderField } from "./founder.ts";
+import { rescueDuty } from "./rescue-control.ts";
 import { defaultPaths, pathBonus } from "./paths.ts";
 import { pollinationBonus } from "./colonies.ts";
 import { cuttingRate, plankYield, woodworkingBench } from "./woodworking.ts";
@@ -103,6 +105,11 @@ export type Job = keyof typeof workerJobs;
 type Gather = "wood" | "stone" | "food" | "fiber";
 export type Resident = Point &
   ReturnType<typeof kitState> & {
+    controlled?: boolean;
+    fallen?: boolean;
+    rescue?: boolean;
+    rescueBusy?: boolean;
+    body?: import("./character-control.ts").Body;
     personal?: (import("./inventory.ts").Stack | null)[];
     escort?: import("./escort.ts").Escort;
     hunger: number;
@@ -181,7 +188,7 @@ const preferences = [
 ] as const;
 const traits = ["Quick learner", "Fleet-footed", "Diligent"] as const;
 
-function profile(id: number, specialty: string) {
+export function profile(id: number, specialty: string) {
   const preferred: Job =
     specialty === "farm" ? "farm" : preferences[id % preferences.length];
   return {
@@ -603,7 +610,7 @@ export function farmCapacity(p: Player) {
 }
 export function assignWorker(p: Player, key: string, id: number) {
   if (!Object.hasOwn(workerJobs, key) || !jobUnlocked(p, key)) return;
-  const r = p.residents.find((r) => !r.specialty && (id === -1 || r.id === id));
+  const r = p.residents.find((r) => !r.controlled && !r.fallen && !r.specialty && (id === -1 || r.id === id));
   if (!r || r.companion) return;
   if (
     key === "farm" &&
@@ -634,7 +641,7 @@ export function setPriorities(p: Player, id: number, jobs: string[]): boolean {
   )
     return false;
   const r = p.residents.find((r) => r.id === id && !r.specialty);
-  if (!r || r.companion) return false;
+  if (!r || r.companion || r.controlled || r.fallen) return false;
   if (jobs.length < 2) return !!assignWorker(p, jobs[0] ?? "idle", id);
   if (jobs[0] !== "build") delete r.handoffSite;
   r.priorities = jobs.slice() as Job[];
@@ -654,6 +661,7 @@ export function setPriorities(p: Player, id: number, jobs: string[]): boolean {
 export function availableWorker(r: Resident) {
   return (
     !r.specialty &&
+    !r.controlled && !r.fallen &&
     !r.escort &&
     !r.priorities &&
     r.job === "idle" &&
@@ -691,7 +699,7 @@ export function setTarget(p: Player, key: string, n: number): boolean {
   const choices =
     delta > 0
       ? p.residents.filter(availableWorker)
-      : assigned.filter((r) => !r.priorities && !r.companion);
+      : assigned.filter((r) => !r.priorities && !r.companion && !r.controlled && !r.fallen);
   if (choices.length < Math.abs(delta)) return false;
   choices.sort((a, b) =>
     delta > 0
@@ -1099,6 +1107,7 @@ function hasWork(
   if (
     tool &&
     !(tool === "hammer" && personalHammer(r)) &&
+    !r.body?.gear?.[tool] &&
     r.kit.tool?.id !== tool &&
     r.priorityTool?.id !== tool &&
     (!p.autoIssue || !p.gearChest.some((item) => item.id === tool))
@@ -1450,7 +1459,7 @@ function dailyNeeds(w: World, p: Player) {
   const shortages = new Set<string>();
   const leaving: Resident[] = [];
   for (const r of p.residents) {
-    if (r.escort) continue;
+    if (r.escort || r.controlled || r.fallen) continue;
     const missing: string[] = [];
     if (!r.bed && !p.rubble?.some(b => homeCapacity(b)>0)) missing.push("shelter");
     if (exposed) missing.push("safety");
@@ -1484,6 +1493,15 @@ function dailyNeeds(w: World, p: Player) {
   }
 }
 
+// Only this list participates in background work and combat. The founder's
+// bed is already reserved and they never occupy a recruit or specialist slot.
+export function workCrew(p: Player): Resident[] {
+  if (p.controlledCharacterId == null) return p.residents;
+  const crew = p.residents.filter(r => !r.controlled && r.id !== p.controlledCharacterId);
+  if (p.founder) crew.push(p.founder);
+  return crew;
+}
+
 export function tickResidents(w: World, p: Player, online = true) {
   if (!p.workers && !p.specialists.length && !p.recruits.length) {
     p.nextMeal = 0;
@@ -1501,8 +1519,14 @@ export function tickResidents(w: World, p: Player, online = true) {
   )
     ensureResidents(p);
   if (!p.bot) dailyNeeds(w, p);
+  const crew = workCrew(p);
+  if (p.founder && p.controlledCharacterId != null) {
+    const home = playerHome(p);
+    p.founder.bed = !!home;
+    p.founder.home = home ? address(home) ?? 0 : 0;
+  }
   const reserved = new Set(
-    p.residents.map((r) => (r.search ? searchKey(r.search.site) : r.node)),
+    crew.map((r) => (r.search ? searchKey(r.search.site) : r.node)),
   );
   // Check occupied ground once for a large pool of foragers, leaving
   // each worker to check the safety of their own approach.
@@ -1523,13 +1547,20 @@ export function tickResidents(w: World, p: Player, online = true) {
     !!r.priorities && !r.cargo && !r.wounded && !(p.underAttack && r.militia);
   let freeFarms =
     farms.length -
-    p.residents.filter((r) => !r.escort && r.job === "farm" && !maySwitch(r))
+    crew.filter((r) => !r.escort && r.job === "farm" && !maySwitch(r))
       .length;
   let changed = false;
   const rooms = new Map<Material, number>();
   let newlyHungry = 0;
-  for (const r of p.residents) {
+  for (const r of crew) {
     r.moving = false;
+    if (r.fallen) continue;
+    if (r.rescue && r.hp && rescueDuty(w, p, r)) {
+      r.rescueBusy = true;
+      continue;
+    }
+    if (r.rescueBusy) delete r.rescueBusy;
+    if (r === p.founder && founderField(w, p, r)) continue;
     if (r.companion) {
       tickCompanion(w,p,r);
       if(r.hp && r.status==="Resting" && r.hunger>hungry && p.sleepUntil && w.t%300===0)r.hp=Math.min(100,r.hp+1);
@@ -1805,8 +1836,8 @@ export function tickResidents(w: World, p: Player, online = true) {
           : "Tanning"
       : "To work";
   }
-  for(const r of p.residents){
-    if (r.escort && !r.hp) continue;
+  for(const r of crew){
+    if (r.fallen || (r.escort && !r.hp)) continue;
     const fed=r.hunger>hungry;
     tickResidentNeeds(p,r,w.t);
     if(fed&&r.hunger<=hungry)newlyHungry++;

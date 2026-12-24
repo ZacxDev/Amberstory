@@ -1134,11 +1134,12 @@ test("repair uses home supplies, a breach destroys buildings and defeat grants r
   assert.equal(p.buildings.length, 0);
   assert.equal(p.assault.destroyed.length, 2);
   assert.match(p.assault.report, /Town overrun/);
-  assert.equal(p.workers, 0);
-  assert.equal(p.residents.length, 0);
+  assert.equal(p.workers, 1);
+  assert.equal(p.residents.length, 1);
+  assert.equal(p.residents[0].hp,0);
   assert.equal(p.storage.wood, 65);
   assert.equal(p.storage.leather, 13);
-  assert.equal(p.gold, 65);
+  assert.equal(p.gold, 100);
   assert.equal(p.assault.incoming.length, 0);
   assert.equal(
     w.mobs.some((m) => m.zone === p.name),

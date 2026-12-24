@@ -44,13 +44,16 @@ export type Companion = {
 };
 export const party = (p: Player) => p.residents.filter((r) => r.companion);
 export function companionSlots(p: Player) {
-  const level = skillProgress(p.skills.leadership).level;
+  // The settlement retains the founder's party capacity through a handoff.
+  const trained = p.controlledCharacterId == null ? undefined : p.founder?.skills.leadership;
+  const level = skillProgress(trained ?? p.skills.leadership).level;
   return 1 + Number(level >= 3) + Number(level >= 8);
 }
 export function leadership(p: Player, amount: number) {
   p.skills.leadership += amount;
 }
 export function joinReason(p: Player, r: Resident) {
+  if (r.controlled) return "Currently under your control";
   if (r.companion) return "Already in your party";
   if (r.escort) return "Wait for arrival";
   if (p.zone !== p.name) return "Meet outdoors in your town";
@@ -140,6 +143,7 @@ export function partyCommand(w: World, p: Player, cmd: Command) {
   if (!["partyJoin", "partyJobs", "partyOrder"].includes(op)) return false;
   if (p.dead || p.offline || p.bot) return true;
   const r = p.residents.find((r) => r.id === i);
+  if (r?.controlled) return true;
   if (op === "partyJobs") {
     const keys = key ? key.split(",") : [];
     if (!r || !validJobs(keys) || r.companion?.mode === "return") return true;
@@ -168,7 +172,7 @@ export function partyCommand(w: World, p: Player, cmd: Command) {
     for (const member of party(p)) {
       if (i !== -1 && member !== r) continue;
       const c = member.companion!;
-      if (!member.hp || c.mode === "return") continue;
+      if (member.controlled || !member.hp || c.mode === "return") continue;
       stopTask(c);
       delete c.catchingUp;
       c.mode =
@@ -219,9 +223,14 @@ function outdoors(p: Player) {
 // The resident remains the only owner of kit, condition, job progress,
 // personal inventory and bed. The escort holds their actual map location.
 export function tickCompanion(w: World, p: Player, r: Resident) {
+  if (r.controlled) return;
   const c = r.companion!,
     trip = r.escort!;
   r.moving = false;
+  if (r.body && trip.zone !== p.name && !regions.some(k=>k!=="town" && k===trip.zone)) {
+    r.status = r.hp ? "Waiting indoors" : "Needs revival";
+    return;
+  }
   if (!r.hp) {
     stopTask(c);
     r.status = "Needs revival";

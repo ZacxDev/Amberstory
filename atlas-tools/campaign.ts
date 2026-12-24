@@ -1,3 +1,4 @@
+import { handoff } from "./delegator.ts";
 import { lots } from "../market.ts";
 import { invitation } from "../recruitment.ts";
 import { bronze } from "./bronze.ts";
@@ -27,6 +28,7 @@ export type Policy = {
   diplomacy: "rivalry" | "trade" | "neutral";
   challenge: boolean;
   budget?: boolean;
+  delegate?: boolean;
 };
 export const traditional: Policy = {
   tour: true,
@@ -39,6 +41,10 @@ export function route(
   policy: Policy = traditional,
 ) {
   beforeBronze(w, built, policy);
+  if (policy.delegate) {
+    const test = handoff(w);
+    if (test.status !== "pass") throw Error(test.detail);
+  }
   bronze(w, built);
   if (!policy.challenge) return;
   const p = w.players[0],

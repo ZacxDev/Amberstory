@@ -30,6 +30,20 @@ export const profiles: Profile[] = [
       "How much travel does a settlement still require when exploration is optional?",
   },
   {
+    id: "delegator",
+    title: "Delegator",
+    scope: "alternative",
+    policy: {
+      tour: false,
+      diplomacy: "neutral",
+      challenge: false,
+      delegate: true,
+    },
+    intent:
+      "Take control of Fern after building the tower. Assign foraging to the founder, verify a food delivery, then return to the founder for metallurgy.",
+    question: "Can the founder keep producing while another member leads?",
+  },
+  {
     id: "explorer",
     title: "Explorer",
     scope: "alternative",
@@ -96,6 +110,14 @@ export function evaluate(profile: Profile, run: Run) {
       : policy.diplomacy === "rivalry"
         ? { label: "Maintain opposite relationships", met: a > 0 && b < 0 }
         : { label: "Trade without hostility", met: a > 0 && b >= 0 },
+    ...(policy.delegate
+      ? [
+          {
+            label: "Switch to Fern and verify founder delivery",
+            met: !run.stop,
+          },
+        ]
+      : []),
     ...(policy.tour
       ? [{ label: "Visit all six regions", met: run.regions.length === 6 }]
       : []),

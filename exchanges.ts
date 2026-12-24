@@ -18,7 +18,7 @@ import type { Resident } from "./residents.ts";
 
 export const personalSlots = 6;
 export function nearResident(p: Player, r: Resident) {
-  if (p.dead) return false;
+  if (p.dead || r.controlled || r.fallen) return false;
   if(r.companion) return !!r.hp && r.escort?.zone===p.zone && dist(p,r)<interactionReach;
   if (r.escort) return false;
   if (r.status !== "Resting" || !r.home)

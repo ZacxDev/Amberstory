@@ -1,3 +1,7 @@
+import { controlStudy } from "./control-study.ts";
+import { handoff } from "./delegator.ts";
+import { beforeBronze } from "./campaign.ts";
+import { preset } from "../playtest.ts";
 import type { AtlasNode, AtlasEdge } from "./graph.ts";
 import type { CampaignCheck, campaign as runCampaign } from "./campaign.ts";
 import { recovery } from "./recovery.ts";
@@ -57,6 +61,24 @@ export function dependencies(nodes: AtlasNode[], edges: AtlasEdge[]) {
     .sort((a, b) => b.affected.length - a.affected.length);
   return { total: recipes.length, blocked, exposure };
 }
+function delegator(): CampaignCheck {
+  const w = preset("fresh").world;
+  try {
+    beforeBronze(w, new Set(), {
+      tour: false,
+      diplomacy: "neutral",
+      challenge: false,
+    });
+    return handoff(w);
+  } catch (error) {
+    return {
+      id: "delegator",
+      title: "Delegator",
+      status: "review",
+      detail: "Builder route stalled · " + String(error),
+    };
+  }
+}
 export function health(
   graph: { nodes: AtlasNode[]; edges: AtlasEdge[] },
   campaign: ReturnType<typeof runCampaign>,
@@ -71,6 +93,8 @@ export function health(
     ...campaign.checks,
     ...recoveryStudy.checks,
     ...town.checks,
+    delegator(),
+    ...controlStudy(),
     {
       id: "supply-chain",
       title: "Recipe inputs",

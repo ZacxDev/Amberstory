@@ -6,7 +6,7 @@ import { recoverIndustry } from "./industry.ts";
 import { completeQuest } from "./quest-rewards.ts";
 import { homeCapacity } from "./construction.ts";
 import { materials } from "./inventory.ts";
-import { loseResident } from "./residents.ts";
+import { workCrew, loseResident } from "./residents.ts";
 import { rampart } from "./rooms.ts";
 import {
   dist,
@@ -20,6 +20,7 @@ import {
   type Site,
   type World,
 } from "./world.ts";
+import { fallResident } from "./rescue-control.ts";
 
 // Approaches and breaches correspond to the diagonal wall on the east bank.
 // All are on dry ground, outside the town's construction area.
@@ -179,8 +180,8 @@ function overrun(w: World, p: Player, b: Site) {
   p.assault.incoming = [];
   p.raidAt = p.nextRaid = 0;
   w.mobs = w.mobs.filter((m) => m.zone !== p.name || nocturnal(m));
-  // One casualty per defeat. A replacement can be recruited once housed.
-  const victim = p.residents
+  // An overrun leaves one casualty for rescue. Never charge an already fallen member twice.
+  const victim = workCrew(p)
     .filter((r) => !r.escort)
     .sort(
       (a, c) =>
@@ -188,10 +189,11 @@ function overrun(w: World, p: Player, b: Site) {
     )[0];
   if (victim) {
     const name = victim.name;
-    loseResident(p, victim, w.t);
+    if (p.bot) loseResident(p, victim, w.t);
+    else if (victim.hp) fallResident(w,p,victim);
     report.push(name + " fell");
   }
-  const gold = Math.ceil(p.gold * 0.35);
+  const gold = p.bot ? Math.ceil(p.gold * 0.35) : 0;
   p.gold -= gold;
   let stolen = 0;
   for (const k of materials) {

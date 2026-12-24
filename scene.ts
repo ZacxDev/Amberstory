@@ -46,7 +46,7 @@ import { canPlaceChest } from "./cart";
 import { buildingHeight, buildingWidth } from "./footprints";
 import "./loot-hud.css";
 import "./home-locator.css";
-import { bowRange } from "./archery";
+import { bowRange, canShoot } from "./archery";
 import { enemiesFor, mossSpot, mossSprite, mossVisible } from "./rescue";
 import { brokenKitIcon } from "./broken-kit-ui";
 import { fieldWeapon } from "./companion-combat";
@@ -57,7 +57,7 @@ import { rarityColor } from "./gear";
 import { treasures } from "./treasure";
 import { followHero } from "./celebrations";
 import { visitor, gate, gateOpen } from "./recruitment";
-import { nextSettler, restingPlaces } from "./residents";
+import { nextSettler, restingPlaces, workCrew } from "./residents";
 import { animalPose, maskColumn } from "./sprite-rules";
 import { craftBeat, handYield, toolError } from "./tools";
 import { worksiteView, type SiteMarker } from "./worksite-view";
@@ -97,7 +97,7 @@ import {
   visitorPose,
 } from "./resident-ui";
 import { buildingMaxHP } from "./raids";
-import { isTool, itemsList } from "./equipment";
+import { isTool, itemsList, starter } from "./equipment";
 import { itemArt, wardrobe, type Frame } from "./avatar";
 import { fitness, rollTicks, jumpTicks } from "./movement";
 import { effects } from "./effects";
@@ -1177,7 +1177,8 @@ export async function scene(
       pack = 0,
       resident?: Resident,
     ) {
-      const profile = residentProfile(sprite);
+      const founder = sprite==="hero0" && resident ? w.players.find(t=>t.founder===resident) : undefined;
+      const profile = founder ? {look:founder.look,equipped:starter(founder.look)} : residentProfile(sprite);
       const worn =
         resident && Object.keys(resident.kit).length
           ? kitAppearance(resident)
@@ -1192,7 +1193,7 @@ export async function scene(
             slot !== "hammer",
         );
       textures[id] = residentCostume(
-        dressed && resident
+        founder ? 1000000+founder.id : dressed && resident
           ? 100 + resident.id
           : Number(sprite.slice(3)) * 2 + pack,
         profile.look,
@@ -1660,9 +1661,9 @@ export async function scene(
       // have clickable sprites, but distant nameplates stay in the Town list.
       const crowded = owner.residents.length > 12;
       let nameplates = 0;
-      for (const r of owner.offline ? [] : owner.residents) {
+      for (const r of owner.offline ? [] : workCrew(owner)) {
         if (r.escort) continue;
-        const key = "resident-" + r.id;
+        const key = (r.fallen?"revive-":"resident-") + r.id;
         const pose = residentPose(r, w.t);
         const serving = deployed(owner, r, ["Defending","Intercepting","Fighting unarmed","Backup spear"].includes(r.status));
         const weapon = serving && !defenseWeapon(r).unarmed ? weaponType(r, backupInUse(r)) : undefined;
@@ -1709,6 +1710,16 @@ export async function scene(
           r.cargo ? 1 : 0,
           r,
         );
+        s.rotation=r.fallen?1.3:0;
+        s.anchor.y=r.fallen?0.64:1;
+        if(r.fallen){
+          s.tint=0xdf9680;
+          if(owner===p&&!placing&&!mode){
+            const marker=expeditionMarker("act"+key,r,r,labelOffset(s,55,150,35),"Revive "+r.name+" · 1 food");
+            marker.classList.add("escort-revive");
+          }
+          continue;
+        }
         if (owner.underAttack && serving) s.zIndex += 180;
         if (r.wounded) s.tint = 0xf49381;
         const idle = r.status === "Idle";
@@ -1806,7 +1817,8 @@ export async function scene(
     // travelling townspeople when they reach the host's settlement.
     for (const town of w.players) {
       if (town.offline) continue;
-      for (const r of town.residents) {
+      for (const r of workCrew(town)) {
+        if(p.zone.includes("/") && (r.body?.roomId??0)!==p.roomId)continue;
         if (r.escort?.zone !== p.zone || (!r.companion && town !== p && town !== owner)) continue;
         const self = town === p;
         const key = (r.hp ? "resident-" : "revive-") + r.id;
@@ -2006,6 +2018,7 @@ export async function scene(
       const host = w.players.find((a) => a.name === p.zone.split("/")[0])!;
       for (const spot of host.offline ? [] : restingPlaces(host, interior)) {
         const { resident: r, height } = spot;
+        if(r.controlled || r.fallen)continue;
         const key = "resident-" + r.id;
         const sleeper = residentSprite(
           "sleeper-" + r.id,
@@ -2431,8 +2444,7 @@ export async function scene(
       if (placing) return;
       const engaged = showEnemyHealth(b, p, w.t);
       const hunt = hint === "hunt" && dist(b, p) < 235;
-      const volley = activeReward === "volley" && p.equipped.ranged === "bow" &&
-        p.arrow > 0 && dist(b, p) <= bowRange;
+      const volley = activeReward === "volley" && canShoot(p) && dist(b, p) <= bowRange;
       if (!engaged && !hunt && !volley) return;
       const label = tag(
         "act" + key,
@@ -2703,9 +2715,10 @@ export async function scene(
           view: action && !jumping ? "side" : pose.dir,
         };
         const key = "avatar" + a.id;
+        const actor = a.controlledCharacterId==null?undefined:a.residents.find(r=>r.id===a.controlledCharacterId);
         textures[key] = costume(
           a.id,
-          a.look,
+          actor ? residentProfile(actor.sprite).look : a.look,
           { pack: a.pack, ember: a.quest >= 2, equipped: a.equipped,worn:a.wornGear, cords:Object.fromEntries(toolSlots.map(id=>[id,a.toolCondition[id]?.parts?.cord.id])) },
           frame,
         );
@@ -2747,7 +2760,7 @@ export async function scene(
           );
         if(a!==p){
           const nick=namesOnline.get(a.id);
-          tag("p"+a.id,nick&&playerName.test(nick)?nick+" · "+a.name:a.name,sprite,height+6);
+          tag("p"+a.id,(actor?actor.name+" · ":"")+(nick&&playerName.test(nick)?nick+" · "+a.name:a.name),sprite,height+6);
         }
         else {
           if (!inventoryKey.hidden)

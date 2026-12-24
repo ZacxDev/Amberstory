@@ -1,3 +1,6 @@
+import { activeId, canLead, cycle, founderId, founderJobs, members, rosterPanel, switchButton } from "./roster-ui";
+import { ammo, hasBow } from "./archery";
+import {activeResident} from "./character-control";
 import { bowCost } from "./workshop-parts.ts";
 import {headTool,toolNames,toolHeads,fromFlake,isHead} from "./axe-model";
 import { linkTerrain } from "./terrain-state.ts";
@@ -154,7 +157,7 @@ import {
   recruitmentTracker,
   residentPanel,
   type ResidentTab,
-  residentPortrait,
+  residentPortrait, residentProfile,
   workersPerPage,
 } from "./resident-ui";
 import { townTabs, civicPanel, hungerHud, type TownPage } from "./civic-ui";
@@ -348,7 +351,7 @@ function send(op: string, key = "", i = -1, x = 0, y = 0, cells?: number[]) {
   if (op !== "go" && op !== "use")
     trace.log("command", { op, target: key, node: i });
 
-  const c: Command = { op, key, i, x, y };
+  const c: Command = { op, key, i, x, y, member:activeId(p) };
   if (cells) c.cells = cells;
   if (op === "build") c.flip = planFlip;
   if (room) {
@@ -390,6 +393,8 @@ const { render, highlightHome, gamepadAim, gamepadUse, resetTarget, aim, cancelA
         if(b)reviewDamage(b);
       } else if (key.startsWith("fixture-")) {
         show("lighting");
+      } else if(key==="resident-"+founderId) {
+        show("roster");
       } else if (key.startsWith("resident-")) {
         show("town", Number(key.slice(9)));
         if (p.residents.some(r=>r.id===selectedResident && r.companion)) {
@@ -706,8 +711,8 @@ function rangedSlot(guide: boolean) {
   const bow = p.equipped.ranged;
   return `<div data-tool-slot="ranged" data-slot="ranged" class="slot ranged-slot ${guide ? "suggested" : ""}"
     ${bow ? `data-item="bow" data-amount="1" ${gearAttributes(p.wornGear.ranged)}` : ""}>
-    ${thumb("bow")}<div><b>Ranged</b><small>${bow ? catalog.bow.name : "Empty"}</small></div>
-    ${symbolFor("arrow")}<b aria-label="Arrows carried">${p.arrow}</b></div>`;
+    ${thumb("bow")}<div><b>Ranged</b><small>${bow ? catalog.bow.name : hasBow(p) ? "Issued bow" : "Empty"}</small></div>
+    ${symbolFor("arrow")}<b aria-label="Arrows carried">${ammo(p)}</b></div>`;
 }
 function showBasketRecipe() {
   const action =
@@ -1257,6 +1262,10 @@ let flowerIndex = -1;
 function inspectedFlower() {
   return w.habitats.colonies[p.zone]?.flowers[flowerIndex];
 }
+function actorPortrait(){
+  const actor=activeResident(p);
+  return face(actor?residentProfile(actor.sprite).look:p.look,p.equipped);
+}
 function panel() {
   switch (tab) {
     case "hive":
@@ -1276,16 +1285,17 @@ function panel() {
     case "nature":
       return naturePanel(w, p);
     case "calendar":return clockPanel(w,p,!!room);
+    case "roster": return rosterPanel(p,btn);
     case "death":
       return (
-        "<p>You fell in " +
+        "<p>No one is able to take control. You fell in " +
         p.zone.split("/")[0] +
         ".</p><p>Lost · " +
         p.loss +
-        "</p><p>You return with 70 HP and six seconds of protection.</p>" +
+        "</p><p>The founder returns with 70 HP and six seconds of protection. There is no second loss. Rescue fallen members with one carried food each.</p>" +
         (attackSummary(w,p)?'<p class="watch-danger">'+attackSummary(w,p)+' · The fight continues. Buildings are at risk if everyone falls.</p>':"") +
         cartStatus(p, btn) +
-        btn("respawn", "Respawn at home")
+        btn("respawn", "Emergency recovery at home")
       );
     case "meet":
       return invitationPanel(p, w.t, btn);
@@ -1294,11 +1304,13 @@ function panel() {
     case "build":
       return buildPanel();
     case "town":
-      if (townPage === "roster")
+      if (townPage === "roster") {
+        const who = p.residents.find(r=>r.id===selectedResident);
         return (
           (p.residents.some((a) => a.id === selectedResident)
             ? ""
             : townTabs(townPage, btn)) +
+          (who ? switchButton(who,btn) : btn("roster","Switch character")) +
           residentPanel(
             p,
             w.t,
@@ -1311,6 +1323,7 @@ function panel() {
             thumb,
           )
         );
+      }
       if (townPage !== "buildings")
         return townTabs(townPage, btn) + civicPanel(townPage, p, btn, thumb);
       return (
@@ -1385,7 +1398,7 @@ function panel() {
           .map(([k, v]) =>
             row(
               k === "combat" || k === "carrying" || k === "fitness"
-                ? face(p.look, p.equipped)
+                ? actorPortrait()
                 : art(
                     k === "leadership" ? "status-guard" : k === "looting"
                       ? "trail-open"
@@ -1418,11 +1431,11 @@ function panel() {
         "<p>Harvest honeycomb to train Beekeeping. Up to three bees may defend their hive. At level 2, at most two give chase. Level 3 previews incoming nectar. At level 8 only one bee gives chase. Each level through 11 shortens the pursuit.</p>" +
         weaponSkills(p) +
         (!equippedMelee(p) ? "<p>Weapon · "+(p.quest>=2?"Ember blade":"Iron sword")+"</p>":"") +
-        (p.equipped.ranged
+        (hasBow(p)
           ? "<p>Ranged · " +
             catalog.bow.name +
             " · " +
-            p.arrow +
+            ammo(p) +
             " arrows carried</p>"
           : "") +
         btn(
@@ -1776,7 +1789,7 @@ function update(sel: string, html: string) {
     const root = el(sel);
     // Visitor timers and work status update while players navigate with Tab.
     const focused =
-      root === modal && (tab === "town" || tab === "meet" || tab === "nature" || tab === "hive" || workspaceTabs.includes(tab))
+      root === modal && (tab === "roster" || tab === "town" || tab === "meet" || tab === "nature" || tab === "hive" || workspaceTabs.includes(tab))
         ? modal.querySelector<HTMLButtonElement>("button:focus")?.dataset.op
         : undefined;
     const disclosures = root === modal
@@ -2011,7 +2024,7 @@ function refreshPanel() {
         settings: "Settings & field guide",
         controls: "Controls",
         interior: "Conversation",
-        death: "You have fallen",
+        roster: "Switch character", death: "Everyone has fallen",
         meet: "A new neighbor",
       } as Record<string, string>
     )[tab];
@@ -2048,10 +2061,25 @@ function refreshPanel() {
 // the baseline, and a batch of rewards in one snapshot makes one sound.
 let lastGold: number | undefined;
 let markedUntil = 0;
+let shownMember: number | undefined;
+function lead(member:number) {
+  if(!members(p).some(r=>r.id===member && canLead(r)))return;
+  building="";
+  show();
+  send("switchCharacter","",member);
+  if(!room)paint();
+}
 let lastInteraction = -1,
   lastRaid = 0;
 function paint(impacts: Impact[] = drain(w), initial = false) {
   p = w.players[id];
+  const member=activeId(p);
+  if(shownMember!==undefined && member!==shownMember){
+    clearActions(); building=""; collecting=undefined; pendingChest=0; walking=false;
+    lastInteraction=p.interacted; lastGold=undefined;
+    show(); initial=true;
+  }
+  shownMember=member;
   footsteps(w, p, initial);
   if (!initial && lastGold !== undefined && p.gold > lastGold) goldSound();
   lastGold = p.gold;
@@ -2185,12 +2213,18 @@ function paint(impacts: Impact[] = drain(w), initial = false) {
   const place = campRoom(p.zone)
     ? "Abandoned tent"
     : (plans[p.zone.split("/")[1] as Kind]?.[0] ?? placeName(p.zone));
+  const controlled=p.residents.find(r=>r.id===member);
+  const rosterKey=keyHint("roster");
+  const switchLabel="Switch character"+(rosterKey?" ("+rosterKey+")":"");
+  const portraitArt=actorPortrait();
+  const returnHome=controlled&&p.founder&&canLead(p.founder)
+    ? '<button class="founder-return" data-op="lead:'+founderId+'">← Founder</button>':"";
   update(
     "header",
     '<div class="profile">' +
-      face(p.look, p.equipped) +
+      '<button class="switch-face" aria-label="'+switchLabel+'" data-op="roster">'+portraitArt+'<small>'+(members(p).some(r=>!!r.fallen)?"Rescue":"Switch")+'</small></button>'+returnHome+
       "<div><strong>" +
-      place +
+      (controlled?controlled.name:place) +
       '</strong><div class="bar" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + p.hp + '" tabindex="0" data-vitals data-tip="Health · Below 36 HP, work and damage drop. Open the clock for effects."><i style="width:' +
       p.hp +
       '%"></i><small>' +
@@ -2201,7 +2235,7 @@ function paint(impacts: Impact[] = drain(w), initial = false) {
       ([...materials, "gold"] as const)
         .filter(
           (k) =>
-            k === "gold" || p[k] > 0 || (k === "arrow" && !!p.equipped.ranged),
+            k === "gold" || p[k] > 0 || (k === "arrow" && (hasBow(p)||ammo(p)>0)),
         )
         .map(
           (k) =>
@@ -2209,7 +2243,7 @@ function paint(impacts: Impact[] = drain(w), initial = false) {
             k +
             '">' +
             art(materialSprite[k]) +
-            p[k] +
+            (k==="arrow"?ammo(p):p[k]) +
             "</span>",
         )
         .join("") +
@@ -2548,7 +2582,13 @@ function pressAction(action: Action, touchPress = false): boolean {
     }
   }
   if (building) return false;
+  if(action==="nextMember" || action==="previousMember"){
+    const target=cycle(p,action==="nextMember"?1:-1);
+    if(target!==undefined)lead(target);
+    return true;
+  }
   const panels: Partial<Record<Action, string>> = {
+    roster:"roster",
     inventory: "inventory",
     character: "inventory",
     craft: "inventory",
@@ -2717,6 +2757,37 @@ document.onclick = (e) => {
   const data = button?.dataset.op;
   if (!data) return;
   const [op, k, i] = data.split(":");
+  if(op==="roster"){show("roster");return}
+  if(op==="lead"){lead(Number(k));return}
+  if(op==="rescueDuty"){
+    const r=members(p).find(a=>a.id===Number(k));
+    if(r)send("rescuePriority", r.rescue?"off":"on",r.id);
+    refreshPanel();return;
+  }
+  if(op==="helpMember"||op==="locateMember"){
+    const r=members(p).find(a=>a.id===Number(k));
+    if(!r)return;
+    const zone=r.escort?.zone??p.name;
+    if(op==="locateMember"||zone!==p.zone){
+      atlas.selected=region(zone);
+      atlas.waypoint=atlas.selected;
+      atlas.zoom=1;
+      show("map");
+    }else{
+      show();
+      if(watchDistance(p,r)<watchReach)send("aidRevive","",r.id);
+      else send("go","revive-"+r.id,-1,r.x,r.y);
+    }
+    return;
+  }
+  if(op==="addJob"||op==="raiseJob"||op==="dropJob"){
+    const field=k==="field", jobs:string[]=[...founderJobs(p,field)], index=jobs.indexOf(i);
+    if(op==="addJob"&&index<0)jobs.push(i);
+    if(op==="raiseJob"&&index>0)[jobs[index-1],jobs[index]]=[jobs[index],jobs[index-1]];
+    if(op==="dropJob"&&index>=0)jobs.splice(index,1);
+    send(field?"founderField":"founderTown",jobs.join(","),founderId);
+    refreshPanel();return;
+  }
   if(op==="watchReport"){
     show("raid");
     modal.querySelector<HTMLElement>(".watch-report")?.focus();

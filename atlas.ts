@@ -1,3 +1,4 @@
+import { workCrew } from "./residents";
 import { settlementArt } from "./settlement";
 import { isMineOre, surveyedVeins } from "./mining";
 import { growthTime } from "./resource-calendar";
@@ -115,10 +116,10 @@ export function atlasPanel(w: World, p: Player, quest: Quest, extras: string) {
       p.cart.cargo ? "Loaded cart" : "Parked cart",
       p.cart,
     );
-  for (const r of p.residents)
-    if (r.escort)
+  for (const r of workCrew(p))
+    if (r.escort||r.fallen)
       landmark(
-        region(r.escort.zone),
+        region(r.escort?.zone??p.name),
         r.hp ? "kit-arrows" : "mushroom",
         r.name + (r.hp ? " · Walking" : " · Downed"),
         r,

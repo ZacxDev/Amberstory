@@ -64,7 +64,7 @@ test("After death even empty-handed guards intercept, then sleepers take hits be
   assert.equal(p.residents.length, 2);
 });
 
-test("Nearby danger wakes the watch, makes civilians shelter and suspends automatic healing", () => {
+test("Nearby danger wakes the watch and civilians remain fallen even after danger passes", () => {
   const { w, p, guard, worker, foe } = town();
   p.zone = p.name + "/house";
   p.dead = false;
@@ -89,8 +89,8 @@ test("Nearby danger wakes the watch, makes civilians shelter and suspends automa
     w.t++;
     militaryDuty(w, p, worker);
   }
-  assert.equal(worker.hp, 100);
-  assert.ok(!worker.wounded);
+  assert.equal(worker.hp, 0);
+  assert.ok(worker.wounded);
 });
 
 test("Home companions defend without the leader and still need revival, travelling companions cannot be hit remotely", () => {

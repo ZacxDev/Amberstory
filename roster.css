@@ -1,0 +1,121 @@
+header .profile button.switch-face {
+  position: absolute;
+  left: -8px;
+  top: -4px;
+  width: 78px;
+  height: 78px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+}
+header .profile button.switch-face img {
+  top: 0;
+  left: 0;
+}
+header .profile .switch-face small {
+  position: absolute;
+  bottom: 0;
+  left: 4px;
+  width: 70px;
+  padding: 2px 0;
+  background: #47271b;
+  color: #ffdf95;
+  border: 1px solid #dfb566;
+  border-radius: 12px;
+  font: 700 11px system-ui;
+}
+header .profile .founder-return {
+  position: absolute;
+  width: auto;
+  height: auto;
+  padding: 3px 6px;
+  right: 6px;
+  top: 3px;
+  font: 700 11px system-ui;
+  white-space: nowrap;
+}
+header .profile:has(.founder-return) strong {
+  display: block;
+  max-width: 64px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+dialog[data-panel="roster"] {
+  width: min(700px, 96vw);
+}
+.roster-intro {
+  margin: 4px 0 12px;
+}
+.member-list,
+.founder-grid,
+.founder-jobs {
+  display: grid;
+  gap: 8px;
+}
+.member-row,
+.founder-jobs {
+  padding: 10px;
+  border-radius: 12px;
+  background: #fff0c6;
+  border: 2px solid #d7af70;
+  color: #45291a;
+}
+.member-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.member-row img {
+  width: 52px;
+  height: 52px;
+  object-fit: cover;
+  border-radius: 50%;
+  background: #f7d787;
+}
+.member-row.is-active {
+  border-color: #5b7844;
+  background: #e4ecbb;
+}
+.member-row.is-fallen {
+  border-color: #ae553f;
+  background: #ffdec6;
+}
+.member-row small,
+.founder-jobs small {
+  display: block;
+}
+.member-actions {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+dialog .member-actions button,
+dialog .founder-jobs button {
+  font-size: 13px;
+  padding: 6px 9px;
+  min-height: 34px;
+  margin: 1px;
+}
+.member-actions button[aria-pressed="true"] {
+  background: #365b36;
+  color: white;
+}
+.founder-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  align-items: start;
+}
+.founder-jobs ol {
+  padding: 0;
+  margin: 0;
+}
+.founder-jobs li {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.founder-jobs b {
+  flex: 1;
+}

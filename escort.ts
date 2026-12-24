@@ -6,20 +6,20 @@ import { aggression, nocturnal, acrossGate } from "./night.ts";
 import { recordNightWound } from "./night-report.ts";
 import { emit } from "./feedback.ts";
 import { structureUid } from "./construction.ts";
-import { approach, type Resident } from "./residents.ts";
+import { workCrew, approach, type Resident } from "./residents.ts";
 import { onLand } from "./terrain.ts";
 import { fight, type EscortTarget } from "./combat.ts";
 import {
   dist,
   exits,
-  interactionReach,
   names,
-  note,
+  plans,
   type Mob,
   type Player,
   type Point,
   type World,
 } from "./world.ts";
+import { fallResident, reviveMember } from "./rescue-control.ts";
 
 // The roster entry already owns its bed and all issued items. Its coordinates
 // belong to this zone until the recruit reaches their home.
@@ -36,16 +36,24 @@ export function startEscort(r: Resident, zone: string, at: Point) {
 export function validEscort(p: Player, r: Resident, tick: number) {
   const trip = r.escort;
   if (trip === undefined) return true;
+  if (!trip || typeof trip.zone !== "string") return false;
+  // Formerly controlled characters can be left in an interior or another town.
+  // Keep the room identity on their private body until control resumes.
+  const [outside, room, ...extra] = trip.zone.split("/");
+  const visited = (!!r.body || r.controlled) && !extra.length && (
+    (names.includes(outside) && (room === undefined || Object.hasOwn(plans,room))) ||
+    (regions.some(z => z!=="town" && z===outside) && room==="tent")
+  );
   return (
     !!trip &&
-    (trip.zone === p.name ||
+    (visited || trip.zone === p.name ||
       regions.some((key) => key === trip.zone && key !== "town")) &&
     Number.isSafeInteger(trip.protectedUntil) &&
     trip.protectedUntil >= 0 &&
     trip.protectedUntil <= tick + 60 &&
     Number.isInteger(r.hp) &&
     r.hp >= 0 &&
-    r.hp <= 100 &&
+    r.hp <= (r.body||r.controlled?250:100) &&
     Number.isFinite(r.x) &&
     Number.isFinite(r.y) &&
     r.x === onLand(r.x, r.y).x &&
@@ -59,6 +67,10 @@ export function walkHome(p: Player, r: Resident) {
   const trip = r.escort!;
   r.status = r.hp ? "Walking home" : "Needs revival";
   if (!r.hp) return;
+  if (trip.zone.includes("/") || (names.includes(trip.zone) && trip.zone!==p.name)) {
+    r.status="Waiting";
+    return;
+  }
   if (trip.zone === p.name) {
     const home = p.buildings.find((b) => structureUid(b) === r.home && r.home);
     // A raid may have destroyed their home during transit.
@@ -80,25 +92,7 @@ export function walkHome(p: Player, r: Resident) {
 }
 
 export function reviveEscort(w: World, p: Player, id: number) {
-  const r = p.residents.find((a) => a.id === id);
-  if (
-    !r?.escort ||
-    r.hp ||
-    p.dead ||
-    r.escort.zone !== p.zone ||
-    dist(p, r) >= interactionReach
-  )
-    return;
-  if (p.food < revivalFood)
-    return note(
-      w,
-      p,
-      "Bring " + revivalFood + " food in your pack to revive " + r.name,
-    );
-  p.food -= revivalFood;
-  r.hp = 50;
-  r.escort.protectedUntil = w.t + 60;
-  r.status = r.companion?.mode === "follow" ? "Following" : "Walking home";
+  reviveMember(w,p,id);
 }
 
 // Committed attacks store a negative target ID. Player IDs are nonnegative;
@@ -112,7 +106,7 @@ export function interceptCompanion(w: World, m: Mob, p: Player) {
   if (m.threat || p.dead || p.zone !== m.zone) return false;
   let blocker: Resident | undefined;
   let distance = Math.min(126, dist(p, m) + 12);
-  for (const r of p.residents) {
+  for (const r of workCrew(p)) {
     if (
       r.companion?.mode !== "follow" ||
       r.escort?.zone !== p.zone ||
@@ -141,7 +135,7 @@ export function attackEscort(
   for (const owner of w.players) {
     if (owner.offline || owner.bot || (connected && !connected.has(owner.id)))
       continue;
-    for (const r of owner.residents) {
+    for (const r of workCrew(owner)) {
       if (
         (interceptor && interceptor !== r) ||
         !r.escort ||
@@ -183,13 +177,7 @@ export function attackEscort(
           });
           if (!r.hp) {
             if (nocturnal(m)) recordNightWound(w,owner,r);
-            r.status = "Needs revival";
-            r.moving = false;
-            note(
-              w,
-              owner,
-              r.name + " fell in " + m.zone + " · Bring 1 food to revive",
-            );
+            fallResident(w,owner,r);
           }
         },
       };

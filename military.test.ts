@@ -154,7 +154,7 @@ test("a loaded quiver lasts through combat, uses a real backup and returns round
   assert.equal(a.quiver, 0);
 });
 
-test("wounds send a guard home, survive saves, and recover before returning to duty", () => {
+test("a fallen guard stays down through saves and requires rescue", () => {
   const { w, p, a, add } = camp();
   add("woodenSpear");
   assignWorker(p, "guard", a.id);
@@ -168,12 +168,16 @@ test("wounds send a guard home, survive saves, and recover before returning to d
     r = q.residents[0];
   q.underAttack = false;
   for (let i = 0; i < 1500 && r.wounded; i++) tick(saved);
-  assert.equal(r.hp, 100);
+  assert.equal(r.hp, 0);
+  assert.ok(r.wounded);
+  Object.assign(q,{x:r.x,y:r.y,food:1});
+  command(saved,q,{op:"aidResident",i:r.id});
+  assert.equal(r.hp,50);
   assert.equal(r.wounded, false);
   assert.equal(weaponType(r), "woodenSpear");
   assert.equal(q.workers, 2);
 });
-test("an overrun prioritizes a wounded defender and returns their equipment", () => {
+test("an overrun preserves a fallen defender and their equipment", () => {
   const { w, p, b, add } = camp();
   add("ironSpear");
   assignWorker(p, "guard", b.id);
@@ -181,9 +185,9 @@ test("an overrun prioritizes a wounded defender and returns their equipment", ()
   b.hp = 0;
   p.health = 1;
   raidHit(w, p, p.buildings[0]);
-  assert.equal(p.workers, 1);
-  assert.ok(!p.residents.includes(b));
-  assert.equal(p.armory.filter((item) => item.id === "ironSpear").length, 1);
+  assert.equal(p.workers, 2);
+  assert.ok(p.residents.includes(b));
+  assert.equal(b.kit.weapon?.id,"ironSpear");
 });
 test("the garrison wins an actual raid without player help, with deterministic checkpoint replay", () => {
   const run = preset("military"),

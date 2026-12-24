@@ -20,6 +20,7 @@ import {
   type Point,
   type World,
 } from "./world.ts";
+import { workCrew } from "./residents.ts";
 
 export const axeHits = 3;
 export type Camp = {
@@ -104,7 +105,7 @@ export function enterCamp(w: World, p: Player, at: Point) {
 
 export function dismantleReason(w: World, p: Player) {
   if (p.cart.hitched) return "Unhitch the cart to use your axe";
-  if (w.players.some((a) => a.zone === p.zone + "/tent"))
+  if (w.players.some((a) => a.zone === p.zone + "/tent" || workCrew(a).some(r=>r.escort?.zone===p.zone+"/tent")))
     return "Someone is inside the tent";
   return toolError(p, "axe");
 }

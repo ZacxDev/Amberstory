@@ -32,6 +32,14 @@ Grow from hand gathering into a town that can work independently. Teach each new
 | Solo campaigns include Willowmere and Briar Glen. Trade, gifts, truces and raids affect the chosen town. Only hostile AI neighbors may initiate raids. Add Briar Glen once when loading a previous solo campaign and retain the multiplayer seat for a guest. | [Solo neighbor tests](solo-neighbor.test.ts), [Diplomacy journey](diplomacy-preview.mjs) |
 | Keep shared simulation, save and room isolation intact. Preserve the solo origin and save unless a reset is requested. | [Simulation](test.ts), [multiplayer](preview.mjs) |
 
+## Character control
+
+A seat owns one settlement. The controlled character uses the existing command interface. Keep their physical items, XP, abilities, health, hunger, movement and craft with that character. Pause background work on the selected resident. Run the founder through the town or field work list while someone else leads, without adding a recruit or consuming an extra bed. Switching cannot transfer items, start a duplicate craft, move the original character to the new one or grant a quest twice.
+
+At zero HP charge carried losses once. Keep the casualty at their location, remove them from work and target selection and transfer control to the nearest eligible member. Prefer the same area, then fewer regional crossings, then proximity to the arrival point and stable ID. A carried meal restores 50 HP and 60 ticks of protection. Stay with the rescuer. If nobody can take over, emergency recovery returns the founder home at 70 HP with 120 protected ticks and no additional charge. Background rescue uses outdoor trails. Indoor aid requires entering the same room.
+
+Use [control cases](character-control.test.ts), [founder work](founder.test.ts), [rescue](rescue-control.test.ts), [issued equipment](controlled-kit.test.ts), [WebSocket seats](world-service.test.ts) and [desktop and phone controls](roster-preview.mjs) to exercise this contract.
+
 ## The field book and Maplevale
 
 The HUD journal title opens the book and its chevron folds the tracker. Offer Active, Quest lines, Completed and Recruitment views. A recorded ID belongs to exactly one chapter. Show only revealed step names, keep inferred history separate from earned rewards and never pay for viewing a record. A selected side quest or invitation can take over gold guidance. Clearing it or finishing it restores automatic guidance. Selecting a region waypoint temporarily overrides travel directions until arrival. Keep previous quest IDs, active test keys, checkpoints and campaign saves intact.
@@ -356,7 +364,7 @@ From solo play, open **Field guide → Playtest** or press **F8**. Filter by Fir
 | `tusker`, `matriarch`, `briarking`, `titan` | Paused near the four regional guardians. |
 | `marketday` | Delivery supplies at King’s Crossing. |
 | `tailoring` | Regional supplies and a home forge. |
-| `night-watch`, `last-stand` | Watch Reed fight after his spear breaks, or follow an assault after player death through dawn and rebuilding. |
+| `night-watch`, `last-stand` | Watch Reed fight after his spear breaks, or follow an assault after a character falls through dawn and rebuilding. |
 | `sunrise`, `sunset`, `midnight` | Watch phase lighting, visual coverage and settlement danger. |
 | `bench-upgrade` | Resume a Carpenter’s Bench upgrade with three wood delivered. |
 | `bench-practice` | Make the final batch to reach station level two, then collect it. |
@@ -560,7 +568,7 @@ Foragers search within 500 units of town center and avoid threats within 135 uni
 | 70–99 | Severe | 4 | 6 | 48–65 |
 | 100+ | Extreme | 5 | 8 | 60–80 |
 
-Active sentries intercept even with bare hands. Prefer usable weapons, then backups, then fight at 20% damage with short reach. Respect gear locks, auto-issue and wear. Militia can respond without losing their ordinary jobs. Visitors pursue exposed residents including sleepers after a player falls. Ignore travelers in other areas, wounded residents and offline towns. Pause recovery during nearby danger. One carried food gives a nearby wounded resident at least 50 HP and three seconds of protection.
+Active sentries intercept even with bare hands. Prefer usable weapons, then backups, then fight at 20% damage with short reach. Respect gear locks, auto-issue and wear. Militia can respond without losing their ordinary jobs. Visitors pursue exposed residents including sleepers after a player falls. Ignore travelers in other areas, wounded residents and offline towns. Hold automatic rescues near danger. One carried food gives a fallen member 50 HP and three seconds of protection.
 
 When active defenders, civilians and exposed players are gone, attack reachable structures every eight seconds for five damage. Keep night damage separate from organized raid casualties and loot penalties. Preserve rubble on its footprint through saves, with protected equipment, output, furnishings and workshop XP. Rebuild for half the base wood and stone rounded up plus one wood per additional tier, or confirm clearing for a fraction of the original materials. Repair with a hammer and one wood per ten HP rounded up, up to forty HP. Workers use stored materials under Repair or idle Build. After an incident show the report at dawn, retain it in Defense, and count each affected person and structure once.
 
@@ -588,7 +596,7 @@ A fletcher needs a workbench. Each ten-second base cycle consumes 1 stored wood 
 
 During peacetime, armed spearmen and archers within 320 units of both the player and a hostile target in their home zone assist the player. Require a real engagement. Ignore neutral animals, preserve personal drops, apply normal attack range, skill, ammunition and weapon wear, and resume patrol when safe. Raid warnings and raids take precedence. A zone with a bed and a resident who has arrived suppresses wild animal respawns. Existing animals and livestock remain. Resume normal respawns upon abandonment and preserve boar wounds when disengaging. See [settlement watch checks](settlement-watch.test.ts).
 
-Spearmen and archers train on patrol and rally north, east or south on warning. They respond to raids immediately without productive duties. Melee defenders intercept enemies and archers try to keep their distance. Each combat skill level above one adds one damage. Archery accuracy ranges from 82% to 98%. Equipped militia keep working behind an intact wall and deploy on a breach. Other civilians shelter. At zero HP, retreat home and recover before returning to duty. An overrun prioritizes a wounded resident for the existing single casualty. Return their equipment and remaining ammunition to town stock.
+Spearmen and archers train on patrol and rally north, east or south on warning. They respond to raids immediately without productive duties. Melee defenders intercept enemies and archers try to keep their distance. Each combat skill level above one adds one damage. Archery accuracy ranges from 82% to 98%. Equipped militia keep working behind an intact wall and deploy on a breach. Other civilians shelter. At zero HP, wait for rescue before returning to duty. An overrun can leave a defender fallen. Keep the member, their equipment and ammunition, and retain the existing town storage losses.
 
 ## Art direction
 

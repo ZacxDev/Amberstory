@@ -36,6 +36,7 @@ export const wheelTicks = 80,
 export function cartState() {
   return {
     wheels: 0,
+    operator: undefined as number|undefined,
     station: undefined as number | undefined,
     job: "" as "" | "wheel" | "cart",
     batches: undefined as number | undefined,
@@ -54,7 +55,16 @@ export function cartState() {
 
 // Wheels in older saves were held directly by the workshop.
 export const carriedWheels = (p: Player) => p.cart.wheels + p.wheel;
+export function parkedParts(p:Player,k:"wheel"|"handcart"){
+  let total=0;
+  for(const r of p.founder?[p.founder,...p.residents]:p.residents){
+    if(!r.body) continue;
+    for(const bag of [r.personal??[],r.body.reserve])for(const item of bag)if(item?.id===k)total+=item.amount;
+  }
+  return total;
+}
 export const waitingWheels = (p: Player) =>
+  parkedParts(p,"wheel") +
   p.storage.wheel +
   p.pending.wheel +
   [...p.buildings,...(p.rubble??[])].reduce(
@@ -106,7 +116,7 @@ export function validCart(p: Player) {
           ? c.remaining <= wheelTicks && carriedWheels(p) < 2
           : c.job === "cart" &&
             c.remaining <= cartTicks &&
-            carriedWheels(p) === 2);
+            carriedWheels(p)+parkedParts(p,"wheel") === 2);
 }
 
 export function nearWorkshop(p: Player) {
@@ -131,7 +141,7 @@ function workReason(p: Player, wheel: boolean) {
   if (!nearWorkshop(p)) return "Visit your wagon workshop";
   if (p.craft) return "Finish your current craft first";
   if (
-    p.handcart ||
+    p.handcart || parkedParts(p,"handcart") ||
     p.storage.handcart ||
     p.pending.handcart ||
     p.rubble?.some(b=>b.finished?.some(s=>s?.id==="handcart")) ||
@@ -229,6 +239,7 @@ export function cartCommand(w: World, p: Player, command: Command) {
     case "craftWheel":
     case "craftCart":
       stop(p);
+      c.operator=p.controlledCharacterId;
       c.job = op === "craftWheel" ? "wheel" : "cart";
       c.station = craftSite(p, c.job)?.uid;
       c.remaining = c.job === "wheel" ? wheelTicks : cartTicks;
@@ -238,6 +249,7 @@ export function cartCommand(w: World, p: Player, command: Command) {
     case "cancelCart":
       c.manualPause = undefined;
       c.batches = undefined;
+      c.operator=undefined;
       c.job = "";
       c.station = undefined;
       c.remaining = 0;
@@ -285,6 +297,9 @@ export function cartCommand(w: World, p: Player, command: Command) {
 export function tickCart(w: World, p: Player) {
   const c = p.cart;
   if (!c.job) return;
+  if(c.operator!==undefined&&c.operator!==(p.controlledCharacterId??1000000)){
+    c.paused="Switch back to the original crafter";return;
+  }
   const wheel = c.job === "wheel";
   c.paused = craftInterruption(p, w.t, c) || workReason(p, wheel);
   if (c.paused) return;
@@ -319,6 +334,7 @@ export function tickCart(w: World, p: Player) {
   }
   c.batches=undefined;
   c.station = undefined;
+  c.operator=undefined;
   c.job = "";
   c.manualPause = undefined;
   if (wheel) {

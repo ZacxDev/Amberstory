@@ -55,3 +55,18 @@ test("Mouse buttons share keyboard alternatives and persist independently of con
   assert.equal(conflict(map, "primary", "Mouse2")?.action, "use");
   assert.equal(conflict(map, "pad", "Mouse2"), undefined);
 });
+
+test("roster shortcuts preserve custom keys from before character switching", () => {
+  const map: Partial<ReturnType<typeof defaults>> = defaults();
+  delete map.roster;
+  delete map.nextMember;
+  delete map.previousMember;
+  map.inventory!.primary = "U";
+  map.jump!.pad = "L3";
+  const restored = readBindings(JSON.stringify({ map, deadzone: 0.2 }));
+  assert.equal(restored.map.inventory.primary, "U");
+  assert.equal(restored.map.roster.primary, "");
+  assert.equal(restored.map.roster.pad, "");
+  assert.equal(restored.map.nextMember.primary, "]");
+  assert.equal(restored.map.previousMember.primary, "[");
+});

@@ -1,3 +1,5 @@
+import { characterCommand,succession,founderId } from "./character-control.ts";
+import { reviveMember } from "./rescue-control.ts";
 import { emptyParts,type WorkshopPart } from "./workshop-parts.ts";
 import { createTerrain, type TerrainState } from "./terrain.ts";
 import { linkTerrain, restoreTerrain } from "./terrain-state.ts";
@@ -9,7 +11,7 @@ import {pathCommand} from "./path-build.ts";
 import {pathId,defaultPaths, pathBonus, pathsFor, type PathMap, type PathUndo} from "./paths.ts";
 import { freezeTowns, setPresence, tradeCommand, visiting } from "./multiplayer.ts";
 import { working } from "./activity.ts";
-import {equippedMelee, isHaftWeapon, restoreWeapons, weaponState, weaponDamage, swingProfile, meleeImpact} from "./weapons.ts";
+import {wearIssuedSpear,equippedMelee, isHaftWeapon, restoreWeapons, weaponState, weaponDamage, swingProfile, meleeImpact} from "./weapons.ts";
 import { pauseCraft } from "./active-craft.ts";
 import { awardStation } from "./station-xp.ts";
 import { woodwork } from "./woodworking.ts";
@@ -77,7 +79,7 @@ import {
 } from "./tutorial.ts";
 import { rescueState, tickRescue, enemiesFor } from "./rescue.ts";
 import { attack as attackBoar } from "./wildlife.ts";
-import { bowRange, rangedHit } from "./archery.ts";
+import { hasBow, canShoot, bowRange, rangedHit } from "./archery.ts";
 import { recordDelivery } from "./inventory.ts";
 import {
   townState,
@@ -440,6 +442,10 @@ export function player(
     farmDelivery: bot,
     workers: bot ? 1 : 0,
     job: (bot ? "wood" : "") as "" | Job,
+    controlledCharacterId: undefined as number|undefined,
+    founder: undefined as Resident|undefined,
+    issueKeys: undefined as Partial<Record<import("./equipment.ts").Slot,string>>|undefined,
+    issued: undefined as Partial<Record<import("./equipment.ts").Slot,import("./armory.ts").KitSlot|"priority">>|undefined,
     residents: [] as Resident[],
     nextResident: 0,
     quest: 0,
@@ -987,7 +993,7 @@ export function hostActive(owner: Player, kind: string) {
   return (
     kind === "hall" ||
     (owner.specialists.includes(kind) &&
-      !owner.residents.some((r) => r.specialty === kind && r.escort))
+      !owner.residents.some((r) => r.specialty === kind && (r.escort || r.controlled || r.fallen)))
   );
 }
 export function interactions(w: World, p: Player) {
@@ -1550,6 +1556,7 @@ function regrow(w:World,frozen?:Set<string>){
       }
     }
     export function hurtPlayer(h: Player, damage: number, source?: "poison") {
+  if(h.dead)return 0;
   const loss = Math.min(
     h.hp,
     Math.max(1, damage - armor(h.equipped) - bonuses(h).armor),
@@ -1597,7 +1604,7 @@ export function swingWeapon(w: World, p: Player, m: Point & { kind: string; spec
   p.action = weapon ?? "sword";
   if (weapon) {
     p.weaponXP[weapon]++;
-    if (isTool(weapon)) wearTool(w,p,weapon);
+    if (isTool(weapon)) { if(weapon!=="spear"||!wearIssuedSpear(p))wearTool(w,p,weapon); }
     else {
       const g=p.wornGear.spear!;
       if (g.durability && (!buffs.preserve || randomLoot(p)*100>=buffs.preserve)) g.durability--;
@@ -1659,7 +1666,7 @@ function trackEnemy(w: World, p: Player) {
     return;
   }
   const gap = dist(p, enemy);
-  const ranged = gap > interactionReach && !!p.equipped.ranged && p.arrow > 0;
+  const ranged = gap > interactionReach && canShoot(p);
   if (gap > (ranged ? bowRange : interactionReach)) {
     p.target = { x: enemy.x, y: enemy.y };
     return;
@@ -1673,6 +1680,7 @@ function trackEnemy(w: World, p: Player) {
   else if (m) attackMob(w, p, m, ranged);
 }
 function use(w: World, p: Player, focus = "", dest?: Point & {siteUid?:number}) {
+  if (focus.startsWith("revive-"))return reviveMember(w,p,Number(focus.slice(7)));
   if (visiting(w,p)) {
     if (focus.startsWith("loot-")) return collect(w,p,Number(focus.slice(5)));
     const exit=doors(p).find(d=>(!focus || focus===d.kind) && dist(d,p)<interactionReach);
@@ -1684,8 +1692,7 @@ function use(w: World, p: Player, focus = "", dest?: Point & {siteUid?:number}) 
     return fieldAction(w, p, focus);
   if (focus.startsWith("escort-")) return;
   if (focus.startsWith("aid-"))return aidResident(w,p,Number(focus.slice(4)));
-  if (focus.startsWith("revive-"))
-    return reviveEscort(w, p, Number(focus.slice(7)));
+
   if (focus === "handcart") return openCart(w, p);
   if (p.cart.hitched && !focus)
     return note(w, p, "Unhitch the cart to fight or work");
@@ -1818,6 +1825,7 @@ function use(w: World, p: Player, focus = "", dest?: Point & {siteUid?:number}) 
   note(w, p, "Move closer to a doorway, resource or enemy");
 }
 export type Command = {
+  member?: number;
   cells?: number[];
   flip?: boolean;
   op: string;
@@ -1878,9 +1886,9 @@ export function isBuildable(
   );
 }
 export function command(w: World, p: Player, c: Command) {
-  if (p.offline) return;
+  if (p.offline || (c.member !== undefined && c.member !== (p.controlledCharacterId??founderId))) return;
   if (visiting(w,p) && c.op === "go" && typeof c.key === "string" && c.key &&
-      !c.key.startsWith("loot-") && !doors(p).some(d=>d.kind === c.key)) {
+      !c.key.startsWith("loot-") && !c.key.startsWith("revive-") && !doors(p).some(d=>d.kind === c.key)) {
     return note(w,p,"Visiting · Only the owner can use town supplies");
   }
   syncStorage(p);
@@ -1906,6 +1914,7 @@ function execute(w: World, p: Player, c: Command) {
   )
     return;
   const fail = (s = "Need more resources") => note(w, p, s);
+  if(characterCommand(w,p,c)){chosenMob.delete(p);return;}
   if (p.dead) {
     if (op === "respawn") {
       p.dead = false;
@@ -2296,7 +2305,7 @@ function execute(w: World, p: Player, c: Command) {
     p.focus = key.slice(0, 32);
     if (
       key.startsWith("enemy-") ||
-      (key.startsWith("boar-") && p.equipped.ranged)
+      (key.startsWith("boar-") && hasBow(p))
     )
       trackEnemy(w, p);
   }
@@ -2536,7 +2545,7 @@ export function tick(w: World, connected?: Set<number>) {
     if (
       !p.dead &&
       (p.focus.startsWith("enemy-") ||
-        (p.focus.startsWith("boar-") && p.equipped.ranged))
+        (p.focus.startsWith("boar-") && hasBow(p)))
     )
       trackEnemy(w, p);
     else if (!p.dead && hunting(p.focus)) trackBoar(w, p);
@@ -2666,6 +2675,7 @@ export function tick(w: World, connected?: Set<number>) {
   }
   for (const p of w.players) {
     if (p.offline) continue;
+    succession(w,p);
     if (p.cart.hitched) Object.assign(p.cart, { zone: p.zone, x: p.x, y: p.y });
     if (p.openChest && !activeChest(w, p)) closeChest(p);
     syncStorage(p);

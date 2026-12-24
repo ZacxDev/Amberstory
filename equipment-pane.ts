@@ -1,3 +1,6 @@
+import { activeResident } from "./character-control";
+import { residentProfile } from "./resident-ui";
+import { kitName } from "./armory";
 import { meleeSelector } from "./weapon-ui";
 import { encodeLook } from "./appearance";
 import { finishKey, renderAvatar } from "./avatar";
@@ -24,8 +27,10 @@ const sockets: Record<ClothingSlot, [string, Item]> = {
 let mirrorKey = "",
   portrait = "";
 function mirror(p: Player) {
+  const actor=activeResident(p);
+  const look=actor?residentProfile(actor.sprite).look:p.look;
   const key =
-    encodeLook(p.look) +
+    encodeLook(look) +
     gearKey(p.equipped) +
     finishKey(p.wornGear) +
     ":" +
@@ -33,7 +38,7 @@ function mirror(p: Player) {
     ":" +
     (p.quest >= 2);
   if (key !== mirrorKey) {
-    portrait = renderAvatar(p.look, undefined, {
+    portrait = renderAvatar(look, undefined, {
       pack: p.pack,
       ember: p.quest >= 2,
       equipped: p.equipped,
@@ -65,6 +70,10 @@ function socket(p: Player, slot: ClothingSlot) {
 
 // Keep the tool belt markup intact for quest cues and drag-and-drop.
 export function equipmentPane(p: Player, belt: string) {
+  const actor=activeResident(p);
+  const issued=actor?[actor.kit.weapon,actor.kit.backup,actor.kit.tool]
+    .map(item=>item && "uid" in item?kitName(item)+" · "+item.hp+" uses":"")
+    .filter(Boolean).join(" / "):"";
   const defense = armor(p.equipped) + bonuses(p).armor;
   const { level } = playerProgress(p.xp);
   return `<div class="worn equipment-pane">
@@ -78,5 +87,6 @@ export function equipmentPane(p: Player, belt: string) {
  <div class="doll-divider"><span>Tool belt</span></div>
  ${belt}
  ${meleeSelector(p)}
+ ${issued?"<small>Issued · "+issued+"</small>":""}
  </div>`;
 }

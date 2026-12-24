@@ -80,8 +80,9 @@ export function viewFor(w: World, id: number) {
             notice: "",
             openChest: "",
             openStorage: "",
+            founder:p.founder?{...p.founder,personal:[],body:undefined}:undefined,
             residents: p.residents.map((r) => ({
-              ...r, personal: [],
+              ...r, personal: [],body:undefined,
               ...(r.companion ? {companion:{mode:r.companion.mode}} : {}),
             })),
           },

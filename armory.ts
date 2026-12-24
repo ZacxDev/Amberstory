@@ -1,3 +1,4 @@
+import {weapons} from "./kit-weapons.ts";
 import { bowCost } from "./workshop-parts.ts";
 import { wearCondition,headTool,toolNames } from "./axe-model.ts";
 import {isHaftWeapon} from "./weapons.ts";
@@ -118,15 +119,6 @@ export const kitSlots = [
   "gloves",
 ] as const;
 export type KitSlot = (typeof kitSlots)[number];
-const weapons = {
-  woodenSpear: { damage: 6, range: 105 },
-  club: { damage: 10, range: 90 },
-  flail: { damage: 11, range: 115 },
-  spear: { damage: 9, range: 115 },
-  ironSpear: { damage: 14, range: 125 },
-  bow: { damage: 8, range: 290 },
-  reinforcedBow: { damage: 13, range: 340 },
-};
 const workBoost = {
   axe: 20,
   pickaxe: 20,
@@ -357,6 +349,7 @@ function fitsRole(r: Resident, item: KitItem, slot: KitSlot) {
   return true;
 }
 export function issueReason(r: Resident, item: KitItem) {
+  if (r.controlled) return "Use your active inventory";
   const slot = kitSlot(item, r);
   if (playerBow(item)) return "Keep Moss’s bow for yourself";
   if (stockLocked(item)) return "Unlock the item first";
@@ -417,7 +410,7 @@ export function readyAxe(p: Player,r: Resident) {
 export function readyHammer(p: Player, r: Resident) {
   return (
     personalHammer(r) ??
-    [r.priorityTool, r.kit?.tool].find(
+    [r.body?.gear?.hammer, r.priorityTool, r.kit?.tool].find(
       (s) => s?.id === "hammer" && working(s),
     ) ??
     (p.autoIssue &&
@@ -433,6 +426,16 @@ export function readyHammer(p: Player, r: Resident) {
   );
 }
 export function activeTool(r: Resident) {
+  // Use the actual personal piece. Never copy wear into a second kit or
+  // return an equipped founder tool to the settlement's lending pool.
+  if (r.body?.gear) {
+    const roles = r.companion ? fieldTools(r) : toolFor(r);
+    for (const role of roles) {
+      if (role !== "axe" && role !== "pickaxe" && role !== "hammer") continue;
+      const item = r.body.gear[role];
+      if (item && working(item)) return item;
+    }
+  }
   if (r.companion) return r.priorityTool ?? r.kit.tool;
   if (r.job === "build" || r.job === "repair" || r.job === "craft") {
     const own = personalHammer(r);
@@ -695,7 +698,7 @@ function rank(r: Resident) {
 // and primary weapons always take precedence over archers' backups.
 export function issueKits(p: Player) {
   if (!p.autoIssue || !p.residents.length) return;
-  const crew = p.residents.filter((r) => r.kit && !r.companion && r.hp > 0 && !r.wounded);
+  const crew = p.residents.filter((r) => !r.controlled && r.kit && !r.companion && r.hp > 0 && !r.wounded);
   if (
     !p.gearChest.length &&
     !p.armory.length &&
@@ -764,7 +767,7 @@ export function issueKits(p: Player) {
   // Replacements come only from free supplies after the town roster.
   // Companions abroad must rely entirely on what they carried out.
   for (const r of p.residents)
-    if (r.companion && r.hp && r.escort?.zone === p.name &&
+    if (!r.controlled && r.companion && r.hp && r.escort?.zone === p.name &&
         r.fieldJobs?.includes("defend") && (defenseWeapon(r).unarmed || !weaponType(r) ||
           (!r.quiver && p.arrows && isBow(weaponType(r)!))))
       outfitCompanion(p, r, true);
@@ -891,6 +894,7 @@ export function armoryCommand(w: World, p: Player, c: Command): boolean {
     return true;
   }
   const r = p.residents.find((a) => a.id === i);
+  if (r?.controlled && ["issue","lockKit","returnKit"].includes(op)) return fail("Use your active inventory");
   if (r?.companion && r.escort?.zone!==p.name && ["issue","lockKit","returnKit"].includes(op)) return fail("Bring your companion home to change equipment");
   if (op === "lockKit" || op === "returnKit") {
     const slot = kitSlots.find((s) => s === key);
@@ -1069,7 +1073,7 @@ export function validArmory(
 // Pick from free stock only while packing in town. Never strip a pinned
 // item or let town auto-issue reach into a travelling party.
 export function outfitCompanion(p: Player, r: Resident, weaponsOnly = false) {
-  if (!r.companion || r.escort?.zone !== p.name || (!weaponsOnly && p.zone!==p.name)) return;
+  if (r.controlled || !r.companion || r.escort?.zone !== p.name || (!weaponsOnly && p.zone!==p.name)) return;
   if (!weaponsOnly) returnPriorityTool(p,r);
   function choose(slot:"tool"|"weapon"|"backup", accept:(id:string)=>boolean) {
     const old=r.kit[slot];

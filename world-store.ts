@@ -57,14 +57,16 @@ function serialize(state: World) {
   return JSON.stringify(
     {
       state: { ...state, pvp: state.pvp ?? false },
+      founders: state.players.map(p=>p.founder?routeSnapshot(p.founder):null),
       routes: state.players.map((p) => p.residents.map(routeSnapshot)),
     },
     (k, v) => (k === "networkId" ? undefined : v),
   );
 }
 function deserialize(raw: string) {
-  const { state, routes } = JSON.parse(raw);
+  const { state, routes, founders } = JSON.parse(raw);
   const w = restoreWorld(state);
+  w.players.forEach((p,i)=>{if(p.founder && founders?.[i])restoreRoute(p.founder,founders[i]);});
   w.players.forEach((p, i) =>
     p.residents.forEach((r, j) => restoreRoute(r, routes?.[i]?.[j])),
   );

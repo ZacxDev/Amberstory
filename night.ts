@@ -24,7 +24,7 @@ import {
   note,
   hitMob,
 } from "./world.ts";
-import { type Resident } from "./residents.ts";
+import { workCrew, type Resident } from "./residents.ts";
 import { attackStructure } from "./night-damage.ts";
 import { recordNightWound } from "./night-report.ts";
 import { deployed, engageGuard, homeDefender } from "./military.ts";
@@ -35,6 +35,7 @@ import { waypoint } from "./resident-routing.ts";
 import { postSite } from "./regional.ts";
 import { randomLoot } from "./gear.ts";
 import { syncStorage } from "./storage.ts";
+import { fallResident } from "./rescue-control.ts";
 
 export function nocturnal(m: Mob) {
   return !!m.species && Object.hasOwn(nightBeasts, m.species);
@@ -89,7 +90,7 @@ export function nightThreat(w: World, p: Player) {
       const bed = p.buildings.find((b) => b.uid === p.roomId);
       if (bed && dist(m, bed) < 120) return "An intruder is near your home";
     }
-    for (const r of p.residents) {
+    for (const r of workCrew(p)) {
       if ((r.escort?.zone ?? p.name) !== m.zone || !r.hp) continue;
       if (dist(r, m) < 115 && (!deployed(p, r) || r.hp < 45))
         return r.name + " is in danger";
@@ -192,7 +193,7 @@ function safeSpawn(w: World, zone: string, at: Point, town?: Player) {
     w.players.some(
       (p) =>
         !p.offline && ((p.zone === zone && dist(p, at) < 195) ||
-        p.residents.some(
+        workCrew(p).some(
           (r) => (r.escort?.zone ?? p.name) === zone && dist(r, at) < 165,
         )),
     )
@@ -349,10 +350,7 @@ function attackWorker(w: World, p: Player, m: Mob, r: Resident) {
   });
   if (!r.hp) {
     recordNightWound(w,p,r);
-    r.wounded = !r.escort;
-    r.status = r.escort ? "Needs revival" : "Wounded";
-    r.moving = false;
-    note(w, p, r.name + " was wounded by a night visitor");
+    fallResident(w,p,r);
   }
 }
 export function nightTurn(w: World, m: Mob, connected?: Set<number>) {
@@ -393,6 +391,10 @@ function takeTurn(w: World, m: Mob, connected?: Set<number>) {
     (m.threat ? m.threat.target === a.id : dist(a,m) < 220 * aggression(m,w.t)));
   if (hero) {
     fight(w, m, hero);
+    if (hero.dead && hero.controlledCharacterId !== undefined) {
+      const victim = hero.residents.find(r => r.id === hero.controlledCharacterId);
+      if (victim) recordNightWound(w, hero, victim);
+    }
     return true;
   }
   delete m.threat;
@@ -400,7 +402,7 @@ function takeTurn(w: World, m: Mob, connected?: Set<number>) {
   // A bed, indoor owner or civilian's shelter order is not immunity.
   let defender: Resident | undefined, civilian: Resident | undefined;
   let protectedResident = false;
-  for (const r of p.residents) {
+  for (const r of workCrew(p)) {
     if (r.wounded || !r.hp || (r.escort?.zone ?? p.name) !== p.name || acrossGate(p,m,r)) continue;
     if ((r.escort?.protectedUntil ?? 0) > w.t || (r.aidedUntil ?? 0) > w.t) {
       protectedResident = true;

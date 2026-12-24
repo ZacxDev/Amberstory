@@ -18,6 +18,7 @@ import {
   wearKit,
 } from "./armory.ts";
 import {
+  workCrew,
   approach,
   restoreResident,
   learn,
@@ -45,6 +46,7 @@ import { pushAway } from "./combat.ts";
 import { awardTown } from "./town.ts";
 import { storageRoom, syncStorage } from "./storage.ts";
 import { foodState } from "./needs.ts";
+import { fallResident } from "./rescue-control.ts";
 
 export const rallyPoints = {
   east: { x: 375, y: 140 },
@@ -270,6 +272,7 @@ function assistTarget(
 // civilian jobs without changing assignments, in-flight cargo or production.
 export function militaryDuty(w: World, p: Player, r: Resident): boolean {
   const danger = nearbyVisitor(w,p,r);
+  if (!r.hp && !p.bot) return true;
   if (r.wounded) {
     if (danger) {
       if (r.hp) retreat(p, r, "Sheltering");
@@ -418,7 +421,7 @@ export function engageGuard(w: World, p: Player, m: Mob) {
   if ((!p.underAttack && !nocturnal(m)) || m.threat) return false;
   let defender: Resident | undefined,
     range = p.wallHP ? 90 : 185;
-  for (const r of p.residents) {
+  for (const r of workCrew(p)) {
     const d = dist(m, r);
     if (
       d > range ||
@@ -454,10 +457,8 @@ export function engageGuard(w: World, p: Player, m: Mob) {
     });
     wearKit(defender, "armor");
     if (!defender.hp) {
-      defender.wounded = !defender.escort;
       if (nocturnal(m)) recordNightWound(w,p,defender);
-      defender.status = defender.escort ? "Needs revival" : "Wounded";
-      note(w, p, defender.name + (defender.escort ? " fell · Bring 1 food to revive" : " was wounded and is retreating home"));
+      fallResident(w, p, defender);
     } else pushAway(m, defender, 14 * (1 - stats.knockbackResist / 100));
   }
   return true;

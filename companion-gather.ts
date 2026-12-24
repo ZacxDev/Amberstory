@@ -9,6 +9,7 @@ import { trackFood } from "./needs.ts";
 import { leadership, type FieldJob } from "./party.ts";
 import {
   approach,
+  workCrew,
   learn,
   workRate,
   type Job,
@@ -138,7 +139,7 @@ function claimed(w: World, r: Resident, index: number, drop = false) {
     (p) =>
       !p.offline &&
       ((!drop && p.harvest === index) ||
-        p.residents.some(
+        workCrew(p).some(
           (a) =>
             a !== r &&
             a.hp > 0 &&

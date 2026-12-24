@@ -14,7 +14,7 @@ import { acrossGate, nocturnal } from "./night.ts";
 import { recordNightDamage } from "./night-report.ts";
 import { buildingMaxHP } from "./raids.ts";
 import { waypoint } from "./resident-routing.ts";
-import { ensureResidents } from "./residents.ts";
+import { ensureResidents, workCrew } from "./residents.ts";
 import { wake } from "./sleep.ts";
 import { recoverItems, syncStorage } from "./storage.ts";
 import { furnishings } from "./rooms.ts";
@@ -187,6 +187,13 @@ function ruin(w: World, p: Player, b: Site) {
     if (p.activeRack === b.uid) p.activeRack = 0;
   }
   for (const a of w.players) {
+    for (const r of workCrew(a)) {
+      if (!r.body || !r.escort || r.escort.zone !== p.name + "/" + b.kind || r.body.roomId !== (b.uid ?? 0)) continue;
+      r.body.roomId = 0;
+      r.escort.zone = p.name;
+      r.x = b.x;
+      r.y = b.y;
+    }
     if (a.zone !== p.name + "/" + b.kind || a.roomId !== (b.uid ?? 0)) continue;
     wake(a);
     travel(a, p.name, b.x, b.y);

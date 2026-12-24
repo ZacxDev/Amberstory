@@ -160,7 +160,15 @@ export function freezeTowns(w: World) {
       if (b.batch && b.batch.ready > t) b.batch.ready++;
       if (b.output && b.output.at + 32 > t) b.output.at++;
     }
-    for (const r of p.residents) {
+    for (const r of p.founder?[p.founder,...p.residents]:p.residents) {
+      const b = r.body;
+      if(b) {
+        if(b.invulnerable>t)b.invulnerable++;
+        if(b.cool>t)b.cool++;
+        if(b.craft && b.craft.resumeAt>t)b.craft.resumeAt++;
+        if(b.hindrance.poison>t)b.hindrance.poison++;
+        if(b.hindrance.slow>t)b.hindrance.slow++;
+      }
       if ((r.aidedUntil??0)>t)r.aidedUntil!++;
       if (r.cool > t) r.cool++;
       if (r.militaryCooldown > t) r.militaryCooldown++;

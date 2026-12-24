@@ -106,3 +106,91 @@ test("only members can connect and only the host can manage a copied world", asy
     400,
   );
 });
+
+test(
+  "two connected seats cannot take each other's residents or read inactive packs",
+  { timeout: 15000 },
+  async (t) => {
+    const service = worldService(":memory:");
+    const server = createServer((req, res) => {
+      void service.api(req, res);
+    });
+    service.attach(server);
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    const origin = "http://127.0.0.1:" + (server.address() as AddressInfo).port;
+    const sockets: WebSocket[] = [];
+    t.after(() => {
+      for (const socket of sockets) socket.terminate();
+      service.shutdown();
+      server.close();
+    });
+    async function request(action: string, body: object) {
+      const response = await fetch(origin + "/api/worlds/" + action, {
+        method: "POST",
+        headers: { Origin: origin, "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      assert.equal(response.status, 200);
+      return (await response.json()) as {
+        room: string;
+        token: string;
+        code: string;
+      };
+    }
+    const source = preset("town").world;
+    source.seed = undefined;
+    const owner = await request("create", {
+      name: "Pine",
+      state: source,
+      hostKey: process.env.MAPLE_HOST_KEY,
+    });
+    const guest = await request("join", {
+      name: "Ash",
+      code: (await request("invite", owner)).code,
+    });
+    async function connect(token: string) {
+      const socket = new WebSocket(
+        origin.replace("http", "ws") + "/play?room=" + owner.room,
+        { origin },
+      );
+      sockets.push(socket);
+      const frame = async () =>
+        JSON.parse(String((await once(socket, "message"))[0]))
+          .state as typeof source;
+      await once(socket, "open");
+      socket.send(JSON.stringify({ token }));
+      await frame();
+      return { socket, frame };
+    }
+    const host = await connect(owner.token),
+      other = await connect(guest.token);
+    const send = (s: WebSocket, op: string, i: number, member: number) =>
+      s.send(JSON.stringify({ op, i, member }));
+    send(other.socket, "switchCharacter", 0, 1000000);
+    send(host.socket, "switchCharacter", 0, 1000000);
+    const until = async (c: typeof host, active?: number) => {
+      for (let n = 0; n < 25; n++) {
+        const state = await c.frame();
+        if (state.players[0].controlledCharacterId === active) return state;
+      }
+      throw Error("No matching character frame");
+    };
+    const [local, remote] = await Promise.all([
+      until(host, 0),
+      until(other, 0),
+    ]);
+    assert.ok(local.players[0].founder?.body);
+    assert.equal(remote.players[0].founder?.body, undefined);
+    assert.equal(remote.players[2].controlledCharacterId, undefined);
+    send(host.socket, "switchCharacter", 1, 1000000);
+    await host.frame();
+    assert.equal((await host.frame()).players[0].controlledCharacterId, 0);
+    host.socket.close();
+    await once(host.socket, "close");
+    const back = await connect(owner.token);
+    assert.equal((await back.frame()).players[0].controlledCharacterId, 0);
+    send(back.socket, "switchCharacter", 1000000, 0);
+    assert.equal((await until(back)).players[0].gold, source.players[0].gold);
+  },
+);

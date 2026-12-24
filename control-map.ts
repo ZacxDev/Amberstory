@@ -23,6 +23,9 @@ export const actions = {
   guide: "Field book",
   lights: "Lighting",
   party: "Companions",
+  roster: "Switch character",
+  nextMember: "Next character",
+  previousMember: "Previous character",
   craft: "Craft",
   diplomacy: "Diplomacy",
   defense: "Defense",
@@ -75,6 +78,9 @@ const keyboard: Partial<Record<Action, string>> = {
   guide: "B",
   lights: "L",
   party: "P",
+  roster: "U",
+  nextMember: "]",
+  previousMember: "[",
   craft: "X",
   diplomacy: "Y",
   defense: "H",
@@ -102,6 +108,7 @@ const gamepad: Partial<Record<Action, string>> = {
   map: "Select",
   settings: "Start",
   jump: "R3",
+  roster: "L3",
   journal: "D-pad ↑",
   party: "D-pad ↓",
   town: "D-pad ←",
@@ -166,6 +173,13 @@ export function readBindings(raw: string | null) {
         next[action][slot] = value;
       }
     }
+    // A newly introduced shortcut must not override an older custom binding.
+    for (const action of actionList)
+      if (!map[action])
+        for (const slot of slots) {
+          if (used.has((slot === "pad" ? "pad" : "key") + next[action][slot]))
+            next[action][slot] = "";
+        }
     return { map: next, deadzone: Number(deadzone) };
   } catch {
     return fallback;

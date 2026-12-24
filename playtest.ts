@@ -1,3 +1,4 @@
+import {validControl} from "./control-save.ts";
 import { workshopParts,benchParts } from "./workshop-parts.ts";
 import { restoreTerrain } from "./terrain-state.ts";
 import { validRecovered } from "./axe-model.ts";
@@ -28,7 +29,7 @@ import { wagonItem } from "./inventory.ts";
 import { drain } from "./feedback.ts";
 import { openChest, detachChest } from "./chests.ts";
 import { restoreChests, validChests } from "./treasure.ts";
-import { cartState, validCart, carriedWheels, waitingWheels } from "./cart.ts";
+import { cartState, validCart, carriedWheels, waitingWheels, parkedParts } from "./cart.ts";
 import { axeHits, restoreCamps, validCamps } from "./camps.ts";
 import { restoreTents } from "./tent.ts";
 import { setupRoom } from "./construction.ts";
@@ -86,7 +87,7 @@ export const scenarios = {
   riverbank: ["River gravel","Walk the exposed bar, pick flint and inspect terrain with F8.","flintStone"],
   "flint-trail": ["Beyond the home bank","Home Vale is picked clean. Follow the east trail to find another gravel bar.","trail-sign-town"],
   "night-watch":["Last spear","Resume to watch Reed break his spear and keep fighting. Open Defense to check the watch.","kit-woodenSpear"],
-  "last-stand":["After the fall","Let the attackers finish their assault or respawn to save your residents. Review the damage in Defense at dawn.","status-guard"],
+  "last-stand":["After the fall","Take control of the next survivor. If everyone falls, recover at home and revive them with food. Check Defense at dawn.","status-guard"],
   roads: ["Pave the town", "Open Build → Paths. Paint a dirt trail, upgrade it to cobblestone, then pull your handcart along it.", "trail-sign-town"],
   companions:["Lead a party","In Town, open Fern’s Companion tab. Pick Mine copper and join up. Bring a defender to Willowfen.","avatar-pickaxe"],
   "party-copper":["Copper expedition","Watch Fern mine copper. Open her inventory or head home to unload.","copperOre"],
@@ -1520,6 +1521,7 @@ function makePreset(scenario: Scenario): Run {
 export function encodeRun(run: Run) {
   return JSON.stringify({
     ...run,
+    founders:run.world.players.map(p=>p.founder?routeSnapshot(p.founder):null),
     routes: run.world.players.map((p) => p.residents.map(routeSnapshot)),
   });
 }
@@ -1528,9 +1530,9 @@ export function encodeRun(run: Run) {
 export function decodeRun(raw: string): Run {
   if (raw.length > 2_000_000) throw Error("Checkpoint is too large.");
   const {
-    routes,
+    routes,founders,
     ...run
-  }: Run & { routes?: ReturnType<typeof routeSnapshot>[][] } = JSON.parse(
+  }: Run & { routes?: ReturnType<typeof routeSnapshot>[][];founders?:(ReturnType<typeof routeSnapshot>|null)[] } = JSON.parse(
     raw,
     (key, value) => {
       if (
@@ -1583,7 +1585,7 @@ export function decodeRun(raw: string): Run {
     p.handcart ??= 0;
     p.cart ??= cartState();
     p.activeWorkshop ??= 0;
-    if ((p.craft && p.cart?.job) || !validCart(p)) throw Error("Invalid handcart state.");
+    if ((p.craft && p.cart?.job && (p.cart.operator??1000000)===(p.controlledCharacterId??1000000)) || !validCart(p)) throw Error("Invalid handcart state.");
     p.tutorial ??= tutorialState(true);
     p.rescue ??= rescueState();
     p.arrow ??= 0;
@@ -1674,6 +1676,7 @@ export function decodeRun(raw: string): Run {
       )
     )
       throw Error("Invalid playtest inventory or settlement.");
+    if(!validControl(p,w.t,validInstance))throw Error("Invalid character control state.");
     p.rubble??=[];
     p.watchNotice??=0;
     if(!validRubble(p)||!validWatch(p.watch)||!validWatch(p.lastWatch)||
@@ -1728,7 +1731,7 @@ export function decodeRun(raw: string): Run {
         (!Array.isArray(r.personal) ||
           r.personal.length !== personalSlots ||
           !validSlots(r.personal, validInstance) ||
-          r.personal.some((s) => s && (isSpecial(s) || wagonItem(s.id))))
+          r.personal.some((s) => s && (isSpecial(s) || (!r.body && wagonItem(s.id)))))
       )
         throw Error("Invalid resident inventory.");
     restoreRest(p,w.t);if(!validRest(p,w.t))throw Error("Invalid sleep state");restoreLighting(p);if(!validLighting(p))throw Error("Invalid lighting");restoreLoot(p, w.seed!);
@@ -1823,7 +1826,7 @@ export function decodeRun(raw: string): Run {
     restoreStorage(p);
     const wheels = carriedWheels(p) + waitingWheels(p);
     const carts =
-      p.handcart +
+      p.handcart + parkedParts(p,'handcart') +
       p.pending.handcart +
       p.storage.handcart +
       Number(p.cart.built) +
@@ -1835,6 +1838,7 @@ export function decodeRun(raw: string): Run {
     if (carts > 1 || wheels > 2 || (carts && (wheels || p.cart.job)))
       throw Error("Duplicate wagon parts.");
     migrateQuests(p);
+    if(p.founder && founders?.[i])restoreRoute(p.founder,founders[i]);
     p.residents.forEach((r, index) => restoreRoute(r, routes?.[i]?.[index]));
   }
   if (

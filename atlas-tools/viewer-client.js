@@ -1215,13 +1215,23 @@
             )
             .join(""),
       ) +
+      (checks.some((c) => c.id === "delegator")
+        ? "<h3>Character control and rescue</h3>" +
+          cards(
+            checks.filter(
+              (c) => c.id === "delegator" || c.id.startsWith("control-"),
+            ),
+          )
+        : "") +
       "<h3>Supply and coverage</h3>" +
       cards(
         checks.filter(
           (c) =>
             !c.id.startsWith("campaign-") &&
             !c.id.startsWith("recovery-") &&
-            !c.id.startsWith("fixture-"),
+            !c.id.startsWith("fixture-") &&
+            c.id !== "delegator" &&
+            !c.id.startsWith("control-"),
         ),
       ) +
       panel(

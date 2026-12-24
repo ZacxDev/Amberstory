@@ -8,6 +8,7 @@ Open **Playstyles** in the offline HTML. Pick a row or use the two dropdowns. St
 
 | Pair | Question | Controlled difference |
 | --- | --- | --- |
+| Settlement builder and Delegator | Can the founder work while Fern leads? | Delegator switches to Fern, assigns the founder to forage, verifies a food delivery, then switches back before metallurgy. |
 | Settlement builder and Explorer | Does early travel change when a workshop becomes available? | Only Explorer takes the optional regional circuit before fortifying. Both may travel later. |
 | Traditional and Careful trader | Can the player reach bronze on friendly terms? | Trade replaces a gift and an attack. Both trigger raid challenges. |
 | Careful trader and Spend first | Does early buying compete with recruitment? | The careful trader reserves gold for Reed after planned timber sales. Spend first tries both offers. |

@@ -6,6 +6,18 @@ Build a riverside settlement from the first flint flake to a working bronze indu
 
 [![Amberstory Mechanics Atlas showing how crafting connects to other game systems](docs/mechanics-map.png)](https://github.com/ZacxDev/Amberstory/releases/latest/download/Amberstory-Atlas.html)
 
+## Character control and rescue
+
+Select your portrait, press **U** or click the left gamepad stick to open **Switch character**. Choose **Take control** on a member of your settlement. Use **[** and **]** to cycle. These bindings can be changed in Controls.
+
+You take over where the character is standing. They use their own inventory, equipment, skills and health. Town stock, building projects and quest history remain shared. Open the roster while controlling a resident to set separate town and field priorities for the founder. Use **← Founder** to return when the founder is able. An unassigned founder away from home walks back when outdoors and waits when indoors.
+
+When your character falls, control passes to the nearest able member in that area. If necessary it passes to a member in another region. The fallen character loses half their carried gold and ordinary ore and 35% of other carried materials, rounded up. Equipment stays with them. Bring **one food** and use **Rescue** nearby. Recovery restores 50 HP and gives three seconds of protection. You keep control of the rescuer.
+
+Enable **Rescue first** on a background character to let them fetch food and reach a casualty along outdoor trails. They avoid casualties guarded by nearby enemies. To rescue someone indoors, enter the same room and help them directly. When everyone falls, including before the first recruit, choose **Emergency recovery at home**. The founder returns with 70 HP and six seconds of protection. There is no second charge. Other members still need rescue.
+
+Multiplayer control is limited to your settlement. Run the updated server and client together for this feature.
+
 ## Solo diplomacy
 
 Open **Diplomacy** to trade or exchange gifts with Willowmere and Briar Glen. Each town tracks friendship separately. Only hostile neighbors can initiate raids. Sending guards makes a neighbor hostile. Gifts or trade can restore peace.
@@ -47,6 +59,7 @@ Open the gear button → **Controls**, or press **O** and choose Controls. Selec
 | M, K, Q | World map, skills, quest journal |
 | I, C, X | Inventory, character equipment, hand crafting |
 | T, P, V | Town, companions, building plans |
+| U, [ and ] | Open character roster, previous character, next character |
 | B, L, Y, H | Field book, lighting, diplomacy, defense |
 | R, G | Flip plans, toggle the furnishing grid |
 | O, Esc, F8 | Settings, back, solo playtests |
@@ -115,11 +128,11 @@ Open **Defense (H)** to see your threat rating, lighting, watch and militia. The
 
 The first night is safe. Night two allows one visitor at a time with 16 HP. From night three the caps range from one to five during ordinary darkness and one to eight during deep night (02:00–05:00). Stronger towns can encounter Hollow Hounds, Nightfangs and Phantoms. The alert shows active attackers and wounded residents.
 
-Guards, archers, militia and defending companions use working weapons, then a backup, then fists at 20% damage. Auto-issue can draw an eligible replacement from unlocked supplies. Tap a broken item alert in Defense to inspect the resident’s equipment. When you fall, the battle continues. Residents wake and try to shelter or defend. At zero HP they are wounded. Stay close and give one carried food to restore them to at least 50 HP with three seconds of protection. They can recover on their own when safe.
+Guards, archers, militia and defending companions use working weapons, then a backup, then fists at 20% damage. Auto-issue can draw an eligible replacement from unlocked supplies. Tap a broken item alert in Defense to inspect the resident’s equipment. When you fall, the battle continues. Residents wake and try to shelter or defend. At zero HP they stay down until rescued.
 
 When nobody is left in reach, visitors can destroy buildings until dawn. Click the hammer over rubble or open Defense. Rebuilding restores the same structure, its level, furnishings, workshop progress and work item. Clearing is permanent and returns a portion of the building materials. Use a hammer to repair nearby buildings or assign **Repair** with stored wood and a working hammer. Ordinary night attacks do not trigger organized raid defeat penalties. Review the last attack under **Defense** or click the report at dawn.
 
-Try **F8 → Time and light → Last spear** for weapon breakage and **After the fall** for the consequences of waiting to respawn. Selecting a preset replaces the active playtest only.
+Try **F8 → Time and light → Last spear** for weapon breakage and **After the fall** to practice switching and rescue during a night attack. Selecting a preset replaces the active playtest only.
 
 Try [sleeping](http://127.0.0.1:5174/?playtest=sleeping), [night hunting](http://127.0.0.1:5174/?playtest=night-hunt) or [regrowth](http://127.0.0.1:5174/?playtest=regrowth) in the isolated playtest. F8 offers time controls there.
 
@@ -213,7 +226,7 @@ Put spare tools in town storage for residents. Each woodcutter needs an axe, eac
 6. Once the fletcher is assigned, build a storehouse with 8 stone, 14 wood and 6 planks. Enter to use the first shelf. Equip a working axe and choose **Split** at the Carpenter’s Bench. Collect 2 planks per 4 wood from its tray. A cottage takes 6 stone for its foundation, 12 wood for its frame and 4 planks for its roof. Make a bed with 2 more planks and 1 leather.
 7. After Reed’s first patrol, find Pip on the east side of King’s Crossing. Build a farm, leave a bed free and bring Pip 6 food to invite him. Furnish the farm with Produce and assign Pip in Town. After the first delivery, prepare a spare bed in a cottage with a hearth, take 6 food to Ember in the Maplewilds and staff the forge. Talk to Ember to start the blade quest and gather three blue ore in Whisperwood. Saffron waits at King’s Crossing and Rowan in Whisperwood.
 8. Use Defense to fortify the eastern approach, upgrade walls through level three and repair damage. Build watchtowers within range of the gate. The first automatic warning comes one game day after you have both housing and a working wall or tower. A tent or a cottage with a bed provides housing. Only rival settlements send soldiers.
-9. Hold Space near enemies. Eat from Skills to restore health. Successful defenses pay 20 gold. Death costs half your carried gold and ore and 35% of other supplies, rounded up. Choose Respawn to return with 70 HP and six seconds of protection.
+9. Hold Space near enemies. Eat from Skills to restore health. Successful defenses pay 20 gold. When you fall, the next able member takes control. Bring food to rescue fallen characters.
 
 WASD, arrows or click to move. Space interacts at close range. Esc closes menus and cancels placement. World shows routes and standings. The first character setup pauses solo play. The simulation continues in other menus and during the death screen.
 
@@ -369,7 +382,7 @@ Try [Picked clean](http://127.0.0.1:5174/?playtest=depleted), [River reeds](http
 1. Make pointed shafts, bow staves and bowstrings at the Carpenter’s Bench. Store the parts along with plant cord and leather. After your first farm delivery, open **Town → Armory** to order wooden spears and bows. Store spare hunting spears or armor in a town container. Recruit Ember and build a forge to unlock iron spears and reinforced bows.
 2. Choose **Spearman** or **Archer** on a resident’s card, or change the current counts in Workforce. Auto issue distributes real equipment. Open **Equipment** to assign or lock a specific item. Guards patrol and train instead of producing supplies.
 3. With a workbench, order a bow and assign a **Fletcher**. Each batch turns 1 wood and 1 fiber into 10 arrows. Under **Town → Defense**, choose a reserve target and rally point. Archers restock their 30-arrow quivers between raids. Give them spare spears so they can fight after running out.
-4. Toggle **Militia** on civilian cards and supply spears. Militia respond to night visitors and join organized raids when the wall falls. Other civilians seek shelter. Wounded defenders recover at home but risk death if the town falls.
+4. Toggle **Militia** on civilian cards and supply spears. Militia respond to night visitors and join organized raids when the wall falls. Other civilians seek shelter. Fallen defenders stay in place for rescue even if the town is overrun.
 
 Try [Garrison](http://127.0.0.1:5174/?playtest=military), [Wall breach](http://127.0.0.1:5174/?playtest=breach), [Arrow supply](http://127.0.0.1:5174/?playtest=supply) or [Food shortage](http://127.0.0.1:5174/?playtest=hunger) without changing your campaign.
 

@@ -38,22 +38,27 @@ test("The dawn summary survives saving during a fight, attributes a broken weapo
   advance(copy, 20);
   assert.equal(hero.lastWatch?.kills, 1);
 });
-test("A fallen player can watch the settlement fall, then return at dawn to rebuild and revive", () => {
+test("A last stand passes control to Fern and preserves the founder’s supplies through emergency recovery", () => {
   const run = preset("last-stand"),
     w = run.world,
     p = w.players[0],
     gold = p.gold;
-  advance(w, 460);
+  advance(w, 1);
+  assert.equal(p.controlledCharacterId, p.residents[0].id);
+  advance(w, 459);
   assert.ok(!w.mobs.some((m) => nocturnal(m) && m.zone === p.name));
   assert.equal(p.lastWatch?.wounded.length, 2);
   assert.equal(p.lastWatch?.destroyed.length, 1);
   assert.equal(p.lastWatch?.damaged.length, 2);
-  assert.equal(p.gold, gold);
+  assert.equal(p.founder?.body?.gold, gold);
+  assert.ok(p.dead);
   assert.equal(p.residents.length, 2);
   assert.equal(p.rubble.length, 1);
   const saved = decodeRun(encodeRun(run)).world,
     q = saved.players[0];
   command(saved, q, { op: "respawn" });
+  assert.equal(q.gold, gold);
+  assert.equal(q.controlledCharacterId, undefined);
   const tent = q.rubble[0];
   Object.assign(q, { x: tent.x, y: tent.y });
   command(saved, q, { op: "rebuildSite", i: 0, key: "tent" });

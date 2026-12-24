@@ -1,15 +1,13 @@
 import { timeAt } from "./clock.ts";
 import { nightBeasts } from "./field-data.ts";
 import {
-  dist,
-  interactionReach,
-  note,
   type Player,
   type Site,
   type World,
   type Mob,
 } from "./world.ts";
 import type { Resident } from "./residents.ts";
+import { reviveMember } from "./rescue-control.ts";
 
 // A watch spans dusk through the following 06:00. Count people and structures
 // once per night, even if they are treated or repaired and hit again.
@@ -99,16 +97,5 @@ export function validWatch(a?: Watch) {
   );
 }
 export function aidResident(w: World, p: Player, id: number) {
-  const r = p.residents.find((a) => a.id === id);
-  if (!r || !r.wounded || r.escort || p.dead || p.offline || p.zone !== p.name)
-    return;
-  if (dist(r, p) > interactionReach)
-    return note(w, p, "Move closer to " + r.name);
-  if (p.food < 1) return note(w, p, "Bring 1 food to help " + r.name);
-  p.food--;
-  r.hp = Math.max(50, r.hp);
-  r.wounded = false;
-  r.aidedUntil = w.t + 60;
-  r.status = "Recovering";
-  note(w, p, r.name + " is back on their feet · −1 food");
+  reviveMember(w,p,id);
 }
