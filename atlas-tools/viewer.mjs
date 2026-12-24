@@ -1,4 +1,5 @@
 // Inline all runtime resources. No fetch, CDN or local server is needed.
+import { paceChanges } from "./history.mjs";
 import { readFileSync } from "node:fs";
 const asset = (file) => readFileSync(new URL(file, import.meta.url));
 const artwork = {
@@ -50,9 +51,10 @@ export function render(snapshot, diff = null) {
     try {localStorage.setItem("amberstory.atlas.theme",root.dataset.theme);} catch {}
   });
 })();
-</script><style>${asset("viewer.css")}</style></head>
+</script><style>${asset("viewer.css")}
+${asset("experiment.css")}</style></head>
 <body><header><div class="row frame"><img width="46" height="46" alt="" src="${art["system:progression"]}"><h1>Amberstory <em>Mechanics Atlas</em></h1><small id="build"></small><label class="theme">Theme<select id="theme" aria-label="Theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label></div><nav class="row frame" aria-label="Views"></nav></header>
 <main class="frame"><div id="tools"></div><div id="output"></div></main>
 <footer class="frame">Generated from Amberstory · Artwork © <a href="https://github.com/ZacxDev/Amberstory">ZacxDev</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · The atlas works offline. Source links open GitHub.</footer>
-<script>const snapshot=${data(snapshot)}, comparison=${data(diff)}, icons=${data(art)};</script><script>${asset("viewer-client.js")}</script></body></html>`;
+<script>${paceChanges.toString()}</script><script>${asset("experiment.js")}</script><script>const snapshot=${data(snapshot)}, comparison=${data(diff)}, icons=${data(art)};</script><script>${asset("viewer-client.js")}</script></body></html>`;
 }

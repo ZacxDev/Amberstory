@@ -57,6 +57,35 @@ function report(snapshot, earlier, dir = output) {
   if (delta) write(dir, "changes.json", canonical(delta));
   if (dir === output) {
     write(dir, "mechanics.json", canonical(snapshot));
+    if (snapshot.health) {
+      const { checks } = snapshot.health;
+      write(
+        dir,
+        "health.json",
+        canonical({ ...snapshot.health, pace: delta?.pace ?? [] }),
+      );
+      for (const c of checks.filter((c) => c.status === "fail"))
+        console.warn("FAIL", c.id, c.detail);
+      console.log(
+        "Health",
+        Object.fromEntries(
+          ["pass", "fail", "review", "unknown"].map((k) => [
+            k,
+            checks.filter((c) => c.status === k).length,
+          ]),
+        ),
+      );
+      if (delta?.pace.length) console.warn("Review route timing", delta.pace);
+      if (
+        delta &&
+        (delta.changedCurves.length || delta.changedSimulations.length)
+      )
+        console.warn(
+          "Review balance",
+          delta.changedCurves,
+          delta.changedSimulations,
+        );
+    }
     write(
       dir,
       "simulations.json",
@@ -72,7 +101,17 @@ function report(snapshot, earlier, dir = output) {
       changed: delta.changed.length,
     });
 }
-if (task === "diff") {
+if (task === "health") {
+  const snapshot = await generate();
+  report(snapshot, baseline());
+  const goals = snapshot.health.checks.filter(
+    (c) => c.id.startsWith("campaign-") && c.status !== "pass",
+  );
+  for (const c of goals) console.log(c.status, c.title, c.detail);
+  if (snapshot.health.checks.some((c) => c.status === "fail"))
+    process.exitCode = 1;
+  else if (goals.length) process.exitCode = 2;
+} else if (task === "diff") {
   if (args.length < 1 || args.length > 2)
     throw Error("Usage: npm run atlas:diff -- BASE [TARGET]");
   report(args[1] ? load(args[1]) : await generate(), load(args[0]));
@@ -121,6 +160,21 @@ if (task === "diff") {
       0,
       "Atlas has blocking findings",
     );
+    if (base?.health) {
+      const current = new Map(
+        snapshot.health.checks.map((c) => [c.id, c.status]),
+      );
+      for (const c of base.health.checks) {
+        assert.ok(current.has(c.id), "Missing check " + c.id);
+        if (c.status === "pass")
+          assert.equal(current.get(c.id), "pass", "Lost passing check " + c.id);
+      }
+      const known = new Set(
+        base.health.checks.filter((c) => c.status === "fail").map((c) => c.id),
+      );
+      for (const [id, status] of current)
+        if (status === "fail") assert.ok(known.has(id), "New failure " + id);
+    }
     console.log("Reproducible JSON and HTML", fingerprint(snapshot));
   }
   if (task === "snapshot") {

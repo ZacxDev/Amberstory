@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { canonical, hashSources, root, validate } from "./history.mjs";
 import { simulate } from "./simulation.ts";
+import { campaign } from "./campaign.ts";
+import { health } from "./health.ts";
 import { journeys } from "./journeys.ts";
 import { extract } from "./graph.ts";
 
@@ -20,6 +22,19 @@ export async function generate() {
   };
   try {
     const measurements = { ...(await simulate()), journeys: journeys() };
+    const run = campaign();
+    const file = "atlas-tools/campaign.ts";
+    const line =
+      readFileSync(join(root, file), "utf8")
+        .split("\n")
+        .findIndex((s) => s.includes("function route(")) + 1;
+    if (!line) throw Error("Missing campaign route");
+    measurements.journeys.push({
+      preset: "fresh",
+      quests: run.earned,
+      source: file + ":" + line,
+      ticks: run.elapsed,
+    });
     const graph = await extract(measurements);
     const data = {
       schemaVersion: 1,
@@ -27,6 +42,7 @@ export async function generate() {
       version,
       sourceHash,
       generatorHash,
+      health: health(graph, run),
       ...graph,
       ...measurements,
     };

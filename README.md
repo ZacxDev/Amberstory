@@ -22,7 +22,7 @@ Read [the design contract](DESIGN.md) for gameplay rules and their regression te
 
 ## Explore the mechanics
 
-Run `npm run atlas` and open `atlas-output/index.html`. Choose System, Light or Dark in the header. Open **Insights** for playtest ideas grounded in the current snapshot. Select a system, search for a recipe or quest, compare progression and coverage, inspect difficulty curves and export SVGs. Try **Catalog → Bronze axe** to see the production chain from ore to finished gear.
+Run `npm run atlas` and open `atlas-output/index.html`. Choose System, Light or Dark in the header. Open [**Health** and **Experiment**](atlas-tools/VALIDATION.md) to check the fresh campaign, inspect pacing and try production changes offline. Open **Insights** for playtest ideas grounded in the current snapshot. Select a system, search for a recipe or quest, compare progression and coverage, inspect difficulty curves and export SVGs. Try **Catalog → Bronze axe** to see the production chain from ore to finished gear.
 
 [Atlas commands and snapshot history](atlas-tools/README.md) · [Evidence and measurement definitions](atlas-tools/GRAPH.md)
 

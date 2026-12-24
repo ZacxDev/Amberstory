@@ -1,0 +1,66 @@
+.exp-layout,
+.exp-pair {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr);
+  gap: 16px;
+  align-items: start;
+  overflow-wrap: anywhere;
+}
+.exp-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.exp-form label,
+.exp-form details {
+  display: block;
+  margin: 12px 0;
+}
+.exp-form input,
+.exp-form select,
+.exp-form textarea {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+}
+.exp-form textarea {
+  font: inherit;
+  background: var(--paper);
+  color: inherit;
+  border: 1px solid var(--control);
+  border-radius: 8px;
+  padding: 8px;
+  resize: vertical;
+}
+.exp-card {
+  border-top: 1px solid var(--rule);
+  padding: 12px 0;
+}
+.exp-card .exp-pair > div {
+  background: var(--page);
+  padding: 12px;
+  border-radius: 10px;
+}
+.exp-card .exp-pair > div + div {
+  background: var(--badge);
+}
+.exp-warning {
+  color: var(--error-text);
+  background: var(--error);
+  padding: 8px;
+  border-radius: 6px;
+}
+.exp-layout summary {
+  cursor: pointer;
+  color: var(--link);
+}
+@media (max-width: 850px) {
+  .exp-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 500px) {
+  .exp-card .exp-pair > div {
+    padding: 7px;
+    font-size: 13px;
+  }
+}

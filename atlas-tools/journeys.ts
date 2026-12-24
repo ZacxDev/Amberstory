@@ -75,6 +75,7 @@ function opening(w: World) {
   harvest("rock", "stone");
   for (const k of ["grass", "grass"]) gather(k);
   assemble("hammer", ["hammerHead", "plantCord"]);
+  return { gather, assemble, harvest };
 }
 function cart(w: World) {
   const p = w.players[0];
@@ -158,3 +159,4 @@ export function journeys(): Trace[] {
     verify("weaving", weave, ["basketCraft"]),
   ];
 }
+export { opening };

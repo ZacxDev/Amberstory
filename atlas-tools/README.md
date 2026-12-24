@@ -7,6 +7,8 @@ Choose **System**, **Light** or **Dark** in the header. System follows your devi
 ## Explore
 
 - **Map** starts at Crafting. Select a system, then a record to see its inputs, outputs and evidence. Export the current diagram as an SVG.
+- **Health** shows campaign requirements, quest pacing, town endurance, supply dependencies and recovery after mistakes.
+- **Experiment** edits production chains offline. Compare drafts side by side and share JSON files. See [validation criteria and a worked example](VALIDATION.md).
 - **Insights** pairs observations from the current snapshot with playtest questions. Follow the links to inspect the recipes, simulation results and quest evidence.
 - **Catalog** searches by name or ID. Try `recipe:bronzeAxe`, `quest:craft_pickaxe` and `preset:fresh`.
 - **Depth** compares progression, choices, dependencies and scaling in separate columns. Select a column to sort. Counts are proxies for comparing systems over time. See [measurement definitions and limitations](GRAPH.md).
@@ -22,6 +24,7 @@ Run from the game root after `npm ci` on Node 24.
 | Command | Result |
 | --- | --- |
 | `npm run atlas` | Generate the interactive report and current data under `atlas-output/`. Compare to the latest named milestone. |
+| `npm run atlas:health` | Generate the report and return a nonzero status for failed or unresolved campaign requirements. |
 | `npm run atlas:check` | Type-check, run atlas tests, validate IDs and graph links, and compare independent JSON and HTML fingerprints across two timezones. |
 | `npm run atlas:browser` | Exercise an existing report in offline Chromium on a desktop and phone viewport. Requires Playwright Chromium. |
 | `npm run atlas:simulate` | Update just `atlas-output/simulations.json`. |

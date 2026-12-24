@@ -55,6 +55,8 @@
   };
   const views = [
     "Map",
+    "Health",
+    "Experiment",
     "Insights",
     "Catalog",
     "Depth",
@@ -736,7 +738,10 @@
     if (hammer)
       card(
         "Crafting · Stone hammer",
-        hammer["Sinew uses"] + " uses with sinew, " + hammer["Woven uses"] + " with woven binding",
+        hammer["Sinew uses"] +
+          " uses with sinew, " +
+          hammer["Woven uses"] +
+          " with woven binding",
         "A new hammer with plant cord lasts " +
           hammer["Plant uses"] +
           " uses. The first part to wear out limits the whole tool.",
@@ -818,6 +823,201 @@
       "</div>"
     );
   }
+  function paceReview(d) {
+    if (!d?.pace?.length) return "";
+    const time = (t) => (t == null ? "—" : e(num(t / 20)) + " s");
+    return panel(
+      "<h3>Timing changes to review</h3><p>Compared with the selected History snapshot. New or missing milestones have one blank time.</p>" +
+        table(
+          ["Milestone", "Earlier", "Current"],
+          d.pace.map((m) => [e(m.id), time(m.before), time(m.after)]),
+        ),
+    );
+  }
+  function healthView() {
+    const h = snapshot.health;
+    if (!h) return panel("This snapshot predates the health checks.");
+    const { checks, milestones, supply } = h;
+    const campaign = checks.filter((c) => c.id.startsWith("campaign-"));
+    const recovery = checks.filter((c) => c.id.startsWith("recovery-"));
+    const route = milestones.filter((m) => !m.id.startsWith("recovery-"));
+    const state = campaign.some((c) => c.status === "fail")
+      ? "fail"
+      : campaign.every((c) => c.status === "pass")
+        ? "pass"
+        : "unknown";
+    const pill = (status) =>
+      badge(
+        human(status),
+        { fail: "error", review: "warning", unknown: "observed" }[status] || "",
+      );
+    const cards = (rows) =>
+      '<div class="insights">' +
+      rows
+        .map((c) =>
+          panel(
+            row(pill(c.status) + "<strong>" + e(c.title) + "</strong>") +
+              "<p>" +
+              e(c.detail) +
+              "</p>",
+            "health-card",
+          ),
+        )
+        .join("") +
+      "</div>";
+    const gaps = route.map((m, i) => m.ticks - (route[i - 1]?.ticks ?? 0));
+    const max = Math.max(...gaps, 1);
+    const title = {
+      fail: "Campaign goal blocked",
+      pass: "Campaign goals verified",
+      unknown: "Campaign verification incomplete",
+    }[state];
+    return (
+      panel(
+        row(pill(state) + "<h3>" + title + "</h3>") +
+          "<p>One continuous solo run on seed " +
+          e(h.seed) +
+          ". Next objective · " +
+          e(h.next) +
+          ". A failed rule or route needs attention. Unknown goals have no complete trace yet. Separate presets cannot satisfy campaign goals.</p>" +
+          stats([
+            ["Quests earned", route.length + " / " + metrics.quests],
+            [
+              "Goals passed",
+              campaign.filter((c) => c.status === "pass").length +
+                " / " +
+                campaign.length,
+            ],
+            [
+              "Recovery cases passed",
+              recovery.filter((c) => c.status === "pass").length +
+                " / " +
+                recovery.length,
+            ],
+            ["Timing changes", diff?.pace?.length ?? 0],
+          ]) +
+          row(
+            button("view:Experiment", "Try a recipe change", "primary") +
+              button("view:History", "Compare snapshots"),
+          ),
+      ) +
+      paceReview(diff) +
+      (diff && (diff.changedCurves.length || diff.changedSimulations.length)
+        ? panel(
+            "<h3>Balance changes to review</h3><p>" +
+              e(
+                [...diff.changedCurves, ...diff.changedSimulations].join(" · "),
+              ) +
+              "</p>" +
+              button("view:Scaling", "Inspect scaling") +
+              button("view:Simulations", "Inspect studies"),
+          )
+        : "") +
+      cards(campaign.filter((c) => c.status === "fail")) +
+      panel(
+        "<h3>Progression from a fresh start</h3><p>Elapsed game time and the gap since the previous quest. Commands run without player thinking time. A gap includes movement and any other activities. Changes are flagged for review until pacing targets are set.</p>" +
+          table(
+            ["Quest", "Elapsed", "Gap", "Relative gap"],
+            route.map((m, i) => [
+              nodeLink("quest:" + m.id),
+              num(m.ticks / 20) + " s",
+              num(gaps[i] / 20) + " s",
+              '<div class="pace-track"><div style="width:' +
+                (100 * gaps[i]) / max +
+                '%"></div></div>',
+            ]),
+          ),
+      ) +
+      cards(campaign.filter((c) => c.status !== "fail")) +
+      panel(
+        "<h3>Two days without player actions</h3><p>Compare the fresh settlement with an established town preset. Storage changes include losses, deliveries and spending. Meals count increases in resident hunger meters.</p>" +
+          table(
+            [
+              "Start",
+              "Day",
+              "Opening food",
+              "Food after day",
+              "Meals",
+              "Net stock",
+            ],
+            [
+              ["Fresh", h.freshTown],
+              ["Town preset", h.town],
+            ].flatMap(([name, t]) =>
+              t
+                ? t.daily.map((day, i) => {
+                    const start = i ? t.daily[i - 1].food : t.start;
+                    return [
+                      name,
+                      day.day,
+                      start,
+                      day.food,
+                      day.meals,
+                      day.food - start,
+                    ];
+                  })
+                : [],
+            ),
+          ) +
+          [
+            ["Fresh", h.freshTown],
+            ["Town preset", h.town],
+          ]
+            .map(([label, t]) =>
+              t?.events?.length
+                ? "<h4>" +
+                  label +
+                  " · buildings destroyed</h4><p>Pending food is held outside usable storage until space returns.</p>" +
+                  table(
+                    [
+                      "World tick",
+                      "Building",
+                      "Available before",
+                      "Available after",
+                      "Pending food",
+                    ],
+                    t.events.map((r) => [
+                      r.tick,
+                      e(human(r.kind)),
+                      r.before,
+                      r.after,
+                      r.pending,
+                    ]),
+                  )
+                : "",
+            )
+            .join(""),
+      ) +
+      "<h3>Supply and coverage</h3>" +
+      cards(
+        checks.filter(
+          (c) =>
+            !c.id.startsWith("campaign-") &&
+            !c.id.startsWith("recovery-") &&
+            !c.id.startsWith("fixture-"),
+        ),
+      ) +
+      panel(
+        "<h3>What depends on each raw material?</h3><p>Remove one external supply at a time. Expand a material to see which products lose all mapped production routes. These counts measure dependency, not geographic availability.</p>" +
+          supply.exposure
+            .map(
+              (r) =>
+                "<details><summary>" +
+                e(human(r.key)) +
+                " · " +
+                r.affected.length +
+                " affected</summary><p>" +
+                r.affected.map((id) => nodeLink(id)).join(" · ") +
+                "</p></details>",
+            )
+            .join(""),
+      ) +
+      "<h3>Separate town studies</h3>" +
+      cards(checks.filter((c) => c.id.startsWith("fixture-"))) +
+      "<h3>Recovery after ordinary mistakes</h3>" +
+      cards(recovery)
+    );
+  }
   function depth() {
     const keys = [
       "progression",
@@ -864,6 +1064,7 @@
     if (!d) return intro;
     return (
       intro +
+      paceReview(d) +
       panel(
         "<small>" +
           e(String(d.from).slice(0, 12)) +
@@ -882,7 +1083,14 @@
               Object.entries(d.metrics).filter(([, n]) => n !== 0),
             ),
           ) +
-          ["added", "removed", "changed", "changedCurves", "changedSimulations"]
+          [
+            "added",
+            "removed",
+            "changed",
+            "changedCurves",
+            "changedSimulations",
+            "changedChecks",
+          ]
             .map(
               (k) =>
                 "<details><summary>" +
@@ -937,6 +1145,11 @@
       removed: subtract(a, b).sort(),
       changed: changes(old.nodes, next.nodes).filter(
         (k) => a.has(k) && b.has(k),
+      ),
+      pace: paceChanges(old, next),
+      changedChecks: changes(
+        old.health?.checks ?? [],
+        next.health?.checks ?? [],
       ),
       changedCurves: changes(old.curves, next.curves),
       changedSimulations: changes(old.simulations, next.simulations),
@@ -1074,17 +1287,23 @@
             ["Simulations", simulations.length],
             ["Findings", findings.length],
           ]) + diagram()
-        : view === "Insights"
-          ? insights()
-          : view === "Depth"
-            ? depth()
-            : view === "Catalog"
-              ? catalog()
-              : view === "History"
-                ? diffView()
-                : view === "Audit"
-                  ? audit()
-                  : studies();
+        : view === "Health"
+          ? healthView()
+          : view === "Experiment"
+            ? ""
+            : view === "Insights"
+              ? insights()
+              : view === "Depth"
+                ? depth()
+                : view === "Catalog"
+                  ? catalog()
+                  : view === "History"
+                    ? diffView()
+                    : view === "Audit"
+                      ? audit()
+                      : studies();
+    if (view === "Experiment")
+      globalThis.amberExperiment.mount($("#output"), snapshot);
     // Preserve the full-size export and start the smaller viewport on the selected node.
     const pane = $(".network .scroller");
     if (pane) {

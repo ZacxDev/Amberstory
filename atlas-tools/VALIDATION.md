@@ -1,0 +1,34 @@
+# Campaign validation and experiments
+
+## What the results mean
+
+**Health** evaluates a single fresh solo run. A pass applies only to the stated condition. A failure identifies a violated requirement or broken route. A review calls for interpretation. An unknown means the route has yet to demonstrate a goal. A timeout on one recovery strategy cannot establish that a save is unwinnable.
+
+The full campaign requires all of the following in one world.
+
+- Earn every quest ID through gameplay. Previously granted progress and inferred history do not count.
+- Complete each building plan at least once. The runner remembers completed construction even if a building is destroyed later.
+- Visit every region, claim regional rewards, record sightings and materials, collect regional sets and win the field guide encounters.
+- Establish Home Vale and fully settle at least one additional outpost.
+- Maintain a positive relationship and a negative relationship with two different towns simultaneously.
+- Operate unattended for two game days. This initial test requires residents, incoming food, meals, no net decline in available food, no hunger, housing or safety gaps, no roster changes and no destroyed buildings. It cannot establish long-term tool replacement, defense or indefinite food security.
+
+[The fresh route](campaign.ts) follows an explicit sequence of commands on seed 5174. It handles initial tools, hunting, shelter, Fern, weaving and a circuit of the six regions. It does not yet play the entire campaign. Timings use 20 ticks per second and omit human decision time. Quest gaps include other activities. The two-day trial starts after the route. The separate town preset and diplomacy fixture never fill gaps in the campaign. In the diplomacy fixture an extra AI and a defended target isolate the effects of gifts and attacks.
+
+[Recovery](recovery.ts) starts each case with a selected setback and uses ordinary gameplay commands to recover. The broken tool runs use seed 5174. The depleted home flint runs use seeds 1, 2 and 5174. The findings apply to these scenarios.
+
+[Supply analysis](health.ts) starts with mapped yields and rewards. A recipe becomes available when every input has a source. Its output becomes another source. Repeat until no more products can be reached. Repeat separately without each external material to measure dependencies. This checks alternative producers and cycles. It assumes unlimited quantities, station access and unlocked rewards. A graph path alone cannot establish campaign completion.
+
+## Running and comparing
+
+- Run `npm run atlas:health` to regenerate a report and inspect the campaign requirements. A confirmed failure exits 1. If there is no failure but campaign goals remain unresolved, it exits 2. A verified campaign with no failed checks exits 0. See `atlas-output/health.json` for individual results.
+- Run `npm run atlas:check` for regression testing. It compares independent generations across time zones and rejects lost passes, missing checks and new failures against the named milestone. Known blockers remain visible even when the regression run succeeds.
+- **History** loads a previous mechanics JSON locally. **Health** flags changes in quest and recovery timings, scaling curves and studies. Old snapshots without health data have no comparable route timings. There are no target time bands yet. Change the baseline deliberately with `npm run atlas:snapshot -- NAME` after reviewing a milestone.
+
+## Trying a design
+
+Open **Experiment** and select Copper ingot. Change the yield to 2 and apply. Inspect the downstream Bronze axe comparison. Save JSON, reset the draft and load the file to reproduce the comparison. The [example scenario](../examples/double-copper.json) performs this change. Files contain data only. Loading a file replaces the active draft. Applied changes survive tab switches inside the Atlas. Save before closing or reloading the page.
+
+To model new content, add a recipe with a unique key and an output such as `sortedOre`. Enter `copperOre=1` as its input. Apply the edit and change an existing smelting recipe to consume `sortedOre`. Try a missing input or a cycle to see which dependent products have a broken chain.
+
+The editor estimates sequential batch time, material demand, surplus and downstream recipe effects. It prefers existing hand recipes, then other existing producers, then draft alternatives. It lists alternatives without optimizing the choice. It does not run arbitrary new behavior, update live rules, simulate travel or modify saves. Run the campaign checks against implemented rules to verify actual play.

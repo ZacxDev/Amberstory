@@ -71,13 +71,44 @@ try {
     await shot("dark-map");
     await download();
     await page.emulateMedia({ colorScheme: "light" });
-    await page.waitForFunction(() => document.documentElement.dataset.mode === "light");
+    await page.waitForFunction(
+      () => document.documentElement.dataset.mode === "light",
+    );
     assert.equal(await mode(), "light");
     await check();
     await shot("map");
     await theme.selectOption("dark");
     await page.reload();
     assert.equal(await mode(), "dark");
+    await tab("Health");
+    await page
+      .getByText("Simultaneous positive and negative relationships")
+      .waitFor();
+    assert.ok((await page.locator(".health-card").count()) > 12);
+    await check();
+    await shot("health");
+    await tab("Experiment");
+    await page.fill("#exp-seconds", "15");
+    await page.click("#exp-apply");
+    assert.match(await page.innerText("#exp-results"), /305[\s\S]*311/);
+    await check();
+    await shot("experiment");
+    const saveDraft = page.waitForEvent("download");
+    await page.click("#exp-save");
+    const draft = readFileSync(await (await saveDraft).path());
+    await page.fill("#exp-cost", "missingOre=1");
+    await page.click("#exp-apply");
+    assert.match(await page.innerText("#exp-results"), /Missing source/);
+    await page.click("#exp-reset");
+    await page
+      .locator("#exp-load")
+      .setInputFiles({
+        name: "draft.json",
+        mimeType: "application/json",
+        buffer: draft,
+      });
+    await page.getByText("Scenario loaded.").waitFor();
+    assert.match(await page.innerText("#exp-results"), /311/);
     await tab("Insights");
     await page.getByText(/% of processing time/).waitFor();
     assert.equal(await page.locator(".insight").count(), 6);
@@ -129,6 +160,12 @@ try {
       JSON.stringify({
         ...snapshot,
         sourceHash: "b".repeat(64),
+        health: {
+          ...snapshot.health,
+          milestones: snapshot.health.milestones.map((m, i) =>
+            i ? m : { ...m, ticks: 1 },
+          ),
+        },
         nodes: snapshot.nodes.map((n, i) =>
           i ? n : { ...n, label: "Old name" },
         ),
@@ -141,6 +178,7 @@ try {
     });
     await page.locator("#output .stats").waitFor();
     await page.getByText("Changed · 1", { exact: true }).waitFor();
+    await page.getByText("Timing changes to review").waitFor();
     await shot("history");
     await check();
     assert.deepEqual(errors, []);

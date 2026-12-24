@@ -58,6 +58,17 @@ const edges = (s) =>
       canonical([from, to, kind, evidence]),
     ),
   );
+// Also embedded verbatim in the offline report for user-selected snapshots.
+export function paceChanges(before, after) {
+  if (!before.health || !after.health) return [];
+  const times = (s) => new Map(s.health.milestones.map((m) => [m.id, m.ticks]));
+  const a = times(before),
+    b = times(after);
+  return [...new Set([...a.keys(), ...b.keys()])]
+    .sort()
+    .filter((id) => a.get(id) !== b.get(id))
+    .map((id) => ({ id, before: a.get(id) ?? null, after: b.get(id) ?? null }));
+}
 export function compare(before, after) {
   validate(before);
   validate(after);
@@ -82,6 +93,11 @@ export function compare(before, after) {
     ),
     addedEdges: difference(newEdges, oldEdges).length,
     removedEdges: difference(oldEdges, newEdges).length,
+    pace: paceChanges(before, after),
+    changedChecks: changes(
+      before.health?.checks ?? [],
+      after.health?.checks ?? [],
+    ),
     changedCurves: changes(before.curves, after.curves),
     changedSimulations: changes(before.simulations, after.simulations),
   };
@@ -94,6 +110,23 @@ export function validate(s) {
     assert.equal(index(s[key]).size, s[key].length, "Duplicate IDs in " + key);
     for (const row of s[key])
       assert.ok(typeof row.id === "string" && row.id.length);
+  }
+  if (s.health) {
+    for (const rows of [s.health.checks, s.health.milestones]) {
+      assert.ok(
+        Array.isArray(rows) && index(rows).size === rows.length,
+        "Duplicate health IDs",
+      );
+      for (const row of rows)
+        assert.ok(typeof row.id === "string" && row.id.length);
+    }
+    for (const c of s.health.checks)
+      assert.ok(
+        ["pass", "fail", "review", "unknown"].includes(c.status) &&
+          typeof c.detail === "string",
+      );
+    for (const m of s.health.milestones)
+      assert.ok(Number.isSafeInteger(m.ticks) && m.ticks >= 0);
   }
   const ids = index(s.nodes);
   assert.equal(s.metrics.nodes, ids.size);

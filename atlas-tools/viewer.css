@@ -630,3 +630,23 @@ input[type="file"] {
 .insight button {
   margin-top: auto;
 }
+.health-card {
+  overflow-wrap: anywhere;
+}
+.health-card p {
+  margin: 10px 0 0;
+}
+.health-card .row strong {
+  flex: 1 1 160px;
+}
+.pace-track {
+  min-width: 96px;
+  height: 9px;
+  background: var(--rule);
+  border-radius: 6px;
+}
+.pace-track div {
+  height: 100%;
+  background: var(--bar);
+  border-radius: 6px;
+}
