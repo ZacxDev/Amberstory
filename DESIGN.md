@@ -29,6 +29,7 @@ Grow from hand gathering into a town that can work independently. Teach each new
 | Feed each character on their own timer. Sustain safe foraging, staffed farms and manual assignments. | [Hunger and forecasts](needs.test.ts), [resident skills and jobs](residents.test.ts), [Town controls](civic-preview.mjs) |
 | Issue physical equipment once, preserve skills, defend with guards before militia, and consume arrows on ranged attacks. | [Armory](armory.test.ts), [combat and supply](military.test.ts), [garrison journey](military-preview.mjs) |
 | Complete a patrol, rescue Moss, equip both weapons, craft and deliver ammunition, then train a fletcher. | [Town progression](tutorial.test.ts), [rescue simulation](rescue.test.ts), [rescue journey](rescue-preview.mjs), [ranged inventory](ranged-ui-preview.mjs) |
+| Solo campaigns include Willowmere and Briar Glen. Trade, gifts, truces and raids affect the chosen town. Only hostile AI neighbors may initiate raids. Add Briar Glen once when loading a previous solo campaign and retain the multiplayer seat for a guest. | [Solo neighbor tests](solo-neighbor.test.ts), [Diplomacy journey](diplomacy-preview.mjs) |
 | Keep shared simulation, save and room isolation intact. Preserve the solo origin and save unless a reset is requested. | [Simulation](test.ts), [multiplayer](preview.mjs) |
 
 ## The field book and Maplevale

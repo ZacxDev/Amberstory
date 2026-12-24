@@ -6,6 +6,12 @@ Build a riverside settlement from the first flint flake to a working bronze indu
 
 [![Amberstory Mechanics Atlas showing how crafting connects to other game systems](docs/mechanics-map.png)](https://github.com/ZacxDev/Amberstory/releases/latest/download/Amberstory-Atlas.html)
 
+## Solo diplomacy
+
+Open **Diplomacy** to trade or exchange gifts with Willowmere and Briar Glen. Each town tracks friendship separately. Only hostile neighbors can initiate raids. Sending guards makes a neighbor hostile. Gifts or trade can restore peace.
+
+Older solo campaigns gain Briar Glen on load. Hosting a copy reserves its seat for a friend and leaves the AI town and its relationships in the solo save.
+
 ## Run locally
 
 Use Node.js 24 and npm. From the repository root run

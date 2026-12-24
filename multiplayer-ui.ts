@@ -1,3 +1,4 @@
+import { forHosting } from "./multiplayer";
 import { inviteQR } from "./invite-qr";
 import {
   auth,
@@ -335,6 +336,7 @@ export function multiplayer(
       <div id="multi-pending">${canPublish && pending() ? resumeButton() : ""}</div>
       ${alias()}${hostKey(!destination && cfg.requiresHostKey)}
       <div class="multi-actions">${canCopy ? action("create", "Host a copy of this game", "primary") : ""}${action("fresh-host", "Host a fresh world", canCopy ? "" : "primary")}</div>
+      ${read().players[2]?.bot ? "<small>Briar Glen becomes a seat for a friend. Its AI town and relationships stay in solo play.</small>" : ""}
       <small>Your solo save and playtest checkpoints stay separate.</small>
       ${destination ? `<a href="${esc(destination)}/?host=worlds" target="_blank" rel="noopener">Open my hosted worlds</a>` : ""}
       ${allWorlds()}${access()}`,
@@ -452,7 +454,7 @@ export function multiplayer(
     }
     if (op === "create" || op === "fresh-host") {
       const name = inputName();
-      const state = op === "create" ? read() : undefined;
+      const state = op === "create" ? forHosting(read()) : undefined;
       if (destination) await publish(name, state);
       else await create(name, state);
       return;

@@ -86,6 +86,13 @@ try {
       .waitFor();
     assert.ok((await page.locator(".health-card").count()) > 12);
     await check();
+    await page.getByText("7 days without player actions").waitFor();
+    await page
+      .getByRole("heading", { name: "Maintenance", exact: true })
+      .waitFor();
+    await page
+      .getByText("Bronze axe from a fresh start", { exact: true })
+      .waitFor();
     await shot("health");
     await tab("Experiment");
     await page.fill("#exp-seconds", "15");
@@ -100,13 +107,11 @@ try {
     await page.click("#exp-apply");
     assert.match(await page.innerText("#exp-results"), /Missing source/);
     await page.click("#exp-reset");
-    await page
-      .locator("#exp-load")
-      .setInputFiles({
-        name: "draft.json",
-        mimeType: "application/json",
-        buffer: draft,
-      });
+    await page.locator("#exp-load").setInputFiles({
+      name: "draft.json",
+      mimeType: "application/json",
+      buffer: draft,
+    });
     await page.getByText("Scenario loaded.").waitFor();
     assert.match(await page.innerText("#exp-results"), /311/);
     await tab("Insights");

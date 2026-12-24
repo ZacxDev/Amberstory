@@ -930,7 +930,9 @@
       ) +
       cards(campaign.filter((c) => c.status !== "fail")) +
       panel(
-        "<h3>Two days without player actions</h3><p>Compare the fresh settlement with an established town preset. Storage changes include losses, deliveries and spending. Meals count increases in resident hunger meters.</p>" +
+        "<h3>" +
+          h.town.daily.length +
+          " days without player actions</h3><p>Compare the fresh settlement with an established town preset. Meals count increases in resident hunger meters. Each day covers 36,000 simulation ticks.</p>" +
           table(
             [
               "Start",
@@ -959,6 +961,34 @@
                 : [],
             ),
           ) +
+          (h.town.daily[0].breaks === undefined
+            ? ""
+            : "<h4>Maintenance</h4><p>Track active resident tools and repairs to buildings and walls. Replacements count a working tool of the same type issued after breakage. Zero replacements without a break leave that behavior untested.</p>" +
+              table(
+                [
+                  "Start",
+                  "Day",
+                  "Tools broken",
+                  "Replaced",
+                  "Tool repairs",
+                  "Structure repairs",
+                ],
+                [
+                  ["Fresh", h.freshTown],
+                  ["Town preset", h.town],
+                ].flatMap(([name, t]) =>
+                  t
+                    ? t.daily.map((d) => [
+                        name,
+                        d.day,
+                        d.breaks,
+                        d.replacements,
+                        d.toolRepairs,
+                        d.buildingRepairs,
+                      ])
+                    : [],
+                ),
+              )) +
           [
             ["Fresh", h.freshTown],
             ["Town preset", h.town],

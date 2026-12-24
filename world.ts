@@ -239,7 +239,7 @@ import {
   trees,
 } from "./rooms.ts";
 import { bounds, dryRoots, onLand, terrainAt, terrainWidth } from "./terrain.ts";
-import { pollinationBonus } from "./colonies.ts";
+import { newColony, pollinationBonus } from "./colonies.ts";
 import { skillNames, skillStep } from "./progression.ts";
 export type Point = { x: number; y: number };
 export type Site = Point & {
@@ -739,6 +739,32 @@ export function extendValley(saved: World, layout: Node[]) {
   saved.nodes.push(...layout.slice(saved.nodes.length));
 }
 export type World = ReturnType<typeof world>;
+// Apply only at the solo campaign boundary. Playtests and hosted rooms keep
+// their existing rosters, including the human seat at index two.
+export function addSoloNeighbor(w: World, fresh = false) {
+  if (w.pvp !== undefined || w.players.length !== 2 ||
+      w.players[0].bot || !w.players[1].bot) return;
+  const neighbor = player(2, true, w.terrain.seed);
+  linkTerrain([neighbor], w.terrain);
+  w.players.push(neighbor);
+  w.habitats.colonies[neighbor.name] = newColony(neighbor.name, w.t);
+  for (const town of fresh ? [w.players[1], neighbor] : [neighbor]) {
+    if (!town.wall && !town.buildings.some(b => b.kind === "tower")) {
+      town.wall = 1;
+      town.wallHP = 90;
+      const at = [450, 410, 490, 390].map(x => site("tower", x, 30))
+        .find(b => isBuildable(w, town, b, "tower"));
+      if (at) town.buildings.push({...at, uid: town.nextSite++});
+    }
+    if (accessible(town)) deposit(town, "wood");
+    fitTownPaths(town);
+  }
+}
+
+function soloBot(w: World, p: Player) {
+  return p.bot && w.pvp === undefined && w.players[2]?.bot;
+}
+
 export const mobHealth = (kind: string, level: number) =>
   (kind === "wolf" ? 55 : 35) + 4 * (level - 1);
 export const mob = (
@@ -2400,6 +2426,8 @@ function execute(w: World, p: Player, c: Command) {
     }
   }
   if (op === "attack") {
+    if (soloBot(w,p) && !(p.relations[i] < 0))
+      return fail("Only hostile towns can be raided");
     if (!p.bot && !r.bot && !w.pvp) return fail("Player attacks are disabled in this world");
     if (p.pacts[i] > w.t || r.shield > w.t || p.raid > w.t)
       return fail("Truce or cooldown active");
@@ -2450,7 +2478,19 @@ export function tick(w: World, connected?: Set<number>) {
       tickRescue(w, p);
     }
     if (p.bot) {
-      if (accessible(p)) for (const k of materials) deposit(p, k);
+      const hostile = soloBot(w, p) && p.relations[0] < 0;
+      if (accessible(p)) {
+        for (const k of materials) if (!hostile || k !== "food") deposit(p, k);
+        // Keep one raid ration in the solo guard's pack. Residents can
+        // still eat from town stores and successful attacks pay full cost.
+        if (hostile) {
+          const change = Math.min(15 - p.food, p.storage.food, roomFor(p, "food"));
+          if (change) {
+            p.food += change;
+            p.storage.food -= change;
+          }
+        }
+      }
       if (w.t % 10 === 0 && nearestDrop(w, p)) collect(w, p, -1);
       if (w.t % 400 === 0) {
         assignWorker(p, p.job === "wood" ? "stone" : "wood", -1);
@@ -2465,9 +2505,9 @@ export function tick(w: World, connected?: Set<number>) {
       if (w.t % 1200 === 0) {
         travel(p, p.name);
         command(w, p, { op: "upgrade", i: (w.t / 1200) % 5 });
-        command(w, p, { op: "hire" });
+        if (!hostile || p.storage.food >= 10) command(w, p, { op: "hire" });
       }
-      if (w.t % dayTicks === 0) {
+      if (w.t % dayTicks === 0 && (!soloBot(w, p) || hostile)) {
         const r = w.players
           .filter(
             (a) =>
@@ -2479,7 +2519,7 @@ export function tick(w: World, connected?: Set<number>) {
           .sort((a, b) => score(b) - score(a))[0];
         if (r) command(w, p, { op: "attack", i: r.id });
       }
-      if (w.t % 1200 === 300) travel(p, "Deepwood");
+      if (!hostile && w.t % 1200 === 300) travel(p, "Deepwood");
       if (p.zone === "Deepwood" && w.t % 20 === 0 && p.harvest < 0) {
         const n = w.nodes
           .filter((n) => n.zone === p.zone && !n.ready)

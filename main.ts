@@ -244,6 +244,7 @@ import {
 } from "lucide";
 import {
   world,
+  addSoloNeighbor,
   restoreWorld,
   nearestDrop,
   command,
@@ -308,10 +309,15 @@ function startLook() {
   } else if (!p.customized) show("creator");
 }
 if (!room && !run) {
+  let fresh = true;
   try {
     const saved = localStorage.getItem(saveKey);
-    if (saved) w = restoreWorld(JSON.parse(saved));
+    if (saved) {
+      w = restoreWorld(JSON.parse(saved));
+      fresh = false;
+    }
   } catch {}
+  addSoloNeighbor(w, fresh);
 }
 let p = w.players[id];
 const notesKey =
@@ -1458,6 +1464,7 @@ function panel() {
     case "diplomacy":
       return (
         "<p>Gift 10 gold for 20 friendship. Trade 10 gold for 10 wood. A two-minute truce prevents raids. AI requires 20 friendship.</p>" +
+        (w.players[2]?.bot ? "<p>Only hostile neighbors can send raiders. Attacking sets friendship to −30. Gifts and trade can restore peace.</p>" : "") +
         w.players
           .filter((a) => a !== p)
           .map((a) =>

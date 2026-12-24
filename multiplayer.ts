@@ -17,6 +17,31 @@ import { wake } from "./sleep.ts";
 import { hasStorage, roomFor } from "./inventory.ts";
 import { storageRoom, syncStorage } from "./storage.ts";
 
+// Hosted worlds reserve seat two for a human. Project a copy before upload,
+// including transfers to servers which only understand two starting towns.
+export function forHosting(source: World): World {
+  const town = source.players?.[2];
+  if (source.pvp !== undefined || source.players?.length !== 3 ||
+      town?.id !== 2 || town.bot !== true || town.name !== names[2]) return source;
+  const w = structuredClone(source);
+  w.players.pop();
+  for (const p of w.players) {
+    p.relations[2] = p.pacts[2] = p.offers[2] = 0;
+    if (p.tradeWith === 2) delete p.tradeWith;
+    if (p.zone.split("/")[0] === town.name) travel(p, p.name);
+  }
+  delete w.habitats.colonies[town.name];
+  delete w.habitats.nightDue[town.name];
+  w.mobs = w.mobs.filter(m => m.zone !== town.name);
+  w.drops = w.drops.filter(d => d.owner !== 2);
+  for (const m of [...w.mobs, ...w.boars]) {
+    if (m.partyHits) m.partyHits = m.partyHits.filter(id => id !== 2);
+    if (m.threat?.target === 2) delete m.threat;
+    if ("target" in m && m.target === 2) m.target = -1;
+  }
+  return w;
+}
+
 // Slot one is always the valley's existing AI. Seats aren't recycled.
 export function joinTown(w: World, id: number): Player {
   if (

@@ -4,7 +4,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { WebSocket, WebSocketServer } from "ws";
 import { WorldStore, StoreError, type RoomInfo } from "./world-store.ts";
 import { worldPatch, viewFor } from "./world-wire.ts";
-import { setPresence } from "./multiplayer.ts";
+import { forHosting, setPresence } from "./multiplayer.ts";
 import { advanceWorld } from "./sleep.ts";
 import { world, command, type World } from "./world.ts";
 import { playerActivity } from "./activity.ts";
@@ -77,7 +77,7 @@ export function copyCampaign(state: unknown) {
     if (!state || typeof state !== "object") throw Error("Invalid world");
     const w = decodeRun(
       JSON.stringify({
-        world: { seed: 0, ...state },
+        world: Object.assign({ seed: 0 }, forHosting(state as World)),
         scenario: "fresh",
         speed: 1,
         paused: true,

@@ -19,6 +19,8 @@ test("a continuous fresh solo route earns milestones, visits all regions and exp
     "forage",
     "basketGift",
     "explore",
+    "patrol",
+    "bronzeGear",
   ] as const)
     assert.ok(result.earned.includes(id), id);
   assert.equal(result.milestones.length, new Set(result.earned).size);
@@ -28,7 +30,8 @@ test("a continuous fresh solo route earns milestones, visits all regions and exp
         m.ticks >= (list[i - 1]?.ticks ?? 0) && m.ticks <= result.elapsed,
     ),
   );
-  assert.equal(status("travel"), "pass");
+  for (const id of ["travel", "metal", "raid"])
+    assert.equal(status(id), "pass");
   assert.ok(result.earned.length < questIds.length);
   for (const id of [
     "quests",
@@ -41,7 +44,7 @@ test("a continuous fresh solo route earns milestones, visits all regions and exp
     "materials",
   ])
     assert.equal(status(id), "unknown");
-  assert.equal(status("diplomacy"), "fail");
-  assert.equal(result.town?.daily.length, 2);
+  assert.equal(status("diplomacy"), "pass");
+  assert.equal(result.town?.daily.length, 7);
   assert.equal(status("town"), result.town?.sustained ? "pass" : "review");
 });

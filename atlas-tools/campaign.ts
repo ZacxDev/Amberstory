@@ -1,3 +1,7 @@
+import { bronze } from "./bronze.ts";
+import { addSoloNeighbor } from "../world.ts";
+import { exerciseDiplomacy } from "./diplomacy.ts";
+import { pioneer } from "./pioneer.ts";
 import { animals, dens, provinces } from "../field-data.ts";
 import { unattended } from "./town-study.ts";
 import { collect } from "../exchange-fixture.ts";
@@ -16,7 +20,20 @@ export type CampaignCheck = {
   detail: string;
 };
 
-function route(w: World, built: Set<Kind>) {
+export function route(w: World, built: Set<Kind>) {
+  beforeBronze(w, built);
+  bronze(w, built);
+  const p = w.players[0],
+    { wait } = pioneer(w, built);
+  const before = p.defenses;
+  wait(1500, () => w.t >= p.shield);
+  command(w, p, { op: "raid" });
+  wait(3500, () => p.defenses > before);
+  if (p.defenses === before)
+    throw Error("Repel another raid after making a bronze axe");
+}
+export function beforeBronze(w: World, built: Set<Kind>) {
+  addSoloNeighbor(w, true);
   const p = w.players[0];
   function wait(n: number, done = () => false) {
     for (let i = 0; i < n && !done(); i++) tick(w);
@@ -112,6 +129,7 @@ function route(w: World, built: Set<Kind>) {
     if (key === "Outskirts") go("meetreed", { x: -170, y: -80 });
     if (region(p.zone) !== region(key)) throw Error("Travel to " + key);
   }
+  develop(w, built);
 }
 
 // One continuous solo run. Do not merge earned quests from prepared scenarios.
@@ -156,9 +174,31 @@ export function campaign() {
       " ticks. " +
       (stop
         ? "Script stopped at " + stop + ". " + p.notice
-        : "Script ends after a regional circuit back home.") +
+        : "Route visits all six regions, builds a wall, crate and tower, then repels another raid after collecting a bronze axe.") +
       " Next objective: " +
       next +
+      ".",
+  );
+  const axe = p.bag.some(
+    (s) => s?.id === "axe" && s.gear?.material === "bronze",
+  );
+  check(
+    "metal",
+    "Bronze axe from a fresh start",
+    axe && earned.includes("bronzeGear") ? "pass" : "unknown",
+    "Bronze axe in pack: " +
+      (axe ? "yes" : "no") +
+      ". Bronze equipment quest earned: " +
+      (earned.includes("bronzeGear") ? "yes" : "no") +
+      ".",
+  );
+  check(
+    "raid",
+    "Repel raids before and after metallurgy",
+    !stop && p.defenses >= 2 ? "pass" : "unknown",
+    p.defenses +
+      " raids repelled. The Ember Blade story defense is a separate quest. Story defense earned: " +
+      (earned.includes("defense") ? "yes" : "no") +
       ".",
   );
   function coverage(
@@ -284,7 +324,7 @@ export function campaign() {
     "Independent town in this campaign",
     town ? (town.sustained ? "pass" : "review") : "unknown",
     town
-      ? "Two days without player actions after the route. " +
+      ? "Seven days without player actions after the route. " +
           town.roster.length +
           (town.roster.length === 1
             ? " starting resident. Food "
@@ -298,8 +338,63 @@ export function campaign() {
           town.unsafe +
           ", roster changes: " +
           town.lost +
-          ". Requires production, consumption and no net food loss."
-      : "No residents available for a two-day trial.",
+          ". Requires food delivery and meals, no destroyed buildings and no net food loss."
+      : "No residents available for a seven-day trial.",
   );
   return { seed, checks, earned, milestones, next, elapsed, town };
+}
+
+function develop(w: World, built: Set<Kind>) {
+  const { build, ensure, go, wait, travel, store } = pioneer(w, built),
+    p = w.players[0];
+  ensure("wood", 12);
+  ensure("stone", 6);
+  command(w, p, { op: "wall" });
+  build("bench");
+  build("crate");
+  store("rawSinew");
+  exerciseDiplomacy(w);
+  const i = w.boars.findIndex((a) => a.zone === p.name && a.hp > 0);
+  const boar = w.boars[i];
+  go("boar-" + i, boar);
+  for (let j = 0; j < 250 && boar.hp; j++) {
+    command(w, p, { op: "use" });
+    tick(w);
+  }
+  command(w, p, { op: "pickup" });
+  wait(30);
+  go(
+    "rack",
+    p.buildings.find((b) => b.kind === "rack")!,
+  );
+  for (let j = 0; j < 2; j++) {
+    command(w, p, {
+      op: "tan",
+      key: "load",
+      i: p.activeRack,
+      x: p.bag.findIndex((a) => a?.id === "hide"),
+    });
+    wait(tanTicks);
+    command(w, p, { op: "tan", key: "collect", i: p.activeRack });
+  }
+  build("tent");
+  ensure("wood", 20);
+  travel("Crossroads");
+  for (let j = 0; j < 2; j++) command(w, p, { op: "fieldSell", key: "wood" });
+  travel("town");
+  ensure("food", 10);
+  travel("Outskirts");
+  go("meetreed", { x: -170, y: -80 });
+  command(w, p, { op: "recruit", key: "reed" });
+  if (!p.questHistory.reed) throw Error("Recruit Reed");
+  travel("town");
+  command(w, p, { op: "job", key: "guard", i: p.residents[1].id });
+  wait(700, () => !!p.questHistory.patrol);
+  build("tower");
+  if (!p.wallHP || !built.has("crate") || !built.has("tower"))
+    throw Error("Prepare wall, crate and tower before metallurgy");
+  command(w, p, { op: "raid" });
+  wait(3000, () => p.defenses > 0);
+  if (!p.defenses) throw Error("Repel raid");
+  store("rawSinew");
 }
