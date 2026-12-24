@@ -280,3 +280,22 @@ test("The broken weapon warning stays with an unarmed guard until an unlocked re
   assert.equal(p.armory.filter(item=>item===broken).length,1);
   assert.ok(validArmory(p));
 });
+
+test("an idle survivor fends off a close visitor after a fall without joining the militia", () => {
+  const {w,p,guard,worker,foe}=town();
+  guard.hp=0;
+  guard.fallen=true;
+  worker.hp=100;
+  worker.job="idle";
+  const hp=foe.hp;
+  foe.x=120;
+  militaryDuty(w,p,worker);
+  assert.equal(worker.status,"Sheltering");
+  assert.equal(foe.hp,hp);
+  foe.x=worker.x+10;
+  foe.y=worker.y;
+  militaryDuty(w,p,worker);
+  assert.ok(foe.hp<hp);
+  assert.equal(worker.job,"idle");
+  assert.equal(worker.militia,false);
+});

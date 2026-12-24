@@ -74,6 +74,8 @@ export function unattended(w: World, days = 7) {
       increases,
       decreases,
       meals,
+      fallen: Number(p.controlledCharacterId===undefined ? p.dead : !!p.founder?.fallen) +
+        p.residents.filter(r=>r.fallen).length,
       food: p.storage.food,
       breaks,
       replacements,
@@ -110,7 +112,7 @@ export function townStudy() {
       id: "fixture-town",
       title: "Established town · two-day baseline",
       status: town.daily[1].sustained ? "pass" : "review",
-      detail: `Original two-day checkpoint. Food started at ${town.start} and reached ${town.daily[1].food}. The full week is assessed separately.`,
+      detail: `Original two-day checkpoint. Food started at ${town.start} and reached ${town.daily[1].food}. Fallen at the checkpoint · ${town.daily[1].fallen}. The full week is assessed separately.`,
     },
     {
       id: "fixture-week",

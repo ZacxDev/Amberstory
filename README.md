@@ -14,6 +14,8 @@ You take over where the character is standing. They use their own inventory, equ
 
 When your character falls, control passes to the nearest able member in that area. If necessary it passes to a member in another region. The fallen character loses half their carried gold and ordinary ore and 35% of other carried materials, rounded up. Equipment stays with them. Bring **one food** and use **Rescue** nearby. Recovery restores 50 HP and gives three seconds of protection. You keep control of the rescuer.
 
+After someone falls at home, idle residents without cargo can fight off night visitors at close range. They do not patrol or chase enemies.
+
 Enable **Rescue first** on a background character to let them fetch food and reach a casualty along outdoor trails. They avoid casualties guarded by nearby enemies. To rescue someone indoors, enter the same room and help them directly. When everyone falls, including before the first recruit, choose **Emergency recovery at home**. The founder returns with 70 HP and six seconds of protection. There is no second charge. Other members still need rescue.
 
 Multiplayer control is limited to your settlement. Run the updated server and client together for this feature.

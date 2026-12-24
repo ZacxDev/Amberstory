@@ -309,6 +309,18 @@ export function militaryDuty(w: World, p: Player, r: Resident): boolean {
   )
     return false;
   if (!deployed(p, r)) {
+    // A fall can leave civilians sheltering with no defender. An idle
+    // survivor can fend off a night visitor already within striking range.
+    // Do not pursue, reassign them, or interrupt a delivery.
+    if (
+      danger && r.job === "idle" && !r.cargo && !p.underAttack &&
+      workCrew(p).some(member => member.fallen && !member.escort)
+    ) {
+      const threat = closest(r, w.mobs.filter(m =>
+        m.hp > 0 && nocturnal(m) && !acrossGate(p, m, r) && dist(r, m) <= 56
+      ), p.name);
+      if (threat) return fightAtHome(w, p, r, threat);
+    }
     if (p.underAttack || danger) {
       retreat(p, r, "Sheltering");
       return true;

@@ -1138,6 +1138,7 @@
               "Food after day",
               "Meals",
               "Net stock",
+              "Fallen at day end",
             ],
             [
               ["Fresh", h.freshTown],
@@ -1153,6 +1154,7 @@
                       day.food,
                       day.meals,
                       day.food - start,
+                      day.fallen ?? "—",
                     ];
                   })
                 : [],
