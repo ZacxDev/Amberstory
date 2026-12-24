@@ -1,0 +1,1057 @@
+{
+  "valley.png": [
+    {
+      "names": [
+        "autumn-maple",
+        "willow"
+      ],
+      "size": "364x364"
+    },
+    {
+      "names": [
+        "ridge-mine",
+        "produce-stall"
+      ],
+      "size": "390x390"
+    }
+  ],
+  "maplevale.png": [
+    {
+      "names": [
+        "maplevale"
+      ],
+      "backdrop": true,
+      "size": "1536x1024"
+    }
+  ],
+  "props.png": [
+    {
+      "names": [
+        "avatar-axe",
+        "avatar-pickaxe",
+        "avatar-hammer",
+        "avatar-spear"
+      ],
+      "size": "210x260"
+    },
+    {
+      "names": [
+        "branch",
+        "pebble",
+        "grass",
+        "fiber"
+      ],
+      "size": "172x172"
+    },
+    {
+      "names": [
+        "hide",
+        "leather",
+        "plank",
+        "logs"
+      ],
+      "size": "172x172"
+    }
+  ],
+  "fauna.png": [
+    {
+      "names": [
+        "rabbit0",
+        "rabbit1",
+        "rabbit2",
+        "rabbit3"
+      ],
+      "size": "184x184",
+      "frame": "260x300"
+    },
+    {
+      "names": [
+        "deer0",
+        "deer1",
+        "deer2",
+        "deer3"
+      ],
+      "size": "184x184",
+      "frame": "248x302"
+    },
+    {
+      "names": [
+        "boar",
+        "boar1",
+        "boar2",
+        "boar3"
+      ],
+      "size": "184x184",
+      "frame": "292x236"
+    }
+  ],
+  "armory.png": [
+    {
+      "names": [
+        "kit-woodenSpear",
+        "kit-ironSpear",
+        "kit-arrows"
+      ],
+      "size": "210x260"
+    },
+    {
+      "names": [
+        "kit-bow",
+        "kit-reinforcedBow",
+        "kit-basket"
+      ],
+      "size": "210x260"
+    },
+    {
+      "names": [
+        "kit-hoe",
+        "kit-sickle",
+        "kit-fletcherKnife"
+      ],
+      "size": "210x260"
+    }
+  ],
+  "room-tent.png": [
+    {
+      "names": [
+        "room-tent"
+      ],
+      "size": "1672x941",
+      "backdrop": true
+    }
+  ],
+  "gold.png": [
+    {
+      "names": [
+        "gold"
+      ],
+      "size": "144x144"
+    }
+  ],
+  "bedroll.png": [
+    {
+      "names": [
+        "bedroll"
+      ],
+      "size": "224x288"
+    }
+  ],
+  "weaving.png": [
+    {
+      "names": [
+        "reed",
+        "fern"
+      ],
+      "size": "180x190"
+    },
+    {
+      "names": [
+        "weaver",
+        "basket"
+      ],
+      "size": "300x318"
+    }
+  ],
+  "hauling.png": [
+    {
+      "names": [
+        "trail-closed",
+        "trail-ajar",
+        "trail-open"
+      ],
+      "size": "192x230",
+      "frame": "340x392"
+    },
+    {
+      "names": [
+        "handcart",
+        "wheel",
+        "wagonshop"
+      ],
+      "size": "310x300",
+      "cuts": [
+        0,
+        512,
+        960,
+        1536
+      ]
+    }
+  ],
+  "parts.png": [
+    {
+      "names": [
+        "spearhead",
+        "binding"
+      ],
+      "size": "184x184"
+    },
+    {
+      "names": [
+        "fitting",
+        "jeweler"
+      ],
+      "size": "288x288"
+    }
+  ],
+  "neighbors.png": [
+    {
+      "names": [
+        "squirrel",
+        "hen",
+        "bee",
+        "bluebird"
+      ],
+      "size": "210x210"
+    },
+    {
+      "names": [
+        "fox",
+        "chipmunk",
+        "pigeon",
+        "duck"
+      ],
+      "size": "210x210"
+    },
+    {
+      "names": [
+        "cat",
+        "mule",
+        "horse",
+        "otter"
+      ],
+      "size": "210x210"
+    },
+    {
+      "names": [
+        "frog",
+        "heron",
+        "muskrat",
+        "turtle"
+      ],
+      "size": "210x210",
+      "cuts": [
+        0,
+        314,
+        616,
+        941,
+        1254
+      ],
+      "top": 924
+    }
+  ],
+  "wildkin.png": [
+    {
+      "names": [
+        "dragonfly",
+        "stag",
+        "hare",
+        "owl"
+      ],
+      "size": "210x210"
+    },
+    {
+      "names": [
+        "bear",
+        "goat",
+        "marmot",
+        "eagle"
+      ],
+      "size": "210x210"
+    },
+    {
+      "names": [
+        "leopard",
+        "briarback",
+        "hollow",
+        "reedlurker"
+      ],
+      "size": "210x210"
+    },
+    {
+      "names": [
+        "wisp",
+        "thornvine",
+        "barkbound",
+        "ram"
+      ],
+      "size": "210x210"
+    }
+  ],
+  "guardians.png": [
+    {
+      "names": [
+        "tusker",
+        "matriarch"
+      ],
+      "size": "388x388"
+    },
+    {
+      "names": [
+        "briarking",
+        "titan"
+      ],
+      "size": "388x388"
+    }
+  ],
+  "mountain.png": [
+    {
+      "names": [
+        "iron",
+        "silver",
+        "moonstone",
+        "wool"
+      ],
+      "size": "210x210"
+    },
+    {
+      "names": [
+        "crawler",
+        "golem",
+        "shardwing",
+        "sapling"
+      ],
+      "size": "210x210"
+    },
+    {
+      "names": [
+        "bogslime",
+        "sporecap",
+        "direcap",
+        "timberwolf"
+      ],
+      "size": "210x210"
+    },
+    {
+      "names": [
+        "antler",
+        "goldenhare",
+        "butterfly",
+        "pearlwillow"
+      ],
+      "size": "210x210"
+    }
+  ],
+  "fieldgoods.png": [
+    {
+      "names": [
+        "honey",
+        "flax",
+        "sap",
+        "heartwood"
+      ],
+      "size": "210x210"
+    },
+    {
+      "names": [
+        "fur",
+        "flour",
+        "cloth",
+        "brass"
+      ],
+      "size": "210x210"
+    },
+    {
+      "names": [
+        "lily",
+        "bogiron",
+        "bark",
+        "jelly"
+      ],
+      "size": "210x210"
+    },
+    {
+      "names": [
+        "elderwood",
+        "glowcap",
+        "vine",
+        "resin"
+      ],
+      "size": "210x210"
+    }
+  ],
+  "outfits.png": [
+    {
+      "names": [
+        "pioneer-hat",
+        "pioneer-body",
+        "pioneer-gloves",
+        "pioneer-boots"
+      ],
+      "size": "210x210"
+    },
+    {
+      "names": [
+        "ranger-hat",
+        "ranger-body",
+        "ranger-gloves",
+        "ranger-boots"
+      ],
+      "size": "210x210"
+    },
+    {
+      "names": [
+        "merchant-hat",
+        "merchant-body",
+        "merchant-gloves",
+        "merchant-boots"
+      ],
+      "size": "210x210"
+    },
+    {
+      "names": [
+        "fen-hat",
+        "fen-body",
+        "fen-gloves",
+        "fen-boots"
+      ],
+      "size": "210x210"
+    }
+  ],
+  "relics.png": [
+    {
+      "names": [
+        "hunter-hat",
+        "hunter-body",
+        "hunter-gloves",
+        "hunter-boots"
+      ],
+      "size": "210x210"
+    },
+    {
+      "names": [
+        "sentinel-hat",
+        "sentinel-body",
+        "sentinel-gloves",
+        "sentinel-boots"
+      ],
+      "size": "210x210"
+    },
+    {
+      "names": [
+        "longbow",
+        "rucksack",
+        "tonic",
+        "crystalpick"
+      ],
+      "size": "210x210"
+    },
+    {
+      "names": [
+        "rainboots",
+        "lantern",
+        "fieldbook",
+        "waystation"
+      ],
+      "size": "210x210"
+    }
+  ],
+  "work-signs.png": [
+    {
+      "names": [
+        "status-idle",
+        "status-walk",
+        "status-forage",
+        "status-wood"
+      ],
+      "size": "200x200"
+    },
+    {
+      "names": [
+        "status-stone",
+        "status-build",
+        "status-farm",
+        "status-haul"
+      ],
+      "size": "200x200"
+    },
+    {
+      "names": [
+        "status-smith",
+        "status-tan",
+        "status-fletch",
+        "status-trade"
+      ],
+      "size": "200x200"
+    },
+    {
+      "names": [
+        "status-guard",
+        "status-combat",
+        "status-sleep",
+        "status-heal"
+      ],
+      "size": "200x200"
+    }
+  ],
+  "town-signs.png": [
+    {
+      "names": [
+        "status-eat",
+        "status-home",
+        "status-wait",
+        "status-alarm"
+      ],
+      "size": "200x200"
+    },
+    {
+      "names": [
+        "status-hungry",
+        "status-tired",
+        "status-shelter",
+        "status-lamp"
+      ],
+      "size": "200x200"
+    },
+    {
+      "names": [
+        "status-bow",
+        "status-aim",
+        "status-intercept",
+        "status-delivered"
+      ],
+      "size": "200x200"
+    },
+    {
+      "names": [
+        "status-saw",
+        "status-grass",
+        "status-bed",
+        "status-clock"
+      ],
+      "size": "200x200"
+    }
+  ],
+  "lamplight.png": [
+    {
+      "names": [
+        "torch",
+        "wall-torch",
+        "campfire",
+        "lamppost"
+      ],
+      "size": "200x200"
+    },
+    {
+      "names": [
+        "beacon",
+        "moonlamp",
+        "oil",
+        "hearth-light"
+      ],
+      "size": "200x200"
+    },
+    {
+      "names": [
+        "sun",
+        "moon",
+        "rest-bed",
+        "nap-bed"
+      ],
+      "size": "200x200"
+    },
+    {
+      "names": [
+        "sunrise",
+        "sunset",
+        "midnight",
+        "calendar"
+      ],
+      "size": "200x200"
+    }
+  ],
+  "afterdark.png": [
+    {
+      "names": [
+        "duskmoth",
+        "hollowhound",
+        "drownedlantern",
+        "mooncap"
+      ],
+      "size": "200x200"
+    },
+    {
+      "names": [
+        "nightfang",
+        "phantom",
+        "shadowslime",
+        "duskrat"
+      ],
+      "size": "200x200"
+    },
+    {
+      "names": [
+        "nightcrawler",
+        "gloomwisp",
+        "seedling",
+        "young-tree"
+      ],
+      "size": "200x200"
+    },
+    {
+      "names": [
+        "rock-fragments",
+        "ore-fragments",
+        "mushroom-shoot",
+        "herb-shoot"
+      ],
+      "size": "200x200"
+    }
+  ],
+  "growing.png": [
+    {
+      "names": [
+        "small-rock",
+        "young-pine"
+      ],
+      "size": "200x200"
+    },
+    {
+      "names": [
+        "day-cloud",
+        "sandglass"
+      ],
+      "size": "200x200"
+    }
+  ],
+  "metalworks.png": [
+    {
+      "names": [
+        "haft",
+        "leatherworks",
+        "furnace",
+        "kiln"
+      ],
+      "size": "200x200"
+    },
+    {
+      "names": [
+        "haft-hot",
+        "leatherworks-hot",
+        "furnace-hot",
+        "kiln-hot"
+      ],
+      "size": "200x200"
+    },
+    {
+      "names": [
+        "copperOre",
+        "tinOre",
+        "copper",
+        "tin"
+      ],
+      "size": "200x200"
+    },
+    {
+      "names": [
+        "bronze",
+        "charcoal",
+        "furnace-fire",
+        "tongs"
+      ],
+      "size": "200x200"
+    }
+  ],
+  "red-copper.png": [
+    {
+      "names": [
+        "copper-axe",
+        "copper-pickaxe",
+        "copper-hammer"
+      ],
+      "size": "200x200"
+    },
+    {
+      "names": [
+        "copper-spear",
+        "copper-hat",
+        "copper-body"
+      ],
+      "size": "200x200"
+    },
+    {
+      "names": [
+        "copper-gloves",
+        "copper-pants",
+        "copper-boots"
+      ],
+      "size": "200x200"
+    }
+  ],
+  "bronze-kit.png": [
+    {
+      "names": [
+        "bronze-axe",
+        "bronze-pickaxe",
+        "bronze-hammer"
+      ],
+      "size": "200x200"
+    },
+    {
+      "names": [
+        "bronze-spear",
+        "bronze-hat",
+        "bronze-body"
+      ],
+      "size": "200x200"
+    },
+    {
+      "names": [
+        "bronze-gloves",
+        "bronze-pants",
+        "bronze-boots"
+      ],
+      "size": "200x200"
+    }
+  ],
+  "woodland.png": [
+    {
+      "names": [
+        "hide-tent",
+        "split-bench",
+        "log-crate",
+        "stone-haft"
+      ],
+      "size": "300x300",
+      "cuts": [
+        0,
+        326,
+        627,
+        941,
+        1254
+      ]
+    },
+    {
+      "names": [
+        "clay-furnace",
+        "wood-wagonshop",
+        "wood-handcart",
+        "wood-wheel"
+      ],
+      "size": "300x300"
+    },
+    {
+      "names": [
+        "flint-hoe",
+        "flint-sickle",
+        "flint-knife",
+        "split-plank"
+      ],
+      "size": "188x188"
+    },
+    {
+      "names": [
+        "hide-rack",
+        "reed-weaver",
+        "hide-leatherworks",
+        "bronze-bench"
+      ],
+      "size": "300x300"
+    }
+  ],
+  "room-hide.png": [
+    {
+      "names": [
+        "room-hide"
+      ],
+      "backdrop": true,
+      "size": "1672x941"
+    }
+  ],
+  "homestead.png": [
+    {
+      "names": [
+        "timber-house",
+        "hide-pouch",
+        "peg-shelf"
+      ],
+      "size": "360x360",
+      "cuts": [
+        0,
+        438,
+        818,
+        1254
+      ]
+    },
+    {
+      "names": [
+        "hide-bed",
+        "wood-coffer",
+        "crop-crate"
+      ],
+      "size": "280x280"
+    },
+    {
+      "names": [
+        "status-wood-flint",
+        "status-build-flint",
+        "status-stone-flint"
+      ],
+      "size": "170x170"
+    }
+  ],
+  "timber-room.png": [
+    {
+      "names": [
+        "room-timber"
+      ],
+      "backdrop": true,
+      "size": "1536x1024"
+    }
+  ],
+  "settlements.png": [
+    {
+      "names": [
+        "settlement-clearing",
+        "settlement-tent",
+        "settlement-camp"
+      ],
+      "size": "160x160"
+    },
+    {
+      "names": [
+        "settlement-hamlet",
+        "settlement-village",
+        "settlement-town"
+      ],
+      "size": "160x160",
+      "cuts": [
+        0,
+        500,
+        1006,
+        1536
+      ]
+    }
+  ],
+  "craft-tools.png": [
+    {
+      "names": [
+        "craft-saw",
+        "craft-needle"
+      ],
+      "size": "144x144"
+    },
+    {
+      "names": [
+        "craft-spindle",
+        "craft-bellows"
+      ],
+      "size": "144x144"
+    }
+  ],
+  "armaments.png": [
+    {
+      "names": [
+        "stone-club",
+        "copper-club",
+        "bronze-club"
+      ],
+      "size": "206x240"
+    },
+    {
+      "names": [
+        "stone-flail",
+        "copper-flail",
+        "bronze-flail"
+      ],
+      "size": "206x240"
+    },
+    {
+      "names": [
+        "stone-weight",
+        "copper-weight",
+        "bronze-weight"
+      ],
+      "size": "206x240"
+    }
+  ],
+  "hive.png": [
+    {
+      "names": [
+        "beehive",
+        "honeycomb"
+      ],
+      "size": "204x204"
+    }
+  ],
+  "pollination.png": [
+    {
+      "names": [
+        "clover",
+        "dandelion",
+        "daisy",
+        "fireweed"
+      ],
+      "size": "164x164"
+    },
+    {
+      "names": [
+        "lavender",
+        "flower-sprout",
+        "comb-empty",
+        "comb-nectar"
+      ],
+      "size": "164x164"
+    }
+  ],
+  "trail-signs.png": [
+    {
+      "names": [
+        "trail-sign-town",
+        "trail-sign-Outskirts",
+        "trail-sign-Deepwood"
+      ],
+      "size": "176x176"
+    },
+    {
+      "names": [
+        "trail-sign-Willowfen",
+        "trail-sign-Ridge",
+        "trail-sign-Crossroads"
+      ],
+      "size": "176x176"
+    }
+  ],
+  "strides.png": [
+    {
+      "names": [
+        "stride-bluebird-0",
+        "stride-owl-0",
+        "stride-eagle-0",
+        "stride-fox-0"
+      ],
+      "size": "168x168",
+      "frame": "308x296"
+    },
+    {
+      "names": [
+        "stride-bluebird-1",
+        "stride-owl-1",
+        "stride-eagle-1",
+        "stride-fox-1"
+      ],
+      "size": "168x168",
+      "frame": "308x296"
+    },
+    {
+      "names": [
+        "stride-cat-0",
+        "stride-squirrel-0",
+        "stride-chipmunk-0",
+        "stride-marmot-0"
+      ],
+      "size": "168x168",
+      "frame": "308x296"
+    },
+    {
+      "names": [
+        "stride-cat-1",
+        "stride-squirrel-1",
+        "stride-chipmunk-1",
+        "stride-marmot-1"
+      ],
+      "size": "168x168",
+      "frame": "308x296"
+    }
+  ],
+  "flint-parts.png": [
+    {
+      "names": [
+        "flintStone",
+        "flake",
+        "axeHead",
+        "plantCord"
+      ],
+      "size": "184x184"
+    },
+    {
+      "names": [
+        "rawSinew",
+        "driedSinew",
+        "sinewCord",
+        "boar-carcass"
+      ],
+      "size": "184x184"
+    },
+    {
+      "names": [
+        "axe-branch",
+        "lash-plant",
+        "lash-sinew",
+        "lash-woven"
+      ],
+      "size": "184x184"
+    }
+  ],
+  "tool-heads.png": [
+    {
+      "names": [
+        "pickHead",
+        "hammerHead"
+      ],
+      "size": "184x184"
+    },
+    {
+      "names": [
+        "spearPoint",
+        "hammerstone"
+      ],
+      "size": "184x184"
+    }
+  ],
+  "workshop-parts.png": [
+    {
+      "names": [
+        "copperAxeHead",
+        "copperPickHead",
+        "copperHammerHead",
+        "copperPoint"
+      ],
+      "size": "184x184",
+      "top": 0
+    },
+    {
+      "names": [
+        "bronzeAxeHead",
+        "bronzePickHead",
+        "bronzeHammerHead",
+        "bronzePoint"
+      ],
+      "size": "184x184",
+      "top": 612,
+      "cuts": [
+        0,
+        591,
+        1269,
+        1882,
+        2508
+      ]
+    },
+    {
+      "names": [
+        "bowStave",
+        "spearShaft",
+        "ironPoint",
+        "bowPlate"
+      ],
+      "size": "184x184",
+      "top": 1164,
+      "cuts": [
+        0,
+        626,
+        1254,
+        1820,
+        2508
+      ]
+    },
+    {
+      "names": [
+        "stoneWeight",
+        "copperWeight",
+        "bronzeWeight",
+        "bowstring"
+      ],
+      "size": "184x184",
+      "top": 1786
+    }
+  ]
+}

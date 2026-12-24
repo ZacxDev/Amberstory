@@ -1,0 +1,52 @@
+#travel-fade {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  touch-action: none;
+  user-select: none;
+}
+
+#travel-fade > div {
+  position: absolute;
+  top: 29%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(96vw, 620px);
+  padding: 28px 0;
+  text-align: center;
+  background: radial-gradient(
+    ellipse closest-side,
+    #241407cc,
+    #24140785 58%,
+    transparent
+  );
+  text-shadow:
+    0 2px 4px #180b01,
+    0 0 8px #180b01;
+}
+
+#travel-fade strong {
+  display: block;
+  color: #fff1c9;
+  font:
+    bold clamp(26px, 5vw, 46px)/1.2 Georgia,
+    serif;
+  letter-spacing: 0.025em;
+}
+
+#travel-fade small {
+  display: block;
+  margin-top: 6px;
+  color: #ffda91;
+  font:
+    800 clamp(12px, 1.6vw, 16px)/1.3 Nunito,
+    sans-serif;
+  letter-spacing: 0.08em;
+}
+
+#travel-fade > span {
+  position: absolute;
+  inset: 0;
+  background: black;
+  opacity: 0;
+}

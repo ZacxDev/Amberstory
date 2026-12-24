@@ -1,0 +1,188 @@
+.woodland dialog[data-panel="raid"] {
+  max-width: min(95vw, 570px);
+  max-height: 91dvh;
+}
+.watch-card,
+.watch-report,
+.damage-site {
+  background: #fff3ce;
+  border-radius: 13px;
+  border: 1px solid #c29151;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+.watch-card {
+  background: linear-gradient(145deg, #192d42, #263e42);
+  color: #fff0c4;
+  box-shadow: inset 0 0 0 2px #f5c47163;
+}
+.watch-title,
+.watch-links,
+.watch-person,
+.watch-readiness,
+.watch-readiness div,
+.watch-alert,
+.damage-site {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.watch-title > strong {
+  font:
+    700 20px Lora,
+    Georgia,
+    serif;
+  flex: 1;
+}
+.watch-title > span {
+  padding: 4px 9px;
+  background: #11202e;
+  color: #ffdb92;
+  border: 1px solid #a98655;
+  border-radius: 13px;
+  font-size: 13px;
+}
+.watch-title img,
+.damage-site > img {
+  width: 41px;
+  height: 40px;
+  object-fit: contain;
+}
+.watch-card img:not(.watch-title img),
+.watch-alert img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+.watch-readiness {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  font-size: 13px;
+  padding: 8px 0;
+  border-block: 1px solid #98b4ad55;
+  margin: 8px 0;
+}
+.watch-readiness div {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.watch-card > small,
+.damage-site small {
+  display: block;
+  margin: 4px 0;
+  font-size: 12px;
+}
+.watch-card > small {
+  color: #e4e8d7;
+}
+.watch-links {
+  margin-top: 9px;
+  flex-wrap: wrap;
+}
+.watch-links button {
+  flex: 1;
+}
+.woodland dialog .watch-person {
+  width: 100%;
+  background: #fff0c9;
+  color: #643315;
+  text-align: left;
+}
+.watch-person span,
+.damage-site > div {
+  flex: 1;
+}
+.watch-person small {
+  white-space: nowrap;
+}
+.watch-danger {
+  display: block;
+  background: #902f22;
+  color: #fff4cd;
+  padding: 6px 9px;
+  border-radius: 9px;
+}
+.watch-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 13px;
+  margin-top: 8px;
+}
+.watch-report strong {
+  color: #4a331c;
+}
+.watch-totals b {
+  color: #285832;
+}
+.damage-site {
+  gap: 13px;
+}
+.damage-site button {
+  margin-right: 6px;
+}
+.clear-confirm {
+  padding: 8px;
+  background: #f8d4a8;
+  border-radius: 10px;
+  margin: 5px 0;
+}
+#alarm .watch-alert.dawn {
+  background: #395736;
+}
+#alarm button.watch-alert {
+  padding: 5px 12px;
+  font-size: 13px;
+}
+@media (max-width: 530px) {
+  .woodland dialog[data-panel="raid"] {
+    padding: 12px;
+  }
+  .watch-card {
+    padding: 10px;
+  }
+  .watch-readiness div {
+    flex-direction: column;
+  }
+  .watch-title > strong {
+    font-size: 17px;
+  }
+  .watch-title img {
+    width: 30px;
+  }
+  .watch-title > span {
+    font-size: 11px;
+  }
+  #alarm:has(.watch-alert) {
+    top: auto;
+    bottom: 100px;
+  }
+}
+#places .duty-icon.ruin:not([hidden]) {
+  background: #f7cf8e;
+  border: 2px solid #693915;
+}
+#places .duty-icon.wounded-aid:not([hidden]) {
+  background: #ffdebd;
+  border: 2px solid #b23920;
+}
+#places .structure-health:not([hidden]) {
+  display: flex;
+  gap: 4px;
+  background: #852e22;
+  color: #fff1cc;
+  min-height: 22px;
+  font-size: 11px;
+}
+#places .structure-health svg {
+  color: #ffd884;
+  width: 15px;
+  height: 15px;
+}
+@media(min-width:741px){
+  #alarm:has(.watch-alert){top:143px}
+}
+@media(min-width:531px) and (max-width:740px){
+  #alarm:has(.watch-alert){top:107px;left:auto;right:10px;transform:none}
+}

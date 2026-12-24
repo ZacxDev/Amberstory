@@ -1,0 +1,180 @@
+// Every device resolves to the same actions. Inputs are local preferences,
+// never saved in the campaign, checkpoints or multiplayer snapshots.
+export const actions = {
+  up: "Move up",
+  down: "Move down",
+  left: "Move left",
+  right: "Move right",
+  use: "Interact / work",
+  pickup: "Pick up",
+  roll: "Roll",
+  jump: "Jump",
+  attack: "Attack",
+  lock: "Lock target",
+  previous: "Previous target",
+  next: "Next target",
+  inventory: "Inventory",
+  map: "World map",
+  skills: "Skills",
+  character: "Character",
+  town: "Town",
+  build: "Build",
+  journal: "Quest journal",
+  guide: "Field book",
+  lights: "Lighting",
+  party: "Companions",
+  craft: "Craft",
+  diplomacy: "Diplomacy",
+  defense: "Defense",
+  flip: "Flip",
+  grid: "Placement grid",
+  settings: "Field guide",
+  playtest: "Playtest",
+  cancel: "Back / cancel",
+};
+export type Action = keyof typeof actions;
+export const actionList = Object.keys(actions) as Action[];
+export type Device = "keyboard" | "gamepad" | "touch";
+export const slots = ["primary", "secondary", "pad"] as const;
+export type Slot = (typeof slots)[number];
+export type Bindings = Record<Action, Record<Slot, string>>;
+export const padKeys = [
+  "A",
+  "B",
+  "X",
+  "Y",
+  "LB",
+  "RB",
+  "LT",
+  "RT",
+  "Select",
+  "Start",
+  "L3",
+  "R3",
+  "D-pad ↑",
+  "D-pad ↓",
+  "D-pad ←",
+  "D-pad →",
+];
+const keyboard: Partial<Record<Action, string>> = {
+  up: "W",
+  down: "S",
+  left: "A",
+  right: "D",
+  use: "Space",
+  pickup: "F",
+  roll: "Shift",
+  jump: "J",
+  inventory: "I",
+  map: "M",
+  skills: "K",
+  character: "C",
+  town: "T",
+  build: "V",
+  journal: "Q",
+  guide: "B",
+  lights: "L",
+  party: "P",
+  craft: "X",
+  diplomacy: "Y",
+  defense: "H",
+  flip: "R",
+  grid: "G",
+  settings: "O",
+  playtest: "F8",
+  cancel: "Escape",
+};
+const arrows: Partial<Record<Action, string>> = {
+  up: "ArrowUp",
+  down: "ArrowDown",
+  left: "ArrowLeft",
+  right: "ArrowRight",
+};
+const gamepad: Partial<Record<Action, string>> = {
+  use: "A",
+  roll: "B",
+  pickup: "X",
+  inventory: "Y",
+  previous: "LB",
+  next: "RB",
+  lock: "LT",
+  attack: "RT",
+  map: "Select",
+  settings: "Start",
+  jump: "R3",
+  journal: "D-pad ↑",
+  party: "D-pad ↓",
+  town: "D-pad ←",
+  skills: "D-pad →",
+};
+export function defaults(): Bindings {
+  return Object.fromEntries(
+    actionList.map((action) => [
+      action,
+      {
+        primary: keyboard[action] ?? "",
+        secondary: arrows[action] ?? "",
+        pad: gamepad[action] ?? "",
+      },
+    ]),
+  ) as Bindings;
+}
+export function keyName(key: string) {
+  if (key === " ") return "Space";
+  return key.length === 1 ? key.toUpperCase() : key;
+}
+export const validKey = (k: string) =>
+  /^(?:[A-Z0-9]|Arrow(?:Up|Down|Left|Right)|Mouse[2345]|Space|Shift|Escape|F(?:[1-9]|1[012])|Home|End|PageUp|PageDown|Insert|Backspace|[.,;'/=\x60\-\[\]\\])$/.test(
+    k,
+  );
+export function conflict(map: Bindings, slot: Slot, key: string) {
+  if (!key) return;
+  for (const action of actionList)
+    for (const at of slots) {
+      if ((at === "pad") === (slot === "pad") && map[action][at] === key)
+        return { action, slot: at };
+    }
+}
+export function assign(map: Bindings, action: Action, slot: Slot, key: string) {
+  const existing = conflict(map, slot, key);
+  if (existing) map[existing.action][existing.slot] = map[action][slot];
+  map[action][slot] = key;
+}
+export function readBindings(raw: string | null) {
+  const fallback = { map: defaults(), deadzone: 0.2 };
+  if (!raw) return fallback;
+  try {
+    const { map, deadzone } = JSON.parse(raw);
+    if (!Number.isFinite(deadzone) || deadzone < 0.05 || deadzone > 0.6)
+      return fallback;
+    const next = defaults();
+    const used = new Set<string>();
+    for (const action of actionList) {
+      const row = map[action];
+      if (!row) continue;
+      for (const slot of slots) {
+        const value = row[slot];
+        if (
+          typeof value !== "string" ||
+          (value &&
+            !(slot === "pad" ? padKeys.includes(value) : validKey(value)))
+        )
+          return fallback;
+        const id = (slot === "pad" ? "pad" : "key") + value;
+        if (value && used.has(id)) return fallback;
+        used.add(id);
+        next[action][slot] = value;
+      }
+    }
+    return { map: next, deadzone: Number(deadzone) };
+  } catch {
+    return fallback;
+  }
+}
+// Radial filtering preserves diagonals and rescales the remaining stick travel.
+export function stick(x = 0, y = 0, deadzone = 0.2) {
+  const n = Math.hypot(x, y);
+  if (!Number.isFinite(n) || n <= deadzone) return { dx: 0, dy: 0 };
+  const scale = Math.min(1, (n - deadzone) / (1 - deadzone)) / n;
+  return { dx: x * scale, dy: y * scale };
+}

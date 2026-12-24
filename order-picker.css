@@ -1,0 +1,181 @@
+.inventory-shell .context-scroll .make-split {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 1px;
+  align-items: stretch;
+  border: 1px solid #34431e;
+  background: #314321;
+  border-radius: 10px;
+  box-shadow: 0 2px 0 #3c2617;
+}
+.inventory-shell .context-scroll .make-split button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 4px 9px;
+  margin: 0;
+  border-radius: 9px 0 0 9px;
+  border: 0;
+  min-width: 0;
+  box-shadow: none;
+  font-size: 13px;
+  line-height: 1;
+  font-weight: 900;
+  background: linear-gradient(#66844b, #3f602f);
+  color: #fff5d2;
+}
+.inventory-shell .context-scroll .make-split button + button {
+  padding: 3px 5px;
+  border-radius: 0 9px 9px 0;
+}
+.inventory-shell .context-scroll .make-split button:disabled {
+  background: #857f6f;
+  color: #f5eedc;
+}
+.make-split svg,
+.work-queue svg,
+.order-picker svg {
+  width: 17px;
+  height: 17px;
+}
+dialog.order-picker[open] {
+  position: fixed;
+  margin: 0;
+  width: min(355px, calc(100vw - 16px));
+  max-width: calc(100vw - 16px);
+  max-height: min(90dvh, 380px);
+  box-sizing: border-box;
+  padding: 12px;
+  color: var(--ink, #542f19);
+  font-size: 14px;
+  border: 3px solid #633516;
+  border-radius: 15px;
+  background: var(--parchment, #fff0c9);
+  box-shadow: var(--carve, 0 5px 20px #210c065e);
+}
+dialog.order-picker::backdrop {
+  background: #311b0a24;
+}
+.order-picker form {
+  display: grid;
+  gap: 9px;
+}
+.order-picker .order-heading,
+.order-picker .order-stepper:not([hidden]),
+.order-picker .order-modes {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.order-picker .order-heading {
+  justify-content: space-between;
+  font-size: 17px;
+}
+.order-picker .order-total {
+  display: grid;
+  gap: 4px;
+}
+dialog.order-picker button,
+.inventory-shell .context-scroll .work-queue button {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 7px;
+  min-height: 31px;
+  font-size: 12px;
+  margin: 0;
+}
+dialog.order-picker .order-modes button {
+  flex: 1 0 auto;
+}
+dialog.order-picker button[aria-pressed="true"],
+dialog.order-picker button.primary {
+  background: #3e602e;
+  color: #fff6d7;
+}
+dialog.order-picker button.primary {
+  min-height: 37px;
+  font-size: 15px;
+}
+dialog.order-picker input {
+  min-width: 48px;
+  width: 60px;
+  height: 35px;
+  flex: 1;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 800;
+  color: #54321d;
+  appearance: textfield;
+}
+.order-picker input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.order-picker .order-stepper button {
+  min-width: 30px;
+}
+.order-picker .ingredient {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.order-picker .ingredient img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+.work-queue {
+  margin: 6px 0;
+  padding: 6px 8px;
+  background: #f1d79f;
+  border: 1px solid #c19255;
+  border-radius: 12px;
+  color: #573216;
+  font-size: 13px;
+}
+.work-queue .queue-head,
+.work-queue .queue-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.work-queue .queue-item {
+  padding-top: 5px;
+  margin-top: 5px;
+  border-top: 1px solid #b1804e85;
+}
+.work-queue .queue-head strong,
+.work-queue .queue-item b {
+  margin-right: auto;
+}
+.work-queue .queue-item img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+.inventory-shell .context-scroll .work-queue .queue-item button {
+  padding: 4px;
+  min-width: 28px;
+  min-height: 28px;
+}
+.work-queue .queue-item span {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 560px), (pointer: coarse) {
+  .inventory-shell .context-scroll .make-split button,
+  .inventory-shell .context-scroll .work-queue .queue-item button,
+  dialog.order-picker button {
+    min-height: 39px;
+    min-width: 33px;
+  }
+  .work-queue .queue-item b {
+    flex-basis: calc(100% - 32px);
+  }
+  .inventory-shell .context-scroll .make-split button {
+    padding-inline: 6px;
+  }
+}

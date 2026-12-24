@@ -1,0 +1,91 @@
+.touch-settings label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 16px 0;
+}
+.touch-settings input[type="range"] {
+  margin-left: auto;
+  min-width: 0;
+  width: 40%;
+  accent-color: #456534;
+}
+.touch-settings output {
+  min-width: 3em;
+}
+#touch-pad:not([hidden]) {
+  position: absolute;
+  left: min(var(--touch-side), 5vw);
+  right: min(var(--touch-side), 5vw);
+  bottom: min(var(--touch-bottom), 42vh);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+  z-index: 4;
+  --button: min(var(--touch-size), 20vw, 16vh);
+}
+#touch-pad.southpaw {
+  flex-direction: row-reverse;
+}
+#touch-pad :is(button, #touch-stick) {
+  touch-action: none;
+  pointer-events: auto;
+  user-select: none;
+  border-radius: 50%;
+  border: 2px solid #3c210f;
+  color: #ffedc5;
+  background: linear-gradient(#89522b, #452317);
+  box-shadow:
+    inset 0 0 0 2px #efbd72,
+    0 3px 3px #35150177;
+}
+#touch-pad .touch-actions {
+  display: grid;
+  grid-template-columns: repeat(2, var(--button));
+  gap: 6px;
+}
+#touch-pad button {
+  width: var(--button);
+  height: var(--button);
+  font-size: 12px;
+  padding: 3px;
+  line-height: 1.1;
+}
+#touch-pad button[data-touch-action="use"] {
+  background: linear-gradient(#658650, #294932);
+}
+#touch-pad #touch-stick {
+  width: calc(2 * var(--button));
+  height: calc(2 * var(--button));
+  display: grid;
+  place-items: center;
+  background: #381e1480;
+}
+#touch-stick i {
+  width: 42%;
+  height: 42%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 32%, #ffe7a6, #b26d39);
+  border: 3px solid #653919;
+  pointer-events: none;
+}
+body.touch-mode #moves > button {
+  display: none;
+}
+.touch-mode #tools {
+  bottom: calc(
+    min(var(--touch-bottom), 42vh) + min(var(--touch-size) * 2, 40vw, 32vh) +
+      18px
+  );
+}
+@media (max-height: 520px) {
+  .touch-mode #tools {
+    bottom: 10px;
+    display: flex;
+    right: 10px;
+  }
+  #touch-pad:not([hidden]) {
+    bottom: 86px;
+  }
+}

@@ -1,0 +1,116 @@
+dialog[data-panel]:has(.exchange) {
+  max-width: min(94vw, 800px);
+  max-height: 92dvh;
+}
+.exchange .cell[data-occupied] {
+  background: linear-gradient(#fffcdf, #ffdc95);
+}
+.exchange {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 10px;
+  margin: 12px 0;
+}
+.exchange-hint {
+  grid-column: 1 / -1;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.exchange .exchange-bag {
+  min-width: 0;
+  padding: 9px;
+  background: #fff3d2;
+  border: 1px solid #cfaa73;
+  border-radius: 12px;
+}
+.exchange strong {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  font-size: 15px;
+}
+.exchange strong small {
+  white-space: nowrap;
+  color: #81512d;
+  font-size: 12px;
+}
+.exchange .cells {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  max-height: 255px;
+  overflow: auto;
+  padding: 4px;
+  gap: 5px;
+  margin: 4px -4px 0;
+}
+.exchange .exchange-bag:nth-child(2) .cells {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.exchange .cell {
+  height: 55px;
+  min-width: 0;
+}
+.exchange .cell img {
+  width: min(35px, 95%);
+  height: 34px;
+  object-fit: contain;
+}
+.exchange .cell small {
+  font-size: 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 94%;
+  white-space: nowrap;
+}
+.exchange .cell:focus-visible {
+  outline: 2px solid #517536;
+}
+.exchange [data-side="other"][data-item] {
+  border-color: #947036;
+  background: linear-gradient(#fffae4, #f9ca77);
+}
+.issued {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-weight: 700;
+  color: #426232;
+}
+.issued img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+@media (max-width: 700px) {
+  .exchange {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+  }
+  .exchange .exchange-bag {
+    padding: 6px;
+  }
+  .exchange .cells,
+  .exchange .exchange-bag:nth-child(2) .cells {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    max-height: 174px;
+    gap: 3px;
+  }
+  .exchange .cell {
+    height: 48px;
+  }
+  .exchange .cell img {
+    height: 29px;
+  }
+  .exchange .cell small {
+    font-size: 9px;
+  }
+  .exchange-hint {
+    font-size: 12px;
+  }
+}
+.exchange .gift-target {
+  outline: 2px solid #cf8121;
+  box-shadow:
+    inset 0 0 0 2px #ffe881,
+    0 0 8px #dda944;
+}

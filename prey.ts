@@ -1,0 +1,148 @@
+import { dayTicks } from "./clock.ts";
+import { isSettled } from "./ecology.ts";
+import { emit } from "./feedback.ts";
+import { onLand } from "./terrain.ts";
+import { names, dist, type Player, type Point, type World } from "./world.ts";
+
+type Species = "rabbit" | "deer";
+const health = { rabbit: 16, deer: 24 };
+type Prey = Point & {
+  zone: string;
+  kind: Species;
+  hp: number;
+  left: boolean;
+  stride: number;
+  until: number;
+  goal: Point | null;
+  waryOf: number;
+  fleeUntil: number;
+};
+
+// Keep the same animals in each zone across visits and multiplayer snapshots.
+export function spawnPrey(towns: string[]): Prey[] {
+  const patches = [
+    [-154, 38],
+    [212, 90],
+    [-289, 86],
+    [140, -141],
+    [-49, -160],
+    [330, -65],
+  ];
+  return [...towns, "Outskirts", "Deepwood", "Crossroads"].flatMap((zone) =>
+    patches.slice(0, towns.includes(zone) ? 2 : 6).map(([x, y], i): Prey => {
+      const kind = i % 3 === 2 ? "deer" : "rabbit";
+      return {
+        zone,
+        kind,
+        x,
+        y,
+        hp: health[kind],
+        left: x > 0,
+        stride: 0,
+        until: i * 11,
+        goal: null,
+        waryOf: -1,
+        fleeUntil: 0,
+      };
+    }),
+  );
+}
+
+export function startle(w: World, p: Player, a?: Prey) {
+  if (!a?.hp || a.zone !== p.zone || a.fleeUntil > w.t) return;
+  a.fleeUntil = w.t + 13;
+  a.goal = null;
+  emit(w, { type: "wildlife", source: a.kind, zone: a.zone, x: a.x, y: a.y });
+}
+
+// For future weapon impacts. No input command supplies damage or awards loot.
+export function hitPrey(w: World, p: Player, a: Prey, damage: number) {
+  if (
+    !a.hp ||
+    p.dead ||
+    a.zone !== p.zone ||
+    !Number.isFinite(damage) ||
+    damage <= 0
+  )
+    return;
+  a.hp = Math.max(0, a.hp - damage);
+  if (!a.hp) {
+    a.until = w.t + dayTicks / 2;
+    return;
+  }
+  startle(w, p, a);
+  a.waryOf = p.id;
+}
+
+// Rotate a blocked step along the bank or building. Allow an animal caught
+// under a newly placed foundation to walk out of its footprint.
+function step(a: Prey, angle: number, speed: number, obstacles: Point[]) {
+  for (const turn of [0, 0.6, -0.6, 1.2, -1.2, 1.65, -1.65]) {
+    const x = a.x + speed * Math.cos(angle + turn);
+    const y = a.y + (speed * Math.sin(angle + turn)) / 1.45;
+    const pt = onLand(x, y);
+    if (
+      pt.x !== x ||
+      pt.y !== y ||
+      obstacles.some((b) => dist(pt, b) < 78 && dist(pt, b) <= dist(a, b))
+    )
+      continue;
+    if (Math.abs(x - a.x) > 0.01) a.left = x < a.x;
+    a.x = x;
+    a.y = y;
+    a.stride++;
+    return true;
+  }
+  return false;
+}
+
+export function tickPrey(w: World, connected?: Set<number>) {
+  const players = w.players.filter(
+    (p) => !p.offline && !p.dead && !p.bot && (!connected || connected.has(p.id)),
+  );
+  w.prey.forEach((a, i) => {
+    if (w.players.some(p=>p.name===a.zone && p.offline)) return;
+    const local = players.filter((p) => p.zone === a.zone);
+    if (!local.length) return;
+    if (!a.hp) {
+      if (w.t < a.until || isSettled(w, a.zone)) return;
+      Object.assign(a, spawnPrey(names)[i]);
+    }
+    const owner = w.players.find((p) => p.name === a.zone);
+    const obstacles = owner ? [...owner.buildings, ...owner.projects] : [];
+    const hunter = local.find((p) => p.id === a.waryOf);
+    const closest = local.reduce((near, p) =>
+      dist(p, a) < dist(near, a) ? p : near,
+    );
+    if (dist(closest, a) < 35) startle(w, closest, a);
+    const pursued = hunter && dist(hunter, a) < 310;
+    const threat = pursued ? hunter : closest;
+    if (w.t < a.fleeUntil || pursued) {
+      const angle = Math.atan2((a.y - threat.y) * 1.45, a.x - threat.x);
+      if (!step(a, angle, a.kind === "rabbit" ? 14 : 16, obstacles))
+        a.stride = 0;
+      a.goal = null;
+      a.until = w.t + 34;
+      return;
+    }
+    if (!a.goal && w.t >= a.until) {
+      const angle = i * 2.4 + w.t * 0.17;
+      // Wander near the clearing and return after a sprint.
+      a.goal = {
+        x: a.x * 0.72 + Math.cos(angle) * 120,
+        y: a.y * 0.72 + Math.sin(angle) * 74,
+      };
+      if (hunter && dist(hunter, a.goal) < 315) a.goal = null;
+      a.until = w.t + 46;
+    }
+    if (a.goal && w.t < a.until && dist(a, a.goal) > 3) {
+      const angle = Math.atan2((a.goal.y - a.y) * 1.45, a.goal.x - a.x);
+      if (step(a, angle, a.kind === "rabbit" ? 3 : 2.5, obstacles)) return;
+    }
+    if (a.goal) {
+      a.goal = null;
+      a.until = w.t + 24 + ((i * 7 + w.t) % 36);
+    }
+    a.stride = 0;
+  });
+}

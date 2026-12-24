@@ -1,0 +1,17 @@
+dialog .held,
+dialog .held * {
+  pointer-events: none;
+}
+dialog .inventory-grid .drop-compatible {
+  outline: 2px dashed #287355;
+  outline-offset: -3px;
+  box-shadow: inset 0 0 12px #76d69385;
+}
+dialog .inventory-grid .drop-compatible.receiving,
+dialog .inventory-grid .selected-recipe {
+  outline: 3px solid #227250;
+  outline-offset: -3px;
+  box-shadow:
+    inset 0 0 14px #74d8a4,
+    inset 0 0 0 5px #e2ffe6;
+}

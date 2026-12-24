@@ -1,0 +1,163 @@
+dialog[data-panel="lighting"] {
+  max-width: min(96vw, 1020px);
+  max-height: 94dvh;
+  padding: 18px;
+  scrollbar-width: thin;
+}
+dialog .lighting-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #375648;
+  margin: 5px 0;
+}
+dialog .lighting-link img {
+  width: 24px;
+  height: 26px;
+  object-fit: contain;
+}
+.lighting-link kbd {
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  padding: 0 4px;
+  font-size: 11px;
+}
+.light-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  gap: 18px;
+  font-size: 13px;
+}
+.light-layout h3 {
+  font:
+    700 17px Lora,
+    serif;
+  margin: 10px 0 6px;
+}
+.light-layout small {
+  display: block;
+  line-height: 1.4;
+  font-size: 12px;
+}
+.light-watch {
+  align-self: start;
+  position: sticky;
+  top: 0;
+}
+.light-chart {
+  width: 100%;
+  height: auto;
+  display: block;
+  max-height: 36vh;
+  border: 3px solid #75502d;
+  border-radius: 13px;
+  background: #293653;
+}
+.light-legend {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin: 6px 0;
+  font-size: 11px;
+  justify-content: space-evenly;
+}
+.light-legend span:before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border: 1px solid #674a2c;
+  margin-right: 3px;
+  border-radius: 50%;
+  background: #f5c962;
+}
+.light-legend span:nth-child(2):before {
+  background: #bf7230;
+}
+.light-legend span:nth-child(3):before {
+  background: #293653;
+}
+.light-legend span:nth-child(4):before {
+  background: #b52c2b;
+}
+.fixture-plans {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin: 9px 0;
+}
+.fixture-card,
+.fixture-row {
+  border: 1px solid #c5965b;
+  border-radius: 11px;
+  padding: 7px;
+  background: #fff4d4;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.fixture-row {
+  margin: 6px 0;
+}
+.fixture-card > img,
+.fixture-row > img {
+  width: 42px;
+  height: 48px;
+  object-fit: contain;
+}
+.fixture-row > div,
+.fixture-card > div {
+  flex: 1;
+  min-width: 115px;
+}
+.fixture-card button,
+.fixture-row button {
+  padding: 6px 8px;
+  font-size: 12px;
+}
+.fixture-card button {
+  flex: 1;
+}
+.fixture-card:has(button:disabled) > img {
+  filter: grayscale(1);
+  opacity: 0.65;
+}
+.fixture-mat,
+.fixture-mat .requirements {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.fixture-mat > img {
+  width: 23px;
+  height: 23px;
+  object-fit: contain;
+}
+.fixture-mat .ingredient {
+  padding: 2px 4px;
+  font-size: 11px;
+}
+@media (max-width: 800px) {
+  .light-layout {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .light-watch {
+    position: static;
+  }
+  .fixture-card > div {
+    min-width: 96px;
+  }
+  .fixture-card > img {
+    width: 29px;
+    height: 36px;
+  }
+  .fixture-card {
+    gap: 3px;
+  }
+  .fixture-card button {
+    width: 100%;
+  }
+}

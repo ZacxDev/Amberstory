@@ -1,0 +1,159 @@
+#places .damage-number {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: 3;
+  pointer-events: none;
+  font:
+    800 24px/1 Nunito,
+    sans-serif;
+  color: #ffda5e;
+  white-space: nowrap;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 4px #421e12;
+  text-shadow: 0 3px 2px #38130f8c;
+}
+#places .damage-number.incoming {
+  color: #ff7865;
+}
+#places .damage-number.ally {
+  color: #9eeaff;
+  font-size: 17px;
+}
+#places .damage-number.tower {
+  color: #dfb6ff;
+  font-size: 18px;
+}
+#places .damage-number.structure {
+  color: #ffb87d;
+  font-size: 18px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #places .damage-number {
+    animation: damage-rise 920ms ease-out both;
+  }
+}
+@keyframes damage-rise {
+  0% {
+    translate: 0 0;
+  }
+  65% {
+    opacity: 1;
+  }
+  100% {
+    translate: 0 -48px;
+    opacity: 0;
+  }
+}
+#places span.cache,
+#places span.gear-drop {
+  border: 2px solid var(--loot-color, #e7b272);
+  background: linear-gradient(#52351f, #2b1a15);
+  color: #fff0ca;
+  white-space: nowrap;
+}
+#places span.cache.guarded {
+  border-color: #ef8e63;
+  color: #ffd1ae;
+}
+#places span.gear-drop {
+  color: color-mix(in srgb, var(--loot-color), white 32%);
+}
+#places span.cache:hover,
+#places span.gear-drop:hover {
+  filter: brightness(1.22);
+}
+#places span.enemy,
+#places span.boar-level {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.loot-receipt {
+  display: block;
+  color: #ffe18c;
+  margin-bottom: 4px;
+}
+
+#places .enemy-health::after {
+  content: "";
+  display: block;
+  height: 4px;
+  margin: 2px 0 1px;
+  border-radius: 4px;
+  border: 1px solid #401818;
+  background: linear-gradient(
+    to right,
+    #ffae78,
+    #f8674d var(--health),
+    #461e1c var(--health)
+  );
+  box-shadow: 0 1px #ffdba958;
+}
+#places button.treasure-hit {
+  border: 0;
+  border-radius: 20%;
+  background: none;
+  box-shadow: none;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+}
+#places button.treasure-hit:is(:hover, :focus-visible) {
+  background: #ffdf731a;
+  box-shadow: 0 0 14px 3px #ffdf7377;
+}
+.treasure-hit i {
+  position: absolute;
+  top: 9%;
+  right: 13%;
+  height: 16px;
+  width: 16px;
+  background: #fffdcb;
+  clip-path: polygon(
+    50% 0,
+    61% 37%,
+    100% 50%,
+    61% 61%,
+    50% 100%,
+    40% 61%,
+    0 50%,
+    40% 37%
+  );
+}
+.treasure-hit[data-guarded="true"] i {
+  background: #ff9171;
+}
+.treasure-hit[data-lid="open"] i {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .treasure-hit[data-lid="closed"] i {
+    animation: chest-glint 2.6s ease-in-out infinite;
+  }
+}
+@keyframes chest-glint {
+  0%,
+  42%,
+  100% {
+    transform: scale(0.45) rotate(0deg);
+    opacity: 0.43;
+  }
+  17% {
+    transform: scale(1.14) rotate(90deg);
+    opacity: 1;
+  }
+}
+
+/* Keep both choices on the same target without turning an entry click into
+   demolition. Individual translation leaves the world's transform intact. */
+#places button.camp-enter {
+  translate: -42px 0;
+}
+#places button.camp-axe {
+  translate: 40px 0;
+  border-color: #e3a471;
+  background: linear-gradient(#8b4724, #5a271a);
+}
+body.abandoned-tent footer {
+  display: none;
+}

@@ -1,0 +1,220 @@
+#multiplayer {
+  width: min(480px, calc(100vw - 24px));
+  max-width: none;
+  max-height: min(86dvh, 840px);
+  color: #52321f;
+  border: 4px solid #4f2a17;
+  border-radius: 19px;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  box-shadow:
+    inset 0 0 0 2px #e4a452,
+    0 16px 60px #2a100cb3;
+  line-height: 1.45;
+  font-size: 15px;
+}
+#multiplayer::backdrop {
+  background: #27160b8c;
+}
+#multiplayer .multi-head {
+  background: linear-gradient(#804923, #512b1c);
+  color: #ffe8ad;
+  border-bottom: 2px solid #df9e4e;
+  padding: 11px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#multiplayer .multi-head img {
+  width: 60px;
+  height: 54px;
+  object-fit: contain;
+}
+#multiplayer .multi-head div,
+#multiplayer .multi-row span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#multiplayer .multi-head small {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1.6px;
+  color: #f6c77a;
+}
+#multiplayer h2,
+#multiplayer h3 {
+  color: inherit;
+  font:
+    bold 21px/1.2 Lora,
+    serif;
+  display: block;
+  margin: 0;
+}
+#multiplayer h3 {
+  margin-top: 14px;
+  font-size: 18px;
+}
+#multiplayer .multi-body {
+  padding: 16px 20px 20px;
+}
+#multiplayer p {
+  margin: 0 0 12px;
+}
+#multiplayer small {
+  display: block;
+  font-size: 13px;
+  color: #735338;
+}
+#multiplayer label {
+  display: block;
+  font-size: 13px;
+  margin: 7px 0;
+}
+#multiplayer input {
+  border-radius: 8px;
+  border: 1px solid #bd8a50;
+  margin: 4px 0;
+  font-size: 16px;
+  color: #392410;
+  background: #fffaea;
+  user-select: text;
+}
+#multiplayer button,
+#multiplayer a {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 4px 4px 6px 0;
+  padding: 8px 12px;
+  border-radius: 9px;
+  text-decoration: none;
+  color: #fff7df;
+  background: #774324;
+  box-shadow: 0 2px #45271c;
+  font-size: 14px;
+  text-align: center;
+  cursor: var(--maple-action);
+}
+#multiplayer button.primary,
+#multiplayer .multi-row a:not(.multi-return) {
+  background: linear-gradient(#58793e, #365730);
+  box-shadow:
+    inset 0 0 0 1px #33602b,
+    0 2px #1a3921;
+}
+#multiplayer .muted,
+#multiplayer a.multi-return {
+  color: #613218;
+  background: #ffe5ad;
+  box-shadow:
+    inset 0 0 0 1px #c38e4f,
+    0 2px #84552c;
+}
+#multiplayer :focus-visible {
+  outline: 3px solid #26706a;
+  outline-offset: 1px;
+}
+#multiplayer .multi-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+#multiplayer .multi-actions button {
+  flex: 1 1 155px;
+}
+#multiplayer .multi-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid #d0a473;
+}
+#multiplayer .multi-row:last-child {
+  border: none;
+  padding-bottom: 0;
+}
+#multiplayer details {
+  border-top: 1px solid #d0a473;
+  margin-top: 13px;
+  padding: 11px 0 0;
+}
+#multiplayer summary {
+  cursor: var(--maple-action);
+}
+#multiplayer details[open] summary {
+  margin-bottom: 7px;
+}
+#multiplayer .multi-status:not(:empty) {
+  position: sticky;
+  bottom: 0;
+  background: #783c22;
+  color: #fff4c8;
+  font-size: 14px;
+  padding: 10px 18px;
+  overflow-wrap: anywhere;
+}
+#multiplayer[aria-busy="true"] button {
+  opacity: 0.65;
+  cursor: progress;
+}
+@media (max-width: 480px) {
+  #multiplayer .multi-head {
+    padding: 10px;
+  }
+  #multiplayer .multi-head img {
+    width: 39px;
+    height: 44px;
+  }
+  #multiplayer .multi-head h2 {
+    font-size: 18px;
+  }
+  #multiplayer .multi-body {
+    padding: 13px;
+  }
+  #multiplayer button,
+  #multiplayer a {
+    min-height: 43px;
+  }
+  #multiplayer .multi-head a {
+    width: 84px;
+  }
+}
+
+/* Before a signed-in snapshot arrives, keep the empty game canvas and
+   placeholder HUD out of the invitation and recovery screens. */
+#multiplayer[data-entry]::backdrop {
+  background:
+    linear-gradient(#2c241478, #24100899),
+    #756839 url("/art/maplevale.webp") center / cover no-repeat;
+}
+#multiplayer .invite-qr {
+  width: fit-content;
+  max-width: 100%;
+  margin: 4px auto 12px;
+  padding: 8px 12px;
+  background: linear-gradient(#703820, #482517);
+  border: 2px solid #dfa04c;
+  box-shadow: 0 2px 4px #4b271b40;
+  border-radius: 14px;
+  text-align: center;
+}
+#multiplayer .invite-qr figcaption {
+  font: 700 19px Lora, serif;
+  color: #fff1b3;
+}
+#multiplayer .invite-qr svg {
+  width: 228px;
+  aspect-ratio: 1;
+  display: block;
+  margin: 7px auto;
+  max-width: 100%;
+  height: auto;
+  border-radius: 5px;
+}
+#multiplayer .invite-qr small {
+  color: #ffdf9a;
+  font-weight: bold;
+}

@@ -1,0 +1,57 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  defaults,
+  conflict,
+  assign,
+  readBindings,
+  stick,
+  keyName,
+} from "./control-map.ts";
+test("Keyboard alternatives and gamepad bindings swap only in their own input namespace", () => {
+  const m = defaults();
+  assert.equal(m.map.primary, "M");
+  assert.equal(m.skills.primary, "K");
+  assert.equal(conflict(m, "pad", "A")?.action, "use");
+  assert.equal(conflict(m, "secondary", "A")?.action, "left");
+  assign(m, "map", "secondary", "ArrowLeft");
+  assert.equal(m.left.secondary, "");
+  assert.equal(m.map.secondary, "ArrowLeft");
+  assign(m, "inventory", "pad", "A");
+  assert.equal(m.use.pad, "Y");
+  assert.equal(m.left.primary, "A");
+  assert.equal(keyName(" "), "Space");
+  assert.equal(keyName("k"), "K");
+});
+test("Stored controls roundtrip while malformed or duplicate entries restore safe defaults", () => {
+  const map = defaults();
+  assign(map, "map", "primary", "K");
+  const prefs = { map, deadzone: 0.35 };
+  assert.deepEqual(readBindings(JSON.stringify(prefs)), prefs);
+  map.up.primary = "K";
+  for (const raw of [
+    JSON.stringify(prefs),
+    "bad",
+    "null",
+    '{"map":{},"deadzone":0.99}',
+  ])
+    assert.deepEqual(readBindings(raw), readBindings(null));
+});
+test("Radial dead zone suppresses drift and scales diagonal motion", () => {
+  assert.deepEqual(stick(0.1, 0.1), { dx: 0, dy: 0 });
+  const axis = stick(0.6, 0);
+  assert.ok(Math.abs(axis.dx - 0.5) < 1e-6);
+  const d = stick(-1, 1);
+  assert.ok(Math.abs(Math.hypot(d.dx, d.dy) - 1) < 1e-6);
+  assert.equal(d.dx, -d.dy);
+});
+
+test("Mouse buttons share keyboard alternatives and persist independently of controller mappings", () => {
+  const map = defaults();
+  assign(map, "pickup", "secondary", "Mouse3");
+  assign(map, "use", "secondary", "Mouse2");
+  const prefs = { map, deadzone: 0.25 };
+  assert.deepEqual(readBindings(JSON.stringify(prefs)), prefs);
+  assert.equal(conflict(map, "primary", "Mouse2")?.action, "use");
+  assert.equal(conflict(map, "pad", "Mouse2"), undefined);
+});

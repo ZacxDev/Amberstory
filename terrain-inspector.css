@@ -1,0 +1,61 @@
+#playtest-menu .terrain-toggle {
+  margin: 6px 0;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: #295748;
+  color: #fff6d6;
+}
+#terrain-readout {
+  position: fixed;
+  z-index: 8;
+  right: 14px;
+  top: 145px;
+  width: min(266px, 70vw);
+  padding: 10px 12px;
+  border: 2px solid #dba955;
+  border-radius: 12px;
+  background: #1b3934f2;
+  color: #fff4cf;
+  box-shadow: 0 3px 8px #27150850;
+  font:
+    700 13px/1.45 Nunito,
+    sans-serif;
+  white-space: pre-line;
+  pointer-events: none;
+}
+#terrain-readout .terrain-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 7px;
+  pointer-events: auto;
+}
+#terrain-readout select {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  background: #fff1cd;
+  color: #57301b;
+  border-radius: 6px;
+  padding: 5px;
+}
+#terrain-readout label {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+}
+#terrain-readout button {
+  font-size: 21px;
+  padding: 0 5px;
+  color: inherit;
+}
+@media (max-width: 620px) {
+  #terrain-readout {
+    top: auto;
+    bottom: 112px;
+    right: 5px;
+    font-size: 11px;
+    width: min(234px, 68vw);
+    padding: 6px;
+  }
+}

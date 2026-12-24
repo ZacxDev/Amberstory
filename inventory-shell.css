@@ -1,0 +1,346 @@
+/* Shared inventory frame. Each column scrolls without moving its neighbor. */
+dialog.inventory-shell[data-panel] {
+  width: min(942px, 96vw);
+  max-width: 96vw;
+  max-height: 94dvh;
+  padding: 0 16px 12px;
+  border: 5px solid #603315;
+  border-radius: 21px;
+  background: linear-gradient(#f9e7c0, #f2d296);
+  box-shadow:
+    inset 0 0 0 3px #e1a348,
+    0 14px 60px #23130787;
+}
+dialog.inventory-shell[data-panel] > h2 {
+  padding: 7px 15px 9px 22px;
+  margin: 0 -16px 12px;
+  background: linear-gradient(#825032, #5f321b);
+  box-shadow:
+    inset 0 -3px #cc8f44,
+    inset 0 -5px #4a2513;
+  color: #fff2c7;
+  font:
+    700 22px Lora,
+    serif;
+  text-shadow: 0 2px #361907;
+}
+.inventory-shell h2 button[data-op="close"] {
+  border: 1px solid #e1a45a;
+  background: #552918;
+  padding: 5px 8px;
+}
+.inventory-shell .inventory-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.91fr) minmax(0, 1.09fr);
+  gap: 16px;
+  min-height: 0;
+}
+.inventory-shell :is(.pack-pane, .inventory-context) {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.inventory-shell :is(.pack-scroll, .context-scroll) {
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #b98247 transparent;
+  max-height: min(490px, calc(94dvh - 177px));
+  padding: 3px;
+}
+.inventory-shell .pack-scroll {
+  flex: 1;
+  padding: 6px 11px 13px;
+  border-radius: 15px;
+  border: 1px solid #be8c51;
+  background: #ffedc7;
+  box-shadow: inset 0 0 0 3px #fff4d5;
+}
+.inventory-shell :is(.bag-tabs, .pack-heading) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 4px;
+  min-height: 53px;
+  margin: 0 0 5px;
+  flex-wrap: wrap;
+}
+.inventory-shell :is(.bag-tabs, .gear-filters, .pack-heading) button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  width: 47px;
+  height: 42px;
+  margin: 0;
+  border-radius: 10px;
+  background: linear-gradient(#fff9d9, #e8bd78);
+  color: #764326;
+  border: 1px solid #a97037;
+  box-shadow:
+    0 2px #b68040,
+    inset 0 0 0 2px #fff4cc88;
+  padding: 3px;
+}
+.inventory-shell :is(.bag-tabs, .gear-filters, .pack-heading) button:hover {
+  filter: brightness(1.08);
+}
+.inventory-shell :is(.bag-tabs, .gear-filters) button[aria-pressed="true"] {
+  background: linear-gradient(#607e46, #355832);
+  color: #ffefbc;
+  border-color: #375429;
+  box-shadow:
+    inset 0 0 0 2px #94ad60,
+    0 2px #3c4622;
+}
+.inventory-shell .bag-tabs button > img,
+.inventory-shell .pack-heading button > img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}
+.inventory-shell .bag-tabs button > svg {
+  width: 24px;
+  height: 24px;
+}
+.inventory-shell .pack-heading :is(strong, span) {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.inventory-shell .pack-heading strong {
+  margin-right: auto;
+  font-size: 17px;
+}
+.inventory-shell .pack-heading span {
+  margin-right: 5px;
+}
+.inventory-shell .pack-heading svg,
+.inventory-shell .pack-heading span > img {
+  height: 24px;
+  width: 24px;
+}
+.inventory-shell .pack-heading span svg {
+  color: #257b78;
+  width: 19px;
+}
+.inventory-shell .gear-filters {
+  display: flex;
+  gap: 5px;
+  margin: 3px 0 12px;
+}
+.inventory-shell .gear-filters button {
+  width: 36px;
+  height: 32px;
+  border-radius: 8px;
+}
+.inventory-shell .gear-filters button svg,
+.inventory-shell .storage-heading svg {
+  width: 18px;
+  height: 18px;
+}
+.inventory-shell .gear-filters [data-op="sortGear"] {
+  width: auto;
+  gap: 5px;
+  padding: 0 9px;
+}
+.inventory-shell .cells {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 2px;
+}
+.inventory-shell .cell {
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  background-color: #d9ad694a;
+}
+.inventory-shell .cell img {
+  width: 78%;
+  height: 78%;
+  position: absolute;
+  object-fit: contain;
+}
+.inventory-shell .cell small {
+  position: absolute;
+  clip-path: inset(50%);
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+}
+.inventory-shell .cell b {
+  right: 2px;
+  bottom: 2px;
+  line-height: 1.3;
+  pointer-events: none;
+}
+.inventory-shell .cell[data-item]:hover,
+.inventory-shell .cell:focus-visible {
+  outline: 2px solid #95612d;
+  outline-offset: 1px;
+}
+.inventory-shell [data-overflow],
+.inventory-shell .overflow-alert {
+  border: 2px dashed #a74a19;
+  background: #ffd4a0;
+}
+.inventory-shell .overflow-alert {
+  padding: 5px;
+  margin: 0 0 5px;
+  border-radius: 6px;
+}
+.inventory-shell
+  .context-scroll
+  :is(.station-recipes, .station-pieces, .exchange) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.inventory-shell
+  .context-scroll
+  :is(
+    .station-panel,
+    .station-intro,
+    .station-recipe,
+    .tool-action,
+    .work-piece,
+    .storage-heading,
+    .treasure-heading,
+    .ammo-panel
+  ) {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.inventory-shell .context-scroll .station-output {
+  margin: 0 0 7px;
+}
+.inventory-shell .station-output .cells {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.inventory-shell .physical-storage {
+  margin: 0;
+  padding: 9px;
+}
+.inventory-shell .physical-storage .cells {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  max-height: none;
+  margin: 8px 0;
+}
+.inventory-shell .storage-heading:last-child {
+  justify-content: flex-end;
+}
+.inventory-shell .context-scroll .storage-usage {
+  min-width: 90px;
+}
+.inventory-shell .context-scroll .storage-heading strong {
+  font-size: 15px;
+}
+.inventory-shell .context-scroll .treasure .cells {
+  max-height: none;
+}
+.inventory-shell #feedback {
+  margin: 3px 4px 0;
+  font-size: 13px;
+}
+.inventory-shell #feedback:empty {
+  display: none;
+}
+@media (max-width: 760px) {
+  dialog.inventory-shell[data-panel] {
+    padding: 0 9px 8px;
+  }
+  dialog.inventory-shell[data-panel] > h2 {
+    margin: 0 -9px 4px;
+    font-size: 18px;
+    padding: 3px 9px 6px 14px;
+  }
+  .inventory-shell .inventory-grid {
+    gap: 7px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .inventory-shell .cells {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .inventory-shell .pack-scroll {
+    padding: 6px;
+  }
+  .inventory-shell .gear-filters [data-op="sortGear"] span {
+    display: none;
+  }
+  .inventory-shell .gear-filters button,
+  .inventory-shell .gear-filters [data-op="sortGear"] {
+    width: 32px;
+    padding: 3px;
+  }
+  .inventory-shell .pack-heading {
+    gap: 4px;
+    font-size: 13px;
+  }
+  .inventory-shell .pack-heading strong {
+    font-size: 14px;
+  }
+  .inventory-shell .bag-tabs button,
+  .inventory-shell .pack-heading button {
+    width: 39px;
+    height: 37px;
+  }
+}
+@media (max-width: 620px) {
+  .inventory-shell .inventory-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .inventory-shell :is(.bag-tabs, .pack-heading) {
+    min-height: 41px;
+    margin: 0 0 3px;
+  }
+  .inventory-shell .context-scroll {
+    max-height: 37dvh;
+  }
+  .inventory-shell .pack-scroll {
+    flex: auto;
+    max-height: calc(57dvh - 185px);
+    min-height: 96px;
+  }
+  .inventory-shell .pack-pane .cells {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .inventory-shell .gear-filters {
+    margin: 0 0 6px;
+  }
+}
+@media (max-width: 620px) {
+  .inventory-shell [data-view="bags"] .context-scroll {
+    max-height: none;
+    overflow: visible;
+  }
+  .inventory-shell [data-view="bags"] .pack-scroll {
+    max-height: 54dvh;
+  }
+}
+.inventory-shell .outfit-filters {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.inventory-shell .outfit-filters button {
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  background: #e3b576;
+}
+.inventory-shell .outfit-filters button[aria-pressed="true"] {
+  background: #416139;
+}
+.inventory-shell .outfit-filters img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}

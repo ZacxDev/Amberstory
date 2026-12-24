@@ -1,0 +1,85 @@
+.binding-panel {
+  width: min(100%, 560px);
+  margin: auto;
+}
+.binding-tabs,
+.binding-tools,
+.binding-zone {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0;
+  flex-wrap: wrap;
+}
+.binding-tabs button {
+  flex: 1;
+}
+.binding-panel button[aria-pressed="true"] {
+  background: #456534;
+  color: #fff8dc;
+  border-color: #30491f;
+}
+.binding-panel button:focus-visible,
+.binding-panel :focus {
+  outline: 3px solid #f5b334;
+  outline-offset: 1px;
+}
+.binding-panel .binding-tools {
+  position: sticky;
+  top: 0;
+  background: #ffedc4;
+  padding: 6px;
+  border-radius: 9px;
+  z-index: 2;
+}
+.binding-tools [role="status"] {
+  flex: 1 0 120px;
+  font-size: 13px;
+}
+.binding-zone input {
+  flex: 1;
+  min-width: 60px;
+  accent-color: #486930;
+}
+.binding-grid {
+  display: grid;
+  grid-template-columns: minmax(80px, 1.3fr) repeat(2, minmax(58px, 1fr)) 34px;
+  align-items: center;
+  gap: 5px;
+  font-size: 14px;
+}
+.binding-grid.pad {
+  grid-template-columns: minmax(92px, 1fr) minmax(82px, 1fr) 34px;
+}
+.binding-grid b {
+  text-align: center;
+  font-size: 12px;
+  color: #79461f;
+}
+.binding-grid b:first-child {
+  text-align: left;
+}
+.binding-panel .binding-grid button,
+.binding-panel .binding-tools button,
+.binding-panel .binding-tabs button {
+  margin: 0;
+  padding: 5px 3px;
+  min-height: 35px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.binding-panel .binding-grid button[data-bind-reset] {
+  font-size: 18px;
+  line-height: 1;
+}
+@media (max-width: 500px) {
+  .binding-grid {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .binding-panel .binding-grid button {
+    font-size: 12px;
+    min-height: 40px;
+  }
+}

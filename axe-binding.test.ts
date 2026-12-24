@@ -1,0 +1,54 @@
+import { firstFree } from "./inventory.ts";
+import assert from "node:assert/strict";
+import test from "node:test";
+import { decodeRun, encodeRun, preset } from "./playtest.ts";
+import { command } from "./world.ts";
+import { withTools } from "./tool-fixture.ts";
+import { maxUses, validCondition, wearTool } from "./tools.ts";
+
+test("a replacement head and woven binding travel with the axe and preserve the handle", () => {
+  const run = preset("craft"), w = run.world, p = w.players[0];
+  withTools(p, ["axe"]);
+  Object.assign(p, { stone: 3, binding: 2, fiber: 1 });
+  const bind = { op: "bindAxe", key: "axe" };
+  command(w, p, bind);
+  assert.deepEqual(p.toolCondition.axe, { hp: 125, reinforced: false, woven: true });
+  command(w, p, bind);
+  assert.deepEqual([p.stone, p.binding, p.fiber], [2, 1, 1]);
+  command(w, p, { op: "unequip", key: "axe", x: firstFree(p) });
+  const i = p.bag.findIndex(s => s?.id === "axe");
+  assert.ok(i >= 0);
+  const saved = decodeRun(encodeRun(run)).world, q = saved.players[0];
+  command(saved, q, { op: "equip", key: "axe", i });
+  const axe = q.toolCondition.axe!;
+  assert.equal(maxUses("axe", axe), 125);
+  axe.reinforced = true;
+  axe.hp = 0;
+  command(saved, q, bind);
+  assert.equal(axe.hp, 250);
+  wearTool(saved, q, "axe");
+  assert.equal(axe.hp, 249);
+  command(saved, q, { op: "repairTool", key: "axe" });
+  assert.equal(axe.hp, 249);
+  axe.hp = 20;
+  command(saved, q, { op: "repairTool", key: "axe" });
+  assert.deepEqual(axe, { hp: 200, reinforced: true });
+  assert.deepEqual([q.stone, q.binding, q.fiber], [0, 0, 0]);
+});
+
+test("binding requires a basic axe and both ingredients, and cannot inflate other gear", () => {
+  const run = preset("craft"), w = run.world, p = w.players[0];
+  withTools(p);
+  p.binding = 0;
+  p.stone = 1;
+  command(w, p, { op: "bindAxe", key: "axe" });
+  p.binding = 1;
+  command(w, p, { op: "bindAxe", key: "hammer" });
+  command(w, p, { op: "bindAxe", key: "axe", i: 99 });
+  assert.deepEqual([p.stone, p.binding], [1, 1]);
+  assert.equal(p.toolCondition.axe!.woven, undefined);
+  p.toolCondition.hammer!.woven = true;
+  assert.throws(() => decodeRun(encodeRun(run)));
+  assert.ok(!validCondition("axe", { hp: 126, reinforced: false, woven: true }));
+  assert.ok(!validCondition("axe", { hp: 100, reinforced: false, woven: true }, true));
+});

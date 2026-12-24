@@ -1,0 +1,138 @@
+.axe-plan {
+  container-type: inline-size;
+  margin: 0 0 6px;
+  color: var(--ink, #482913);
+}
+dialog .axe-plan section.tool-recipe {
+  display: block;
+  padding: 0;
+  margin: 0;
+  outline: 0;
+  background: none;
+  border: 0;
+  font-size: 13px;
+  text-align: left;
+}
+dialog .axe-plan .tool-recipe button {
+  min-height: 32px;
+  min-width: 0;
+  padding: 5px 9px;
+  font-size: 13px;
+  line-height: 1.15;
+}
+.axe-title,.axe-result,.part-chain,.part-buttons,.axe-plan .tool-action,.cord-select {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.axe-title {justify-content: space-between; padding-bottom: 7px}
+.axe-title b {font: bold 17px Lora, Georgia, serif}
+.axe-title strong {font-size: 12px; color: #446035}
+.axe-result {justify-content: center; gap: 10px; margin-bottom: 7px; background: #cfdf99; border-radius: 8px; padding: 4px}
+.axe-board {
+  position:relative;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 48%;
+  min-height:184px;
+  border-radius:12px;
+  background:var(--grain),radial-gradient(ellipse at 72% 40%, #a36a3c, #693c21 68%,#4c2c1d);
+  border:2px solid #643818;
+  box-shadow:inset 0 0 0 1px #c48b46,inset 0 0 12px #30160699,0 2px 0 #ffe3a4;
+}
+.axe-slots {display:grid; gap:6px; padding:10px 0 10px 10px;grid-template-rows:repeat(3,1fr)}
+.axe-drawing {position:relative; display:grid;place-items:center;min-width:0}
+dialog .axe-plan .tool-recipe :is(.axe-slot,.cord-select button,[data-part]) {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #502e19;
+  background: var(--parchment);
+  border: 1px solid #aa733b;
+  border-radius: 9px;
+  box-shadow: inset 0 1px #fff6d8,0 2px #53250644;
+  padding:4px 6px;
+  text-align:left;
+}
+dialog .axe-plan .tool-recipe :is(.axe-slot,.cord-select button,[data-part])[aria-pressed=true] {
+  border-color:#674017;
+  outline:2px solid #f4bd4b;
+  background:linear-gradient(#fff6c6,#ffda88);
+  box-shadow:inset 0 0 0 1px #fff7cc,0 0 9px #f4b139;
+}
+dialog .axe-plan .tool-recipe :is(.axe-slot,.cord-select button,[data-part]):is(:hover,:focus-visible) {
+  background:#ffedb7;outline:2px solid #905318;
+}
+.axe-plan .axe-slot:after {
+  content:"";position:absolute;left:102%;width:20%;top:50%;
+  border-top:2px dotted #efce9a;
+}
+.axe-plan .axe-slot:first-child:after {width:48%;transform-origin:left;rotate:3deg}
+.axe-plan .axe-slot:nth-child(2):after {width:9%;transform-origin:left;rotate:-16deg}
+.axe-plan .axe-slot:last-child:after {width:32%;transform-origin:left;rotate:-6deg}
+.axe-plan .axe-slot[aria-pressed=true]:after {border-color:#ffee76}
+dialog .axe-plan :is(.axe-slot,.cord-select button,[data-part]) > img {
+  width:30px;height:31px;object-fit:contain;
+}
+dialog .axe-plan .axe-slot[data-ready=false] > img {opacity:.65;filter:sepia(.65)}
+.axe-slot strong {margin-left:auto;color:#8e4d2a;font-size:17px}
+.axe-slot[data-ready=true] strong {color:#376338}
+dialog .axe-plan .tool-recipe small {font-size:11px;display:block;line-height:1.2;margin:1px 0}
+.axe-process-card {
+  padding:7px;
+  background: #c48b4222;
+  border:1px solid #b587527a;
+  border-radius:10px;
+  margin:7px 0;
+}
+.part-chain {justify-content:space-between;gap:2px}
+dialog .axe-plan .tool-recipe [data-part] {
+  flex:1; justify-content:center; font-size:12px;
+  border:1px solid transparent; background:transparent;box-shadow:none;
+  padding:3px;
+}
+dialog .axe-plan .tool-recipe button[data-part] {background:#fff1ce;border-color:#c19b63}
+.axe-plan [data-owned=true] small,.axe-plan .gain {color:#315d2b}
+.axe-plan [data-short=true],.axe-plan .loss {color:#8d301c}
+.axe-plan .part-arrow {font-size:18px;font-weight:bold;color:#96552e}
+.part-buttons {margin-top:7px;flex-wrap:wrap}
+dialog .axe-plan .tool-recipe .part-buttons button[data-op^="partCount:"] {width:32px;height:32px;padding:0}
+.part-buttons b {min-width:15px;text-align:center}
+.part-price {display:inline-flex; align-items:center;gap:3px;font-size:12px}
+dialog .axe-plan .part-price img {width:21px;height:21px;object-fit:contain}
+.part-buttons button:last-child {margin-left:auto}
+.axe-plan .part-note {font-size:12px;max-width:48%;transform-origin:left;rotate:3deg}
+.cord-select {margin:0 0 6px;gap:6px}
+dialog .axe-plan .tool-recipe .cord-select button {
+  flex:1;
+  font-size:12px;display:block;text-align:center;
+  padding:4px 2px;
+}
+dialog .axe-plan .tool-recipe .cord-select button > img {
+  width:20px;height:20px;vertical-align:middle;margin-right:3px
+}
+.cord-select .delta {font-weight:800}
+.axe-plan .tool-action {justify-content:flex-start;padding:1px 0}
+.axe-plan .tool-action > span {margin-right:auto;font-size:12px}
+dialog .axe-plan :is(.axe-result,.tool-action) > img {width:38px;height:38px;object-fit:contain}
+.axe-plan .tool-action:has(button:disabled) > img {filter:grayscale(1);opacity:.75}
+.axe-plan .quest-cue {--diameter:23px}
+@media (hover:hover) {
+  .axe-plan:has([data-op="axeCord:plantCord"]:hover) [data-piece="cord"] img {content:url("/art/lash-plant.webp")}
+  .axe-plan:has([data-op="axeCord:sinewCord"]:hover) [data-piece="cord"] img {content:url("/art/lash-sinew.webp")}
+  .axe-plan:has([data-op="axeCord:binding"]:hover) [data-piece="cord"] img {content:url("/art/lash-woven.webp")}
+  .axe-plan:has(.cord-select button:hover) [data-piece="cord"] img {opacity:1;filter:none}
+}
+@container (max-width:335px) {
+  dialog .axe-plan .tool-recipe button {font-size:12px;padding:4px 6px}
+  dialog .axe-plan .tool-recipe [data-part] {font-size:11px;gap:2px}
+  dialog .axe-plan .tool-recipe [data-part] > img {width:21px;height:22px}
+  .axe-plan .part-arrow {font-size:14px}
+  .axe-plan .part-buttons,.axe-plan .tool-action {gap:3px}
+  .axe-plan .part-price {font-size:11px}
+  .axe-plan .axe-title b {font-size:15px}
+  .axe-slots {padding-left:7px}
+  dialog .axe-plan .tool-recipe .axe-slot {padding:3px}
+}
+
+dialog .axe-plan .tool-recipe .part-ready {text-align:center;color:#33572c;font-weight:800;margin-top:5px}

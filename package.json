@@ -1,0 +1,52 @@
+{
+  "name": "amberstory",
+  "version": "1.0.0",
+  "description": "A cozy isometric browser strategy RPG",
+  "scripts": {
+    "test": "tsx --test test.ts *.test.ts scripts/art.test.mjs",
+    "dev": "tsx server.ts",
+    "build": "tsc --noEmit && vite build",
+    "start": "tsx server.ts --production",
+    "host": "if [ -x ./deploy/start-local.sh ]; then exec ./deploy/start-local.sh; else npm start; fi",
+    "preview-test": "node preview.mjs",
+    "bake": "node bake.mjs",
+    "bake:sprites": "node bake-sprites.mjs",
+    "pretest": "node scripts/check-art.mjs",
+    "prebuild": "node scripts/check-art.mjs && tsx --test design.test.ts",
+    "check:art": "node scripts/check-art.mjs --rebuild",
+    "art:review": "node --import tsx scripts/review-art.mjs",
+    "check": "tsc --noEmit && npm test",
+    "verify": "npm run check && npm run check:art && npm run art:review"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "dependencies": {
+    "@fontsource/lora": "^5.3.1",
+    "@fontsource/nunito": "^5.3.1",
+    "lucide": "^1.94.0",
+    "pixi.js": "^8.24.0",
+    "qrcode-generator": "^2.0.4",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/ws": "^8.18.2",
+    "jsqr": "^1.4.0",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "typescript-parser": "npm:typescript@^6.0.3",
+    "vite": "^8.4.4"
+  },
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ZacxDev/Amberstory.git"
+  }
+}

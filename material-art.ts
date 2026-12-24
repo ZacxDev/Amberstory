@@ -1,0 +1,36 @@
+// Stable gameplay keys are shared by old saves, guides and the renderer.
+// Preserve the original painted files while routing every view to the same era.
+const painted = new Map(
+  Object.entries({
+    stoneEdge:"axeHead",
+    honey: "honeycomb",
+    tent: "hide-tent",
+    "room-tent": "room-hide",
+    rack: "hide-rack",
+    bench: "split-bench",
+    crate: "log-crate",
+    weaver: "reed-weaver",
+    haft: "stone-haft",
+    leatherworks: "hide-leatherworks",
+    furnace: "clay-furnace",
+    wagonshop: "wood-wagonshop",
+    handcart: "wood-handcart",
+    wheel: "wood-wheel",
+    plank: "split-plank",
+    "kit-hoe": "flint-hoe",
+    "kit-sickle": "flint-sickle",
+    "kit-fletcherKnife": "flint-knife",
+    house: "timber-house",
+    "house-0": "hide-bed",
+    "house-2": "wood-coffer",
+    "farm-2": "crop-crate",
+    "room-house": "room-timber",
+    "room-farm": "room-timber",
+    "status-wood": "status-wood-flint",
+    "status-build": "status-build-flint",
+    "status-stone": "status-stone-flint",
+    "status-grass": "flint-sickle",
+    "status-saw": "split-plank",
+  }),
+);
+export const paintedName = (key: string) => painted.get(key) ?? key;

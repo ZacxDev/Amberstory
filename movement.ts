@@ -1,0 +1,86 @@
+import { inTent, tentPoint } from "./tent.ts";
+import { emit } from "./feedback.ts";
+import type { Player, Point, World } from "./world.ts";
+import { skillStep } from "./progression.ts";
+import { onLand } from "./terrain.ts";
+export const rollTicks = 9,
+  jumpTicks = 14;
+export const newMotion = () => ({
+  rollUntil: 0,
+  jumpUntil: 0,
+  rollReady: 0,
+  jumpReady: 0,
+  dir: { x: 1, y: 0 },
+  roll: { x: 0, y: 0 },
+});
+export function fitness(p: Player) {
+  const training = Math.min(10, Math.floor(p.skills.fitness / skillStep));
+  return {
+    rollDelay: 70 - training * 2,
+    jumpDelay: 30 - training,
+    height: 48 + training * 1.5,
+  };
+}
+export function destination(p: Player, x: number, y: number) {
+  if (inTent(p)) return tentPoint(x, y);
+  return p.zone.includes("/")
+    ? { x: Math.min(458, Math.max(-458, x)), y: Math.min(316, Math.max(30, y)) }
+    : onLand(x, y);
+}
+export function direction(x: number, y: number): Point {
+  const length = Math.hypot(x, y * 1.45);
+  return length && Number.isFinite(length)
+    ? { x: x / length, y: y / length }
+    : { x: 1, y: 0 };
+}
+export function gainFitness(p: Player, xp: number) {
+  p.skills.fitness += xp;
+}
+export function maneuver(
+  w: World,
+  p: Player,
+  op: "roll" | "jump",
+  x: number,
+  y: number,
+) {
+  const m = p.motion;
+  if (
+    p.dead ||
+    m.rollUntil > w.t ||
+    m.jumpUntil > w.t ||
+    w.t < m[op === "roll" ? "rollReady" : "jumpReady"]
+  )
+    return;
+  p.harvest = -1;
+  p.anim = 0;
+  if (p.focus) p.target = null;
+  p.focus = "";
+  const stats = fitness(p);
+  if (op === "roll") {
+    m.roll =
+      x || y
+        ? direction(x, y)
+        : p.target
+          ? direction(p.target.x - p.x, p.target.y - p.y)
+          : m.dir;
+    m.rollUntil = w.t + rollTicks;
+    m.rollReady = w.t + stats.rollDelay;
+    p.target = null;
+    p.invulnerable = Math.max(p.invulnerable, w.t + 7);
+  } else {
+    m.jumpUntil = w.t + jumpTicks;
+    m.jumpReady = w.t + stats.jumpDelay;
+  }
+  emit(w, { type: op, x: p.x, y: p.y, zone: p.zone });
+  gainFitness(p, 1);
+}
+export function rollStep(w: World, p: Player) {
+  const { roll, rollUntil } = p.motion;
+  const t = (rollUntil - w.t) / rollTicks;
+  const distance = 12 + 13 * Math.sin(Math.PI * t);
+  Object.assign(
+    p,
+    destination(p, p.x + roll.x * distance, p.y + roll.y * distance),
+  );
+  p.motion.dir = roll;
+}

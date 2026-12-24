@@ -1,0 +1,115 @@
+import type { World, Player } from "./world";
+
+// Gameplay only. Never collect typed keys, room codes, page URLs or browser identity.
+export const local = ["127.0.0.1", "localhost", "[::1]"].includes(
+  location.hostname,
+);
+const preference = "maple.diagnostics";
+export const logging = () =>
+  local && localStorage.getItem(preference) !== "off";
+const session = Array.from(crypto.getRandomValues(new Uint8Array(5)), (n) =>
+  n.toString(16).padStart(2, "0"),
+).join("");
+let queue: Record<string, unknown>[] = [];
+export function toggleLogging() {
+  localStorage.setItem(preference, logging() ? "off" : "on");
+  if (!logging()) queue = [];
+}
+let sending = false;
+async function flush() {
+  if (sending || !queue.length || !logging()) return;
+  const events = queue.splice(0, 24);
+  sending = true;
+  try {
+    const response = await fetch("/game-events", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(events),
+      keepalive: true,
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+    });
+    if (!response.ok) throw Error();
+  } catch {
+    if (logging()) queue = events.concat(queue).slice(-96);
+  } finally {
+    sending = false;
+  }
+}
+if (local) {
+  setInterval(flush, 1000);
+  window.addEventListener("pagehide", flush);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) void flush();
+  });
+}
+export function diagnostics(
+  read: () => { w: World; p: Player; zoom: number; multi: boolean },
+) {
+  let position = "",
+    previous = "",
+    lastTick = -100,
+    notice = 0,
+    harvest = -1,
+    hits = 0;
+  function log(event: string, details: Record<string, string | number> = {}) {
+    if (!logging()) return;
+    const { w, p, zoom, multi } = read();
+    queue.push({
+      session,
+      event,
+      at: Date.now(),
+      tick: w.t,
+      zone: p.zone,
+      x: Math.round(p.x),
+      y: Math.round(p.y),
+      player: p.id,
+      mode: multi ? "multi" : "solo",
+      zoom,
+      width: innerWidth,
+      height: innerHeight,
+      ...details,
+    });
+    if (queue.length > 96) queue.shift();
+    if (event === "marker") void flush();
+  }
+  function sample() {
+    if (!logging()) return;
+    const { w, p } = read();
+    if (position !== p.zone) {
+      position = p.zone;
+      log("enter");
+      previous = "";
+    }
+    const loc = Math.round(p.x) + "," + Math.round(p.y);
+    if (loc !== previous && (w.t - lastTick >= 10 || !p.target)) {
+      log("move");
+      lastTick = w.t;
+      previous = loc;
+    }
+    if (harvest !== p.harvest) {
+      if (harvest >= 0)
+        log(w.nodes[harvest]?.ready ? "harvested" : "interrupted", {
+          node: harvest,
+          hits: w.nodes[harvest]?.hits ?? hits,
+        });
+      harvest = p.harvest;
+      hits = 0;
+    }
+    const n = w.nodes[harvest];
+    if (n && hits !== n.hits) {
+      hits = n.hits;
+      log("strike", { node: harvest, target: n.kind, tx: n.x, ty: n.y, hits });
+    }
+    if (p.until !== notice && p.notice) {
+      notice = p.until;
+      log("feedback", { result: p.notice });
+    }
+  }
+  log("start");
+  window.addEventListener("error", (e) =>
+    log("error", { line: e.lineno, column: e.colno }),
+  );
+  window.addEventListener("unhandledrejection", () => log("unhandled"));
+  return { log, sample };
+}

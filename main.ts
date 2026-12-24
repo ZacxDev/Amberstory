@@ -1,0 +1,3383 @@
+import { bowCost } from "./workshop-parts.ts";
+import {headTool,toolNames,toolHeads,fromFlake,isHead} from "./axe-model";
+import { linkTerrain } from "./terrain-state.ts";
+import { axeIcon } from "./axe-art";
+import "./craft-catalog.css";
+import { updateAxeMotion } from "./axe-motion";
+import { axeGuide } from "./axe-guide";
+import { axePanel, chooseAxePart, assemblyCord, selectSlot, selectedSlot } from "./axe-panel";
+import { assemblyCost, isComponent } from "./axe-model";
+import {nightWatch,watchAlert,attackSummary,damagedSites,siteKey} from "./night-watch-ui";
+import {dist as watchDistance, interactionReach as watchReach} from "./world";
+import { serviceEquipment, serviceSite } from "./work-slot-ui";
+import { pathLink, pathTool } from "./path-ui";
+import {paintHints} from "./binding-hints";
+import { createControls, controlsPanel, bindControlsPanel, keyHint, type Action } from "./controls";
+import { touchControls, touchPanel } from "./touch-controls";
+import { atHive, hivePanel, paintHive, flowerPanel, flowerNames } from "./hive-ui";
+import { hive } from "./colonies";
+import {bindOrders,makeAction} from "./order-picker";
+import {orderRows} from "./industry-ui";
+import {multiplayer} from "./multiplayer-ui";
+import {applyWorldPatch} from "./world-wire";
+import {namesOnline,playerName} from "./multiplayer-client";
+import { recipePicture, bindRecipePreview } from "./recipe-preview.ts";
+import { working } from "./activity";
+import {equippedMelee, isHaftWeapon} from "./weapons";
+import {weaponSkills} from "./weapon-ui";
+import {paintWork,craftMeter,workMeter,seconds} from "./craft-progress";
+import {stationTicks} from "./station-xp";
+import {stationHeader} from "./station-menu";
+import {paintStationUpgrade,bindStationUpgrade,openStationUpgrade} from "./station-upgrade";
+import { paintedName } from "./material-art";
+import {worksMenu,localWorks} from "./industry-ui";
+import {isWorks,works,worksName,worksArt,foundryCost} from "./works";
+import {industryStatus} from "./industry";
+import {smithArt} from "./gear";
+import {equipmentPane} from "./equipment-pane";
+import { Gem, Store } from "lucide";
+import { visiblePackSlots, overflowCount, nextCarryingLevel } from "./inventory";
+import { nearCart, nearWorkshop } from "./cart";
+import { travelBlocked } from "./travel-fade";
+import {statusCue} from "./status-ui";
+import {clockPanel,paintClock,restMeter} from "./clock-ui";
+import {advanceWorld} from "./sleep";
+import {calendarDate,timeText} from "./clock";
+import { lightingPanel, lightingLink, lightingMenu, lightingHint } from "./lighting-ui";
+import { placementReason } from "./lighting";
+import {
+  recipeTarget,
+  guideButton,
+  recipeGoal,
+  type RecipeTarget,
+} from "./craft-guide";
+import { explored, paintFog, visibleRegions } from "./fog";
+import { guide, naturePanel, regionalMap } from "./field-guide";
+import { animals, dens, patchKeys, patches, setIcon } from "./field-data";
+import { animalPoint, postSite } from "./regional";
+import { atlas, atlasGestures, atlasPanel } from "./atlas";
+import {
+  activities,
+  book,
+  fieldBook,
+  questTools,
+  type Goal,
+} from "./field-book";
+import {
+  region,
+  place as placeName,
+  nextExit,
+  regions,
+  valley,
+  type Region,
+} from "./geography";
+import {partyHud,toggleParty} from "./party-ui";
+import {companionSlots,fieldJobs} from "./party";
+import { escortDestination, escortPanel } from "./escort-ui";
+import { entry, restoreEntries } from "./journal-entry";
+import {
+  spareHammer,
+  residentAlerts,
+  type ResidentGuide,
+} from "./resident-help";
+import { stationInventory } from "./exchange-ui";
+import { stackKey, nearResident } from "./exchanges";
+import { awaitingPickup, craftSite } from "./craft-site";
+import { stationSite } from "./stations";
+import { woodworkingBench } from "./woodworking";
+import {
+  footerCue,
+  nextFurniture,
+  panelCue,
+  planAction,
+  questCue,
+} from "./quest-cues";
+import { exercise } from "./playtest";
+import {
+  gearStation,
+  isStation,
+  serviceCap,
+  serviceFor,
+  canService,
+  type GearStation,
+} from "./stations";
+import { stationTitle, workshopPanel, workshopLink } from "./workshop-ui";
+import { activeChest, lootChance } from "./chests";
+import { canPlaceChest, cartReason } from "./cart";
+import {
+  treasurePanel,
+  wagonPanel,
+  cartStatus,
+  cartHud,
+  cartGuide,
+  wagonQuest,
+  wagonObjective,
+} from "./treasure-ui";
+import { priorityControls } from "./priority-controls";
+import { applyNodeChanges } from "./node-updates";
+import { basketCost } from "./weaving-data.ts";
+import { weaveReason, nearWeaver } from "./weaving";
+import { knowsRecipe } from "./unlocks";
+import { arrowReason } from "./tutorial";
+import { campRoom } from "./camps";
+import { nearestTreasure } from "./treasure";
+import { questIds, rewardText } from "./quest-rewards";
+import { startPlaytest, playtestMenu } from "./playtest-ui";
+import { icon, art } from "./icons";
+import { nearbyRack, tanTicks, dryTicks } from "./tanning";
+import {
+  roomSite,
+  placement,
+  fits,
+  price,
+  stages,
+  duration,
+  stagePoints,
+  hammerPoints,
+  needed,
+  unlock,
+  progress,
+  supplied,
+  furnitureCost,
+} from "./construction";
+import { localTown, townLevel } from "./town";
+import { containerPanel } from "./storage-ui";
+import { currentContainer, containerRoom } from "./storage";
+import { furnishReason, upgradeReason } from "./construction";
+import { roomArt, furnishings } from "./rooms";
+import { buildingMaxHP, missingDefense, raidStatus } from "./raids";
+import {
+  assignmentGuide,
+  assignmentArt,
+  invitationPanel,
+  recruitmentJournal,
+  recruitmentTracker,
+  residentPanel,
+  type ResidentTab,
+  residentPortrait,
+  workersPerPage,
+} from "./resident-ui";
+import { townTabs, civicPanel, hungerHud, type TownPage } from "./civic-ui";
+import { hungry } from "./needs";
+import { livestockPanel } from "./wildlife";
+import { packControls, itemName } from "./pack-controls";
+import {
+  catalog,
+  clothingSlots,
+  toolSlots,
+  isTool,
+  type Tool,
+  type Condition,
+  itemsList,
+  type Slot,
+  type Item,
+} from "./equipment";
+import { thumb } from "./thumbnail";
+import { editor, portrait } from "./creator";
+import { decodeLook, type Look } from "./appearance";
+import { fitness } from "./movement";
+import {
+  capacity,
+  load,
+  materials,
+  atHome,
+  accessible,
+  hasStorage,
+  roomFor,
+  isMaterial,
+  maxStack,
+  type Stack,
+  packs,
+  available,
+} from "./inventory";
+import {
+  requirements,
+  decorateAmounts,
+  message,
+  symbolFor,
+  materialSprite,
+} from "./material-ui";
+import {
+  craftTicks,
+  availableToolIndex,
+  toolSpecs,
+
+  maxUses,
+} from "./tools";
+import { objective, findPip } from "./journal";
+import { regionAmbience, footsteps, beep, toggleAudio, audioLabel, goldSound } from "./audio";
+import { drain, type Impact } from "./feedback";
+import { paintExperience } from "./experience";
+import { skillStep, skillProgress } from "./progression";
+import "@fontsource/nunito/latin-800.css";
+import "@fontsource/lora/latin-700.css";
+import "./style.css";
+import "./atlas.css";
+import "./inventory-shell.css";
+import "./pack-drag.css";
+import "./pointer";
+import "./button-tips";
+import {
+  gearControls,
+  gearAttributes,
+  gearTitle,
+  equippedSummary,
+} from "./gear-ui";
+import { shopCost } from "./gear";
+import {
+  Hammer,
+  Users,
+  Handshake,
+  Map as MapIcon,
+  Plus,
+  Minus,
+  Home,
+  Settings,
+  ScrollText,
+  ChevronDown,
+  Shield,
+  Backpack,
+  BookOpen,
+  X,
+  Castle,
+  type IconNode,
+} from "lucide";
+import {
+  world,
+  restoreWorld,
+  nearestDrop,
+  command,
+  tick,
+  plans,
+  levels,
+  isBuildable,
+  maxHP,
+  score,
+  zoneType,
+  type Player,
+  type Site,
+  type Kind,
+  type Command,
+} from "./world";
+import { diagnostics, logging, local, toggleLogging } from "./telemetry";
+import { hosts } from "./rooms";
+import { scene } from "./scene";
+import "./woodland.css";
+document.documentElement.classList.add("woodland");
+const el = (selector: string) => document.querySelector<HTMLElement>(selector)!;
+const modal = document.querySelector("dialog")!;
+bindRecipePreview(modal,()=>p);
+const btn = (op: string, title: string, body = title, reason = "") =>
+  '<button data-op="' +
+  op +
+  (reason ? '" disabled aria-label="' : '" aria-label="') +
+  title +
+  (reason ? " · " + reason : "") +
+  '">' +
+  body +
+  "</button>";
+const params=new URLSearchParams(location.search);
+const invite=new URLSearchParams(location.hash.slice(1)).get("join");
+if(invite!==null) params.set("join",invite);
+window.addEventListener("hashchange",()=>{
+  if(new URLSearchParams(location.hash.slice(1)).has("join"))location.reload();
+});
+const room=params.has("room")||params.has("join")||params.has("host")
+  ? params.get("room")||"pending" : undefined;
+const run = room?undefined:startPlaytest(params);
+let w = run?.world ?? world(undefined, true),
+  id = 0,
+  tab = "",
+  building = "",
+  planFlip = false,
+  zoom = 1,
+  lastZone = "";
+const saveKey = "maple.world.7";
+const appearanceKey = room ? "maple.look.online."+room : run ? "maple.playtest.look" : "maple.look";
+const creator = editor(),
+  face = portrait();
+function startLook() {
+  if (run) return;
+  if(room){
+    if(!p.customized && tab!=="creator")show("creator");
+    return;
+  }
+  const saved = localStorage.getItem(appearanceKey);
+  if (saved && decodeLook(saved)) {
+    if (!p.customized) send("look", saved);
+  } else if (!p.customized) show("creator");
+}
+if (!room && !run) {
+  try {
+    const saved = localStorage.getItem(saveKey);
+    if (saved) w = restoreWorld(JSON.parse(saved));
+  } catch {}
+}
+let p = w.players[id];
+const notesKey =
+  "maple.atlas." + (room ?? (run ? "test." + run.scenario : "solo"));
+let pin = localStorage.getItem(notesKey + ".quest") || "";
+atlas.pins = regions.filter(
+  (k) => localStorage.getItem(notesKey + "." + k) === "yes",
+);
+atlasGestures(modal);
+function filterHistory() {
+  const search = modal.querySelector<HTMLInputElement>("#chronicle");
+  if (!search) return;
+  const rows = modal.querySelectorAll<HTMLButtonElement>(
+    ".pages>div:first-child .record",
+  );
+  let found = false;
+  for (const row of rows) {
+    row.hidden = !row.textContent
+      .toLowerCase()
+      .includes(search.value.trim().toLowerCase());
+    if (!row.hidden) found = true;
+  }
+  el("#no-match").hidden = found;
+}
+modal.addEventListener("input", filterHistory);
+const trace = diagnostics(() => ({ w, p, zoom, multi: !!room }));
+function send(op: string, key = "", i = -1, x = 0, y = 0, cells?: number[]) {
+  if (op !== "go" && op !== "use")
+    trace.log("command", { op, target: key, node: i });
+
+  const c: Command = { op, key, i, x, y };
+  if (cells) c.cells = cells;
+  if (op === "build") c.flip = planFlip;
+  if (room) {
+    online.send(c);
+  } else {
+    command(w, p, c);
+    if (run) playtest?.observe();
+  }
+}
+bindControlsPanel(modal);
+el("#ui").insertAdjacentHTML("beforeend", '<div id="escort-hud"></div><div id="world-clock"></div><div id="night-veil" hidden></div>');
+el("#moves").insertAdjacentHTML("beforeend", '<div id="cart-hud"></div>');
+el("#toast").textContent = "Growing your village…";
+const { render, highlightHome, gamepadAim, gamepadUse, resetTarget, aim, cancelAim, repeatTarget, holdingTarget } =
+  await scene(
+    (a, key, networkId) => {
+      if (p.dead || building === "paths") return;
+      if (building) {
+        if (building.startsWith("light-")) {
+          const key = building.slice(6);
+          if (placementReason(w, p, key, a)) return;
+          send("placeLight", key, -1, a.x, a.y);
+        } else if (building === "hauled") {
+          if (!canPlaceChest(w, p, a)) return;
+          send("placeChest", "", -1, a.x, a.y);
+        } else if (building.includes(":")) {
+          const [sprite, flip, move, free] = building.split(":");
+          const pt = placement(a, free === "1"),
+            b = roomSite(w, p);
+          if (!b || !fits(b, pt, +move)) return;
+          send("furnish", sprite.slice(-1) + "-" + flip, +move, pt.x, pt.y);
+        } else {
+          if (!isBuildable(w, p, a, building as Kind, planFlip)) return;
+          send("build", building, -1, a.x, a.y);
+        }
+        building = "";
+      } else if (key.startsWith("ruin-") || key.startsWith("damage-")) {
+        const b=key.startsWith("ruin-")?p.rubble[Number(key.slice(5))]:p.buildings[Number(key.slice(7))];
+        if(b)reviewDamage(b);
+      } else if (key.startsWith("fixture-")) {
+        show("lighting");
+      } else if (key.startsWith("resident-")) {
+        show("town", Number(key.slice(9)));
+        if (p.residents.some(r=>r.id===selectedResident && r.companion)) {
+          residentTab = "companion";
+          refreshPanel();
+          modal.scrollTop = 0;
+        } else if (
+          p.basket &&
+          currentGoal().hint === "assign-basket" &&
+          p.residents.find((r) => r.id === selectedResident)?.name === "Fern"
+        ) {
+          residentTab = "inventory";
+          followResident = true;
+          refreshPanel();
+        }
+      } else if (key.startsWith("flower-")) {
+        flowerIndex = Number(key.slice(7));
+        if (inspectedFlower()) show("flower");
+      } else if (key === "waystation") {
+        guide.zone = region(p.zone);
+        guide.page = 5;
+        show("nature");
+      } else send("go", key, networkId ?? -1, a.x, a.y);
+    },
+    trace.log,
+    () => send("stop"),
+  );
+const nav: [string, string, IconNode][] = [
+  ["build", "Build", Hammer],
+  ["town", "Town", Castle],
+  ["inventory", "Inventory", Backpack],
+  ["skills", "Skills", BookOpen],
+  ["map", "World map", MapIcon],
+  ["diplomacy", "Diplomacy", Handshake],
+  ["raid", "Defense", Shield],
+];
+el("footer").innerHTML = nav
+  .map(([op, title, n]) => btn(op, title, icon(n) + "<b>" + title + "</b>"))
+  .join("");
+el("#tools").innerHTML =
+  btn("in", "Zoom in", icon(Plus)) +
+  btn("out", "Zoom out", icon(Minus)) +
+  btn("home", "Return home", icon(Home));
+const secs = (t: number) => Math.max(0, Math.ceil((t - w.t) / 20));
+const warning = () => p.underAttack;
+const row = (picture: string, text: string, button = "") =>
+  "<section>" + picture + "<div>" + text + "</div>" + button + "</section>";
+function checklist(q: ReturnType<typeof objective>) {
+  return (
+    '<span class="checklist">' +
+    q.steps
+      .map(
+        ({ label, current, total, picture }) =>
+          '<span class="' +
+          (current === total ? "done" : "") +
+          '">' +
+          (picture
+            ? `<img class="quest-item" src="/art/${paintedName(picture)}.webp" title="${label}" alt="${label}">`
+            : label.replace(
+                / (wood|stone|ore|leather|planks?|hides?|food|fiber|reed|fern)$/,
+                (_, k) => " " + symbolFor(k.replace(/s$/, "")),
+              )) +
+          "<b>" +
+          current +
+          "/" +
+          total +
+          "</b></span>",
+      )
+      .join("") +
+    "</span>"
+  );
+}
+const cost = (k: Kind) => requirements(p, price(k));
+function mainGoal() {
+  return (run && exercise(run)) ?? objective(p, w.t, w.drops, w);
+}
+function activeQuests() {
+  return activities(p, w.t, mainGoal(), w);
+}
+function tracked() {
+  const list = activeQuests();
+  return list.find((a) => a.key === pin) ?? list[0];
+}
+let collecting: RecipeTarget | undefined;
+function beginGuide(target: RecipeTarget) {
+  collecting = target;
+  show();
+  paint();
+  craftingGuide.open = true;
+  craftingGuide.scrollTop = 0;
+}
+function currentGoal(): Goal {
+  return collecting ? recipeGoal(p, collecting, w) : questGoal();
+}
+function questGoal(): Goal {
+  const selected = pin ? tracked() : undefined;
+  const q = selected?.goal ?? mainGoal();
+  const auto =
+    q.hint==="Willowfen"||q.hint==="meetflint"?"Willowfen":q.hint === "Crossroads" || q.reward === "pip"
+      ? "Crossroads"
+      : q.hint === "Outskirts" || q.hint === "rescue"
+        ? "Outskirts"
+        : q.reward === "ore" && p.zone !== "Ridge"
+          ? "Deepwood"
+          : undefined;
+  const to =
+    atlas.waypoint ?? (pin === "main" ? auto : (selected?.zone ?? auto));
+  if (
+    to &&
+    (region(p.zone) !== to || (p.zone.includes("/") && to !== "town"))
+  ) {
+    const hint = nextExit(p.zone, to) as Goal["hint"];
+    const first = hint === "Outside" ? "the exit" : valley[region(hint!)].name;
+    const tip =
+      first === valley[to].name
+        ? "Follow the path to " + first + "."
+        : "Follow " + first + " toward " + valley[to].name + ".";
+    return {
+      ...q,
+      hint,
+      tip,
+      plan: undefined,
+      gather: [],
+      tool: undefined,
+      action: "map",
+    };
+  }
+  return q;
+}
+// A resident shortcut guides just this menu visit. The tracked quest stays active.
+let residentGuide: ResidentGuide | undefined;
+function buildPanel() {
+  const room = roomSite(w, p);
+  if (room?.placed && p.zone.startsWith(p.name + "/")) {
+    const choices = furnishings[room.kind];
+    const guided = residentGuide
+      ? undefined
+      : nextFurniture(w, p, currentGoal());
+    return (
+      (room.kind === "tent"
+        ? "<p>Two bedrolls and one pouch fit here. Build a cottage for more space.</p>"
+        : "<p>Choose a piece, then click a clear spot. Press G for free placement or R to mirror it. Moving is free.</p>") +
+      choices
+        .map((name, i) => {
+          if (
+            (room.kind === "tent" && i === 1) ||
+            (room.kind === "storehouse" && i === 1 && townLevel(p) < 3)
+          )
+            return "";
+          const recipe = furnitureCost(room.kind, i);
+          const short = materials.some(
+            (k) => available(p, k) < (recipe[k] ?? 0),
+          );
+          const craft = btn(
+            "furniture:" + i,
+            "Craft & place",
+            undefined,
+            furnishReason(p, room, i) ||
+              (short ? "Gather the missing materials first" : ""),
+          );
+          return row(
+            art(roomArt(room.kind + "-" + i)),
+            "<b>" + name + "</b><br>" + requirements(p, recipe),
+            guided && i === guided.index
+              ? planAction(craft, guided.picture)
+              : craft,
+          );
+        })
+        .join("") +
+      (room.placed.length ? "<h3>In this room</h3>" : "") +
+      room.placed
+        .map((f, i) =>
+          row(
+            art(roomArt(room.kind + "-" + f.index)),
+            choices[f.index],
+            btn("furniture:" + f.index + ":" + i, "Move"),
+          ),
+        )
+        .join("")
+    );
+  }
+  if (p.zone !== p.name)
+    return (
+      "<p>" +
+      (room && !room.placed
+        ? "This original building is already furnished. New buildings can be furnished individually."
+        : "Build in your own clearing or furnish a room at home.") +
+      "</p>" +
+      btn("home", "Return home")
+    );
+  const recommended = residentGuide ? residentGuide.plan : currentGoal().plan;
+  const choices=!residentGuide&&currentGoal().reward==="firstShop"&&!currentGoal().hint;
+  const full =
+    p.buildings.length + p.rubble.length + p.projects.filter((j) => !j.upgrade).length >= 24;
+  return (
+    '<div class="work-guide"><strong>Place now, supply later.</strong> No materials needed to place a plan. ' +
+    (recommended
+      ? `Choose <b>${plans[recommended][0]}</b>, press <b>${keyHint("flip")||"Flip"}</b> to flip and click when green.`
+      : "Press <b>R</b> to flip. Click a site to deliver what you have, then hold to hammer.") +
+    "</div>" +
+    pathLink() + lightingLink(w, p) +
+    (p.equipped.hammer && p.toolCondition.hammer?.hp
+      ? "<p>Hammer · " + hammerPoints(p) + " points per strike</p>"
+      : "<p>Equip a working hammer to build. Each builder needs their own hammer.</p>") +
+    (p.projects.length
+      ? "<h3>In progress</h3><p>Counts show materials already delivered. Visit your containers to take more supplies.</p>"
+      : "") +
+    p.projects
+      .map((j) =>
+        row(
+          art(roomArt(j.kind)),
+          "<b>" +
+            plans[j.kind][0] +
+            "</b><br>" +
+            (supplied(j)
+              ? progress(j) +
+                "<small>" +
+                j.progress +
+                " / " +
+                duration(j) +
+                " work points</small>"
+              : stages(j.kind,j.fromLevel)[j.stage].name +
+                requirements(p, stages(j.kind,j.fromLevel)[j.stage].cost, j.paid)),
+          (supplied(j)
+            ? btn("help:" + j.uid, "Hammer")
+            : btn(
+                "supply::" + j.uid,
+                "Deliver",
+                undefined,
+                materials.some((k) => needed(j, k) > 0 && p[k] > 0)
+                  ? ""
+                  : "Bring the supplies in your pack",
+              )) +
+            btn(
+              "abandon::" + j.uid,
+              "Remove plan and refund current stage only",
+              "×",
+            ),
+        ),
+      )
+      .join("") +
+    "<h3>Plans</h3>" +
+    Object.entries(plans)
+      .filter(
+        ([k]) =>
+          !unlock(p, k as Kind) &&
+          (k !== "hall" ||
+            (!levels(p, k) && !p.projects.some((j) => j.kind === "hall"))),
+      )
+      .sort(([a], [b]) => Number(b === recommended||choices&&["haft","leatherworks"].includes(b)) - Number(a === recommended||choices&&["haft","leatherworks"].includes(a)))
+      .map(([k, [name, , , desc]]) => {
+        const place = btn(
+          "place:" + k,
+          "Place " + name + " plan",
+          "Place plan",
+          full ? "Town has reached the building limit" : "",
+        );
+        return row(
+          art(roomArt(k)),
+          "<b>" +
+            name +
+            "</b> · " +
+            desc +
+            "<small>" +
+            stagePoints(k as Kind) * stages(k as Kind).length +
+            " work points</small>" +
+            cost(k as Kind),
+          (k === recommended||choices&&["haft","leatherworks"].includes(k)) && !full && !residentGuide
+            ? planAction(place, k)
+            : place,
+        );
+      })
+      .join("")
+  );
+}
+let shopSlot: Slot = "hat";
+const slotLabels = {
+  hat: "Hat",
+  accessory: "Pin",
+  body: "Outfit",
+  pants: "Pants",
+  boots: "Boots",
+  gloves: "Gloves",
+};
+function meter(id: Tool, state: Condition) {
+  const max = maxUses(id, state);
+  return `<progress class="condition ${state.hp <= max / 5 ? "low" : ""}" value="${state.hp}" max="${max}"></progress><small>${state.hp}/${max}${state.reinforced ? " · Reinforced" : ""}</small>`;
+}
+function toolBelt() {
+  const quest = currentGoal();
+  return (
+    '<div class="tool-belt">' +
+    toolSlots
+      .map((id) => {
+        const item = p.equipped[id];
+        const melee = p.wornGear[id];
+        if (item && isHaftWeapon(item) && melee?.maxDurability) {
+          const hp=melee.durability??0,max=melee.maxDurability;
+          return `<div data-tool-slot="spear" class="slot" data-item="${item}" data-amount="1" ${gearAttributes(melee)}>
+            ${art(smithArt(melee)??"stone-"+item)}<div><b>Weapon</b>
+            <progress class="condition ${hp<=max/5?"low":""}" value="${hp}" max="${max}"></progress>
+            <small>${hp}/${max}</small></div></div>`;
+        }
+        const state = p.toolCondition[id];
+        return `<div data-tool-slot="${id}" class="slot ${!residentGuide && quest.tool === id && !state ? "suggested" : ""}" ${state ? `data-item="${id}" data-amount="1" ${gearAttributes(p.wornGear[id])}` : ""} title="${id === "spear" ? "Weapon · " : ""}${state?.parts ? toolNames[headTool[state.parts.head.id]] : catalog[id].name} · ${toolSpecs[id].use}">${state?.parts ? axeIcon(state.parts.cord.id,state.parts.head.id) : smithArt(p.wornGear[id])?art(smithArt(p.wornGear[id])!):thumb(id)}<div><b>${id === "spear" ? "Weapon" : id}</b>${state ? meter(id, state) : "<small>Empty</small>"}</div></div>`;
+      })
+      .join("") +
+    rangedSlot(quest.reward === "equip_bow") +
+    "</div>"
+  );
+}
+
+function rangedSlot(guide: boolean) {
+  const bow = p.equipped.ranged;
+  return `<div data-tool-slot="ranged" data-slot="ranged" class="slot ranged-slot ${guide ? "suggested" : ""}"
+    ${bow ? `data-item="bow" data-amount="1" ${gearAttributes(p.wornGear.ranged)}` : ""}>
+    ${thumb("bow")}<div><b>Ranged</b><small>${bow ? catalog.bow.name : "Empty"}</small></div>
+    ${symbolFor("arrow")}<b aria-label="Arrows carried">${p.arrow}</b></div>`;
+}
+function showBasketRecipe() {
+  const action =
+    p.zone !== p.name
+      ? "home"
+      : !p.buildings.some((b) => b.kind === "weaver")
+        ? "buildWeaver"
+        : !nearWeaver(p)
+          ? "visitWeaver"
+          : "craftBasket";
+  show("inventory", -1, false, {
+    action,
+    picture: action === "craftBasket" ? "basket" : "weaver",
+    label: "Gathering basket",
+  });
+}
+function weavingRecipe(guide: boolean) {
+  if (!knowsRecipe(p, "basket")) return "";
+  const station =
+    awaitingPickup(p, "basket") ?? p.buildings.find((b) => b.kind === "weaver");
+  const travel =
+    p.zone !== p.name
+      ? btn("home", "Return home")
+      : !station
+        ? btn("buildWeaver", "Build station")
+        : !nearWeaver(p)
+          ? btn("visitWeaver", "Go to station")
+          : "";
+  const loom = tab==="weaver" ? viewedStation() : undefined;
+  return `<section class="ammo-recipe basket-recipe ${guide ? "guided-action" : ""}">
+ ${recipePicture("kit-basket","Gathering basket",art("basket"))}<div><b>Gathering basket</b><small>Weaving station · +1 food per trip</small>
+ <div class="tool-action">${requirements(p, basketCost)}${travel}${loom ? makeAction(p,loom,"basket","craftBasket") : btn("craftBasket", "Weave basket", "Weave basket", p.craft ? "Finish your current craft" : weaveReason(p))}${guideButton("basket")}</div>${loom ? orderRows(p,loom,"basket") : ""}</div></section>`;
+}
+function fieldRepairs() {
+  return toolSlots.map(id => {
+    const tool = p.toolCondition[id];
+    if (!tool || p.wornGear[id]) return "";
+    const worn = tool.hp < maxUses(id, tool);
+    if (!worn) return "";
+    return `<button data-inspect data-work data-work-slot="${id}">Repair ${id} · ${tool.hp}/${maxUses(id, tool)}</button>`;
+  }).join(" ");
+}
+let assembling = false;
+let assemblyTool:Tool="axe";
+let packExpanded = false;
+function craftPanel() {
+  const quest = currentGoal();
+  const suggested = residentGuide ? residentGuide.tool : quest.tool;
+  const meter = p.craft ? craftMeter(p) + btn("cancelCraft","Cancel craft") : "";
+  const equip = (id: Tool) => {
+    const held = p.toolCondition[id], i = availableToolIndex(p,id);
+    return i >= 0 && !held?.hp
+      ? btn("equip:" + id + ":" + i, held ? "Equip spare" : "Equip")
+      : "";
+  };
+  if (assembling)
+    return (meter ? `<div class="assembly-work">${meter}</div>` : "") + axePanel(p,suggested===assemblyTool,equip(assemblyTool),btn,assemblyTool);
+  const cards = [...toolSlots]
+    .sort((a,b) => Number(b === suggested) - Number(a === suggested))
+    .map(id => {
+      const cls = "tool-recipe" + (suggested === id ? " suggested" : "");
+      const cord = assemblyCord(p);
+      const cost = assemblyCost(cord,p,id);
+      const total = 3 - Object.keys(cost).filter(k => isMaterial(k) && !available(p,k)).length;
+      const segments = [1,2,3].map(i => `<i class="${i <= total ? "filled":""}"></i>`).join("");
+      return `<section class="${cls}" data-ready="${total === 3}" data-axe-cord="${cord}">
+        ${recipePicture(id,toolNames[id],axeIcon(cord,toolHeads[id]))}<div><b>${toolNames[id]}</b><small>${id==="axe"?"Chop trees":toolSpecs[id].use}</small></div>
+        <div class="tool-action"><span class="part-count">${segments}${total}/3 parts</span>
+        ${btn(id==="axe"?"openAxe":"openTool:"+id, "Open "+toolNames[id]+" assembly", total === 3 ? "Assemble ›" : "Make parts ›")}</div></section>`;
+    }).join("");
+  const other = weavingRecipe(!residentGuide && quest.reward === "basketCraft") +
+    ammunitionRecipes(!residentGuide && quest.reward === "arrowCraft");
+  const tools = '<div class="craft-family">Hand tools</div><div class="craft-catalog">' + cards + '</div>';
+  const supplies = other ? '<div class="craft-family">Supplies</div>' + other : "";
+  return meter + fieldRepairs() + (quest.reward === "basketCraft" || quest.reward === "arrowCraft"
+    ? supplies + tools : tools + supplies);
+}
+function ammunitionRecipes(guide: boolean) {
+  const cost = bowCost;
+  const known = knowsRecipe(p, "arrow");
+  const replace =
+    knowsRecipe(p, "bow") &&
+    !p.equipped.ranged &&
+    !p.bag.some((s) => s?.id === "bow") &&
+    !p.gearChest.some((s) => s.id === "bow") &&
+    !p.tutorial.bowPending;
+  const busy = p.craft ? "Finish or cancel the current craft" : "";
+  return (
+    (known
+      ? `<section class="ammo-recipe ${guide ? "guided-action" : ""}">${art("kit-arrows")}<div><b>Arrows ×10</b><small>At home with a workbench</small>
+    <div class="tool-action">${requirements(p, { wood: 1, fiber: 1 })}${btn("craftArrows", "Craft 10 arrows", "Craft", busy || arrowReason(p))}${guideButton("arrow")}</div>
+    </div></section>`
+      : "") +
+    (replace
+      ? row(
+          recipePicture("bow","Replacement bow",thumb("bow")),
+          "<b>Replacement bow</b><br>" +
+            requirements(p, cost) +
+            guideButton("bow"),
+          btn(
+            "replaceBow",
+            "Craft replacement bow",
+            "Craft",
+            busy || arrowReason(p, "bow"),
+          ),
+        )
+      : "")
+  );
+}
+const metalMenu = worksMenu();
+bindOrders(modal,()=>p,viewedStation,send,refreshPanel);
+const workspaceTabs = [
+  "industry",
+  "inventory",
+  "weaver",
+  "workshop",
+  "cart",
+  "tanning",
+  "loot",
+];
+let openSite = "";
+let packView: "bags" | "storage" | "shop" | "crafting" | "chest" = "bags";
+function activeSite() {
+  if (openSite === "loot" && activeChest(w, p)) return "loot";
+  if (openSite === "weaver" && nearWeaver(p)) return "weaver";
+  if (openSite === "cart" && (nearWorkshop(p) || nearCart(p))) return "cart";
+  if (openSite === "tanning" && nearbyRack(p, p.activeRack)) return "tanning";
+  if (localWorks(p)) return "industry";
+  const station = gearStation(p);
+  return station && !isWorks(station) ? "workshop" : "";
+}
+function inventoryView() {
+  return tab === "inventory" ? packView : tab;
+}
+function viewedStation(view = inventoryView()) {
+  switch (view) {
+    case "industry": return localWorks(p);
+    case "workshop": return stationSite(p);
+    case "weaver": return craftSite(p,"basket");
+    case "tanning": return nearbyRack(p,p.activeRack);
+    case "cart": return nearWorkshop(p) ? craftSite(p,"wheel") : undefined;
+  }
+}
+function inventoryPanel() {
+  const container = currentContainer(p),
+    site = activeSite(),
+    view = inventoryView();
+  const station = gearStation(p);
+  const choices: [string, string, string][] = [
+    ["bags", "Equipment", thumb("scout")],
+    ["crafting", "Craft", art("avatar-hammer")],
+    ["shop", "Outfitter", icon(Store)],
+  ];
+  if (container) choices.push(["storage", container.label, art("crate")]);
+  if (!p.campaign && atHome(p))
+    choices.push(["chest", "Equipment chest", art("trail-closed")]);
+  if (site === "industry") {
+    const b = localWorks(p)!;
+    choices.push([site, worksName(b), art(worksArt(b))]);
+  }
+  if (site === "workshop" && station)
+    choices.push([site, stationTitle[station], art(station)]);
+  if (site === "tanning") choices.push([site, "Tanning rack", art("rack")]);
+  if (site === "weaver") choices.push([site, "Weaving station", art("weaver")]);
+  if (site === "cart")
+    choices.push([
+      site,
+      p.cart.built ? "Handcart" : "Wagon workshop",
+      art("handcart"),
+    ]);
+  const loot = view === "loot" ? activeChest(w, p) : undefined;
+  if (site === "loot")
+    choices.push([
+      site,
+      activeChest(w, p)?.label ?? "Shared chest",
+      art("trail-open"),
+    ]);
+  const tabs = choices
+    .map(([key, label, picture]) => {
+      const action = [
+        "industry",
+        "weaver",
+        "tanning",
+        "cart",
+        "loot",
+        "storage",
+      ].includes(key)
+        ? "bagView:" + key
+        : key;
+      return `<button data-op="${action}" aria-label="${label}" aria-pressed="${view === key}">${picture}</button>`;
+    })
+    .join("");
+  const title = choices.find(([key]) => key === view)?.[1] ?? "Equipment";
+  const physical = viewedStation(view);
+  const service = serviceSite(p,view);
+  const batches = physical && ["weaver","bench","wagonshop","forge"].includes(physical.kind) && !(physical.kind==="wagonshop"&&(p.handcart||p.cart.built))
+    ? metalMenu.panel(p,physical) : "";
+  function content() {
+    switch (view) {
+      case "industry":
+        return metalMenu.panel(p, localWorks(p)!);
+      case "bags":
+        return equipmentPane(p, toolBelt());
+      case "storage":
+        return containerPanel(p, btn, thumb);
+      case "crafting":
+        return craftPanel();
+      case "shop":
+        return shopPanel();
+      case "chest":
+        return gear.chestPanel();
+      case "weaver":
+        return (
+          stationInventory(p, "basket") +
+          (p.craft?.id === "basket" ? craftMeter(p) + btn("cancelCraft","Cancel craft") : "") +
+          weavingRecipe(currentGoal().reward === "basketCraft")
+        );
+      case "workshop": {
+        const output =
+          station === "forge"
+            ? stationInventory(p, "beret")
+            : station === "bench"
+              ? stationInventory(p, "binding")
+              : "";
+        return output + workshopPanel(w, p, btn, thumb);
+      }
+      case "loot":
+        return treasurePanel(w, p, btn, thumb);
+      case "cart":
+        return stationInventory(p, "wheel") + wagonPanel(w, p, btn);
+      case "tanning":
+        return tanningPanel();
+      default:
+        return "";
+    }
+  }
+  const crafting = view === "crafting";
+  const toggle = crafting ? `<button class="craft-pack-toggle" data-op="toggleCraftPack" aria-expanded="${packExpanded}">
+    ${icon(Backpack)}<span>Backpack · ${load(p)}/${capacity(p)}</span>${packExpanded ? "Hide" : "Show"} ${icon(ChevronDown)}</button>` : "";
+  return `<div class="inventory-grid" data-view="${view}" data-pack="${packExpanded?"open":"closed"}" ${loot ? 'data-loot="' + loot.key + '"' : ""}>
+    <div class="inventory-context contents"><div class="bag-tabs" role="group" aria-label="Inventory views">${tabs}</div>
+    <div class="context-scroll" data-scroll="${crafting && assembling ? "axe" : view}" aria-label="${title}">${physical ? stationHeader(p,physical) : ""}${service ? gear.workPanel(service) : ""}${batches}${content()}</div></div>
+    <div class="pack-pane contents">${toggle}${packPanel(service)}</div></div>`;
+}
+function storyLoot() {
+  const { bowPending, arrowsPending } = p.tutorial;
+  if (!bowPending && !arrowsPending) return "";
+  const room =
+    (bowPending && roomFor(p, "bow")) || (arrowsPending && roomFor(p, "arrow"));
+  return `<section class="story-loot guided-action">${art(bowPending ? "kit-bow" : "kit-arrows")}<div>
+    <b>Rescue gift</b><small>${[bowPending ? "Bow" : "", arrowsPending ? arrowsPending + " arrows" : ""].filter(Boolean).join(" · ")} waiting for pack space</small></div>
+    ${btn("claimGift", "Collect gift", undefined, room ? "" : "Free a pack slot")}</section>`;
+}
+function shopPanel() {
+  return (
+    '<div class="filters outfit-filters">' +
+    clothingSlots
+      .map((slot) => {
+        const sample = itemsList.find((id) => catalog[id].slot === slot)!;
+        return `<button data-op="browse:${slot}" aria-label="${slotLabels[slot]}" aria-pressed="${shopSlot === slot}">${thumb(sample)}</button>`;
+      })
+      .join(" ") +
+    "</div>" +
+    itemsList
+      .filter((id) => id !== "wardenPin" && catalog[id].slot === shopSlot)
+      .map((id) => {
+        const it = catalog[id],
+          cost = shopCost(p, it.gold);
+        return row(
+          thumb(id),
+          "<b>" +
+            it.name +
+            "</b>" +
+            (it.armor ? " · +" + it.armor + " armor" : "") +
+            "<br>" +
+            cost +
+            " gold",
+          btn(
+            "outfit:" + id,
+            "Buy " + it.name,
+            "Buy",
+            !accessible(p)
+              ? "Visit your town with storage"
+              : it.armor && !levels(p, "forge")
+                ? "Needs forge"
+                : p.gold < cost
+                  ? "Need more gold"
+                  : load(p) >= capacity(p)
+                    ? "Pack full"
+                    : "",
+          ),
+        );
+      })
+      .join("") +
+    (!hasStorage(p)
+      ? "<p>Build a tent to open the outfitter.</p>"
+      : !accessible(p)
+        ? btn("home", "Return home")
+        : "")
+  );
+}
+function tile(s: Stack | null | undefined, index?: number) {
+  const pos =
+    index === undefined
+      ? 'data-stock=""'
+      : 'data-cell="' +
+        index +
+        '"' +
+        (index >= capacity(p) ? " data-overflow" : "");
+  if (!s) return '<div class="cell" ' + pos + "></div>";
+  const { id, amount } = s;
+  const name = s.tool?.parts ? toolNames[headTool[s.tool.parts.head.id]] : s.gear ? gearTitle(s.gear) : itemName(id);
+  const image = s.tool?.parts ? axeIcon(s.tool.parts.cord.id,s.tool.parts.head.id) : isMaterial(id)
+    ? art(materialSprite[id])
+    : (smithArt(s.gear)??setIcon(s.gear))
+      ? art((smithArt(s.gear)??setIcon(s.gear))!)
+      : thumb(id);
+  return (
+    '<div class="cell" ' +
+    pos +
+    (index !== undefined && isMaterial(id)
+      ? ' role="button" tabindex="0" aria-label="' +
+        (packView === "storage" || tab === "loot" ? "Store " : "") +
+        name +
+        " · " +
+        amount +
+        '"'
+      : "") +
+    (isMaterial(id) ? "" : " " + gearAttributes(s.gear)) +
+    ' data-item="' +
+    id +
+    '" data-amount="' +
+    amount +
+    (isMaterial(id) ? '" data-tip="' : '" aria-description="') +
+    name +
+    " · " +
+    amount +
+    (index === undefined ? "" : " / " + maxStack(id)) +
+    '">' +
+    image +
+    (isMaterial(id) ? "<b>" + amount + "</b>" : "") +
+    (s.tool && isTool(id)
+      ? `<progress class="condition ${s.tool.hp <= maxUses(id, s.tool) / 5 ? "low" : ""}" value="${s.tool.hp}" max="${maxUses(id, s.tool)}"></progress>`
+      : "") +
+    "<small>" +
+    name +
+    "</small></div>"
+  );
+}
+function tanningPanel() {
+  const rack = nearbyRack(p, p.activeRack);
+  if (!rack) return "<p>Move closer to your tanning rack.</p>";
+  const hide = p.bag.findIndex((s) => s?.id === "hide");
+  const sinew = p.bag.findIndex((s) => s?.id === "rawSinew");
+  const batch = rack.batch;
+  const output = batch?.sinew ? "driedSinew" : "leather";
+  const label = batch?.sinew ? "Dried sinew" : "Leather";
+  const ready = batch && batch.ready <= w.t;
+  const status = !batch
+    ? "Empty"
+    : ready
+      ? label + " ready"
+      : "";
+  const action = !batch
+    ? btn(
+        "loadHide",
+        "Load hide",
+        undefined,
+        hide < 0 ? "Carry a hide in your pack" : "",
+      ) + btn("drySinew", "Dry sinew", undefined, sinew < 0 ? "Harvest raw sinew from a hunted boar" : "")
+    : batch.worker
+      ? ""
+      : ready
+        ? btn(
+            batch.sinew ? "collectSinew" : "collectLeather",
+            "Collect " + label.toLowerCase(),
+            undefined,
+            !roomFor(p, output) ? "Make room in your pack" : "",
+          )
+        : "";
+  return `<div class="rack-info">${art("rack")}<div><b>Drying and tanning rack</b><br>1 slot · ${seconds(stationTicks(rack,tanTicks))} per hide · ${seconds(stationTicks(rack,dryTicks))} per sinew</div></div>
+  <div class="tanning-tray"><div class="rack-slot ${ready ? "finished" : ""}" data-rack="${p.activeRack}">${batch ? art(ready ? output : batch.sinew ? "rawSinew" : "hide") : "+"}</div>
+  <div><strong>${status}</strong>${batch && !ready ? workMeter(p,rack,output,"tan",label) : ""}${action}</div></div>
+  ${batch?.worker ? "<small>Assigned to town storage</small>" : ""}`;
+}
+function ammoPanel() {
+  const index = p.bag.findIndex((s) => s?.id === "bow");
+  const q = currentGoal();
+  const deliver = q.reward === "arrowDelivery";
+  const equip = q.reward === "equip_bow" && index >= 0;
+  const take = q.hint === "inventory" && !q.reward && !p.arrow && p.arrows > 0;
+  if (index < 0 && !p.equipped.ranged && !p.arrow && !knowsRecipe(p, "arrow"))
+    return "";
+  const shelf = currentContainer(p);
+  if (!deliver && !equip && !take) return "";
+  const away =
+    p.campaign && !shelf
+      ? "Visit a storage container"
+      : !atHome(p)
+        ? "Return home to transfer arrows"
+        : "";
+  const guide = deliver ? "deliver" : equip ? "equip" : take ? "take" : "";
+  return `<div class="ammo-panel ${guide ? "guided-action" : ""}" data-guide="${guide}">
+    ${index >= 0 && !p.equipped.ranged ? `<div>${thumb("bow")} ${btn("equip:bow:" + index, "Equip bow")}</div>` : ""}
+    <div>${symbolFor("arrow")}<b>${p.arrow} carried · ${p.arrows} stored</b></div>
+    <div>${btn("deliverArrows", "Deliver 10 arrows", undefined, away || (shelf && containerRoom(shelf, "arrow") < 10 ? "Make room in this container" : "") || (p.arrow < 10 ? "Carry 10 arrows first" : ""))}
+      ${btn("takeArrows", "Take up to 10 arrows", "Take arrows", away || (shelf && !shelf.slots.some((s) => s?.id === "arrow") ? "No arrows here" : "") || (!p.arrows ? "No arrows stored" : !roomFor(p, "arrow") ? "Free a pack slot" : ""))}</div>
+    </div>`;
+}
+function packPanel(service?: Site) {
+  const cap = capacity(p),
+    overflow = overflowCount(p),
+    next = nextCarryingLevel(p.skills.carrying);
+  const cells = gear.renderBag(
+    Array.from({ length: visiblePackSlots(p) }, (_, i) => p.bag[i]),
+    false,
+    tile,
+  );
+  const gems = Object.entries(p.gems)
+    .filter(([, n]) => n > 0)
+    .map(([key, n]) => key + " ×" + n)
+    .join(" · ");
+  const legacy =
+    !p.campaign && accessible(p)
+      ? '<div class="store-zone"><strong>Town storage</strong><div class="cells">' +
+        materials
+          .filter((k) => p.storage[k] > 0)
+          .map((id) => tile({ id, amount: p.storage[id] }))
+          .join("") +
+        "</div></div>"
+      : "";
+  const pin = p.storedPin
+    ? row(
+        thumb("wardenPin"),
+        "Warden’s plume · +1 armor",
+        btn(
+          "takePin",
+          "Take from storage",
+          undefined,
+          !accessible(p)
+            ? "Return home"
+            : !roomFor(p, "wardenPin")
+              ? "Pack full"
+              : "",
+        ),
+      )
+    : "";
+  const tip =
+    packs[p.pack].name +
+    (next
+      ? " · Next slot at Carrying Lv " + next
+      : " · Carrying slots complete");
+  return `<div class="pack-heading">
+    <strong data-tip="${tip}" tabindex="0">${icon(Backpack)}${load(p)} / ${cap}</strong>
+    <span>${art("gold")}${p.gold}</span>
+    ${gems ? '<span tabindex="0" data-tip="' + gems + '">' + icon(Gem) + Object.values(p.gems).reduce((n, v) => n + v, 0) + "</span>" : ""}
+    ${btn("natural::1", "Field satchel", art("fieldbook"))}</div>
+    ${overflow ? '<small class="overflow-alert">' + overflow + " extra · Move or use these items to clear overflow</small>" : ""}
+    <div class="pack-scroll" data-scroll="${service?"work-pack":"pack"}">${service?serviceEquipment(p,service):""}${storyLoot()}${pin}${ammoPanel()}${cells}${legacy}</div>`;
+}
+let confirmClear:string|number|undefined;
+let walkSite:string|number|undefined;
+function reviewDamage(b:Site){
+  show("raid");
+  const card=Array.from(modal.querySelectorAll<HTMLElement>("[data-damage]")).find(el=>el.dataset.damage===String(siteKey(b)));
+  card?.scrollIntoView({block:"center"});
+}
+const alertText = () => raidStatus(w, p);
+function memberName(a:Player){
+  const name=namesOnline.get(a.id);
+  return name && playerName.test(name) ? a.name+" · "+name+(a.offline?" (offline)":"") : a.name;
+}
+function diplomacyLock(other: Player, action: string) {
+  if (other.offline) return "This player is offline";
+  if (action==="Attack" && !other.bot && !w.pvp) return "The host has disabled player raids";
+  if (action === "Pact") {
+    if (other.bot && p.relations[other.id] < 20)
+      return "Requires 20 friendship";
+    return secs(p.pacts[other.id]) ? "Truce active" : "";
+  }
+  if (action === "Attack") {
+    if (
+      secs(p.pacts[other.id]) ||
+      secs(p.raid) ||
+      secs(other.shield) ||
+      other.raidAt ||
+      other.underAttack ||
+      missingDefense(other)
+    )
+      return "Town unavailable for a raid";
+    return available(p, "food") < 15 ? "Need 15 food" : "";
+  }
+  if (p.gold < 10) return "Need 10 gold";
+  if (action === "Trade") {
+    if (other.bot && other.storage.wood < 10) return "They need more timber";
+    if (!hasStorage(p) && roomFor(p, "wood") < 10)
+      return "Make room in your pack";
+  }
+  return "";
+}
+function mainKey(q: ReturnType<typeof currentGoal>) {
+  return "main-" + (q.reward ?? encodeURIComponent(q.title));
+}
+function pipObjective() {
+  return p.zone === "Crossroads"
+    ? "Talk to Pip, the farmer east of the crossroads."
+    : "Follow the southeast path from the Maplewilds to King’s Crossing.";
+}
+function recipeTracker(q: Goal, target: RecipeTarget) {
+  return `<div class="gathering-guide">
+    <strong>${q.title}</strong>
+    ${requirements(p, target.cost)}
+    <small>${q.tip}</small>
+    ${btn("viewRecipe", target.axeSlot ? "Return to "+(target.assemblyTool??"axe") : target.inspect ? "View item" : "View recipe")}
+  </div>`;
+}
+function trackedQuests(q: Goal) {
+  const main = entry(
+    mainKey(q),
+    "<strong>" + q.title + "</strong>",
+    btn(
+      pin && pin !== "main" ? "openQuest:" + pin : "questlog",
+      "Quest journal",
+      checklist(q) + '<span class="quest-tip">' + q.tip + "</span>",
+    ),
+  );
+  const side = (id: string, title: string, tip: string) =>
+    entry(
+      id,
+      "<strong>" + title + "</strong>",
+      btn(
+        "sideQuest:" + id,
+        "View " + title + " in Quest journal",
+        '<span class="quest-tip">' + tip + "</span>",
+      ),
+    );
+  const wagon = wagonObjective(p);
+  return (
+    main +
+    (pin !== "find-pip" && findPip(p) && q.reward !== "pip"
+      ? side("find-pip", "Meet Pip", pipObjective())
+      : "") +
+    (wagon && pin !== "wagon" && wagon.goal !== q.tip ? side("wagon", wagon.title, wagon.goal) : "")
+  );
+}
+let flowerIndex = -1;
+function inspectedFlower() {
+  return w.habitats.colonies[p.zone]?.flowers[flowerIndex];
+}
+function panel() {
+  switch (tab) {
+    case "hive":
+      return hivePanel(w, p);
+    case "flower":
+      return inspectedFlower() ? flowerPanel(inspectedFlower()) : "";
+    case "creator":
+      return creator.panel()+(!room&&!run?btn("online","Multiplayer"):"");
+    case "industry":
+    case "weaver":
+    case "workshop":
+    case "loot":
+    case "cart":
+    case "tanning":
+    case "inventory":
+      return inventoryPanel();
+    case "nature":
+      return naturePanel(w, p);
+    case "calendar":return clockPanel(w,p,!!room);
+    case "death":
+      return (
+        "<p>You fell in " +
+        p.zone.split("/")[0] +
+        ".</p><p>Lost · " +
+        p.loss +
+        "</p><p>You return with 70 HP and six seconds of protection.</p>" +
+        (attackSummary(w,p)?'<p class="watch-danger">'+attackSummary(w,p)+' · The fight continues. Buildings are at risk if everyone falls.</p>':"") +
+        cartStatus(p, btn) +
+        btn("respawn", "Respawn at home")
+      );
+    case "meet":
+      return invitationPanel(p, w.t, btn);
+    case "lighting":
+      return lightingPanel(w, p);
+    case "build":
+      return buildPanel();
+    case "town":
+      if (townPage === "roster")
+        return (
+          (p.residents.some((a) => a.id === selectedResident)
+            ? ""
+            : townTabs(townPage, btn)) +
+          residentPanel(
+            p,
+            w.t,
+            btn,
+            currentGoal().hint,
+            rosterPage,
+            openHome,
+            selectedResident,
+            residentTab,
+            thumb,
+          )
+        );
+      if (townPage !== "buildings")
+        return townTabs(townPage, btn) + civicPanel(townPage, p, btn, thumb);
+      return (
+        townTabs(townPage, btn) +
+        livestockPanel(w, p, btn) +
+        "<h3>Buildings</h3>" +
+        p.buildings
+          .map((b, i) =>
+            b.hauled
+              ? row(
+                  art("trail-open"),
+                  "<b>Treasure chest</b><br>12 storage slots",
+                  btn("townPage:storage", "View storage", "Storage"),
+                )
+              : row(
+                  art(roomArt(worksArt(b))),
+                  "<b>" +
+                    (isWorks(b.kind)?worksName(b):plans[b.kind as Kind][0]) +
+                    (isStation(b.kind) || isWorks(b.kind) ? " · Tier " : " · Lv ") +
+                    b.level +
+                    "</b><br>" +
+                    (isStation(b.kind)
+                      ? '<small data-station-kind="' +
+                        b.kind +
+                        '">Gear through Lv ' +
+                        serviceCap(b.kind, b.level) +
+                        (b.level < 3
+                          ? " → Lv " + serviceCap(b.kind, b.level + 1)
+                          : "") +
+                        "</small>"
+                      : "") +
+                    (isWorks(b.kind)? industryStatus(p,b)+(b.level<works[b.kind].length?"<br>"+requirements(p,foundryCost(b.kind,b.level)):""):cost(b.kind as Kind)),
+                  b.kind === "tent" ||
+                    (!Object.hasOwn(furnishings, b.kind) && !isStation(b.kind) && !isWorks(b.kind))
+                    ? ""
+                    : b.level < (isWorks(b.kind)?works[b.kind].length:3)
+                      ? isStation(b.kind)||isWorks(b.kind)
+                        ? btn("reviewTier::"+i, "Review "+plans[b.kind as Kind][0]+" upgrade", "View upgrade", !accessible(p)?"Return home":"")
+                        : btn(
+                          "upgrade::" + i,
+                          "Upgrade",
+                          undefined,
+                          !accessible(p)
+                            ? "Return home"
+                            : b.uid &&
+                                p.projects.some((j) => j.upgrade === b.uid)
+                              ? "Upgrade in progress"
+                              : upgradeReason(p, b),
+                        )
+                      : "Max",
+                ),
+          )
+          .join("")
+      );
+    case "skills":
+      return (
+        btn("inventory", "Open inventory") +
+        equippedSummary(p) +
+        '<details class="skill-help"><summary>Training, movement and hunger</summary><p>Hunger · ' +
+        p.hunger +
+        "/100. At 25, you eat one food automatically, first from home storage if available, then from your pack. Running out slows you down. At zero you lose health down to 1 HP. Eating to heal is separate.</p>" +
+        "<p>Shift · Combat roll (" +
+        fitness(p).rollDelay / 20 +
+        "s cooldown). J · Jump (" +
+        fitness(p).jumpDelay / 20 +
+        "s cooldown). Each successful move earns 1 Fitness XP. The first ten level-ups shorten both cooldowns and raise jump height.</p>" +
+        "<p>Each gathering hit earns 1 XP, plus 3 for finishing. Carrying earns 1 XP per unit collected. Extra slots unlock at levels 2, 3, 5, 8, 13, 21, 34 and 55.</p>" +
+        "<p>Open new chests and search caches to train Looting. Your chance of finding extra supplies is " +
+        lootChance(p) +
+        "%. Each level adds 5 percentage points up to 50%.</p></details>" +
+        Object.entries(p.skills)
+          .map(([k, v]) =>
+            row(
+              k === "combat" || k === "carrying" || k === "fitness"
+                ? face(p.look, p.equipped)
+                : art(
+                    k === "leadership" ? "status-guard" : k === "looting"
+                      ? "trail-open"
+                      : k === "archery"
+                        ? "kit-bow"
+                        : k === "mining"
+                          ? "ore"
+                          : k === "logging"
+                            ? "tree"
+                            : k === "beekeeping"
+                              ? "beehive"
+                              : "mushroom",
+                  ),
+              "<b>" +
+                k +
+                " · Lv " +
+                skillProgress(v).level +
+                '</b><br><progress value="' +
+                skillProgress(v).current +
+                '" max="' +
+                skillStep +
+                '"></progress> ' +
+                skillProgress(v).current +
+                "/" +
+                skillStep +
+                " XP" + (k==="leadership" ? "<br>Companion slots · "+companionSlots(p)+"/3 · Unlock at Lv 3 and 8" : ""),
+            ),
+          )
+          .join("") +
+        "<p>Harvest honeycomb to train Beekeeping. Up to three bees may defend their hive. At level 2, at most two give chase. Level 3 previews incoming nectar. At level 8 only one bee gives chase. Each level through 11 shortens the pursuit.</p>" +
+        weaponSkills(p) +
+        (!equippedMelee(p) ? "<p>Weapon · "+(p.quest>=2?"Ember blade":"Iron sword")+"</p>":"") +
+        (p.equipped.ranged
+          ? "<p>Ranged · " +
+            catalog.bow.name +
+            " · " +
+            p.arrow +
+            " arrows carried</p>"
+          : "") +
+        btn(
+          "eat",
+          "Restore 40 HP · 4 food",
+          undefined,
+          p.hp >= 100
+            ? "Already at full health"
+            : available(p, "food") < 4
+              ? "Need 4 food"
+              : "",
+        )
+      );
+    case "map":
+      if (!explored(p, atlas.selected)) atlas.selected = region(p.zone);
+      return atlasPanel(
+        w,
+        p,
+        tracked(),
+        regionalMap(w, p, atlas.selected) +
+          lightingLink(w, p) +
+          escortPanel(p, true) +
+          (explored(p, region(p.cart.zone)) ? cartStatus(p, btn) : "") +
+          "<h4>Empire standings</h4>" +
+          [...w.players]
+            .sort((a, b) => score(b) - score(a))
+            .map(
+              (a) =>
+                "<div>" +
+                memberName(a) +
+                " · " +
+                score(a) +
+                " influence" +
+                (a.bot ? " · AI" : "") +
+                "</div>",
+            )
+            .join(""),
+      );
+    case "diplomacy":
+      return (
+        "<p>Gift 10 gold for 20 friendship. Trade 10 gold for 10 wood. A two-minute truce prevents raids. AI requires 20 friendship.</p>" +
+        w.players
+          .filter((a) => a !== p)
+          .map((a) =>
+            row(
+              art("npc3"),
+              "<b>" +
+                memberName(a) +
+                (a.bot ? " · AI" : "") +
+                "</b> · Friendship " +
+                p.relations[a.id] +
+                "<br>" +
+                (secs(p.pacts[a.id])
+                  ? "Truce · " + secs(p.pacts[a.id]) + "s"
+                  : "Town HP " + a.health) +
+                "<br>" +
+                (a.tradeWith===p.id ?
+                  "<p>Offer · Sell 10 wood for 10 gold?</p>"+btn("acceptTrade::"+a.id,"Accept trade")+btn("declineTrade::"+a.id,"Decline trade")+"<br>":"")+
+                ["Gift", "Trade", "Pact", "Attack"]
+                  .map((k) =>
+                    k==="Trade" && p.tradeWith===a.id ? btn("cancelTrade","Cancel offer") : btn(
+                      k.toLowerCase() + "::" + a.id,
+                      k === "Pact" && secs(p.offers[a.id]) ? "Accept" : k==="Trade" && !a.bot?"Offer trade":k,
+                      undefined,
+                      diplomacyLock(a, k),
+                    ),
+                  )
+                  .join(" "),
+            ),
+          )
+          .join("") +
+        "<p>Send guards for 15 food. Raid cooldown · " +
+        secs(p.raid) +
+        "s</p>"
+      );
+    case "raid":
+      return (
+        nightWatch(w,p)+damagedSites(p,confirmClear)+
+        "<h3>Town defenses</h3>"+
+        row(
+          art("tower"),
+          "<b>Settlement · " +
+            p.health +
+            "/" +
+            maxHP(p) +
+            "</b><br>" +
+            levels(p, "tower") +
+            " tower levels · " +
+            (warning()
+              ? "Under attack"
+              : secs(p.shield)
+                ? "Protected for " + secs(p.shield) + "s"
+                : attackSummary(w,p) ? "Night attack" : "At peace"),
+        ) +
+        "<p>Successful defenses · " +
+        p.defenses +
+        (p.underAttack || p.raidAt
+          ? ""
+          : missingDefense(p)
+            ? "<br>New raids paused · " + missingDefense(p)
+            : "<br>Next monster check · " + secs(p.nextRaid) + "s") +
+        "</p>" +
+        (p.assault.report ? "<p>" + p.assault.report + "</p>" : "") +
+        (p.assault.destroyed.length
+          ? "<p>Destroyed · " + p.assault.destroyed.join(", ") + "</p>"
+          : "") +
+        row(
+          art("wall"),
+          "<b>Outer wall · Lv " +
+            p.wall +
+            "</b><br>" +
+            p.wallHP +
+            " / " +
+            p.wall * 90 +
+            " HP" +
+            (p.wall < 3
+              ? "<br>" +
+                requirements(p, {
+                  wood: 12 * (p.wall + 1),
+                  stone: 6 * (p.wall + 1),
+                })
+              : ""),
+          p.wall < 3
+            ? btn(
+                "wall",
+                p.wall ? "Upgrade" : "Build wall",
+                undefined,
+                !p.buildings.length
+                  ? "Build your first structure"
+                  : available(p, "wood") < 12 * (p.wall + 1) ||
+                      available(p, "stone") < 6 * (p.wall + 1)
+                    ? "Gather the missing materials first"
+                    : "",
+              )
+            : "Max",
+        ) +
+        (p.wallHP < p.wall * 90
+          ? btn(
+              "mend",
+              "Restore 60 wall HP · 5 stone",
+              undefined,
+              available(p, "stone") < 5 ? "Need 5 stone" : "",
+            )
+          : "") +
+        (p.health < maxHP(p)
+          ? btn(
+              "repair",
+              "Repair town 50 HP · 10 wood",
+              undefined,
+              available(p, "wood") < 10 ? "Need 10 wood" : "",
+            )
+          : "") +
+        "<p>Raids come in waves after a 20s warning. Hold Space near attackers at the east wall. After a breach, buildings can fall. Defeat costs a resident and 35% of stored supplies and carried gold.</p>" +
+        btn(
+          "wave",
+          "Call monsters",
+          undefined,
+          missingDefense(p) ||
+            (p.underAttack || p.raidAt || secs(p.shield)
+              ? "Unavailable during a raid or protection"
+              : ""),
+        )
+      );
+    case "questlog": {
+      const q = mainGoal();
+      const actions: Record<string, string> = {
+        home: "Return home",
+        build: "Open Build",
+        inventory: "Open inventory",
+        "townPage:storage": "Find storage",
+        town: "Open Town",
+        raid: "Open Defense",
+        map: "Open map",
+      };
+      const items = activities(p, w.t, q, w);
+      const tools = (key: string) => questTools(items, pin, key);
+      const preview =
+        q.reward && !Object.hasOwn(p.questHistory, q.reward)
+          ? '<div class="quest-prize"><b>Quest reward</b> ' +
+            rewardText(q.reward) +
+            "</div>"
+          : "";
+      return fieldBook(
+        p,
+        items,
+        entry(
+          mainKey(q),
+          "<strong>" + q.title + "</strong>",
+          row(
+            q.picture.startsWith("npc")
+              ? residentPortrait(q.picture)
+              : art(roomArt(q.picture)),
+            checklist(q) + q.detail,
+          ) +
+            preview +
+            (q.action && q.action !== "map"
+              ? btn(q.action, actions[q.action])
+              : "") +
+            tools("main"),
+        ) +
+          items.filter(a=>["metals","watch-rescue","woodworking","bronze-saw","practice","charcoal","keeper"].includes(a.key)).map(({key,goal:g})=>
+           entry(key,"<strong>"+g.title+"</strong>",row(g.picture.startsWith("npc")?residentPortrait(g.picture):art(g.picture),checklist(g)+g.detail)+(g.action&&g.action!=="map"?btn(g.action,actions[g.action]):"")+tools(key))).join("")+
+          (findPip(p) && q.reward !== "pip"
+            ? entry(
+                "find-pip",
+                "<strong>Optional · Meet Pip</strong>",
+                row(residentPortrait("npc0"), pipObjective()) +
+                  tools("find-pip"),
+              )
+            : "") +
+          wagonQuest(p, btn, tools("wagon")),
+        recruitmentJournal(p, w.t, tools),
+      );
+    }
+    case "interior": {
+      const [owner, kind] = p.zone.split("/");
+      if (!kind) return "";
+      const host = hosts[kind];
+      if (owner !== p.name)
+        return (
+          row(residentPortrait(host.sprite), "Welcome to " + owner + ".") +
+          btn("diplomacy", "Meet the council")
+        );
+      const action =
+        kind === "forge"
+          ? p.quest >= 2
+            ? "Ember blade equipped"
+            : btn(
+                "quest",
+                p.quest
+                  ? "Forge blade · " + available(p, "ore") + "/3 ore"
+                  : "Accept quest",
+                undefined,
+                p.quest && available(p, "ore") < 3 ? "Collect 3 ore" : "",
+              )
+          : kind === "market"
+            ? ["wood", "food", "stone"]
+                .map((k) =>
+                  btn(
+                    "buy:" + k,
+                    "10 " + k + " · " + shopCost(p, 10) + " gold",
+                    undefined,
+                    p.gold < shopCost(p, 10)
+                      ? "Need " + shopCost(p, 10) + " gold"
+                      : "",
+                  ),
+                )
+                .join(" ")
+            : kind === "tower"
+              ? btn("raid", "Inspect defenses")
+              : kind === "hall"
+                ? btn("diplomacy", "Open diplomacy")
+                : kind === "farm"
+                  ? btn("job:food", "Assign workers to food")
+                  : btn("town", "Manage settlers");
+      return (
+        row(
+          residentPortrait(host.sprite),
+          "<b>" + host.name + "</b><br>" + host.words,
+        ) +
+        action +
+        (kind === "forge" ? workshopLink(p, btn) : "")
+      );
+    }
+    case "controls":
+      return controlsPanel(touchPanel());
+    case "settings":
+      return (
+        btn("controls", "Controls", "Controls · Keyboard, controller and touch") + " " +
+        (!room ? btn("playtest", "Playtest (F8)") + " " : "") +
+        btn("natural", "Wildlife, resources and regional sets"+(keyHint("guide")?" · "+keyHint("guide"):"")) +
+        btn("creator", "Customize character") +
+        '<div class="guide-topics">' +
+        "<details><summary>From stone to bronze</summary><p>Gather a flint nodule, a branch and two handfuls of fiber. In Inventory → Craft, open Flint axe. Select the head to knap a flake, shape an axe head and twist plant cord. Assemble them with the branch. Make a separate head and cord for every tool. Shape stone for a pickaxe or hammer and a flint flake for a spear. Each part wears separately. Inspect the axe to replace worn parts or take it apart. Disassembly consumes the cord.</p><p>Harvest a hunted boar and dry its raw sinew on the rack to make stronger cord.</p><p>After Reed’s patrol, use the Carpenter’s Bench to twist bindings and split 4 wood into 2 planks with an equipped axe. Collect them from the tray. Metal axes halve the time. After your first bronze pour, install a bronze saw with a hammer, 2 bronze and 1 wood to double yield at that bench. Build a Hafting Bench or Leatherworker’s Frame and make your first piece. Pick a working tool or weapon under Melee in Inventory. Harvesting still uses its usual tool. Take a pickaxe to Willowfen. Look for copper in the west and tin farther east.</p><p>Queue ore with + at the Smelting Furnace. Choose wood or charcoal, then Light or Auto. Cold work keeps its progress. Upgrade a workshop with copper and fuel its hearth to shape metal equipment. Upgrade the furnace to cast four bronze ingots from three copper and one tin.</p><p>Flint can tend several stations. Invite him with a spare bed and six food, then assign him in Town. Select Flint in the order controls to use town materials and deliver to storage. The operator beside each queued batch can be changed. Hold wood in reserve to protect building supplies.</p>" +
+        "</details><details><summary>Exploration & equipment</summary><p>Once Fern has a job, head to the Maplewilds (Lv 2–3), then Whisperwood (Lv 7–9). Monster drops belong to each explorer. Major chests are shared and keep what you leave inside. Tap or drag to move items. Break supply caches to scatter your personal loot. Click a drop or press F nearby to collect it. Gold goes to your purse, gems to your collection and patterns to your recipe book. Supply caches refill after one day.</p><p>Abandoned tents may contain supplies or a monster, or be empty. Use the flap to retreat. From outside, use the axe button three times or hold it to recover wood and leather. This permanently destroys the tent, spilling anything left inside and releasing any surviving monster. You keep your equipment on death.</p><p>Press I and select gear to compare stats, check requirements and equip it. Visit a workbench to make parts, repair gear and salvage unwanted items. Learn new ways to replace a modifier by salvaging gear and completing Ember’s blade. At Ember’s forge, craft rare equipment from patterns and upgrade its main stat. Bring socketed gear to a jeweler to insert gems. Wear matching pieces to discover permanent entries for their bonuses in Skills.</p>" +
+        "</details><details><summary>Hauling treasure</summary><p>After the storehouse, build a wagon workshop and make two wheels. " +
+        cartGuide +
+        " If you fall, check the map for your parked cart.</p>" +
+        btn("map", "Open map") +
+        "</details><details><summary>Ranged combat</summary><p>Rescue Moss in the Maplewilds to learn archery. Equip the bow in Ranged and carry arrows. Click a distant monster for one shot or hold to keep firing. Up close you switch to melee. Arrows use wood and fiber at home with a workbench. Transfer them between Pack and town storage to supply archers.</p>" +
+        "</details><details><summary>Companions</summary><p>Open a resident’s Companion tab outdoors in your town. Add tasks in order, then join up. Carry food and issue tools or weapons before leaving. Regroup keeps everyone close until Resume. Hold keeps companions where they are. Return home sends them back to unload and resume work. Leadership earns another slot at levels 3 and 8.</p></details><details><summary>Escort and defense</summary><p>New neighbors walk home even when you leave. Use their health card to follow them. Bring 1 food to revive a fallen recruit. Nearby spearmen and archers help you fight in town unless a raid needs them. Once beds and residents are in place, wild animals stop returning. Hunt in the Maplewilds if you need hides.</p></details><details><summary>Town supplies</summary><p>Open Town to assign jobs, review suggestions, order equipment and rally defenders. Residents eat from storage. Carry food when leaving town. At 25 hunger you eat automatically. Empty stomachs slow work and cost health.</p>" +
+        btn("town", "Open Town") +
+        "</details><details><summary>How to play</summary><p>Click Make to queue one batch or open its arrow for a quantity. Work starts automatically. Movement and other actions pause it. Stand idle to resume or use Pause to stop it. Hover or tap an equipment recipe picture to compare it. Collect finished items at their workstation. Visit a resident’s Inventory to trade nearby. Drag between the two inventories, or Shift-click to move a stack.</p><p>Click a target to approach and interact once. Hold to keep working or attacking that target. Release to stop. Hold and drag on empty ground to steer. Shift rolls in your movement direction and J jumps. Move with WASD or arrows. Click a plan to deliver supplies, then hold the site or hammer icon to build. Pick up fallen branches, pebbles and grass by hand. Press I and open Craft. Choose a recipe once. Work continues while idle. Select Pause to stop until you choose Resume. Drag each crafted tool into its own slot. Repair basic tools in Craft. Reinforce them at the Carpenter’s Bench. Drag or Shift-click gear into the matching work slot. Take it back when finished. Open a station and select its tier icon to see costs, deliver and build. Hold a resource or its marker to gather it, or hold Space nearby. Move or press Esc to stop. Click a drop or press F nearby to collect it. Press I for your pack. Visit a tent pouch, crate, cottage chest or shelf to move supplies. Town lists every location. Hover over the level bar for XP details. Herbs take 1 hit, mushrooms 2, trees 6, stone 10 and blue ore 12. Harvests recover on the calendar, even while you are nearby. Click a boar for one attack or hold it to fight. Hold Space nearby to counter its charge. Boars ignore you until hit. Collect the hides with F. After furnishing a farm, use Town to tame and breed boars. Hover over a signpost or walk near it to see the destination. Click or tap the sign to travel. Esc cancels building or closes a menu.</p><p>Solo saves automatically on this device. Click a signpost or use Space at an exit to travel. The simulation continues while menus are open.</p>" +
+        "</details></div>" +
+        btn("music", audioLabel("music")) +
+        " " +
+        btn("effects", audioLabel("effects")) +
+        " " +
+        btn("questlog", "Quest journal") +
+        (local
+          ? "<p>Local diagnostics record gameplay events on this computer. Mark an issue to find this moment later.</p>" +
+            btn(
+              "logging",
+              logging() ? "Pause diagnostics" : "Enable diagnostics",
+            ) +
+            (logging() ? " " + btn("marker", "Mark issue") : "")
+          : "")
+      );
+    default:
+      return "";
+  }
+}
+// Keep the native disclosures mounted while their live objectives change.
+function tracker(id: string, label: string, glyph: IconNode) {
+  const panel = document.createElement("details");
+  panel.id = id;
+  panel.className = "tracker";
+  const preference = "maple.tracker." + id;
+  panel.open = localStorage.getItem(preference) !== "closed";
+  panel.innerHTML = `<summary>${icon(glyph)}<span>${label}</span>${icon(ChevronDown)}</summary><div id="${id}-body"></div>`;
+  if (id === "quest-tracker") {
+    const label = panel.querySelector("summary span")!;
+    panel
+      .querySelector("summary")!
+      .setAttribute("aria-label", "Collapse or expand quest tracker");
+    label.setAttribute("role", "button");
+    label.setAttribute("tabindex", "0");
+    label.addEventListener("click", (e) => {
+      e.preventDefault();
+      showBook();
+    });
+    label.addEventListener("keydown", (e) => {
+      if (e instanceof KeyboardEvent && (e.key === "Enter" || e.key === " ")) {
+        e.preventDefault();
+        showBook();
+      }
+    });
+  }
+  panel.addEventListener("toggle", () => {
+    localStorage.setItem(preference, panel.open ? "open" : "closed");
+    panel.scrollTop = 0;
+  });
+  el("aside").append(panel);
+  return panel;
+}
+const craftingGuide = tracker("craft-tracker", "Crafting guide", Hammer);
+craftingGuide.hidden = true;
+craftingGuide
+  .querySelector("summary span")!
+  .insertAdjacentHTML(
+    "afterend",
+    btn("stopGuide", "Cancel crafting guide", icon(X)),
+  );
+tracker("quest-tracker", "Quest journal", ScrollText);
+const recruitment = tracker("recruitment-tracker", "Recruitment", Users);
+el("aside").insertAdjacentHTML("beforeend", '<div id="tool-warnings"></div>');
+const cache = new Map<string, string>();
+function update(sel: string, html: string) {
+  if (cache.get(sel) !== html) {
+    const root = el(sel);
+    // Visitor timers and work status update while players navigate with Tab.
+    const focused =
+      root === modal && (tab === "town" || tab === "meet" || tab === "nature" || tab === "hive" || workspaceTabs.includes(tab))
+        ? modal.querySelector<HTMLButtonElement>("button:focus")?.dataset.op
+        : undefined;
+    const disclosures = root === modal
+      ? Array.from(root.querySelectorAll(".guide-topics details[open],.skill-help[open]"),d=>d.querySelector("summary")?.textContent)
+      : [];
+    const foldedTools=!!root.querySelector(".service-equipment:not([open])");
+    const offsets=Array.from(root.querySelectorAll<HTMLElement>("[data-scroll]"),node=>[node.dataset.scroll!,node.scrollTop] as const);
+    const scroll = root.querySelector(".viewport");
+    const side = root.querySelector(".gazette");
+    const results = root.querySelector(".pages>div:first-child");
+    const search = root.querySelector<HTMLInputElement>("#chronicle");
+    root.innerHTML = html;
+    if(foldedTools)root.querySelector(".service-equipment")?.removeAttribute("open");
+    if (disclosures.length) for(const d of root.querySelectorAll<HTMLDetailsElement>(".guide-topics details,.skill-help"))
+      d.open=disclosures.includes(d.querySelector("summary")?.textContent);
+    if (root===modal || sel==="#toast" || sel.endsWith("-tracker-body")) paintHints(root);
+    for(const [key,top] of offsets){
+      const pane=root.querySelector<HTMLElement>('[data-scroll="'+key+'"]');
+      if(pane)pane.scrollTop=top;
+    }
+    const fog = root.querySelector<HTMLCanvasElement>(".valley-fog");
+    if (fog) paintFog(fog, visibleRegions(p));
+    if (scroll)
+      root
+        .querySelector(".viewport")
+        ?.scrollTo(scroll.scrollLeft, scroll.scrollTop);
+    if (side) root.querySelector(".gazette")?.scrollTo(0, side.scrollTop);
+    if (results)
+      root
+        .querySelector(".pages>div:first-child")
+        ?.scrollTo(0, results.scrollTop);
+    if (search) {
+      const field = root.querySelector<HTMLInputElement>("#chronicle");
+      if (field) {
+        field.value = search.value;
+        filterHistory();
+      }
+    }
+    if (
+      sel === "#quest-tracker-body" ||
+      sel === "#recruitment-tracker-body" ||
+      (root === modal && tab === "questlog")
+    )
+      restoreEntries(root);
+    if (focused)
+      modal
+        .querySelector<HTMLButtonElement>(
+          '[data-op="' + CSS.escape(focused) + '"]',
+        )
+        ?.focus({ preventScroll: true });
+    if (sel !== "header") decorateAmounts(root);
+    if (root === modal) {
+      if (assembling && tab === "inventory" && packView === "crafting") {
+        const slot = selectedSlot(p,assemblyTool);
+        const compatible = slot === "head" ? [toolHeads[assemblyTool],...(fromFlake(assemblyTool)?["flake","flintStone"]:["stone"])] :
+          slot === "handle" ? ["wood"] : ["plantCord","binding","sinewCord","fiber","rawSinew","driedSinew"];
+        for (const cell of modal.querySelectorAll<HTMLElement>(".pack-pane [data-item]"))
+          cell.classList.toggle("part-match",compatible.includes(cell.dataset.item!));
+      }
+      controls.decorate();
+      paintStationUpgrade(modal,p);
+      if (residentGuide) {
+        const button = modal.querySelector<HTMLButtonElement>(
+          `button[data-op="${residentGuide.action}"]`,
+        );
+        button?.closest("section")?.classList.add("resident-target");
+        if (button && !button.disabled)
+          button.insertAdjacentHTML(
+            "afterbegin",
+            questCue(residentGuide.picture),
+          );
+      } else if (collecting) {
+        if(tab==="workshop" && (collecting.axeSlot || collecting.action.startsWith("industryQueue:")) && currentGoal().hint==="bench")
+          panelCue(modal,tab,currentGoal(),p);
+        const target = modal.querySelector<HTMLElement>(
+          collecting.inspect ?? '[data-op="' + collecting.action + '"]',
+        );
+        target
+          ?.closest("section,.station-recipe")
+          ?.classList.add("guided-recipe");
+        if (target && !target.matches(":disabled"))
+          target.insertAdjacentHTML("afterbegin", questCue("fieldbook"));
+      } else panelCue(modal, tab, currentGoal(), p);
+    }
+    cache.set(sel, html);
+  }
+}
+bindStationUpgrade(modal,send,refreshPanel);
+const gear = gearControls(
+  modal,
+  () => p,
+  send,
+  thumb,
+  refreshPanel,
+  beginGuide,
+  visitStation,
+  () => {
+    if (collecting?.inspect) collecting = undefined;
+  },
+);
+const controls = packControls(modal, gear.inspect, send, () => p, refreshPanel);
+let townPage: TownPage = "roster";
+const ranking = priorityControls(modal, send, refreshPanel);
+let rosterPage = 0,
+  selectedResident = -1,
+  residentTab: ResidentTab = "activities",
+  openHome = -1,
+  seenDeparture = "";
+let pendingChest = 0;
+let followResident = false;
+function show(
+  k = "",
+  residentId = -1,
+  visitingContainer = false,
+  guide?: ResidentGuide,
+) {
+  if (building === "paths") pathTool.close();
+  if (guide || residentGuide) cache.delete("dialog");
+  confirmClear=undefined;
+  walkSite=undefined;
+  residentGuide = guide;
+  followResident = false;
+  if ((openSite === "loot" || pendingChest) && k !== "loot" && p.openChest)
+    send("closeLoot", p.openChest);
+  pendingChest = 0;
+  if (k === "town") {
+    townPage = "roster";
+    openHome = -1;
+    selectedResident = residentId;
+    residentTab = "activities";
+    seenDeparture = p.departure;
+    const focus =
+      residentId >= 0 ? residentId : assignmentGuide(p, currentGoal().hint)?.id;
+    const index = p.residents.findIndex((r) => r.id === focus);
+    rosterPage = index < 0 ? 0 : Math.floor(index / workersPerPage);
+  }
+  gear.reset();
+  packView="bags";
+  ranking.reset();
+  controls.reset();
+  if (tab === "creator" && !p.customized && !k && !p.dead) return;
+  if (p.dead) k = "death";
+  clearActions();
+  cancelAim();
+  if (k === "creator")
+    creator.open(p.look, p.customized ? p.equipped : undefined);
+  openSite=k!=="inventory"&&workspaceTabs.includes(k)?k:"";
+  modal.dataset.panel = k;
+  if (k === "inventory") {
+    const { tool: id, hint, reward } = currentGoal();
+    const returning = !visitingContainer && !guide && collecting?.axeSlot;
+    const guidedTool = collecting?.assemblyTool ?? (collecting?.action.startsWith("craftTool:") ? collecting.action.split(":")[1] : guide?.tool);
+    const jobId=p.craft?.id;
+    const inProgress=jobId && (p.craft?.cord || isComponent(jobId));
+    assembling = !visitingContainer && (!!returning || isTool(guidedTool??"") || !!inProgress);
+    if(guidedTool && isTool(guidedTool)) assemblyTool=guidedTool;
+    else if(jobId && isTool(jobId)) assemblyTool=jobId;
+    else if(jobId && isHead(jobId)) assemblyTool=headTool[jobId];
+    else if(inProgress && id) assemblyTool=id;
+    packExpanded = false;
+    if (returning) {
+      selectSlot(returning);
+      craftingGuide.hidden = true;
+      collecting = undefined;
+    } else if (assembling) selectSlot();
+    const crafting =
+      !visitingContainer &&
+      (assembling || !!guide ||
+        reward === "basketCraft" ||
+        reward === "arrowCraft" ||
+        (!!collecting && !collecting.inspect) ||
+        (!!id &&
+          hint === "inventory" &&
+          !p.equipped[id] &&
+          availableToolIndex(p, id) < 0));
+    packView=crafting?"crafting":currentContainer(p)?"storage":"bags";
+  }
+  tab = k;
+  building = "";
+  if (!k) {
+    modal.close();
+    return;
+  }
+  if (!modal.open) modal.showModal();
+  refreshPanel();
+  modal.scrollTop = 0;
+  // On narrow screens a recipe or its action can start below the fold.
+  // Scroll only when opening the panel, never during live updates.
+  if (modal.querySelector(".resident-alert")) return;
+  const cue =
+    modal.querySelector(".resident-target") ??
+    modal.querySelector(".quest-cue");
+  if (cue) {
+    const target =
+      cue.closest(
+        ".resident-target, .guided-row, .guided-action, .tool-recipe, .quest-plan, button",
+      ) ?? cue;
+    target.scrollIntoView({ block: k === "inventory" ? "center" : "nearest" });
+  } else if (k === "inventory")
+    modal.querySelector(".guided-action")?.scrollIntoView({ block: "center" });
+}
+function refreshPanel() {
+  if (!tab || controls.busy() || ranking.busy()) return;
+  if(packView==="storage"&&!currentContainer(p))packView="bags";
+  if(tab!=="inventory"&&workspaceTabs.includes(tab)&&activeSite()!==tab){show("inventory");return}
+  modal.classList.toggle("inventory-shell",workspaceTabs.includes(tab));
+  modal.dataset.containerOpen=String(packView==="storage");
+  modal.dataset.equipmentChest=String(packView==="chest" && !p.campaign);
+  modal.dataset.handCraft=String(tab==="inventory" && packView==="crafting");
+  gear.refresh();
+  const title =
+    (tab === "town" && p.residents.some((r) => r.id === selectedResident)
+      ? "Resident"
+      : "") ||
+    (tab === "build" && roomSite(w, p)?.placed ? "Furnish room" : "") ||
+    nav.find(([k]) => k === tab)?.[1] ||
+    (
+      {
+        hive: "Wild beehive",
+        flower: tab === "flower" && inspectedFlower() ? flowerNames[inspectedFlower().kind] : "Wildflower",
+        industry:"Workshop",
+        weaver: "Weaving station",
+        workshop: stationTitle[gearStation(p) ?? "bench"],
+        loot: activeChest(w, p)?.label ?? "Treasure",
+        cart: p.cart.built ? "Handcart" : "Wagon workshop",
+        tanning: "Tanning rack",
+        creator: "Your adventurer",
+        questlog: "Quest journal",
+        calendar:"Time and rest",inventory: "Inventory",
+        nature: "Maplevale field guide",
+        lighting: "Lighting",
+        settings: "Settings & field guide",
+        controls: "Controls",
+        interior: "Conversation",
+        death: "You have fallen",
+        meet: "A new neighbor",
+      } as Record<string, string>
+    )[tab];
+  update(
+    "dialog",
+    "<h2>" +
+      title +
+      (tab === "town" ? '<small id="feedback"></small>' : "") +
+      (p.dead || (tab === "creator" && !p.customized)
+        ? ""
+        : btn("close", "Close", icon(X))) +
+      "</h2>" +
+      panel() +
+      (tab === "town" ? "" : '<div id="feedback"></div>'),
+  );
+  paintStationUpgrade(modal,p);
+  if (tab === "hive") paintHive(modal,w,p);
+  updateAxeMotion(modal,p);
+  if (workspaceTabs.includes(tab)) paintWork(modal,w,p,viewedStation(),!!run?.paused);
+  message(
+    el("#feedback"),
+    [
+      alertText(),
+      tab === "settings" && performance.now() < markedUntil
+        ? "Issue marked"
+        : "",
+      p.until > w.t && tab !== "meet" ? p.notice : "",
+    ]
+      .filter(Boolean)
+      .join(" · "),
+  );
+}
+// Observe only the local purse. Loading a save or joining a room sets
+// the baseline, and a batch of rewards in one snapshot makes one sound.
+let lastGold: number | undefined;
+let markedUntil = 0;
+let lastInteraction = -1,
+  lastRaid = 0;
+function paint(impacts: Impact[] = drain(w), initial = false) {
+  p = w.players[id];
+  footsteps(w, p, initial);
+  if (!initial && lastGold !== undefined && p.gold > lastGold) goldSound();
+  lastGold = p.gold;
+  trace.sample();
+  paintExperience(p, localTown(w, p), initial);
+  if (p.dead) {
+    if (tab !== "death") show("death");
+  } else if (tab === "death") show();
+  if (lastZone !== p.zone) {
+    if (building === "paths") pathTool.close();
+    if (lastZone) clearActions();
+    lastZone = p.zone;
+    regionAmbience(p.zone);
+    building = "";
+    document.body.classList.toggle("inside", zoneType(p.zone) === "indoor");
+    document.body.classList.toggle("abandoned-tent", campRoom(p.zone));
+    const label = p.zone.includes("/") ? "Furnish" : "Build";
+    const buildButton = el('footer [data-op="build"]');
+    buildButton.setAttribute("aria-label", label);
+    el('footer [data-op="build"] b').textContent = label;
+    if (tab && tab !== "death") show();
+  }
+  if (tab === "hive" && !atHive(w,p)) show();
+  if (tab === "flower" && !inspectedFlower()) show();
+  if (tab === "weaver" && !nearWeaver(p)) show();
+  if (tab === "workshop" && !gearStation(p)) show();
+  if (tab === "loot" && !activeChest(w, p)) show();
+  if (building === "hauled" && (!p.cart.hitched || !p.cart.cargo))
+    building = "";
+  if (tab === "tanning" && !nearbyRack(p, p.activeRack)) show();
+  if (lastInteraction !== p.interacted) {
+    if (lastInteraction >= 0 && p.interaction === "loot" && activeChest(w, p)) {
+      pendingChest =
+        performance.now() +
+        (matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 320);
+    } else if (lastInteraction >= 0 && p.interaction === "weaver" && !p.dead)
+      show("weaver");
+    else if (lastInteraction >= 0 && p.interaction && !p.dead)
+      show(
+        (
+          {
+            hive:"hive",industry:"industry",sleep:"calendar",cart: "cart",
+            workshop: "workshop",
+            storage: "inventory",
+            tanning: "tanning",
+            talk: "interior",
+            "Battle map": "raid",
+            Ledger: "town",
+            Throne: "diplomacy",
+          } as Record<string, string>
+        )[p.interaction] || "meet",
+        -1,
+        p.interaction === "storage",
+      );
+    lastInteraction = p.interacted;
+  }
+  if (pendingChest && performance.now() >= pendingChest) {
+    pendingChest = 0;
+    if (activeChest(w, p)) show("loot");
+  }
+  if(walkSite!==undefined&&!tab){
+    const site=[...p.rubble,...p.buildings].find(b=>siteKey(b)===walkSite);
+    if(!site||p.zone!==p.name||p.dead)walkSite=undefined;
+    else if(watchDistance(site,p)<watchReach && !p.target) reviewDamage(site);
+    else if(!p.target)walkSite=undefined;
+  }
+  if (p.raidAt !== lastRaid) {
+    lastRaid = p.raidAt;
+    if (lastRaid) beep(155);
+  }
+  update(
+    "#alarm",
+    alertText()
+      ? btn("home", "Return to defend", icon(Shield) + alertText())
+      : watchAlert(w,p),
+  );
+  document.body.classList.toggle("placing", !!building);
+  if (atlas.waypoint === region(p.zone)) atlas.waypoint = undefined;
+  if (pin && !activeQuests().some((a) => a.key === pin)) {
+    pin = "";
+    localStorage.removeItem(notesKey + ".quest");
+  }
+  const quest = currentGoal();
+  render(w, p, tab, building, zoom, impacts, quest, planFlip);
+  const buildButton = el('footer [data-op="build"]');
+  const guiding = !building && !tab && !p.dead;
+  const canPlan =
+    p.buildings.length + p.projects.filter((j) => !j.upgrade).length < 24;
+  const nextBuild =
+    nextFurniture(w, p, quest)?.picture ?? (canPlan ? quest.plan??(quest.reward==="firstShop"&&!quest.hint?"haft":undefined) : undefined);
+  footerCue(buildButton, guiding ? nextBuild : undefined);
+  const townButton = el('footer [data-op="town"]');
+  const attention = p.residents.some(
+    (r) => r.need || r.stress || r.wounded || r.hunger <= hungry,
+  );
+  const departure = p.departure && p.departure !== seenDeparture;
+  const townLabel = departure
+    ? "Town · " + p.departure
+    : attention
+      ? "Town · Residents need attention"
+      : "Town";
+  townButton.classList.toggle("town-warning", Boolean(departure || attention));
+  if (townButton.getAttribute("aria-label") !== townLabel) {
+    townButton.setAttribute("aria-label", townLabel);
+  }
+  const assignment = guiding ? assignmentGuide(p, quest.hint) : undefined;
+  const townCue = assignment
+    ? assignmentArt(assignment.job)
+    : quest.hint === "storage"
+      ? "kit-arrows"
+      : quest.action === "townPage:storage"
+        ? "basket"
+        : undefined;
+  footerCue(townButton, guiding ? townCue : undefined);
+  update("#cart-hud", cartHud(w, p, btn, !!building));
+  for (const op of ["roll", "jump"] as const) {
+    const remaining = Math.max(
+      0,
+      p.motion[op === "roll" ? "rollReady" : "jumpReady"] - w.t,
+    );
+    const button = el("#moves [data-op=" + op + "]") as HTMLButtonElement;
+    button.disabled =
+      remaining > 0 ||
+      p.dead ||
+      p.motion.rollUntil > w.t ||
+      p.motion.jumpUntil > w.t;
+    button.querySelector("small")!.textContent = remaining
+      ? (remaining / 20).toFixed(1) + "s"
+      : keyHint(op);
+  }
+  const place = campRoom(p.zone)
+    ? "Abandoned tent"
+    : (plans[p.zone.split("/")[1] as Kind]?.[0] ?? placeName(p.zone));
+  update(
+    "header",
+    '<div class="profile">' +
+      face(p.look, p.equipped) +
+      "<div><strong>" +
+      place +
+      '</strong><div class="bar" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + p.hp + '" tabindex="0" data-vitals data-tip="Health · Below 36 HP, work and damage drop. Open the clock for effects."><i style="width:' +
+      p.hp +
+      '%"></i><small>' +
+      p.hp +
+      " / 100</small></div>" +
+      hungerHud(p)+restMeter(p) + statusCue(p,initial) +
+      '</div></div><div class="stock">' +
+      ([...materials, "gold"] as const)
+        .filter(
+          (k) =>
+            k === "gold" || p[k] > 0 || (k === "arrow" && !!p.equipped.ranged),
+        )
+        .map(
+          (k) =>
+            '<span title="' +
+            k +
+            '">' +
+            art(materialSprite[k]) +
+            p[k] +
+            "</span>",
+        )
+        .join("") +
+      '</div><div class="buttons">' +
+      btn(
+        "inventory",
+        keyHint("inventory") ? "Inventory ("+keyHint("inventory")+")" : "Inventory",
+        icon(Backpack) + "<small>" + load(p) + "/" + capacity(p) + "</small>",
+      ) +
+      (run ? "" : btn("online", "Multiplayer", icon(Users)+(room?"<small>"+online.count+"</small>":""))) +
+      btn("settings", "Settings and field guide", icon(Settings)) +
+      "</div>",
+  );
+  const warnings = toolSlots
+    .map((id) => {
+      const state = p.toolCondition[id];
+      if (!state || state.hp > maxUses(id, state) / 5) return "";
+      return btn(
+        "maintain:" + id,
+        "Repair " + catalog[id].name,
+        thumb(id) + (state.hp ? state.hp + " left" : "Worn out"),
+      );
+    })
+    .join("");
+  paintClock(el("#world-clock"),w,p);
+ el("#night-veil").hidden=!p.sleepUntil;
+ update("#night-veil",p.sleepUntil?art("rest-bed")+"<strong>"+timeText(w.t)+"</strong><span>"+calendarDate(w.t)+" · Rest "+Math.ceil(p.rest)+"%</span>"+btn("wake","Wake now"):"");
+ update("#escort-hud", partyHud(p,residentPortrait)+escortPanel(p));
+  craftingGuide.hidden = !collecting;
+  update(
+    "#craft-tracker-body",
+    collecting ? recipeTracker(quest, collecting) : "",
+  );
+  update(
+    "#quest-tracker-body",
+    trackedQuests(collecting ? questGoal() : quest),
+  );
+  const contacts = recruitmentTracker(p, w.t);
+  recruitment.hidden = !contacts;
+  update("#recruitment-tracker-body", contacts);
+  update(
+    "#tool-warnings",
+    warnings ? '<div class="tool-alert">' + warnings + "</div>" : "",
+  );
+  const drop = nearestDrop(w, p);
+  const cacheInReach =
+    !drop && !p.dead && !p.target && p.harvest < 0 && nearestTreasure(w, p);
+  update(
+    "#toast",
+    building
+      ? building === "paths" ? "" : building.startsWith("light-") ? lightingHint(building) : building === "hauled"
+        ? "Click nearby when green to place the chest · Esc cancels"
+        : building.includes(":")
+          ? (building.endsWith(":1") ? "Free" : "Grid") +
+            " · G to switch · R to turn · Esc cancels"
+          : `Click when green to place ${plans[building as Kind][0]} · ${btn("flipPlan", keyHint("flip")?"Flip ("+keyHint("flip")+")":"Flip")} · Esc cancels`
+      : drop && !p.dead && !p.target && p.harvest < 0
+        ? (p.until > w.t && p.notice.startsWith("Found · ")
+            ? '<small class="loot-receipt">' + p.notice + "</small>"
+            : "") +
+          (drop.kind === "hide" && drop.carcass ? "F · Harvest boar for hides and sinew" : drop.kind === "gold"
+            ? "F · Pick up " + drop.amount + " gold"
+            : drop.kind === "gem"
+              ? "F · Pick up " + drop.gem
+              : drop.kind === "recipe"
+                ? p.recipes.includes(drop.recipe)
+                  ? "Pattern already known"
+                  : "F · Learn " + catalog[drop.recipe].name + " pattern"
+                : roomFor(p, drop.kind === "gear" ? drop.source : drop.kind)
+                  ? "F · Pick up " +
+                    (drop.kind === "gear"
+                      ? drop.gear
+                        ? gearTitle(drop.gear)
+                        : catalog[drop.source].name
+                      : Math.min(roomFor(p, drop.kind), drop.amount) +
+                        " " +
+                        (drop.kind === "rawSinew" ? "raw sinew" : drop.kind))
+                  : "Pack full · I to manage inventory")
+        : cacheInReach && !cacheInReach.guarded
+          ? cacheInReach.kind === "discovery" || cacheInReach.kind === "guard"
+            ? "F · Open chest"
+            : cacheInReach.kind === "camp"
+              ? p.cart.hitched
+                ? "Unhitch to enter the tent"
+                : "F · Enter abandoned tent"
+              : "F · Break supply cache"
+          : p.until > w.t
+            ? p.notice
+            : warning()
+              ? "Your town is under attack!"
+              : w.players.some(a=>a.tradeWith===p.id)
+                ? "Trade offer · Open Diplomacy"
+                : "",
+  );
+  refreshPanel();
+}
+const playtest = room
+  ? undefined
+  : playtestMenu(run, advanceTime, () => {
+      clearActions();
+      cancelAim();
+      if (walking) send("stop");
+      walking = false;
+    },()=>paint());
+function advanceTime() {
+  advanceWorld(w);
+  if (run) playtest?.observe();
+  paint();
+}
+const online=multiplayer(params,()=>w,data=>{
+    id = data.id ?? id;
+    if (data.patch) data.state=applyWorldPatch(w,data.patch);
+    if (data.changes) {
+      applyNodeChanges(w.nodes, data.changes);
+      data.state.nodes = w.nodes;
+    }
+    w = data.state;
+    linkTerrain(w.players, w.terrain);
+    if (data.activity) working(w.players[id],w.t,data.activity);
+    paint(data.impacts, data.id !== undefined);
+    if (data.id !== undefined) startLook();
+  },()=>{
+    clearActions();
+    cancelAim();
+    if(walking)send("stop");
+    walking=false;
+  });
+if (!room) {
+  const save = run
+    ? playtest!.save
+    : () => localStorage.setItem(saveKey, JSON.stringify(w));
+  if (run) save();
+  setInterval(save, 3000);
+  window.addEventListener("pagehide", save);
+}
+const touch = touchControls(modal, (action) => pressAction(action, true));
+const input = createControls({
+  press: pressAction,
+  release: (action) => {
+    if (building === "paths" && action === "use") pathTool.release();
+  },
+  changed: refreshHints,
+  placing: () => !!building,
+  inMenu: () => !!tab || online.open || travelBlocked(),
+});
+function refreshHints() {
+  for (const key of [
+    "header",
+    "#toast",
+    "#quest-tracker-body",
+    "#craft-tracker-body",
+  ])
+    cache.delete(key);
+  const hint = el("#inventory-key");
+  const key = keyHint("inventory");
+  hint.setAttribute("aria-keyshortcuts", keyHint("inventory", "keyboard"));
+  hint.innerHTML = key ? "Press <kbd>" + key + "</kbd>" : "Inventory";
+  for (const [op] of nav) {
+    const control = el('footer [data-op="' + op + '"]');
+    const action = (op === "raid" ? "defense" : op) as Action;
+    control.dataset.shortcut = keyHint(action);
+    control.setAttribute("aria-keyshortcuts", keyHint(action, "keyboard"));
+  }
+  for (const action of ["jump", "roll"] as const) {
+    const move = el('#moves [data-op="' + action + '"]');
+    const label = action === "jump" ? "Jump" : "Combat roll";
+    move.dataset.tip =
+      label + (keyHint(action) ? " (" + keyHint(action) + ")" : "");
+  }
+  if (input.device() !== "gamepad") resetTarget();
+}
+refreshHints();
+function clearActions() {
+  pathTool.abort();
+  input.clear();
+  touch.reset();
+  resetTarget();
+}
+
+function keyboard() {
+  const drift = touch.move();
+  return drift.dx || drift.dy ? drift : input.move();
+}
+function perform(op: "roll" | "jump") {
+  if (tab || p.dead || p.cart.hitched || building) return;
+  if (holdingTarget()) cancelAim();
+  const { dx, dy } = keyboard(),
+    pointer = aim();
+  if (dx || dy) send(op, "", -1, dx * 95, dy * 80);
+  else if (pointer) send(op, "", -1, pointer.x - p.x, pointer.y - p.y);
+  else send(op);
+}
+
+let walking = false;
+let clockCredit = 0;
+function frame() {
+  if (travelBlocked()) clearActions();
+  if (online.open || (room && !online.connected)) return;
+  if (!room && tab === "creator" && !p.customized) return;
+  if (p.sleepVote) {
+    if (!room) advanceTime();
+    return;
+  }
+  const { dx, dy } = keyboard(),
+    pointer = aim();
+  const stick = input.aim();
+  if (building === "paths") pathTool.steer(stick.dx, stick.dy);
+  else if (!tab && (stick.dx || stick.dy)) gamepadAim(stick.dx, stick.dy);
+  if (holdingTarget() && (dx || dy)) cancelAim();
+  if (holdingTarget()) {
+    walking = false;
+    repeatTarget();
+  } else if (pointer) {
+    send("go", "", -1, pointer.x, pointer.y);
+    walking = true;
+  } else if (dx || dy) {
+    send("go", "", -1, p.x + dx * 95, p.y + dy * 80);
+    walking = true;
+  } else if (walking) {
+    send("stop");
+    walking = false;
+  }
+  if (!tab && building !== "paths" && !holdingTarget() && !travelBlocked()) {
+    if (input.held("attack")) {
+      if (!p.focus && !p.target && w.t >= p.cool) gamepadUse(true);
+    } else if (input.held("use") || touch.held("use")) send("use");
+  }
+  if (followResident) {
+    const r = p.residents.find((a) => a.id === selectedResident);
+    if (
+      tab !== "town" ||
+      townPage !== "roster" ||
+      residentTab !== "inventory" ||
+      !r ||
+      r.escort ||
+      p.zone !== p.name ||
+      p.dead
+    )
+      followResident = false;
+    else if (!nearResident(p, r) && w.t % 4 === 0) send("go", "", -1, r.x, r.y);
+  }
+  if (!room) advanceTime();
+}
+setInterval(() => {
+  if (playtest?.held || run?.paused) return;
+  clockCredit += run?.speed ?? 1;
+  while (clockCredit >= 1) {
+    clockCredit--;
+    frame();
+  }
+}, 50);
+function pressAction(action: Action, touchPress = false): boolean {
+  if (
+    online.open ||
+    (room && !online.connected) ||
+    travelBlocked() ||
+    gear.active()
+  )
+    return false;
+  if (p.sleepVote) {
+    if (action === "cancel") send("wake");
+    return true;
+  }
+  if (action === "playtest" && playtest) {
+    playtest.open();
+    return true;
+  }
+  if (controls.busy() || ranking.busy() || playtest?.held) return false;
+  if (action === "cancel") {
+    if (building === "paths") pathTool.close();
+    if (!tab && !building) send("stop");
+    building = "";
+    show();
+    return true;
+  }
+  if (p.dead || tab === "creator") return false;
+  if (building === "paths") {
+    if (["up", "down", "left", "right"].includes(action)) return true;
+    return pathTool.press(action, input.device() === "gamepad");
+  }
+  if (building) {
+    if (action === "use" && input.device() === "gamepad") {
+      gamepadUse();
+      return true;
+    }
+    if (building.includes(":") && (action === "grid" || action === "flip")) {
+      const fields = building.split(":"),
+        i = action === "grid" ? 3 : 1;
+      fields[i] = fields[i] === "1" ? "0" : "1";
+      building = fields.join(":");
+      return true;
+    }
+    if (
+      action === "flip" &&
+      !building.startsWith("light-") &&
+      building !== "hauled"
+    ) {
+      planFlip = !planFlip;
+      return true;
+    }
+  }
+  const moving = ["up", "down", "left", "right"].includes(action);
+  if ((tab === "hive" || tab === "flower") && (moving || action === "roll"))
+    show();
+  if (moving) return !tab;
+  if (!tab) {
+    if (action === "roll" || action === "jump") {
+      perform(action);
+      return true;
+    }
+    if (action === "pickup") {
+      send("pickup");
+      return true;
+    }
+    if (action === "use") {
+      if (input.device() === "gamepad" && gamepadUse()) {
+        input.clear();
+        return true;
+      }
+      trace.log("interact");
+      if (touchPress) send("use");
+      return true;
+    }
+    if (action === "attack") {
+      if (!p.focus && !p.target && w.t >= p.cool) gamepadUse(true);
+      return true;
+    }
+    if (action === "lock" || action === "previous" || action === "next") {
+      gamepadAim(
+        0,
+        0,
+        action === "next" ? 1 : action === "previous" ? -1 : 0,
+        action === "lock",
+      );
+      return true;
+    }
+  }
+  if (building) return false;
+  const panels: Partial<Record<Action, string>> = {
+    inventory: "inventory",
+    character: "inventory",
+    craft: "inventory",
+    map: "map",
+    skills: "skills",
+    town: "town",
+    party: "town",
+    build: "build",
+    journal: "questlog",
+    guide: "nature",
+    lights: "lighting",
+    diplomacy: "diplomacy",
+    defense: "raid",
+    settings: "settings",
+  };
+  const panel = panels[action];
+  if (!panel) return false;
+  if (
+    (action === "inventory" && workspaceTabs.includes(tab)) ||
+    (tab === panel &&
+      !(action === "party" && residentTab !== "companion") &&
+      !(action === "craft" && packView !== "crafting") &&
+      !(action === "character" && packView !== "bags"))
+  ) {
+    show();
+    return true;
+  }
+  if (action === "journal") showBook();
+  else if (action === "party") {
+    const member =
+      p.residents.find((r) => r.companion) ??
+      p.residents.find((r) => !r.escort);
+    show("town", member?.id);
+    if (member) {
+      residentTab = "companion";
+      refreshPanel();
+    }
+  } else {
+    if (action === "map") {
+      atlas.selected = atlas.waypoint ?? region(p.zone);
+      atlas.zoom = 1;
+    }
+    if (action === "guide") {
+      guide.zone = region(p.zone);
+      guide.page = 0;
+      guide.owned = false;
+    }
+    show(panel);
+    if (action === "craft" || action === "character") {
+      packView = action === "craft" ? "crafting" : "bags";
+      refreshPanel();
+    }
+  }
+  return true;
+}
+window.onblur = () => {
+  clearActions();
+  cancelAim();
+  if (walking) {
+    walking = false;
+    send("stop");
+  }
+};
+modal.oncancel = (e) => {
+  e.preventDefault();
+  show();
+};
+function showBook(key = "main", page = 0) {
+  book.page = page;
+  book.id = undefined;
+  show("questlog");
+  const id = key === "main" ? mainKey(mainGoal()) : key;
+  const item = modal.querySelector<HTMLDetailsElement>(
+    'details[data-entry="' + CSS.escape(id) + '"]',
+  );
+  if (item) {
+    item.open = true;
+    if (key !== "main") item.scrollIntoView({ block: "nearest" });
+  }
+}
+function openEquipment(selector: string, action = "") {
+  const basic = /^(repairTool|oreRepair)/.test(action);
+  const tool = selector.match(/data-tool-slot="(\w+)"/)?.[1];
+  const uid = selector.match(/data-gear="([^"]+)"/)?.[1];
+  const slot = Object.entries(p.wornGear).find(([, g]) => uid && g?.uid === uid)?.[0];
+  const worn = !!tool || !!slot;
+  if (worn) selector = '[data-work-slot="' + (tool ?? slot) + '"]';
+  if (basic) {
+    show("inventory", -1, true);
+    assembling = false;
+    packView="crafting";
+  } else {
+    const found = [...Object.values(p.wornGear), ...p.bag.map(s=>s?.gear)].find(g=>g && g.uid===uid);
+    const station = gearStation(p);
+    const target = found ? serviceFor(found) : "bench";
+    if (!station || (found ? !canService(found, station) : station!=="bench"))
+      return visitStation(target,found?.level ?? 1,false);
+    show(isWorks(station) ? "industry" : "workshop");
+  }
+  refreshPanel();
+  const source = modal.querySelector<HTMLElement>(selector);
+  if (source) gear.inspect(source);
+}
+function visitStation(kind: GearStation, level: number, upgrade: boolean) {
+  const here = stationSite(p);
+  if (upgrade && here?.kind === kind) {
+    openStationUpgrade(p,here);
+    show(isWorks(kind) ? "industry" : "workshop");
+    return;
+  }
+  if (p.zone !== p.name) {
+    atlas.selected = "town";
+    atlas.zoom = 1;
+    show("map");
+    return;
+  }
+  const site = p.buildings.find(
+    (s) => s.kind === kind && (upgrade || serviceCap(kind, s.level) >= level),
+  );
+  if (!site) {
+    show("build");
+    return;
+  }
+  if (upgrade) openStationUpgrade(p,site);
+  show();
+  send("go", kind, -1, site.x, site.y);
+}
+function visitBench() {
+  const preferred = collecting?.action === "saw"
+    ? awaitingPickup(p, "plank") ??
+      (p.craft?.id === "plank" ? craftSite(p, "plank", p.craft.station) : woodworkingBench(p))
+    : undefined;
+  const b = preferred ?? p.buildings.find((b) => b.kind === "bench");
+  if (b && p.zone === p.name) {
+    if (gearStation(p) === "bench" && (!preferred || stationSite(p) === preferred)) show("workshop");
+    else {
+      show();
+      send("go", "bench", -1, b.x, b.y);
+    }
+  } else show("build");
+}
+document.addEventListener("keydown", (e) => {
+  if ((e.key === "Enter" || e.key === " ") && (e.target as Element).closest?.("[data-vitals]")) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (!e.repeat) show("calendar");
+  }
+}, true);
+document.onclick = (e) => {
+  if (gear.active()) return;
+  const target = e.target as HTMLElement;
+  if (target === modal && !controls.busy()) {
+    const r = modal.getBoundingClientRect();
+    if (
+      e.clientX < r.left ||
+      e.clientX > r.right ||
+      e.clientY < r.top ||
+      e.clientY > r.bottom
+    )
+      show();
+  }
+  if (target.closest("[data-vitals]")) return show("calendar");
+  const button = target.closest("button") ??
+    target.closest(".craft-catalog [data-axe-cord]")?.querySelector<HTMLButtonElement>('[data-op="openAxe"],[data-op^="openTool:"]');
+  if (button?.disabled) return;
+  const data = button?.dataset.op;
+  if (!data) return;
+  const [op, k, i] = data.split(":");
+  if(op==="watchReport"){
+    show("raid");
+    modal.querySelector<HTMLElement>(".watch-report")?.focus();
+    return;
+  }
+  if(op==="watchKit"){
+    show("town",Number(k));residentTab="equipment";refreshPanel();return;
+  }
+  if(op==="helpWounded"){
+    const r=p.residents.find(a=>a.id===Number(k));
+    if(!r)return;
+    if(p.zone!==p.name){show();send("home");return}
+    if(r.escort){show();send("go","revive-"+r.id,-1,r.x,r.y);return}
+    if(watchDistance(p,r)<=watchReach){send("aidResident","",r.id);refreshPanel();return}
+    show();send("go","aid-"+r.id,-1,r.x,r.y);return;
+  }
+  if(op==="walkDamage"||op==="walkRubble"){
+    const site=(op==="walkDamage"?p.buildings:p.rubble)[Number(i)];
+    if(!site||site.kind!==k)return;
+    show();walkSite=siteKey(site);send("go","",-1,site.x,site.y);return;
+  }
+  if(op==="askClear"||op==="cancelClear"){
+    const site=p.rubble[Number(i)];
+    confirmClear=site && site.kind===k?siteKey(site):undefined;
+    refreshPanel();return;
+  }
+  if(op==="clearRubble"){
+    const site=p.rubble[Number(i)];
+    if(!site||site.kind!==k||confirmClear!==siteKey(site))return;
+    confirmClear=undefined;
+  }
+  if (op === "paths" && p.zone === p.name && !p.dead) {
+    show();
+    send("stop");
+    building = "paths";
+    pathTool.open({
+      world: () => w, player: () => p,
+      send: (key, cells) => send("path", key, -1, 0, 0, cells),
+      close: () => { show(); paint(); },
+    });
+    paint();
+    return;
+  }
+  if (op === "comb" || op === "swat") {
+    send("use", op + "-" + k);
+    refreshPanel();
+    return;
+  }
+  if (op === "hiveRetreat") {
+    show();
+    const dx = p.x - hive.x, dy = p.y - hive.y;
+    const angle = dy >= 0 && (dx || dy) ? Math.atan2(dy, dx) : Math.PI / 2;
+    send("go", "", -1, hive.x + 285 * Math.cos(angle), hive.y + 285 * Math.sin(angle));
+    return;
+  }
+  if(op==="online"){online.show();return;}
+  if(op==="reviewTier"){
+    const site=p.buildings[Number(i)];
+    if(!site)return;
+    openStationUpgrade(p,site);
+    if(stationSite(p)===site && !isWorks(site.kind))show("workshop");
+    else if(localWorks(p)===site)show("industry");
+    else {show();send("go",site.kind,-1,site.x,site.y);}
+    return;
+  }
+  if (op === "pauseCraft" || op === "handoffCraft") {
+    send(op); refreshPanel(); return;
+  }
+  if (op === "toggleCraftPack") {
+    packExpanded = !packExpanded;
+    refreshPanel(); return;
+  }
+  if (op === "openAxe" || op === "openTool" || op === "axeBack") {
+    assembling = op !== "axeBack";
+    if (assembling) assemblyTool = op==="openTool" && isTool(k) ? k : "axe";
+    selectSlot();
+    refreshPanel();
+    modal.querySelector<HTMLElement>(assembling ? ".axe-slot[aria-pressed=true]" : assemblyTool==="axe" ? '[data-op="openAxe"]' : '[data-op="openTool:'+assemblyTool+'"]' )?.focus({preventScroll:true});
+    return;
+  }
+  if (op === "axeSlot") {
+    selectSlot(k); refreshPanel(); return;
+  }
+  if (op === "findPart") {
+    const target = axeGuide(k,Number(i),assemblyTool);
+    if (target) beginGuide(target);
+    return;
+  }
+  if (op === "axeCord" || op === "partCount" || op === "partStep") {
+    chooseAxePart(op, k, Number(i));
+    if (op === "axeCord" && collecting?.action === "craftTool:"+assemblyTool)
+      collecting.cost = assemblyCost(assemblyCord(p),p,assemblyTool);
+    refreshPanel(); return;
+  }
+  if (op === "makeComponent" && isComponent(k)) {
+    chooseAxePart(op,k,Number(i));
+    send(op,k,Number(i)); refreshPanel();
+    modal.querySelector(".assembly-work")?.scrollIntoView({block:"nearest"}); return;
+  }
+  if (op === "craftTool" && isTool(k) && assembling && assemblyTool===k) {
+    send("assembleTool",k+":"+assemblyCord(p));
+    if (collecting?.action === data) collecting = undefined;
+    refreshPanel();
+    modal.querySelector(".assembly-work")?.scrollIntoView({block:"nearest"});
+    return;
+  }
+  if((op.startsWith("industry") || op.startsWith("order")) && metalMenu.handle(p,op,k,i,send,viewedStation())){
+    if(collecting?.action===data)collecting=undefined;
+    refreshPanel();
+    if (op === "industryQueue") modal.querySelector(".work-meter")?.scrollIntoView({block:"nearest"});
+    return;
+  }
+  if (lightingMenu(op, k, i, send, show, refreshPanel, (key) => {
+    building = key;
+    paint();
+  })) return;
+  if(op==="calendar"){show("calendar");return}
+ if(op==="sleep"||op==="wake"){send(op,k);show();if(run&&op==="sleep")run.paused=false;paint();return}
+ if(p.sleepVote)return;
+ if (op === "guideRecipe") {
+    const target = recipeTarget(k,p);
+    if (target && isTool(k)) target.cost = assemblyCost(assemblyCord(p),p,assemblyTool);
+    if (target) beginGuide(target);
+    return;
+  }
+  if (op === "stopGuide") {
+    e.preventDefault();
+    collecting = undefined;
+    paint();
+    return;
+  }
+  if (op === "arrowRecipe") {
+    show("inventory", -1, false, {
+      action: "craftArrows",
+      label: "Craft arrows",
+      picture: "kit-arrows",
+    });
+    return;
+  }
+  if (op === "viewRecipe" && collecting) {
+    if (collecting.axeSlot) { show("inventory"); return; }
+    if (collecting.inspect) {
+      if (collecting.inspect.startsWith("[data-service-item]")) {
+        const site=p.buildings.find(b=>b.uid===collecting?.worksite&&b.workItem);
+        if(!site){collecting=undefined;show("inventory");return;}
+        if (stationSite(p)===site) {
+          show(isWorks(site.kind)?"industry":"workshop");
+          modal.querySelector(".work-tray")?.scrollIntoView({block:"nearest"});
+        } else if (p.zone===p.name) {
+          show();send("go",site.kind,-1,site.x,site.y);
+        } else {atlas.selected="town";atlas.zoom=1;show("map");}
+        return;
+      }
+      openEquipment(collecting.inspect, collecting.action);
+      return;
+    }
+    if(collecting.station && isWorks(collecting.station)){
+      const site=p.buildings.filter(b=>b.kind===collecting?.station).sort((a,b)=>b.level-a.level)[0];
+      if(!site)show("build");
+      else if(p.zone!==p.name)show("map");
+      else if(localWorks(p)===site)show("industry");
+      else {show();send("go",site.kind,-1,site.x,site.y)}
+      return;
+    }
+    if (collecting.station === "bench") {
+      visitBench();
+      return;
+    }
+    if (collecting.station === "forge") {
+      if (gearStation(p) === "forge") show("workshop");
+      else {
+        const b = p.buildings.find((b) => b.kind === "forge");
+        if (b && p.zone === p.name) {
+          show();
+          send("go", "forge", -1, b.x, b.y);
+        } else show("map");
+      }
+      return;
+    }
+    show("inventory");
+    packView="crafting";
+    refreshPanel();
+    modal.querySelector(".guided-recipe")?.scrollIntoView({ block: "center" });
+    return;
+  }
+  if (op === "roll" || op === "jump") {
+    perform(op);
+    return;
+  }
+  clearActions();
+  if (op === "natural") {
+    guide.zone = regions.find((r) => r === k) ?? region(p.zone);
+    guide.page = Number(i || 0);
+    guide.owned = false;
+    show("nature");
+    return;
+  }
+  if (op === "fieldMap") {
+    atlas.selected = k as Region;
+    atlas.zoom = 1;
+    show("map");
+    return;
+  }
+  if (
+    op === "fieldPage" ||
+    op === "fieldRegion" ||
+    op === "fieldSort" ||
+    op === "fieldFilter"
+  ) {
+    if (op === "fieldPage") guide.page = Number(k);
+    if (op === "fieldRegion") {
+      guide.zone = regions[Number(k)];
+      guide.owned = false;
+    }
+    if (op === "fieldSort") guide.order = !guide.order;
+    if (op === "fieldFilter") guide.owned = !guide.owned;
+    refreshPanel();
+    modal.scrollTop = 0;
+    return;
+  }
+  if (op === "fieldWalk") {
+    const idx = Number(i);
+    const patch = patches[patchKeys[idx]];
+    const point =
+      k === "post"
+        ? postSite
+        : k === "den"
+          ? dens[idx]
+          : k === "wild"
+            ? animalPoint(idx, w.t, w, p.zone)
+            : { x: patch![1], y: patch![2] };
+    show();
+    send(
+      "go",
+      k === "wild" || k === "patch" ? k + "-" + i : "",
+      -1,
+      point.x,
+      point.y,
+    );
+    return;
+  }
+  if (op === "removePost") {
+    if (
+      confirm(
+        "Abandon this post? The supplies will be lost and the wilderness will return.",
+      )
+    )
+      send("fieldAbandon");
+    refreshPanel();
+    return;
+  }
+  if (op.startsWith("field")) {
+    send(op, k, Number(i ?? -1));
+    refreshPanel();
+    return;
+  }
+  if (op === "placeChest") {
+    if (cartReason(w, p, op)) return;
+    show();
+    planFlip = false;
+    building = "hauled";
+    return;
+  }
+  if (op === "findCart" || op === "findShop") {
+    const at =
+      op === "findCart"
+        ? p.cart
+        : p.buildings.find((b) => b.kind === "wagonshop");
+    if (at) {
+      show();
+      send("go", op === "findCart" ? "handcart" : "wagonshop", -1, at.x, at.y);
+    }
+    return;
+  }
+  if (op === "style") {
+    creator.cycle(k as keyof Look, Number(i));
+    refreshPanel();
+    modal
+      .querySelector<HTMLButtonElement>('[data-op="' + data + '"]')
+      ?.focus({ preventScroll: true });
+    return;
+  }
+  if (op === "wear") {
+    const choice = creator.choice();
+    send("look", choice);
+    localStorage.setItem(appearanceKey, choice);
+    if (run) playtest!.save();
+    else if (!room) localStorage.setItem(saveKey, JSON.stringify(w));
+    tab = "";
+    show();
+    return;
+  }
+  beep();
+
+  if (op === "playtest") {
+    playtest?.open();
+    return;
+  }
+  if (op === "toggleParty") {
+    toggleParty();
+    update("#escort-hud",partyHud(p,residentPortrait)+escortPanel(p));
+    return;
+  }
+  if (op === "partyInspect") {
+    show("town",Number(k));
+    residentTab="companion";
+    refreshPanel();
+    modal.scrollTop=0;
+    return;
+  }
+  if (op === "partyTask" || op === "partyJoin" || op === "partyJobs" || op === "partyOrder") {
+    if (op === "partyTask") {
+      const r=p.residents.find(a=>a.id===Number(i));
+      const job=fieldJobs.find(a=>a===k);
+      if(!r || !job)return;
+      const list=r.fieldJobs??[];
+      send("partyJobs",(list.includes(job)?list.filter(a=>a!==job):[...list,job]).join(), r.id);
+    } else send(op,k,Number(i));
+    if (!room) paint();
+    return;
+  }
+  if (op === "escort") {
+    const r = p.residents.find((a) => a.id === Number(k));
+    if (!r || p.dead) return;
+    const target = escortDestination(p, r);
+    if (target) {
+      show();
+      send("go", target.key, -1, target.at.x, target.at.y);
+    }
+    return;
+  }
+  if (op === "giveHammer" || op === "walkHammer") {
+    const r = p.residents.find((a) => a.id === selectedResident);
+    if (!r) return;
+    const idx = spareHammer(p, r);
+    if (op === "walkHammer") {
+      residentTab = "inventory";
+      followResident = true;
+    } else if (idx >= 0 && nearResident(p, r))
+      send("givePersonal", stackKey(p.bag[idx]!), idx, -1, r.id);
+    refreshPanel();
+    return;
+  }
+  if (op === "residentHelp") {
+    const resident = p.residents.find((r) => r.id === selectedResident);
+    const guide =
+      resident && residentAlerts(p, resident)[Number(k || 0)]?.guide;
+    if (guide) show(guide.tool ? "inventory" : "build", -1, false, guide);
+    return;
+  }
+  if (
+    op === "viewRecruitment" ||
+    op === "questlog" ||
+    op === "sideQuest" ||
+    op === "openQuest"
+  ) {
+    return showBook(
+      op === "openQuest" || op === "sideQuest" ? k : k ? "invite-" + k : "main",
+      k && (op === "questlog" || op === "viewRecruitment") ? 3 : 0,
+    );
+  }
+  if (op === "book" || op === "chapter" || op === "record") {
+    book.page = op === "chapter" ? 1 : op === "record" ? 2 : Number(k);
+    if (op === "chapter") book.chapter = Number(k);
+    book.id = op === "record" ? questIds.find((id) => id === k) : undefined;
+    refreshPanel();
+    modal.scrollTop = 0;
+    if (op !== "book" && innerWidth < 720)
+      modal.querySelector(".folio")?.scrollIntoView({ block: "start" });
+    return;
+  }
+  if (op === "track") {
+    collecting = undefined;
+    pin = pin === k ? "" : k;
+    localStorage.setItem(notesKey + ".quest", pin);
+    atlas.waypoint = undefined;
+    show();
+    paint();
+    return;
+  }
+  if (op === "map" || op === "locate") {
+    atlas.selected =
+      (k ? activeQuests().find((a) => a.key === k)?.zone : undefined) ??
+      atlas.waypoint ??
+      region(p.zone);
+    atlas.zoom = 1;
+    show("map");
+    return;
+  }
+  if (op === "waypoint") {
+    collecting = undefined;
+    if (!explored(p, k as Region)) return;
+    atlas.waypoint = k as Region;
+    show();
+    paint();
+    return;
+  }
+  if (["zoomMap", "clearRoute", "pinMap", "region"].includes(op)) {
+    const zone = k as Region;
+    if ((op === "region" || op === "pinMap") && !explored(p, zone)) return;
+    if (op === "region") atlas.selected = zone;
+    if (op === "clearRoute") atlas.waypoint = undefined;
+    if (op === "pinMap") {
+      atlas.pins = atlas.pins.includes(zone)
+        ? atlas.pins.filter((id) => id !== zone)
+        : [...atlas.pins, zone];
+      localStorage.setItem(
+        notesKey + "." + zone,
+        atlas.pins.includes(zone) ? "yes" : "no",
+      );
+    }
+    if (op === "zoomMap")
+      atlas.zoom =
+        k === "reset"
+          ? 1
+          : Math.min(3, Math.max(1, atlas.zoom + (k === "in" ? 0.5 : -0.5)));
+    refreshPanel();
+    if (op === "zoomMap") {
+      const view = el(".viewport"),
+        area = valley[atlas.selected];
+      view.scrollTo(
+        (view.scrollWidth * area.x) / 100 - view.clientWidth / 2,
+        (view.scrollHeight * area.y) / 100 - view.clientHeight / 2,
+      );
+    }
+    if (op === "region") {
+      el(".gazette").scrollTop = 0;
+      if (innerWidth < 720) el(".gazette").scrollIntoView({ block: "nearest" });
+    }
+    return;
+  }
+  if (op === "townPage") {
+    if (tab !== "town") show("town");
+    townPage = k as TownPage;
+    openHome = selectedResident = -1;
+    refreshPanel();
+    modal.scrollTop = 0;
+    return;
+  }
+  if (op === "locateHome") {
+    if (highlightHome(Number(k))) show();
+    return;
+  }
+  if (op === "giveBasketTab") {
+    residentTab = "inventory";
+    followResident = p.zone === p.name;
+    refreshPanel();
+    modal.scrollTop = 0;
+    return;
+  }
+  if (op === "walkToResident") {
+    followResident = true;
+    return;
+  }
+  if (op === "residentTab") {
+    followResident = false;
+    residentTab = k as ResidentTab;
+    openHome = -1;
+    refreshPanel();
+    modal.scrollTop = 0;
+    return;
+  }
+  if (op === "homes") {
+    openHome = openHome === Number(k) ? -1 : Number(k);
+    refreshPanel();
+    modal.querySelector(".home-picker")?.scrollIntoView({ block: "nearest" });
+    return;
+  }
+  if (op === "moveHome") openHome = -1;
+  if (op === "roster") {
+    rosterPage = Number(k);
+    openHome = selectedResident = -1;
+    refreshPanel();
+    modal.scrollTop = 0;
+    return;
+  }
+  if (op === "findResident") {
+    show("town", Number(k));
+
+    return;
+  }
+
+  if (op === "basketRecipe") {
+    const at = awaitingPickup(p, "basket");
+    if (!at || p.zone !== p.name) return showBasketRecipe();
+    show();
+    send("go", "weaver", -1, at.x, at.y);
+    return;
+  }
+  if (op === "buildWeaver") {
+    show("build", -1, false, {
+      action: "place:weaver",
+      picture: "weaver",
+      plan: "weaver",
+      label: "Build weaving station",
+    });
+    return;
+  }
+  if (op === "visitWeaver") {
+    const station =
+      awaitingPickup(p, "basket") ??
+      p.buildings.find((b) => b.kind === "weaver");
+    if (station && p.zone === p.name) {
+      show();
+      send("go", "weaver", -1, station.x, station.y);
+    }
+    return;
+  }
+  if(op==="bagView" || (op==="workshop"&&workspaceTabs.includes(tab))){
+    const view=op==="workshop"?op:k;
+    if(view==="storage"?!currentContainer(p):!view||view!==activeSite())return;
+    residentGuide=undefined;
+    gear.reset();
+    packView=view==="storage"?"storage":"bags";
+    tab=modal.dataset.panel=view==="storage"?"inventory":view;
+    refreshPanel();
+    return;
+  }
+  if (op === "workshop") {
+    if (gearStation(p)) show("workshop");
+    return;
+  }
+  if (op === "visitBench") {
+    visitBench();
+    return;
+  }
+  if (op === "maintain" && isTool(k)) {
+    const item = p.wornGear[k];
+    if (item) openEquipment('[data-gear="' + item.uid + '"]', "repairGear");
+    else openEquipment('[data-tool-slot="' + k + '"][data-item]', "repairTool");
+    return;
+  }
+  if (gear.toolbar(op, k)) {
+    refreshPanel();
+    return;
+  }
+  if (
+    op === "craftTool" ||
+    op === "craftGear" ||
+    op === "craftPart" ||
+    op === "craftBasket" ||
+    op === "craftArrows" ||
+    op === "replaceBow"
+  ) {
+    send(op, k);
+    if (collecting?.action === data) collecting = undefined;
+    if (op === "craftTool" && !matchMedia("(any-pointer: coarse)").matches) show();
+    else {
+      if (tab === "inventory" && p.craft) {
+        const station = craftSite(p,p.craft.id,p.craft.station);
+        if (station && p.craft.id === "basket" && nearWeaver(p)) show("weaver");
+        else if (station && station === stationSite(p)) show("workshop");
+      }
+      refreshPanel();
+      modal.querySelector(".work-meter")?.scrollIntoView({block:"nearest"});
+    }
+    return;
+  }
+  if (
+    op === "shop" ||
+    op === "bags" ||
+    op === "browse" ||
+    op === "crafting" ||
+    op === "chest"
+  ) {
+    residentGuide = undefined;
+    gear.reset();
+    tab=modal.dataset.panel="inventory";
+    if (op === "crafting") assembling = !!(p.craft?.cord || (p.craft && isComponent(p.craft.id)));
+    packView=op==="browse"?"shop":op;
+    if (op === "browse") shopSlot = k as Slot;
+    refreshPanel();
+    return;
+  }
+  if (op === "logging") {
+    toggleLogging();
+    refreshPanel();
+    return;
+  }
+  if (op === "marker") {
+    trace.log("marker");
+    markedUntil = performance.now() + 3000;
+    refreshPanel();
+    return;
+  }
+  trace.log("menu", { op, target: k ?? "" });
+  if (op === "loadHide" || op === "collectLeather" || op === "drySinew" || op === "collectSinew") {
+    send(
+      "tan",
+      op === "loadHide" ? "load" : op === "drySinew" ? "dry" : "collect",
+      p.activeRack,
+      p.bag.findIndex((s) => s?.id === (op === "drySinew" ? "rawSinew" : "hide")),
+    );
+    return;
+  }
+  if (op === "tame") {
+    show();
+    send("go", "tame-" + i);
+    return;
+  }
+  if (op === "flipPlan" && building && !building.includes(":")) {
+    planFlip = !planFlip;
+    return;
+  }
+  if (op === "close") show();
+  else if (op === "in" || op === "out")
+    zoom = Math.max(0.82, Math.min(1.55, zoom + (op === "in" ? 0.14 : -0.14)));
+  else if (op === "furniture") {
+    const room = roomSite(w, p);
+    if (!room?.placed) return;
+    const move = Number(i ?? -1),
+      flip = room.placed[move]?.flip ? 1 : 0;
+    show();
+    building = [room.kind + "-" + k, flip, move, 0].join(":");
+  } else if (op === "help" || op === "supply") {
+    const j = p.projects.find((j) => j.uid === Number(op === "help" ? k : i));
+    show();
+    if (j) send("go", "work-" + j.uid, -1, j.x, j.y);
+  } else if (op === "place") {
+    show();
+    planFlip = false;
+    building = k;
+    paint();
+  } else if (op === "music" || op === "effects") {
+    toggleAudio(op);
+  } else if (op === "wave") {
+    show();
+    send("raid");
+  } else if (op === "leave") {
+    show();
+    send("go", "Outside", -1, 0, 175);
+  } else if (
+    [
+      "creator",
+      "settings",
+      "controls",
+      "inventory",
+      ...nav.map((a) => a[0]),
+    ].includes(op)
+  )
+    show(op);
+  else {
+    send(op, k, Number(i ?? -1));
+    if (op === "equip" && assembling && k === assemblyTool && packView === "crafting") {
+      show(); return;
+    }
+    if (op === "saw" && collecting?.action === "saw" && p.craft?.id === "plank")
+      collecting = undefined;
+    if (
+      [
+        "quest",
+        "home",
+        "attack",
+        "pact",
+        "recruit",
+        "inviteMoss",
+        "hitch",
+        "unhitch",
+        "loadCart",
+        "welcome",
+        "respawn",
+      ].includes(op)
+    )
+      show();
+  }
+  refreshPanel();
+  if (op === "saw" || op === "craftWheel" || op === "craftCart")
+    modal.querySelector(".work-meter")?.scrollIntoView({block:"nearest"});
+};
+if(room) online.start();
+else {paint();startLook();}

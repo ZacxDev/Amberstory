@@ -1,0 +1,494 @@
+/* Opt-in design proof for the HUD, pack and Town. */
+.woodland {
+  --ink: #482913;
+  --pine: #334d36;
+  --cream: #fff3cc;
+  --brass: #d49a46;
+  --grain: repeating-linear-gradient(
+    177deg,
+    #ffdaa009 0 1px,
+    transparent 2px 6px,
+    #18090010 8px,
+    transparent 10px 15px
+  );
+  --walnut: var(--grain), linear-gradient(#925433, #60341f 48%, #452216);
+  --parchment: radial-gradient(
+    ellipse at 46% 24%,
+    #fffae1 0,
+    #fae8c1 66%,
+    #e3bc7e 110%
+  );
+  --carve:
+    inset 0 0 0 1px #ffdb88, inset 0 0 0 3px #a3612d, inset 0 0 0 5px #4120107d,
+    0 3px 0 #351808, 0 6px 12px #2b180d55;
+}
+.woodland
+  #ui
+  :is(
+    .profile,
+    .stock,
+    header button,
+    footer,
+    #tools button,
+    #moves > button,
+    #toast:not(:empty)
+  ) {
+  background: var(--walnut);
+  box-shadow: var(--carve);
+  border-color: #371908;
+  color: var(--cream);
+}
+.woodland #ui footer {
+  border-radius: 20px;
+  padding-block: 9px;
+  gap: 0;
+}
+.woodland #ui footer button {
+  position: relative;
+  gap: 1px;
+  letter-spacing: 0.15px;
+}
+.woodland #ui footer button:hover {
+  background: #ffcc6930;
+  border-radius: 9px;
+}
+.woodland #ui footer button > svg {
+  display: none;
+}
+.woodland #ui footer button::before {
+  content: "";
+  width: 34px;
+  height: 32px;
+  background: var(--emblem) center/contain no-repeat;
+  filter: drop-shadow(0 2px 1px #200c05aa);
+}
+.woodland footer [data-op="build"] {
+  --emblem: url(/art/status-build-flint.webp);
+}
+.woodland footer [data-op="town"] {
+  --emblem: url(/art/settlement-hamlet.webp);
+}
+.woodland footer [data-op="skills"] {
+  --emblem: url(/art/fieldbook.webp);
+}
+.woodland footer [data-op="map"] {
+  --emblem: url(/art/maplevale.webp);
+}
+.woodland footer [data-op="diplomacy"] {
+  --emblem: url(/art/status-trade.webp);
+}
+.woodland footer [data-op="raid"] {
+  --emblem: url(/art/status-guard.webp);
+}
+.woodland #ui aside .tracker {
+  background: var(--parchment);
+  border: 3px solid #572916;
+  box-shadow:
+    inset 0 0 0 2px #db9d49,
+    0 4px 7px #31160661;
+}
+.woodland #ui aside .tracker summary {
+  background: var(--pine);
+  color: var(--cream);
+  border-radius: 10px;
+  padding: 4px 6px;
+  margin: 0;
+}
+.woodland #ui aside .tracker summary * {
+  color: var(--cream);
+}
+.woodland dialog:is([data-panel="town"], [data-panel="inventory"]) {
+  color: var(--ink);
+  background: var(--parchment);
+  box-shadow:
+    inset 0 0 0 2px #e5ab58,
+    inset 0 0 0 4px #996136,
+    inset 0 0 24px #9c4b1a44,
+    0 10px 44px #1a0e08aa;
+  border: 5px solid #482412;
+  border-radius: 21px;
+}
+.woodland dialog[data-panel="town"] {
+  padding: 0 16px 15px;
+}
+.woodland dialog:is([data-panel="town"], [data-panel="inventory"]) > h2 {
+  color: var(--cream);
+  font:
+    700 23px Lora,
+    Georgia,
+    serif;
+  margin: 0 -16px 12px;
+  padding: 6px 15px 9px 22px;
+  background: var(--walnut);
+  box-shadow:
+    inset 0 -3px #c6863d,
+    inset 0 -5px #482312,
+    inset 0 2px #f4c173;
+  text-shadow: 0 2px #351708;
+}
+.woodland
+  dialog:is([data-panel="town"], [data-panel="inventory"])
+  > h2
+  [data-op="close"] {
+  background: #803d27;
+  border: 1px solid #de9a51;
+  color: var(--cream);
+  box-shadow:
+    0 2px #371909,
+    inset 0 1px #f5ab6590;
+}
+.woodland dialog .town-tabs {
+  top: 0;
+  background: var(--walnut);
+  box-shadow: var(--carve);
+  padding: 7px;
+}
+.woodland dialog :is(.town-tabs, .bag-tabs, .gear-filters) button {
+  background: linear-gradient(#ffedbe, #d7a462);
+  border: 1px solid #9b5c28;
+  box-shadow:
+    inset 0 1px #fff0cb,
+    0 2px #7d411e;
+}
+.woodland
+  dialog
+  :is(.town-tabs, .bag-tabs, .gear-filters)
+  button:is([aria-current="page"], [aria-pressed="true"]) {
+  color: #fff4cd;
+  background: linear-gradient(#5f814e, #304c36);
+  box-shadow:
+    inset 0 0 0 2px #efbe65,
+    0 2px #362619;
+}
+.woodland dialog .roll-totals {
+  background: #f3d59b;
+  border: 1px solid #b87c38;
+  box-shadow: inset 0 0 0 2px #ffebb7;
+}
+.woodland dialog .roll-total {
+  background: #fff2cd;
+  border: 1px solid #d9ae6b;
+}
+.woodland dialog button.roll-entry {
+  background: linear-gradient(#fff6da, #fae2ae);
+  color: var(--ink);
+  box-shadow:
+    inset 0 0 0 1px #bd8246,
+    inset 0 0 0 3px #fff4c9,
+    0 2px #975f32;
+}
+.woodland dialog.inventory-shell .pack-scroll {
+  background: var(--walnut);
+  border: 3px solid #563019;
+  border-radius: 14px;
+  box-shadow: var(--carve);
+}
+.woodland dialog.inventory-shell .cell:not([data-rarity]) {
+  background: radial-gradient(ellipse at top, #d49d5d, #f2cc90);
+  border: 1px solid #502713;
+  box-shadow:
+    inset 0 2px 5px #51260d88,
+    0 1px #ffcd76;
+}
+.woodland dialog.inventory-shell .cell[data-item]:hover {
+  outline: 2px solid #fff2a1;
+}
+.woodland :is(button, summary):focus-visible {
+  outline: 3px solid #eab542;
+  outline-offset: 2px;
+}
+@media (max-width: 740px) {
+  .woodland #ui footer button::before {
+    height: 25px;
+    width: 26px;
+  }
+  .woodland #ui footer {
+    padding-block: 7px;
+  }
+  .woodland dialog[data-panel="town"] {
+    padding-inline: 12px;
+  }
+  .woodland dialog[data-panel="town"] > h2 {
+    margin-inline: -12px;
+  }
+}
+/* Shared material and focus treatments. Keep rarity, disabled and danger colors. */
+.woodland dialog[open],
+.woodland #playtest-menu,
+.woodland #multiplayer {
+  color: var(--ink);
+  background: var(--parchment);
+  border-color: #482412;
+  box-shadow:
+    inset 0 0 0 2px #e5ab58,
+    inset 0 0 0 4px #996136,
+    inset 0 0 24px #9c4b1a44,
+    0 10px 44px #1a0e08aa;
+  scrollbar-width: thin;
+  scrollbar-color: #94572e #eccd96;
+}
+.woodland dialog::backdrop {
+  background: #21150872;
+}
+.woodland dialog[open]:not(.inventory-shell, [data-panel="town"]) > h2,
+.woodland #playtest-menu h2,
+.woodland #multiplayer .multi-head {
+  color: var(--cream);
+  background: var(--walnut);
+  box-shadow: var(--carve);
+  border-radius: 12px;
+  font:
+    700 clamp(18px, 3vw, 23px) Lora,
+    Georgia,
+    serif;
+  text-shadow: 0 2px #351708;
+  padding: 6px 11px 6px 16px;
+}
+.woodland dialog :where(h3, h4) {
+  font-family: Lora, Georgia, serif;
+  color: #623517;
+  letter-spacing: 0.1px;
+}
+.woodland
+  dialog
+  :where(
+    button:not(
+      [class],
+      :disabled,
+      [aria-pressed="true"],
+      [aria-current],
+      [data-item],
+      [data-slot],
+      [data-equip-slot]
+    )
+  ) {
+  background: var(--walnut);
+  color: var(--cream);
+  box-shadow:
+    inset 0 1px #d09a5a,
+    0 2px #412211;
+}
+.woodland
+  dialog
+  :is(
+    .book-tabs,
+    .map-tools,
+    .person-tabs,
+    .priority-controls,
+    .binding-tabs,
+    .gear-filters,
+    .multi-actions,
+    .station-tabs,
+    .playtest-tabs,
+    .skill-tabs
+  )
+  button:is([aria-current], [aria-pressed="true"], .active),
+.woodland dialog .binding-panel [aria-pressed="true"],
+.woodland dialog .primary:not(:disabled) {
+  background: linear-gradient(#577848, #2d4935);
+  color: var(--cream);
+  box-shadow:
+    inset 0 0 0 1px #e1b55f,
+    0 2px #283720;
+}
+.woodland
+  dialog
+  :is(
+    input:not([type="range"], [type="checkbox"], [type="color"]),
+    select,
+    textarea
+  ) {
+  background: #fff6db;
+  color: var(--ink);
+  border: 1px solid #986333;
+  border-radius: 7px;
+  box-shadow: inset 0 1px 4px #81521630;
+}
+.woodland dialog :is(input, progress) {
+  accent-color: var(--pine);
+}
+.woodland
+  dialog
+  :is(
+    .viewport,
+    .map-layout .gazette,
+    .gear-preview,
+    .resident-vitals,
+    .station-header,
+    .party-section,
+    .light-watch,
+    .roll-entry
+  ) {
+  border-color: #b38245;
+}
+.woodland dialog .roll-entry {
+  background: linear-gradient(#fff6da, #fae2ae);
+  box-shadow:
+    inset 0 0 0 1px #bd8246,
+    inset 0 0 0 3px #fff4c9,
+    0 2px #975f32;
+}
+.woodland
+  #ui
+  :is(.party-strip, .escort-panel, #world-clock > button, .tool-alert button),
+.woodland #ui #town-xp {
+  border-color: #6e401c;
+}
+.woodland #control-tip,
+.woodland #xp-tooltip {
+  background: var(--walnut);
+  color: var(--cream);
+  border-color: #e0ab60;
+}
+.woodland #playtest-bar {
+  background: linear-gradient(#436652, #244338);
+  border-color: #f5cd80;
+}
+.woodland dialog[data-panel="controls"] {
+  width: min(640px, 96vw);
+  max-height: 92dvh;
+  overscroll-behavior: contain;
+}
+.woodland dialog[data-panel="controls"] .binding-panel {
+  display: block;
+}
+.woodland .binding-grid button[data-bind-action]:not([aria-pressed="true"]),
+.woodland kbd,
+.woodland
+  #ui
+  footer
+  [data-shortcut]:not(.town-warning):not([data-shortcut=""])::after {
+  font:
+    800 12px Nunito,
+    sans-serif;
+  color: #482810;
+  background: linear-gradient(#fff6d6, #eac488);
+  border: 1px solid #a56c32;
+  box-shadow:
+    inset 0 1px white,
+    0 2px #684023;
+  border-radius: 6px;
+}
+.woodland
+  #ui
+  footer
+  [data-shortcut]:not(.town-warning):not([data-shortcut=""])::after {
+  content: attr(data-shortcut);
+  position: absolute;
+  right: 6px;
+  top: 0;
+  min-width: 12px;
+  padding: 1px 3px;
+  font-size: 10px;
+  text-shadow: none;
+  max-width: 52px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.woodland dialog .binding-tools {
+  background: #f9e5ba;
+  border-radius: 8px;
+  padding: 6px;
+  box-shadow: 0 1px 3px #69431344;
+}
+.woodland #ui .tracker details > summary {
+  background: transparent;
+  color: var(--ink);
+  margin: 0;
+  padding: 1px 0;
+}
+.woodland #ui .tracker details > summary * {
+  color: inherit;
+}
+@media (max-width: 860px) {
+  .woodland #ui footer [data-shortcut]:not(.town-warning)::after {
+    display: none;
+  }
+  .woodland dialog[data-panel="controls"] {
+    padding: 11px;
+  }
+  .woodland .binding-grid {
+    font-size: 12px;
+  }
+}
+.woodland
+  dialog:is(
+    [data-panel="settings"],
+    [data-panel="skills"],
+    [data-panel="controls"]
+  ) {
+  max-width: min(96vw, 620px);
+  max-height: 92dvh;
+}
+.woodland .guide-topics {
+  display: grid;
+  gap: 7px;
+  margin: 13px 0;
+}
+.woodland :is(.guide-topics details, .skill-help) {
+  border-radius: 11px;
+  background: #fff6d988;
+  border: 1px solid #c89858;
+}
+.woodland :is(.guide-topics details, .skill-help) > summary {
+  cursor: var(--maple-action);
+  padding: 10px 14px;
+  color: #4e3217;
+  font:
+    700 16px Lora,
+    Georgia,
+    serif;
+}
+.woodland :is(.guide-topics details, .skill-help)[open] > summary {
+  background: var(--pine);
+  color: var(--cream);
+  border-radius: 10px 10px 0 0;
+}
+.woodland :is(.guide-topics details, .skill-help) > p {
+  padding: 0 15px;
+  font:
+    600 14px/1.5 Nunito,
+    sans-serif;
+}
+.woodland .guide-topics details > button {
+  margin: 0 0 10px 15px;
+}
+.woodland .skill-help {
+  margin: 12px 0;
+}
+.woodland dialog[data-panel="skills"] section b {
+  text-transform: capitalize;
+}
+.woodland dialog[data-panel="skills"] section progress {
+  width: min(30vw, 200px);
+}
+.woodland .touch-settings input[type="checkbox"] {
+  width: 20px;
+  flex: none;
+  accent-color: var(--pine);
+}
+.woodland dialog[data-panel="controls"] .binding-tools {
+  top: -10px;
+}
+.woodland dialog[data-panel="controls"] .binding-panel {
+  padding: 0;
+}
+
+.woodland footer [data-op="inventory"] {
+  --emblem: url(/art/hide-pouch.webp);
+}
+@media(max-width:900px) {
+  .woodland #ui footer button {
+    width:min(12.95vw,88px);
+    min-width:0;
+    padding-inline:1px;
+    font-size:clamp(9px,2.42vw,12px);
+    letter-spacing:0;
+  }
+  .woodland #ui footer button b {line-height:1.08}
+}
+@media (max-width:365px) {
+  .woodland #ui footer {padding-inline:2px}
+  .woodland #ui footer button {width:13.65vw;font-size:8.75px}
+}

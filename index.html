@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Amberstory</title>
+  </head>
+  <body>
+    <main id="game"></main>
+    <div id="ui">
+      <header></header>
+      <div id="experience">
+        <div
+          id="player-xp"
+          role="progressbar"
+          tabindex="0"
+          aria-label="Player experience"
+          aria-describedby="xp-tooltip"
+          aria-valuemin="0"
+        >
+          <b></b>
+          <div class="xp-track"><i></i></div>
+          <small></small>
+        </div>
+        <div id="xp-tooltip" role="tooltip"></div>
+        <div id="town-xp" hidden role="progressbar" tabindex="0" aria-label="Town experience" aria-valuemin="0">
+          <img src="/art/settlement-clearing.webp" alt="">
+          <div><div class="town-xp-info"><b></b><small></small></div>
+          <div class="xp-track"><i></i></div></div>
+        </div>
+        <aside></aside>
+        <div id="skill-gains" aria-live="polite"></div>
+      </div>
+      <div id="alarm" role="alert"></div>
+      <footer></footer>
+      <div id="toast"></div>
+      <div id="places">
+        <button
+          id="inventory-key"
+          hidden
+          data-op="inventory"
+          aria-label="Open Inventory"
+          aria-keyshortcuts="I"
+        >
+          Press <kbd>I</kbd>
+        </button>
+      </div>
+      <div id="tools"></div>
+      <div id="moves">
+        <button data-op="roll" data-tip="Combat roll (Shift)">Roll<small>Shift</small></button
+        ><button data-op="jump" data-tip="Jump (J)">Jump<small>J</small></button>
+      </div>
+    </div>
+    <dialog></dialog>
+    <script type="module" src="/main.ts"></script>
+  </body>
+</html>

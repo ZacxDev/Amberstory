@@ -1,0 +1,70 @@
+/* The post is also the accessible travel button. No permanent nameplate. */
+#places button.trail-sign {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  height: var(--post);
+  width: max(44px, calc(var(--post) * 0.88));
+  touch-action: manipulation;
+  border-radius: 12px;
+}
+#places button.trail-sign > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: brightness(var(--light)) drop-shadow(1px 2px 1px #38210c66);
+}
+#places .trail-sign.west img {
+  transform: scaleX(-1);
+}
+#places .trail-sign b {
+  position: absolute;
+  bottom: calc(100% + 5px);
+  left: 50%;
+  transform: translateX(calc(-50% + var(--tip-shift)));
+  padding: 4px 11px;
+  color: #ffefc1;
+  background: linear-gradient(#633a1d, #392012);
+  border: 2px solid #efc77f;
+  border-radius: 14px;
+  box-shadow: 0 2px 4px #371a0d66;
+  font-size: 14px;
+  visibility: hidden;
+}
+#places .trail-sign.below b {
+  bottom: auto;
+  top: 100%;
+}
+#places .trail-sign:is(:hover, :focus, .approaching) b {
+  visibility: visible;
+}
+#places .trail-sign:is(:hover, :focus, .guided) > img {
+  filter: drop-shadow(0 0 2px #fff5bf) drop-shadow(0 0 5px #fdaf20);
+}
+#places .trail-sign.guided::after {
+  content: "✦";
+  position: absolute;
+  top: 0;
+  right: -4px;
+  color: #fff9bf;
+  font-size: 23px;
+  text-shadow:
+    0 0 3px #99470a,
+    0 0 8px #ffbd14;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #places .trail-sign.guided::after {
+    animation: trail-glint 1.6s ease-in-out infinite alternate;
+  }
+}
+@keyframes trail-glint {
+  from {
+    opacity: 0.55;
+    scale: 0.75;
+  }
+  to {
+    opacity: 1;
+    scale: 1.1;
+  }
+}

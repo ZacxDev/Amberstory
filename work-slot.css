@@ -1,0 +1,218 @@
+.inventory-shell .service-equipment {
+  margin: 4px 0 12px;
+  padding: 6px 9px 10px;
+  background: var(--parchment);
+  border: 1px solid #daa354;
+  border-radius: 11px;
+  box-shadow: 0 2px #381b0f;
+  color: #57321b;
+}
+.inventory-shell .service-equipment summary,
+.service-pack-label {
+  font:
+    700 15px Lora,
+    Georgia,
+    serif;
+  cursor: var(--maple-action);
+}
+.inventory-shell .service-pack-label {
+  display: block;
+  color: #fff1c8;
+  margin: 0 3px 6px;
+  cursor: inherit;
+}
+.service-loadout {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+}
+.service-equipped,
+.service-empty,
+.service-socket {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 1px;
+  border: 1px solid #b58449;
+  border-radius: 9px;
+  background: linear-gradient(#e4b87e, #ffe4ab);
+  box-shadow: inset 0 2px 4px #8a51214d;
+  font-size: 11px;
+  text-align: center;
+  line-height: 1.12;
+  padding: 3px 0;
+}
+.service-empty {
+  border-style: dashed;
+  color: #865c2c;
+  background: #e9c89366;
+  min-height: 48px;
+}
+.service-equipped,
+.service-socket[data-item] {
+  cursor: var(--maple-action);
+  position: relative;
+  touch-action: none;
+}
+.service-equipped img {
+  height: 34px;
+  width: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.service-equipped[data-fit="false"] img,
+.pack-pane .cell[data-fit="false"] > img {
+  filter: grayscale(0.75);
+  opacity: 0.62;
+}
+.service-equipped small {
+  font-size: 10px;
+}
+.service-equipped progress {
+  width: 80%;
+  height: 5px;
+  accent-color: #4b6d39;
+}
+.service-equipped .low {
+  accent-color: #a23820;
+}
+.service-equipped:focus-visible,
+.service-equipped:hover,
+.inventory-grid:has(.service-drop:hover) [data-fit="true"] {
+  outline: 2px solid #739647;
+}
+.work-tray {
+  padding: 8px 10px;
+  background: linear-gradient(#fff5d9, #f5dcab);
+  border: 1px solid #b87c40;
+  border-radius: 12px;
+  margin: 0 0 10px;
+  box-shadow: inset 0 0 0 2px #fff2c7;
+}
+.work-tray .service-drop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #533318;
+  text-align: left;
+}
+.work-tray .service-drop small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.3;
+}
+.work-tray .service-socket {
+  width: 54px;
+  height: 54px;
+  flex: none;
+  border: 2px dashed #a17039;
+}
+.work-tray button.service-socket {
+  border: 2px solid #b47732;
+  padding: 4px;
+  margin: 0;
+}
+.work-tray .service-socket img {
+  width: 100%;
+  height: 44px;
+  object-fit: contain;
+  pointer-events: none;
+}
+.service-drop:not(.occupied) img {
+  opacity: 0.48;
+}
+.service-drop.invalid-drop {
+  outline: 2px dashed #ac4328;
+  border-radius: 9px;
+}
+.service-drop.receiving:not(.invalid-drop) {
+  background: #d9e5aa;
+}
+.work-tray .service-wear,
+.work-tray .service-returns {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.service-wear progress {
+  width: 94px;
+  height: 10px;
+}
+.work-tray .service-returns {
+  justify-content: flex-end;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #ab754452;
+}
+.work-tray .service-returns button {
+  font-size: 12px;
+  padding: 6px 10px;
+}
+.work-tray .service-returns button[data-op="equipWork"] {
+  background: var(--pine);
+  color: var(--cream);
+}
+.work-tray .tool-service,
+.work-tray .gear-service,
+.work-tray .gem-choice,
+.work-tray .gem-seat {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 9px;
+  justify-content: space-between;
+}
+.work-tray .gear-actions {
+  flex-wrap: wrap;
+}
+.work-tray .tool-service small,
+.work-tray .gear-service small {
+  font-size: 12px;
+  line-height: 1.25;
+}
+.work-tray .gear-confirm {
+  padding: 8px;
+  background: #f7d9b3;
+  border-radius: 9px;
+  color: #762818;
+}
+.work-tray .gear-confirm [data-op^="confirmGear"],
+.work-tray button[data-op^="salvageGear"] {
+  background: #912f1b;
+  color: #fff0d7;
+}
+.work-tray .care-panel {
+  background: none;
+  border: none;
+  margin: 5px 0;
+  padding: 0;
+}
+.inventory-shell .service-equipped.dragging,
+.inventory-shell .service-socket.dragging {
+  opacity: 0.5;
+}
+.inventory-shell .service-equipped.selected-work,
+.inventory-shell .cell.selected-work {
+  outline: 3px solid #ffbd49;
+}
+@media (max-width: 760px) {
+  .service-loadout {
+    gap: 4px;
+  }
+  .service-equipped img {
+    height: 27px;
+  }
+  .service-equipped small,
+  .service-empty {
+    font-size: 9px;
+  }
+  .work-tray {
+    padding: 6px;
+  }
+  .inventory-shell .service-equipment {
+    padding: 5px;
+  }
+}

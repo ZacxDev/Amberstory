@@ -1,0 +1,153 @@
+dialog[data-panel="hive"],
+dialog[data-panel="flower"] {
+  width: min(360px, 94vw);
+  padding: 15px;
+  margin: auto 2vw auto auto;
+  max-height: 94dvh;
+}
+dialog[data-panel="hive"]::backdrop,
+dialog[data-panel="flower"]::backdrop {
+  background: transparent;
+}
+dialog[data-panel="hive"] h2 {
+  font-size: 21px;
+  margin-bottom: 5px;
+}
+.hive-view {
+  font-size: 13px;
+  line-height: 1.32;
+}
+.hive-view img {
+  object-fit: contain;
+  width: 28px;
+  height: 28px;
+}
+.hive-vitals,
+.hive-safety,
+.hive-flight,
+.hive-stores {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.hive-vitals img {
+  width: 57px;
+  height: 68px;
+}
+.hive-vitals strong {
+  font-size: 15px;
+  color: #703919;
+  text-transform: capitalize;
+}
+.hive-vitals small {
+  margin-left: auto;
+  text-align: center;
+}
+.hive-safety {
+  padding: 6px 9px;
+  border-radius: 9px;
+  color: #28542d;
+  background: #d2e4ae;
+  margin: 6px 0;
+}
+.hive-safety.guarded {
+  color: #852f1a;
+  background: #ffc896;
+}
+.hive-flight button {
+  flex: 1;
+  min-height: 40px;
+}
+.hive-flight button:first-child,
+.hive-take:enabled {
+  background: #476d38;
+}
+.hive-stores {
+  justify-content: space-between;
+  margin: 10px 0 5px;
+}
+.hive-slots {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+.hive-slots > * {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 4px 1px;
+  font-size: 11px;
+  color: #623d20;
+  background: #edd3a0;
+  border-radius: 8px;
+}
+.hive-slots button {
+  background: linear-gradient(#ffed99, #ffbf45);
+  box-shadow:
+    inset 0 0 0 1px #d08d2c,
+    0 2px #9f5f24;
+}
+.hive-slots button:hover {
+  transform: none;
+  box-shadow:
+    inset 0 0 0 2px #9f5f24,
+    0 2px #9f5f24;
+}
+.hive-slots img {
+  width: 42px;
+  height: 36px;
+}
+.hive-advice {
+  margin: 9px 0 3px;
+  text-align: center;
+}
+.hive-take {
+  width: 100%;
+  font-size: 14px;
+}
+@media (max-width: 840px) {
+  dialog[data-panel="hive"],
+  dialog[data-panel="flower"] {
+    margin: auto auto 1dvh;
+    padding: 10px 13px;
+    max-height: 68dvh;
+  }
+  .hive-vitals img {
+    height: 48px;
+    width: 46px;
+  }
+  .hive-slots img {
+    height: 26px;
+  }
+  .hive-stores {
+    margin-top: 5px;
+  }
+}
+@media (max-height: 540px) {
+  dialog[data-panel="hive"],
+  dialog[data-panel="flower"] {
+    margin: auto 1vw auto auto;
+    max-height: 96dvh;
+  }
+}
+@media (max-width: 500px) {
+  #places .door.hive-label {
+    font-size: 11px;
+    padding: 3px 5px;
+    line-height: 1.1;
+    white-space: normal;
+    width: 78px;
+    text-align: center;
+  }
+  dialog[data-panel="hive"] #feedback {
+    font-size: 12px;
+    padding: 6px;
+  }
+}
+/* The open panel already announces danger and identifies the hive. */
+body:has(dialog[data-panel="hive"][open]) #places :is(.hive-label, .hive-alert) {
+  visibility: hidden;
+}

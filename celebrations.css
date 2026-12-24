@@ -1,0 +1,537 @@
+#celebrations {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: none;
+  z-index: 20;
+  color: #fff6cd;
+}
+#celebrations:not([data-celebration]) {
+  display: none;
+}
+#celebrations::backdrop {
+  background: transparent;
+  pointer-events: none;
+}
+.reward-banner {
+  position: absolute;
+  left: 50%;
+  translate: -50%;
+  top: 14%;
+  text-align: center;
+  width: max-content;
+  max-width: 94vw;
+  min-width: min(320px, 90vw);
+  padding: 13px 32px 15px;
+  border-radius: 22px 8px;
+  border: 2px solid #502809;
+  background: linear-gradient(180deg, #734320, #472114 80%);
+  box-shadow:
+    inset 0 0 0 2px #ffcf68,
+    inset 0 0 0 5px #713e1a,
+    0 6px 14px #36160265;
+  text-shadow: 0 2px 0 #2d150e;
+}
+.reward-banner small {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font:
+    800 13px Nunito,
+    sans-serif;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #ffdc78;
+}
+.reward-banner small::before,
+.reward-banner small::after {
+  content: "";
+  width: 36px;
+  height: 2px;
+  background: linear-gradient(to right, transparent, #efbf6d);
+}
+.reward-banner small::after {
+  rotate: 180deg;
+}
+.reward-banner strong {
+  display: block;
+  font:
+    700 clamp(19px, 3.4vw, 26px)/1.32 Lora,
+    serif;
+}
+.reward-banner b {
+  font:
+    800 14px Nunito,
+    sans-serif;
+  color: #ffe298;
+}
+[data-celebration="player"] .reward-banner {
+  background: radial-gradient(ellipse at top, #ab561b, #7a3213 55%, #481f0b);
+  border-radius: 55px 12px;
+  padding: 15px 32px 18px;
+  box-shadow:
+    inset 0 0 0 3px #ffdc74,
+    inset 0 0 0 6px #853711,
+    0 0 20px 6px #ffe896a6,
+    0 6px 12px #43180780;
+}
+[data-celebration="player"] .reward-banner strong {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: center;
+  color: #fff5ac;
+  font-size: clamp(38px, 6vw, 58px);
+  line-height: 1.12;
+  text-shadow:
+    0 3px #cb6915,
+    0 5px #5f210a,
+    0 0 16px #ffb343;
+}
+.reward-banner svg,
+.reward-particle svg {
+  width: 1em;
+  height: 1em;
+}
+.reward-banner svg {
+  color: #ffa62d;
+  rotate: -24deg;
+  width: 0.8em;
+}
+.reward-banner svg:last-child {
+  rotate: 24deg;
+}
+.reward-origin {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.reward-ring,
+.reward-shine,
+.reward-particle,
+.reward-mote {
+  position: absolute;
+  translate: -50% -50%;
+}
+.reward-ring {
+  width: calc(185px * var(--burst-size));
+  height: calc(78px * var(--burst-size));
+  border: 4px solid #fff0a4;
+  box-shadow:
+    0 0 15px 7px #ffce37,
+    inset 0 0 15px #fff18b;
+  border-radius: 50%;
+  animation: reward-ring 1.15s ease-out both;
+}
+.reward-ring.echo {
+  animation-delay: 0.38s;
+}
+.reward-shine {
+  width: calc(210px * var(--burst-size));
+  height: calc(280px * var(--burst-size));
+  top: -75px;
+  background: radial-gradient(
+    ellipse,
+    #fffcc457,
+    #ffd53c4f 32%,
+    transparent 69%
+  );
+  animation: reward-ring 2s both;
+}
+@keyframes reward-ring {
+  from {
+    scale: 0.2;
+    opacity: 0;
+  }
+  16% {
+    opacity: 1;
+  }
+  to {
+    scale: 1.6;
+    opacity: 0;
+  }
+}
+.reward-particle {
+  font: normal 18px serif;
+  filter: drop-shadow(0 0 4px #ffbd21);
+}
+.reward-particle:has(svg) {
+  font-size: 27px;
+}
+.reward-mote {
+  width: 9px;
+  height: 9px;
+  background: currentColor;
+  box-shadow: 0 0 8px 4px currentColor;
+  border-radius: 50%;
+}
+[data-celebration="skill"] .reward-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: linear-gradient(#376443, #19392e);
+  padding: 10px 22px;
+  min-width: 0;
+}
+[data-celebration="skill"] strong {
+  font-size: 20px;
+}
+[data-celebration="skill"] img {
+  width: 42px;
+  height: 46px;
+  object-fit: contain;
+}
+[data-celebration="skill"] b {
+  color: #bbffbf;
+}
+.quest-prize,
+.quest-entry {
+  font-size: 14px;
+  padding: 9px 11px;
+  border-top: 1px solid #ab713442;
+}
+.quest-prize {
+  background: #ffdf8d;
+  border-radius: 9px;
+  margin-bottom: 9px;
+}
+.quest-entry b,
+.quest-entry small,
+.quest-prize b {
+  display: block;
+}
+.quest-entry small {
+  color: #73451f;
+  font-size: 13px;
+  margin-top: 3px;
+}
+@media (max-width: 740px) {
+  .reward-banner {
+    top: auto;
+    bottom: 23%;
+    padding: 10px 12px;
+    max-width: 78vw;
+    min-width: min(276px, 78vw);
+  }
+  [data-celebration="player"] .reward-banner {
+    padding: 12px 18px 16px;
+  }
+  .reward-banner b {
+    font-size: 12px;
+  }
+}
+
+/* Keep the banner's interior legible while its ornament grows by decade. */
+#celebrations[data-tier]:not([data-tier="0"]) .reward-banner {
+  padding-top: 20px;
+  outline: 2px solid #fff0ab;
+  outline-offset: 2px;
+  filter: drop-shadow(
+    0 0 calc(6px + 18px * var(--radiance)) var(--glow, #ffbe32)
+  );
+}
+#celebrations[data-celebration="skill"] .reward-banner {
+  --glow: #76eab3;
+}
+#celebrations[data-tier]:not([data-tier="0"]) .reward-banner strong {
+  font-size: clamp(38px, 6vw, calc(58px + var(--radiance) * 19px));
+}
+#celebrations[data-tier]:not([data-tier="0"])[data-celebration="skill"]
+  .reward-banner
+  strong {
+  font-size: clamp(18px, 4vw, calc(21px + var(--radiance) * 10px));
+}
+.reward-crest {
+  position: absolute;
+  left: 50%;
+  top: -6px;
+  translate: -50% -50%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #fff5ae;
+  font-size: 17px;
+  line-height: 1;
+  text-shadow:
+    0 1px 3px #813608,
+    0 0 6px #ff9200;
+}
+.reward-crest span {
+  letter-spacing: 2px;
+}
+.reward-wing::after {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: -6px;
+  width: 12px;
+  height: 12px;
+  rotate: 45deg;
+  border: 2px solid #ffedaf;
+  background: #da7227;
+  box-shadow: 0 0 0 2px #693819;
+}
+.reward-crest i {
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-size: 24px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 45% 35%, #ba6123, #682011);
+  border: 2px solid #fff6ac;
+  box-shadow:
+    0 0 0 2px #803a19,
+    0 0 0 4px #f7bb51,
+    0 2px 10px #532400;
+}
+.reward-crest i svg:last-child {
+  width: 24px;
+  height: 24px;
+  rotate: 0deg;
+  color: #fff3b8;
+  fill: #fca42e;
+}
+.reward-wing {
+  position: absolute;
+  top: 56%;
+  left: 0;
+  width: 0;
+  height: 0;
+}
+.reward-wing.right {
+  left: 100%;
+  scale: -1 1;
+}
+.reward-banner .reward-wing svg {
+  position: absolute;
+  left: -21px;
+  bottom: 0;
+  width: 44px;
+  height: 48px;
+  transform-origin: 50% 98%;
+  color: #ffb21c;
+  rotate: -36deg;
+  filter: drop-shadow(0 2px 1px #56210d);
+}
+.reward-wing svg:nth-child(2) {
+  rotate: -78deg;
+  color: #ffdb56;
+}
+.reward-wing svg:nth-child(3) {
+  rotate: -118deg;
+  color: #ff8731;
+}
+.reward-wing svg:nth-child(4) {
+  rotate: -12deg;
+  color: #ffe47e;
+}
+[data-celebration="skill"] .reward-wing svg {
+  color: #71d895;
+}
+[data-celebration="skill"] .reward-wing svg:nth-child(even) {
+  color: #caed7f;
+}
+[data-celebration="skill"] .reward-crest i {
+  background: #18513e;
+}
+.reward-rays {
+  position: absolute;
+  top: -65px;
+  width: calc(395px * var(--burst-size));
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: repeating-conic-gradient(
+    from 5deg,
+    #fff39f 0deg,
+    transparent calc(var(--ray-step) * 0.44),
+    transparent var(--ray-step)
+  );
+  mask-image: radial-gradient(transparent 9%, #000 22%, transparent 67%);
+  animation: reward-rays 2.35s ease-out both;
+}
+@keyframes reward-rays {
+  from {
+    rotate: -24deg;
+    opacity: 0;
+    scale: 0.3;
+  }
+  22% {
+    opacity: 0.88;
+  }
+  to {
+    rotate: 40deg;
+    opacity: 0;
+    scale: 1.24;
+  }
+}
+.reward-ring.reward-wave {
+  animation-delay: 0.92s;
+  border-width: 2px;
+  width: calc(235px * var(--burst-size));
+}
+[data-celebration="skill"] .reward-rays {
+  filter: hue-rotate(82deg);
+}
+[data-celebration="skill"] .reward-ring {
+  border-color: #deffb0;
+  box-shadow:
+    0 0 12px 5px #4feaab,
+    inset 0 0 12px #abffcb;
+}
+[data-celebration="skill"] .reward-particle {
+  filter: drop-shadow(0 0 3px #6cffb7);
+  font-size: 15px;
+}
+[data-celebration="skill"] .reward-particle:has(svg) {
+  font-size: 21px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .milestone .reward-crest {
+    animation: crest-reveal 0.75s ease-out both;
+  }
+  .milestone .reward-banner::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(
+      115deg,
+      transparent 40%,
+      #fff9cc88 50%,
+      transparent 60%
+    );
+    background-size: 350% 100%;
+    animation: reward-glint 1s 0.32s both;
+  }
+}
+@keyframes crest-reveal {
+  from {
+    scale: 0;
+    rotate: -26deg;
+  }
+  65% {
+    scale: 1.25;
+    rotate: 6deg;
+  }
+  to {
+    scale: 1;
+    rotate: 0deg;
+  }
+}
+@keyframes reward-glint {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+@media (max-width: 740px) {
+  .reward-wing {
+    scale: 0.48;
+  }
+  .reward-wing.right {
+    scale: -0.48 0.48;
+  }
+  .reward-crest {
+    font-size: 13px;
+  }
+  .reward-crest i {
+    width: 26px;
+    height: 26px;
+  }
+  .reward-crest i svg:last-child {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+[data-celebration="town"] .reward-banner {
+  background: radial-gradient(ellipse at top, #497458, #204637 62%, #0d2f2b);
+  padding: 14px 24px;
+  border-radius: 12px 12px 32px 32px;
+  box-shadow:
+    inset 0 0 0 3px #ffdc74,
+    inset 0 0 0 6px #78532b,
+    0 0 22px #ffc34caa,
+    0 6px 12px #43180780;
+}
+#celebrations[data-celebration="town"] .reward-banner strong {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 4px 0;
+  color: #fff1ac;
+  font-size: clamp(23px, 6vw, 43px);
+  text-shadow:
+    0 3px #87480b,
+    0 0 12px #ffc56455;
+}
+[data-celebration="town"] strong img {
+  width: 1.42em;
+  height: 1.42em;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 3px #102116);
+}
+
+/* Fill and numeric readout share the particle clock. A CSS transition here
+   would trail the counter and visibly shrink the bar at a level boundary. */
+#experience .xp-track i {
+  transition: none;
+}
+#xp-flights {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
+  background: none;
+  overflow: hidden;
+  z-index: 21;
+}
+#xp-flights::backdrop {
+  background: transparent;
+  pointer-events: none;
+}
+.xp-mote, .xp-pulse {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fffde9;
+  box-shadow: 0 0 4px 2px currentColor, 0 0 10px 3px currentColor;
+  translate: -50% -50%;
+}
+.xp-pulse {
+  width: 4px;
+  height: 10px;
+}
+@media (prefers-reduced-motion: reduce) {
+  #xp-flights { display: none; }
+}
+
+/* Reserve the longest percent label so the track stays still during a gain. */
+#player-xp small {
+  min-width: 5ch;
+  text-align: right;
+}

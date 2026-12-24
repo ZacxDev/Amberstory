@@ -1,0 +1,265 @@
+.person-sheet .person-tabs {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.person-sheet .person-tabs button {
+  min-width: 0;
+  font-size: 13px;
+  gap: 4px;
+}
+@media (max-width: 700px) {
+  .person-sheet .person-tabs button {
+    flex-direction: column;
+    font-size: 11px;
+  }
+}
+@media (max-width: 445px) {
+  .person-sheet .person-tabs {
+    gap: 2px;
+  }
+  .person-sheet .person-tabs button {
+    font-size: clamp(8px, 2.5vw, 11px);
+    letter-spacing: -0.2px;
+  }
+}
+.party-section {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+}
+.party-head,
+.party-orders {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+.party-head {
+  padding: 8px 12px;
+  background: #f6daa1;
+  border-radius: 12px;
+}
+.party-head small {
+  display: block;
+}
+.party-head button {
+  margin: 0;
+  font-size: 14px;
+  gap: 4px;
+}
+.party-head svg,
+.party-orders svg {
+  width: 18px;
+  height: 18px;
+}
+.party-head img {
+  width: 23px;
+  height: 23px;
+  object-fit: contain;
+}
+.party-section .duty-grid {
+  grid-template-columns: 1fr;
+}
+.party-section .duty-group > div {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.party-section .duty-group button {
+  font-size: 12px;
+  line-height: 1.15;
+  margin: 0;
+  min-width: 0;
+}
+.party-section .party-orders button {
+  margin: 0;
+  flex: 1;
+  font-size: 12px;
+  padding: 7px 3px;
+  flex-direction: column;
+  background: #724222;
+}
+.party-section .party-orders button[aria-pressed="true"] {
+  background: #416531;
+}
+.party-section .priority-state {
+  max-width: 175px;
+}
+.party-section .priority-heading {
+  margin-bottom: 3px;
+}
+.party-section .activity-priorities {
+  margin: 0;
+}
+.party-section .priority-list:empty {
+  height: 20px;
+}
+.party-section .party-info {
+  font-weight: bold;
+  color: #894422;
+}
+@media (max-width: 525px) {
+  .party-section .duty-group > div {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .party-section .duty-group button {
+    font-size: 11px;
+  }
+  .party-section .duty-group button img {
+    height: 24px;
+    width: 27px;
+  }
+  .party-section .party-orders button {
+    font-size: 11px;
+  }
+  .party-head button {
+    font-size: 12px;
+    padding: 8px 6px;
+  }
+  .party-head {
+    padding: 7px;
+  }
+}
+#escort-hud:has(.party-strip) {
+  max-height: min(39vh, 295px);
+  min-width: 134px;
+}
+.party-strip {
+  display: grid;
+  gap: 3px;
+  background: linear-gradient(#784a28, #4b2c1f);
+  border: 2px solid #442718;
+  box-shadow: inset 0 0 0 2px #e2a24e;
+  padding: 6px;
+  border-radius: 15px;
+}
+#escort-hud :is(.party-count, .party-member, .party-orders button) {
+  margin: 0;
+  padding: 2px 5px;
+  box-shadow: none;
+  border: 0;
+  font-size: 12px;
+  min-height: 26px;
+  border-radius: 8px;
+  color: #ffe7ad;
+  gap: 4px;
+}
+#escort-hud .party-count {
+  justify-self: end;
+  background: #613820;
+  border: 2px solid #e6aa50;
+}
+#escort-hud .party-strip .party-count {
+  justify-self: stretch;
+  background: transparent;
+  border: none;
+}
+.party-count svg {
+  width: 16px;
+  height: 16px;
+}
+#escort-hud button.party-member {
+  display: grid;
+  grid-template-columns: 28px minmax(46px, 1fr) 21px;
+  text-align: left;
+  background: #ffedbf;
+  color: #553216;
+}
+.party-member .resident-portrait {
+  width: 27px;
+  height: 31px;
+  object-fit: contain;
+}
+.party-member span {
+  display: grid;
+  gap: 2px;
+}
+.party-member progress {
+  width: 100%;
+  height: 8px;
+  accent-color: #496e28;
+}
+.party-member > img:last-child,
+.party-member > svg {
+  width: 21px;
+  height: 21px;
+  object-fit: contain;
+  color: #aa3416;
+}
+#escort-hud .party-member.downed {
+  background: #ffb38f;
+}
+.party-strip .party-orders {
+  gap: 2px;
+}
+#escort-hud .party-orders button {
+  min-width: 0;
+  flex: 1;
+  background: #3e291e;
+  padding: 5px 2px;
+}
+#escort-hud .party-strip button:hover {
+  transform: none;
+  filter: brightness(1.13);
+}
+@media (max-width: 740px) {
+  #escort-hud:has(.party-strip) {
+    min-width: 121px;
+    max-height: 33vh;
+  }
+  .party-orders svg {
+    width: 16px;
+    height: 16px;
+  }
+  #escort-hud .party-member {
+    grid-template-columns: 20px minmax(38px, 1fr) 16px;
+    font-size: 11px;
+  }
+  .party-member .resident-portrait {
+    width: 20px;
+    height: 24px;
+  }
+  .party-member > img:last-child,
+  .party-member > svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+@media (max-width: 740px) {
+  body:has(#playtest-bar) #escort-hud:has(.party-count) {
+    top: 201px;
+  }
+}
+.party-member .resident-portrait {
+  object-fit: cover;
+  object-position: center 20%;
+  transform: scale(1.25);
+}
+.party-member > span {
+  margin-left: 3px;
+}
+.party-section .party-orders button:hover {
+  transform: none;
+}
+.party-orders button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px #e5bf6d;
+}
+.party-damage {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+}
+.party-damage img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.party-damage svg {
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  width: 14px;
+  height: 14px;
+  fill: #ffcc54;
+  stroke: #702614;
+}

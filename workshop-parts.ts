@@ -1,0 +1,67 @@
+// Standalone working ends are made at the tier where they will be fitted.
+// Existing hand tools and the practice spear share their physical parts.
+export const benchParts = {
+  bowStave: { wood: 3 },
+  bowstring: { fiber: 3 },
+  spearShaft: { wood: 2 },
+  ironPoint: { ore: 2 },
+  bowPlate: { ore: 1, plank: 1 },
+};
+export const headMaterials = {
+  stone: {
+    axe: "stoneEdge",
+    pickaxe: "pickHead",
+    hammer: "hammerHead",
+    spear: "spearhead",
+    club: "stoneWeight",
+    flail: "stoneWeight",
+  },
+  copper: {
+    axe: "copperAxeHead",
+    pickaxe: "copperPickHead",
+    hammer: "copperHammerHead",
+    spear: "copperPoint",
+    club: "copperWeight",
+    flail: "copperWeight",
+  },
+  bronze: {
+    axe: "bronzeAxeHead",
+    pickaxe: "bronzePickHead",
+    hammer: "bronzeHammerHead",
+    spear: "bronzePoint",
+    club: "bronzeWeight",
+    flail: "bronzeWeight",
+  },
+} as const;
+export const partNames = {
+  stoneEdge: "Stone axe head",
+  stoneWeight: "Stone weight",
+  copperAxeHead: "Copper axe head",
+  copperPickHead: "Copper pickaxe head",
+  copperHammerHead: "Copper hammer head",
+  copperPoint: "Copper spear point",
+  copperWeight: "Copper weight",
+  bronzeAxeHead: "Bronze axe head",
+  bronzePickHead: "Bronze pickaxe head",
+  bronzeHammerHead: "Bronze hammer head",
+  bronzePoint: "Bronze spear point",
+  bronzeWeight: "Bronze weight",
+  bowStave: "Bow stave",
+  bowstring: "Bowstring",
+  spearShaft: "Pointed shaft",
+  ironPoint: "Iron spear point",
+  bowPlate: "Bow plate",
+};
+export type WorkshopPart = keyof typeof partNames;
+export const workshopParts = Object.keys(partNames) as WorkshopPart[];
+export const isWorkshopPart = (key: string): key is WorkshopPart =>
+  Object.hasOwn(partNames, key);
+export const emptyParts = () =>
+  Object.fromEntries(workshopParts.map((k) => [k, 0])) as Record<
+    WorkshopPart,
+    number
+  >;
+export const partArt = Object.fromEntries(
+  workshopParts.map((k) => [k, k === "stoneEdge" ? "axeHead" : k]),
+) as Record<WorkshopPart, WorkshopPart | "axeHead">;
+export const bowCost = { bowStave: 1, bowstring: 1, leather: 1 };

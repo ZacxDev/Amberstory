@@ -1,0 +1,556 @@
+/* Hunger shares the existing portrait block, above the XP bar. */
+.profile:has(.hunger-hud) {
+  padding-top: 5px;
+  padding-bottom: 6px;
+}
+.profile:has(.hunger-hud) > div {
+  flex: 1;
+}
+.hunger-hud {
+  position: relative;
+  margin-top: 3px;
+  height: 13px;
+  background: #351f17;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px #3e2015;
+  pointer-events: auto;
+  overflow: hidden;
+}
+.hunger-hud i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(#a9ba45, #68822e);
+}
+.hunger-hud.low i {
+  background: #d47726;
+}
+.hunger-hud small {
+  display: block;
+  position: absolute;
+  inset: 0;
+  font:
+    800 10px/13px Nunito,
+    sans-serif;
+  color: #fff9d6;
+  text-align: center;
+  text-shadow:
+    0 1px 2px #2b1b10,
+    0 0 3px #3a2a10;
+}
+dialog[data-panel="town"] {
+  max-width: min(95vw, 720px);
+  max-height: 90vh;
+  scroll-padding-top: 54px;
+  font-size: 14px;
+}
+.town-tabs {
+  position: sticky;
+  top: -22px;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 5px;
+  background: linear-gradient(#724627, #4e2e1a);
+  border: 1px solid #422411;
+  border-radius: 14px;
+  box-shadow:
+    inset 0 1px #ffde98aa,
+    0 2px #bb8542;
+}
+button.town-icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+button.town-icon > span:first-child {
+  display: flex;
+  pointer-events: none;
+}
+.town-icon svg {
+  width: 22px;
+  height: 22px;
+}
+.town-tabs button.town-icon {
+  height: 42px;
+  min-width: 0;
+  margin: 0;
+  background: linear-gradient(#94643d, #744626);
+  color: #ffe6ad;
+  box-shadow:
+    inset 0 1px #ffe2ac4d,
+    0 2px #371c0e;
+}
+.town-tabs button[aria-current="page"] {
+  background: linear-gradient(#ffecaa, #f5bf59);
+  box-shadow:
+    inset 0 0 0 2px #ffedb9,
+    0 2px #ac641e;
+  color: #492a13;
+}
+.town-tabs button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 1px;
+}
+.kit-actions button:has([aria-pressed="true"]) {
+  background: #416336;
+}
+.civic-heading {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+}
+.civic-heading h3,
+.staffing-suggestions h3 {
+  margin: 0;
+}
+.civic-heading > b {
+  font-size: 13px;
+  color: #784523;
+}
+.food-forecast .civic-heading {
+  padding: 0 2px 7px;
+}
+.food-forecast .civic-line {
+  padding-bottom: 0;
+  border: 0;
+}
+.staffing-suggestions {
+  margin-top: 12px;
+  padding: 10px 12px 6px;
+  border: 1px solid #c48d3a;
+  border-radius: 13px;
+  background: #ffe6a6;
+}
+.staff-pick,
+.staffing-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 0;
+}
+.staff-pick + .staff-pick {
+  border-top: 1px solid #ad783d66;
+}
+.staff-pick > img,
+.staffing-row > img {
+  display: block;
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}
+.staff-pick small,
+.staffing-row small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+}
+.staff-pick button {
+  background: #436835;
+}
+.staffing {
+  overflow: hidden;
+  border-radius: 10px;
+  background: #fff2d4;
+  border: 1px solid #d4a059;
+}
+.staffing-row {
+  padding: 5px 10px;
+}
+.staffing-row:nth-child(even) {
+  background: #f6dfb2;
+}
+.staffing-row small,
+.staff-pick small {
+  color: #794729;
+}
+.town-summary {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+  width: 100%;
+}
+.civic-metric {
+  color: #4c301f;
+  background: #f3d9a2;
+  border-radius: 9px;
+  padding: 7px 5px;
+  text-align: center;
+}
+.civic-metric small {
+  white-space: normal;
+  font-size: 12px;
+  display: block;
+}
+.civic-metric strong {
+  display: block;
+  margin-top: 3px;
+}
+.civic-metric.low,
+.civic-meter.low {
+  color: #832d18;
+  background: #ffd1a4;
+}
+.food-forecast {
+  background: #fff6da;
+  padding: 10px 12px;
+  border: 1px solid #ce9f57;
+  border-radius: 13px;
+}
+.civic-line {
+  display: flex;
+  gap: 6px 10px;
+  align-items: center;
+  padding: 7px 0;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #ae70364a;
+}
+.civic-line > div:first-of-type:not(.town-counter),
+.civic-line > b:first-child,
+.civic-line > strong:first-child {
+  flex: 1;
+  min-width: 145px;
+}
+.civic-line > img,
+.kit-item > img {
+  width: 40px;
+  height: 42px;
+  object-fit: contain;
+}
+.civic-line > img {
+  background: #fff1ce;
+  border-radius: 8px;
+  padding: 3px;
+  border: 1px solid #d2a767;
+}
+.civic-line small {
+  display: block;
+  color: #7a4328;
+  margin: 3px 0 0;
+}
+.town-counter {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: end;
+}
+.town-counter button {
+  min-width: 29px;
+  padding: 5px;
+}
+.town-counter b {
+  min-width: 28px;
+  text-align: center;
+}
+.civic-meter {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  font-size: 12px;
+  padding: 3px 5px;
+  border-radius: 6px;
+}
+.civic-meter progress {
+  width: 50px;
+  height: 9px;
+  accent-color: #567332;
+}
+.civic-meter progress[aria-label="HP"] {
+  accent-color: #b74426;
+}
+.civic-meter progress[aria-label="Quiver"] {
+  accent-color: #336492;
+}
+.resident-vitals {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 6px 0;
+}
+.resident-vitals small {
+  margin: 0;
+  font-size: 12px;
+}
+.resident-kit {
+  margin-top: 12px;
+}
+.resident-kit .town-summary {
+  margin-bottom: 10px;
+}
+.kit-slots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.kit-slot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid #c79252;
+  border-radius: 10px;
+  background: #f7e2b7;
+}
+.kit-slot.equipped {
+  background: #fff4d6;
+  grid-column: span 3;
+}
+.kit-side > b {
+  font-size: 13px;
+}
+.kit-side small,
+.kit-item small {
+  display: block;
+  font-size: 11px;
+  color: #805027;
+}
+.kit-ops {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.kit-ops button.town-icon {
+  margin: 0;
+  height: 32px;
+  width: 32px;
+  padding: 0;
+}
+.kit-ops button.town-icon svg {
+  width: 17px;
+  height: 17px;
+}
+.kit-ops button[aria-label^="Lock "] {
+  background: #f7d091;
+  color: #633817;
+  box-shadow: 0 2px #ae7541;
+}
+.kit-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.kit-item > img {
+  width: 32px;
+  height: 37px;
+  flex-shrink: 0;
+}
+.kit-item div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.kit-recipe .requirements {
+  display: flex;
+  flex-wrap: wrap;
+}
+.issue-item {
+  text-align: right;
+}
+.issue-item small {
+  font-size: 12px;
+}
+@media (max-width: 580px) {
+  .town-tabs {
+    gap: 4px;
+    top: -14px;
+  }
+  .town-tabs button.town-icon {
+    padding: 5px 0;
+  }
+  .town-tabs .town-icon svg {
+    width: 20px;
+    height: 20px;
+  }
+  .town-summary {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .food-forecast .town-summary,
+  .resident-kit .town-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .town-counter {
+    flex-wrap: wrap;
+    max-width: 114px;
+  }
+  .staffing-row,
+  .staff-pick {
+    grid-template-columns: 26px minmax(0, 1fr) auto;
+    gap: 6px;
+  }
+  .staffing-row > img,
+  .staff-pick > img {
+    width: 26px;
+    height: 28px;
+  }
+  .staffing-row small,
+  .staff-pick small {
+    font-size: 11px;
+  }
+  .kit-slots {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .kit-slot.equipped {
+    grid-column: span 2;
+  }
+  .kit-slot {
+    padding: 6px;
+  }
+  .kit-ops button.town-icon {
+    height: 29px;
+    width: 29px;
+  }
+  .kit-item div,
+  .kit-side {
+    min-width: 0;
+  }
+  .civic-line > div:first-of-type:not(.town-counter) {
+    min-width: 115px;
+  }
+  .civic-line button {
+    font-size: 12px;
+    padding: 6px;
+  }
+}
+
+.town-tabs button.town-icon {
+  padding: 3px 0;
+  height: 46px;
+  background: linear-gradient(#f4d89d, #dda755);
+}
+.town-tabs button.town-icon img {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 1px #613a2955);
+}
+.town-tabs button.town-icon[aria-current] {
+  background: linear-gradient(#fffce2, #ffe588);
+  box-shadow:
+    inset 0 0 0 2px #fff2b0,
+    0 0 0 2px #a06b22,
+    0 1px 8px #edba45;
+}
+.town-tabs button.town-icon[aria-current]::before {
+  content: "";
+  position: absolute;
+  bottom: -4px;
+  width: 15px;
+  height: 4px;
+  border-radius: 5px;
+  background: #fff4bf;
+  box-shadow: 0 1px 1px #683917;
+}
+.forecast-source {
+  display: block;
+  margin: 6px 2px 0;
+  font-size: 12px;
+}
+@media (max-width: 580px) {
+  .town-tabs button.town-icon img {
+    width: 30px;
+    height: 32px;
+  }
+  .town-tabs button.town-icon {
+    height: 39px;
+  }
+  .food-forecast .town-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Keep the route to the recipe available even when the resident has a broken tool. */
+.basket-action {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 1px 3px;
+}
+.basket-action button[data-op^="basketRecipe:"] {
+  position: relative;
+  width: 45px;
+  height: 42px;
+  padding: 3px;
+  margin: 0 4px 0 0;
+  border: 1px solid #ba7634;
+  border-radius: 9px;
+  background: linear-gradient(#fff6d7, #f5d8a1);
+  box-shadow: 0 2px #b37a34;
+}
+.basket-action button img {
+  display: block;
+  width: 36px;
+  height: 34px;
+  object-fit: contain;
+}
+.basket-warning {
+  position: absolute;
+  right: -7px;
+  top: -5px;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.basket-action .basket-warning svg {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  background: none;
+  animation: none;
+  fill: #ffbf3a;
+  color: #702d09;
+  stroke-width: 2.6;
+  filter: drop-shadow(0 1px 1px #71360966);
+}
+.basket-action button[data-op^="giveBasket:"] {
+  background: #426536;
+  color: #fff6ce;
+}
+.basket-action.job-next button[data-op^="giveBasket:"]:enabled,
+.basket-action.job-next:not(:has([data-op^="giveBasket:"])) button {
+  color: #50280e;
+  border: 2px solid #8b4c14;
+  background: linear-gradient(#ffefab, #ffbf40);
+  box-shadow:
+    inset 0 0 0 2px #fff0b7,
+    0 2px #8e501d,
+    0 0 10px #ffb627;
+}
+.basket-action .town-need {
+  flex-basis: 100%;
+}
+.kit-slot .basket-action {
+  margin-left: auto;
+}
+@media (max-width: 460px) {
+  .kit-slot:has(.basket-action) {
+    flex-wrap: wrap;
+  }
+  .kit-slot .basket-action {
+    order: 3;
+    flex-basis: 100%;
+    margin: 2px 0 0;
+  }
+}
+.priority-tool {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  background: #f0edbf;
+  border: 1px solid #92a157;
+  border-radius: 9px;
+  color: #426331;
+  margin-bottom: 8px;
+  padding: 6px 9px;
+  font-size: 13px;
+}

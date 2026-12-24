@@ -1,0 +1,173 @@
+/* Coordinates match the painted 146 × 260 layers in axe-art at half scale. */
+.axe-motion {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  isolation: isolate;
+  --axe-join: 0;
+  --axe-lash: 0;
+  --axe-wrap: 0;
+  --axe-strike: 0;
+  --axe-chip: 0;
+  --axe-reveal: 0;
+  --axe-twist: 1;
+  --axe-work: 0;
+}
+.axe-motion span {
+  display: block;
+  position: absolute;
+  translate: -50% -50%;
+  filter: drop-shadow(0 3px 2px #57220740);
+}
+dialog.inventory-shell .axe-motion span > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: fill;
+  margin: 0;
+}
+.axe-motion [data-piece="handle"] {
+  width: 25px;
+  height: 130px;
+  left: calc(40% - (18px - 10%) * var(--axe-join));
+  top: calc(54% - 4% * var(--axe-join));
+}
+.axe-motion [data-piece="head"] {
+  width: 58.5px;
+  height: 52.5px;
+  left: calc(74% - (24% - 7.25px) * var(--axe-join));
+  top: calc(21% + (29% - 32.75px) * var(--axe-join));
+}
+.axe-motion [data-piece="cord"] {
+  width: 36px;
+  height: 43px;
+  left: calc(20% + (30% - 18.5px) * var(--axe-lash));
+  top: calc(46% + (4% - 33px) * var(--axe-lash));
+  rotate: calc(var(--axe-wrap) * -13deg);
+  scale: calc(1 + var(--axe-wrap) * .06);
+}
+.axe-motion [data-ready="false"] img {
+  opacity: 0.55;
+  filter: grayscale(1) sepia(0.65) brightness(1.6) drop-shadow(0 0 1px #fff2bd);
+}
+.axe-motion.assembled [data-piece] img {
+  opacity: 1;
+  filter: none;
+}
+.axe-motion:is([data-process="assemble"], .assembled) [data-piece] {
+  filter: none;
+}
+.axe-motion:has(.knapping, .twisting) .axe-layer {
+  display: none;
+}
+.axe-motion :is(.knapping, .twisting) {
+  left: 50%;
+  top: 50%;
+  width: 130px;
+  height: 155px;
+  filter: none;
+  overflow: hidden;
+}
+.axe-motion .rough {
+  left: 47%;
+  top: 60%;
+  width: 61px;
+  height: 61px;
+  opacity: calc(1 - var(--axe-reveal));
+}
+.axe-motion .hammerstone {
+  left: calc(25% + 10% * var(--axe-strike));
+  top: calc(16% + 18% * var(--axe-strike));
+  width: 84px;
+  height: 62px;
+  rotate: calc(28deg * var(--axe-strike));
+  opacity: calc(1 - var(--axe-reveal));
+}
+dialog.inventory-shell .axe-motion .hammerstone > img {
+  clip-path: ellipse(21% 21% at 47% 30%);
+  translate: 5% 20%;
+}
+.axe-motion .chip {
+  width: 11px;
+  height: 14px;
+  left: calc(42% + var(--axe-chip) * 49%);
+  top: calc(
+    42% - 76% * var(--axe-chip) + 115% * var(--axe-chip) * var(--axe-chip)
+  );
+  rotate: calc(300deg * var(--axe-chip));
+  opacity: clamp(0, min(var(--axe-chip) * 12, 2 - var(--axe-chip) * 2), 1);
+}
+.axe-motion .result {
+  width: 74px;
+  height: 74px;
+  left: 50%;
+  top: calc(62% - 12% * var(--axe-reveal));
+  opacity: var(--axe-reveal);
+  z-index: 2;
+}
+.axe-motion[data-process="flake"] .result {
+  width: 63px;
+  height: 84px;
+}
+.axe-motion .strand {
+  width: 67px;
+  height: 42px;
+  left: calc(50% + 23% * var(--axe-twist));
+  top: calc(38% + 12% * var(--axe-work));
+  rotate: calc(90deg - 22deg * var(--axe-twist));
+  z-index: var(--axe-front);
+  opacity: calc(1 - var(--axe-reveal));
+}
+.axe-motion .strand + .strand {
+  left: calc(50% - 23% * var(--axe-twist));
+  top: calc(62% - 12% * var(--axe-work));
+  rotate: calc(90deg + 22deg * var(--axe-twist));
+  z-index: 0;
+}
+/* Static before and after views retain the lesson without moving sprites. */
+@media (prefers-reduced-motion: reduce) {
+  .axe-motion .hammerstone,
+  .axe-motion .chip {
+    display: none;
+  }
+  .axe-motion .rough {
+    top: 25%;
+    width: 48px;
+    height: 48px;
+  }
+  .axe-motion .strand,
+  .axe-motion .strand + .strand {
+    top: 25%;
+    width: 48px;
+    height: 32px;
+  }
+  .axe-motion .result {
+    opacity: 1;
+    top: 73%;
+    width: 50px;
+    height: 50px;
+  }
+  .axe-motion[data-process="flake"] .result {
+    width: 44px;
+    height: 58px;
+  }
+  .axe-motion[data-process="assemble"],
+  .axe-motion.assembled {
+    --axe-join: 1 !important;
+    --axe-lash: 1 !important;
+    --axe-wrap: 0 !important;
+  }
+}
+/* Centered haft tools use their own head proportions and lashing positions. */
+.axe-plan:is([data-tool=pickaxe],[data-tool=hammer]) .axe-motion [data-piece=head] {
+  width:80px;height:34px;left:calc(69% - 19% * var(--axe-join));top:calc(19% + (31% - 40px) * var(--axe-join));
+}
+.axe-plan[data-tool=hammer] .axe-motion [data-piece=head] {width:68px;height:39px}
+.axe-plan:not([data-tool=axe]) .axe-motion [data-piece=handle] {left:calc(40% + 10% * var(--axe-join));width:21px}
+.axe-plan:not([data-tool=axe]) .axe-motion [data-piece=cord] {left:calc(20% + 30% * var(--axe-lash));width:26px;height:33px;top:calc(46% + (4% - 42px) * var(--axe-lash))}
+.axe-plan[data-tool=spear] .axe-motion [data-piece=head] {width:29px;height:46px;left:calc(74% - 24% * var(--axe-join));top:calc(20% + (30% - 52px) * var(--axe-join))}
+.axe-plan[data-tool=spear] .axe-motion [data-piece=handle] {width:13px;height:107px;top:60%}
+.axe-plan[data-tool=spear] .axe-motion [data-piece=cord] {width:20px;height:19px;top:calc(46% + (4% - 32px) * var(--axe-lash))}

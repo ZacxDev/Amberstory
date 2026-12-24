@@ -1,0 +1,115 @@
+/* The same pane switches from a catalog to the work surface. */
+.inventory-shell .inventory-grid[data-view="crafting"] {
+  grid-template-columns: minmax(0, 1.13fr) minmax(0, 1fr);
+}
+.inventory-shell .inventory-grid[data-view="crafting"] .context-scroll {
+  max-height:min(580px, calc(94dvh - 177px));
+}
+.inventory-shell .inventory-grid[data-view="crafting"] .pack-scroll {
+  max-height:min(580px, calc(94dvh - 177px));
+}
+.inventory-shell .craft-family {
+  display:flex; align-items:center; gap:9px; margin:5px 0 9px;
+  font:700 16px Lora,serif; color:#5a3016;
+}
+.craft-family::after {content:""; height:1px; flex:1; background:#af774c87}
+.craft-catalog {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px;
+  padding:3px; margin-bottom:12px; container-type:inline-size;
+}
+dialog.inventory-shell .craft-catalog section.tool-recipe {
+  position:relative; min-width:0;
+  display:grid; grid-template-columns:50px minmax(0,1fr);
+  gap:5px 8px; align-items:center; justify-items:start;
+  margin:0; padding:10px; font-size:14px; color:#613918;
+  background:linear-gradient(140deg,#fff9e5,#f5d69c);
+  border:1px solid #bf8a4e; border-radius:12px;
+  box-shadow:inset 0 0 0 2px #fff5d58c,0 2px 0 #9c643e42;
+}
+dialog.inventory-shell .craft-catalog section.suggested {
+  background:linear-gradient(145deg,#fff6cf,#ffdb8d);
+  outline:2px solid #d28a17;
+}
+dialog.inventory-shell .craft-catalog section > img {
+  width:50px; height:54px; object-fit:contain; margin:0;
+}
+.craft-catalog .tool-recipe small {font-size:12px; line-height:1.25}
+.craft-catalog .tool-action {
+  width:100%; grid-column:1/-1; display:flex; align-self:end;
+  align-items:center; gap:5px; justify-content:start;
+}
+.craft-catalog .requirements, .craft-catalog .part-count {
+  width:100%; display:flex; align-items:center; flex-wrap:wrap;
+  gap:4px; min-height:27px; margin:2px 0;
+}
+.craft-catalog .part-count {
+  height:27px; gap:6px; font-size:12px; font-weight:800;
+}
+.part-count i {flex:1; height:7px; background:#dcb579; border-radius:5px;box-shadow:inset 0 1px 2px #82512185}
+.part-count i.filled {background:#51824c;box-shadow:inset 0 1px 1px #275128}
+.craft-catalog .tool-action button:not(.guide-recipe) {
+  min-height:36px; flex:1; padding:4px 8px; font-size:14px;
+}
+.craft-catalog .tool-action .guide-recipe {padding:5px; min-width:30px}
+.craft-catalog .tool-action .quest-cue {--diameter:22px}
+.craft-catalog .tool-action .ingredient {padding:1px 3px;font-size:11px}
+.craft-catalog .tool-action .ingredient i {width:18px;height:18px}
+.inventory-shell .pack-pane .cell.part-match {
+  background:radial-gradient(#fff9d4,#dfb459); box-shadow:0 0 0 2px #ffe19d,inset 0 0 0 2px #905110;
+}
+.inventory-shell .pack-pane .cell.part-match::after {
+  content:"✓"; position:absolute; top:1px;left:1px; width:16px; height:16px;line-height:16px;
+  text-align:center; border-radius:50%; background:#365e34; color:white; font-weight:800; pointer-events:none;
+}
+.inventory-shell .craft-pack-toggle {display:none}
+@container (max-width: 380px) {
+  dialog.inventory-shell .craft-catalog section.tool-recipe {
+    grid-template-columns:34px minmax(0,1fr); gap:4px; font-size:13px; padding:7px;
+  }
+  dialog.inventory-shell .craft-catalog section > img {width:34px;height:43px}
+  .craft-catalog .tool-recipe small {font-size:11px}
+  .craft-catalog .tool-action button:not(.guide-recipe) {padding:4px;font-size:12px}
+  .craft-catalog .tool-action .ingredient {font-size:10px;padding:1px 2px}
+  .craft-catalog .tool-action .ingredient i {width:14px;height:14px}
+  .craft-catalog .requirements {gap:2px}
+}
+@media(max-width:620px) {
+  .inventory-shell .inventory-grid[data-view="crafting"] .context-scroll {
+    max-height:calc(94dvh - 198px);
+  }
+  .inventory-shell .inventory-grid[data-view="crafting"][data-pack="open"] .context-scroll {
+    max-height:clamp(106px,calc(64dvh - 134px),360px);
+  }
+  .inventory-shell .inventory-grid[data-view="crafting"][data-pack="open"] .pack-scroll {
+    max-height:calc(30dvh - 65px);min-height:55px;
+  }
+  .inventory-shell .inventory-grid[data-view="crafting"][data-pack="closed"] .pack-pane > :not(.craft-pack-toggle),
+  .inventory-shell .inventory-grid[data-view="crafting"] .pack-pane > .pack-heading {display:none}
+  dialog.inventory-shell .craft-pack-toggle {
+    display:flex;align-items:center;gap:8px;justify-content:space-between;
+    padding:7px 11px;margin:4px 0;min-height:38px;
+    background:linear-gradient(#835332,#59301a);color:#fff0c5;
+    font-size:13px;border-radius:9px;border:1px solid #a5682d;
+  }
+  .craft-pack-toggle svg {width:18px;height:18px}
+  .craft-pack-toggle span {margin-right:auto}
+  .craft-pack-toggle[aria-expanded=true] svg:last-child {transform:rotate(180deg)}
+}
+@media (max-width:354px) {
+  .craft-catalog {grid-template-columns:1fr}
+}
+.craft-catalog [data-ready=false] > .assembled-axe {filter:grayscale(.65);opacity:.78}
+.craft-catalog [data-axe-cord] {cursor:pointer}
+.assembly-work {display:flex; align-items:center; gap:6px}
+dialog.inventory-shell .context-scroll .assembly-work .work-meter {
+  flex:1 1 auto; grid-template-columns:minmax(0,1fr); margin:3px 0 6px; padding:6px 9px;
+}
+.assembly-work .work-meter > div { display:grid; align-items:center; column-gap:8px; grid-template-columns:minmax(0,1fr) auto }
+.assembly-work .work-meter .work-readout {grid-column:1; font-size:12px}
+.assembly-work .work-meter progress, .assembly-work .work-meter small {grid-column:1}
+.assembly-work .work-meter [data-op="pauseCraft"] {grid-column:2;grid-row:1/4}
+.assembly-work .work-meter .work-readout strong {font-size:13px}
+.assembly-work .work-meter .work-readout span {white-space:nowrap}
+.assembly-work .work-meter:not(.halted) small {display:none}
+.assembly-work .work-mini {display:none}
+.inventory-shell .assembly-work > button {font-size:12px; padding:7px 9px}

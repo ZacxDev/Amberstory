@@ -1,0 +1,43 @@
+#places .home-locator {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  border: 2px solid #572b13;
+  border-radius: 12px;
+  background: linear-gradient(#fff5b7, #ffc353);
+  box-shadow:
+    inset 0 0 0 2px #fff4ab,
+    0 3px 6px #41221866;
+  color: #492612;
+  font-size: 14px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#places .home-locator svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 2.6;
+}
+#places .home-locator svg:last-child {
+  transform: rotate(var(--bearing));
+}
+#places .home-locator[data-offscreen="true"] svg:last-child {
+  border-radius: 50%;
+  padding: 1px;
+  background: #592f16;
+  color: #fff3ac;
+}
+
+#places .expedition.room-guide {
+  min-width: 78px;
+  gap: 9px;
+}
+#places .expedition.room-guide > img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}

@@ -1,0 +1,168 @@
+dialog[data-panel="loot"] {
+  max-width: min(96vw, 620px);
+  max-height: 94dvh;
+  padding: 14px 18px;
+}
+dialog[data-panel="loot"] h2 {
+  margin: 0 0 6px;
+}
+.treasure .treasure-heading,
+.loot-bar,
+.wagon-line {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.treasure .treasure-heading > img {
+  width: 44px;
+  height: 34px;
+  object-fit: contain;
+}
+.treasure .treasure-heading span {
+  font-size: 13px;
+}
+.treasure .treasure-heading strong {
+  margin-right: auto;
+  font-size: 17px;
+}
+.treasure .cells {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+}
+.treasure .cell {
+  height: 56px;
+  grid-template-rows: 1fr 16px;
+}
+.treasure .cell img {
+  width: 36px;
+  height: 36px;
+}
+.treasure .cell[data-rarity] {
+  border: 2px solid var(--tier);
+  background: radial-gradient(
+    #fff2ca,
+    color-mix(in srgb, var(--tier) 43%, #fff0c8)
+  );
+  box-shadow: 0 0 0 1px #624031;
+}
+.treasure .cell:focus-visible {
+  outline: 2px solid #3c6928;
+}
+.treasure .cell[data-item="gem"] svg,
+.treasure-prize[data-prize="gem"] svg {
+  color: #355194;
+  fill: #7ccfef;
+}
+.treasure .cell[data-item="recipe"] svg,
+.treasure-prize[data-prize="recipe"] svg {
+  color: #7e431e;
+  fill: #fedb83;
+}
+button.treasure-prize.cell {
+  background: linear-gradient(#fffcdf, #ffdc95);
+  color: #55341f;
+  margin: 0;
+  padding: 0;
+  gap: 0;
+}
+.loot-bar {
+  border-bottom: 1px solid #905b3059;
+  padding: 0 0 8px;
+  margin-bottom: 9px;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.loot-bar > small {
+  flex: 1;
+  min-width: 130px;
+  font-size: 12px;
+}
+.loot-bar button img {
+  width: 26px;
+  height: 22px;
+  object-fit: contain;
+}
+.loot-bar [data-op^="takeAllLoot"]:enabled,
+.wagon-recipe button:enabled {
+  background: #416637;
+}
+.wagon-quest,
+.wagon-recipe,
+.wagon-line {
+  border: 1px solid #b78a4e;
+  border-radius: 12px;
+  margin: 10px 0;
+  padding: 9px;
+  background: #ffedc8;
+}
+.wagon-quest .wagon-line,
+.wagon-recipe .wagon-line {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.wagon-line > img {
+  width: 62px;
+  height: 54px;
+  object-fit: contain;
+}
+.wagon-line > div {
+  flex: 1;
+}
+.wagon-recipe small,
+.wagon-line small,
+.wagon-line progress {
+  display: block;
+}
+.wagon-line progress {
+  max-width: 100%;
+}
+.wagon-recipe .requirements {
+  margin: 5px 0 0;
+}
+.wagon-recipe:has(button:disabled) img:not(.ingredient img) {
+  filter: grayscale(0.82);
+}
+#moves #cart-hud {
+  display: flex;
+  gap: 5px;
+}
+#moves #cart-hud:empty,
+#moves:has(#cart-hud:not(:empty)) > button {
+  display: none;
+}
+#moves #cart-hud button {
+  font-size: 12px;
+}
+#cart-hud img {
+  height: 27px;
+  width: 36px;
+  object-fit: contain;
+}
+@media (max-width: 570px) {
+  dialog[data-panel="loot"] {
+    padding: 10px 8px;
+  }
+  .treasure .cell {
+    height: 49px;
+  }
+  .treasure .cell img {
+    width: 30px;
+    height: 30px;
+  }
+  .treasure .loot-bar small {
+    flex-basis: 100%;
+  }
+  .treasure .cell b {
+    font-size: 10px;
+  }
+  #moves #cart-hud {
+    flex-direction: column;
+  }
+  #moves #cart-hud button {
+    font-size: 10px;
+  }
+  .wagon-line > img {
+    width: 45px;
+  }
+}

@@ -1,0 +1,83 @@
+/* The cue replaces the location line without shifting the meters or the XP bar. */
+.profile .condition-cue {
+  position: absolute;
+  inset: 4px 7px auto 7px;
+  height: 23px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 10px;
+  font:
+    900 13px Nunito,
+    sans-serif;
+  background: #ffdda2;
+  color: #66310e;
+  box-shadow: 0 2px 4px #2e150c55;
+  pointer-events: none;
+}
+.profile .condition-cue.poison { background: #d5f4a4; color: #304916; }
+.condition-cue.rest {
+  background: #ead4ff;
+  color: #41255a;
+}
+.condition-cue.health {
+  background: #ffd1bd;
+  color: #822b1e;
+}
+.condition-cue svg,
+.condition-list svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.condition-list {
+  display: block;
+  line-height: 1.4;
+  width: 100%;
+  grid-column: 1/-1;
+  flex-basis: 100%;
+  margin: 5px 0;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: #f9dfb2;
+  color: #653821;
+  font-size: 13px;
+}
+.condition-list div {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.condition-list div + div {
+  margin-top: 4px;
+}
+.condition-list small {
+  display: block;
+  margin-top: 5px;
+  font-weight: 800;
+}
+.profile .bar,
+.profile .hunger-hud,
+.profile .rest-meter {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.condition-cue {
+  animation: clear-cue 3.4s forwards;
+}
+@keyframes clear-cue {
+  0%,
+  89% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .condition-cue {
+    animation-timing-function: steps(1, end);
+  }
+}

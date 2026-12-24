@@ -1,0 +1,54 @@
+#world-clock{position:absolute;z-index:6;top:82px;left:50%;transform:translateX(-50%);display:flex;gap:7px;align-items:center;pointer-events:auto}
+#world-clock button{background:linear-gradient(#754528,#48291f);border:2px solid #42241a;border-radius:25px;box-shadow:inset 0 0 0 1.5px #eda950,0 2px 4px #28130677;padding:4px 12px 4px 5px;color:#fff4ce;gap:8px;line-height:1.05;font-variant-numeric:tabular-nums}
+#world-clock button+button{padding:8px 12px}
+#world-clock small{display:block;font-size:10px;color:#ffce7d}
+.dial{display:grid;place-items:center;background:conic-gradient(from var(--angle),#ffe5a1 0 3%,#9e5925 3% 5%,#d6963e 5% 80%,#ffe5a1);width:36px;height:36px;border-radius:50%;position:relative}
+.dial img{width:31px;height:31px;background:#342541;border-radius:50%;object-fit:contain;padding:2px}
+.dial::after{content:"";position:absolute;top:-1px;left:calc(50% - 2px);width:4px;height:5px;border-radius:50%;background:white;transform-origin:2px 19px;transform:rotate(var(--angle))}
+.rest-meter{margin-top:3px;height:12px;border-radius:8px;position:relative;overflow:hidden;background:#30213a;pointer-events:auto;box-shadow:0 0 0 1px #361b12}
+.rest-meter i{display:block;height:100%;background:linear-gradient(#bf9ae1,#80559f)}
+.rest-meter small{position:absolute;inset:0;text-align:center;color:#fff4ec;text-shadow:0 1px 2px #160626;font:800 10px/12px Nunito,sans-serif}
+#experience{top:114px}
+#night-veil{position:fixed;inset:0;z-index:10;pointer-events:none;background:radial-gradient(ellipse,#1f244998,#171128f2);display:grid;align-content:center;justify-items:center;text-shadow:0 2px 4px #150e28;color:#fff0bb}
+#night-veil[hidden]{display:none}
+#night-veil img{width:94px}
+#night-veil strong{font:700 28px Lora,serif}
+#night-veil button{pointer-events:auto;background:#693e28;border:2px solid #fac773;border-radius:12px;padding:8px 16px;margin-top:15px}
+.calendar-banner,.bed-info{display:flex;gap:13px;align-items:center;padding:10px 0}
+.calendar-panel small{display:block;font-size:13px;margin:4px 0}
+.calendar-banner{background:linear-gradient(120deg,#213450,#493452);color:#ffedbb;padding:10px;border-radius:12px}
+.calendar-banner strong{font:700 20px Lora,serif}
+.calendar-banner img{width:66px;height:62px;object-fit:contain}
+.bed-info img{width:46px;height:46px;object-fit:contain}
+.sunline{height:9px;margin:12px 0 4px;border-radius:6px;background:linear-gradient(to right,#ffb449,#ffdb70 36%,#ed9548 66.66%,#4b4467 66.67%,#252b58);position:relative}
+.sunline i{position:absolute;top:-3px;width:5px;height:15px;border-radius:4px;background:#fff;outline:2px solid #713e27}
+.sun-hours{display:grid;grid-template-columns:60% 1fr auto;font-size:11px}
+.night-safety{display:grid;align-items:center;grid-template-columns:1fr 1fr;gap:5px;background:#ffeabe;border:1px solid #ba8d4d;border-radius:10px;padding:9px;font-size:13px}
+.calendar-panel .sleep-button{background:#385740;width:100%;font-size:16px}
+#places .resident.duty-icon:not([hidden]){display:inline-flex;min-height:0;width:34px;height:34px;padding:2px;border-radius:50%;background:radial-gradient(#fff6d5,#f2c781);box-shadow:0 2px 4px #3f24099e;border:2px solid #684122}
+#places .resident.duty-icon.broken-kit:not([hidden]){z-index:4;background:#ffead3;border:2px solid #ad3625;box-shadow:0 1px 4px #4b1e16aa}
+#places .duty-icon.broken-kit>svg{fill:#ffcc54;stroke:#702614;width:20px;height:20px}
+#places .duty-icon.quest-target:not([hidden]){outline:3px solid #ffce4b}
+#places .duty-icon .duty-badge{position:absolute;right:-14px;bottom:-5px;transform:scale(.8);background:#ffe6b4;border-radius:10px}
+#places .duty-icon>svg{position:absolute;right:-6px;bottom:-3px;fill:#f1ad33;stroke:#622c16}
+#places .duty-icon:focus-visible{outline:3px solid #fff}
+@media(max-width:740px){
+ #world-clock{top:58px;right:10px;left:auto;transform:none}
+ #world-clock button{font-size:12px;padding:3px 9px 3px 4px;gap:4px}
+ .dial{width:30px;height:30px}.dial img{width:26px;height:26px}.dial::after{transform-origin:2px 16px}
+ #experience{top:100px}
+ #places .resident.duty-icon:not([hidden]){width:30px;height:30px}
+}
+@media(max-width:740px){
+ body #playtest-bar{top:158px;max-width:46vw}
+ body #playtest-bar button:first-child{font-size:0;padding:6px 9px}
+ #world-clock{top:58px}
+ #world-clock button+button{font-size:11px}
+ #ui #experience{top:81px}
+}
+#places .duty-icon:not([hidden])>img{animation:status-float 3.4s ease-in-out infinite}
+@keyframes status-float{50%{translate:0 -1.5px}}
+@media(prefers-reduced-motion:reduce){#places .duty-icon:not([hidden])>img{animation:none}}
+.dial svg,.calendar-banner svg {width:28px;height:28px;color:#ffecb6;fill:#573768}
+.clock-effort {background:#f8e4b9;border:1px solid #c49760;border-radius:10px;padding:8px 10px;margin:0 0 8px}
+.clock-effort span {display:block;font-size:13px;font-weight:700}

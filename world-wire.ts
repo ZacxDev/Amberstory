@@ -1,0 +1,90 @@
+// Frames are ordered by the WebSocket. The first frame and periodic baselines
+// carry the whole view. Between them, update only changed fields by path.
+import type { World } from "./world.ts";
+type Path = (string | number)[];
+export type Patch = [Path, unknown?][];
+const safe = (key: string | number) =>
+  key !== "__proto__" && key !== "constructor" && key !== "prototype";
+const compound = (v: unknown): v is Record<string, unknown> =>
+  v !== null && typeof v === "object";
+
+export function worldPatch(before: unknown, after: unknown) {
+  const patch: Patch = [];
+  function diff(a: unknown, b: unknown, path: Path) {
+    if (a === b) return;
+    if (!compound(a) || !compound(b) || Array.isArray(a) !== Array.isArray(b)) {
+      patch.push([path, b]);
+      return;
+    }
+    if (Array.isArray(a) && Array.isArray(b)) {
+      for (let i = 0; i < b.length; i++) diff(a[i], b[i], [...path, i]);
+      if (a.length > b.length) patch.push([[...path, "length"], b.length]);
+      return;
+    }
+    for (const key of Object.keys(a))
+      if (!Object.hasOwn(b, key) && safe(key)) patch.push([[...path, key]]);
+    for (const key of Object.keys(b))
+      if (safe(key)) diff(a[key], b[key], [...path, key]);
+  }
+  diff(before, after, []);
+  return patch;
+}
+
+export function applyWorldPatch(previous: World, patch: Patch): World {
+  // Only copy touched ancestors so old snapshots remain usable for animation.
+  const copied = new WeakSet<object>();
+  function clone(v: any): any {
+    if (!compound(v)) throw Error("Invalid world update");
+    if (copied.has(v)) return v;
+    const copy = Array.isArray(v) ? v.slice() : { ...v };
+    copied.add(copy);
+    return copy;
+  }
+  const next = clone(previous);
+  for (const entry of patch) {
+    const [path, value] = entry;
+    if (!path.length || !path.every(safe))
+      throw Error("Invalid world update path");
+    let parent = next;
+    for (let i = 0; i < path.length - 1; i++) {
+      const k = path[i];
+      if (!Object.hasOwn(parent, k)) throw Error("Missing world update path");
+      parent = parent[k] = clone(parent[k]);
+    }
+    const key = path[path.length - 1];
+    if (entry.length === 1) delete parent[key];
+    else parent[key] = value;
+  }
+  return next;
+}
+
+export function viewFor(w: World, id: number) {
+  return {
+    ...w,
+    drops: w.drops.filter((d) => d.owner === undefined || d.owner === id),
+    players: w.players.map((p) =>
+      p.id === id
+        ? p
+        : {
+            ...p,
+            pathUndo: undefined,
+            rubble: p.rubble.map(({kind,x,y,level,uid,flip,raidDamage})=>({kind,x,y,level,uid,flip,raidDamage})),
+            buildings: p.buildings.map(({workItem,workOrigin,...site})=>site),
+            bag: [],
+            gearChest: [],
+            bins: {},
+            pending: {},
+            storage: {},
+            armory: [],
+            lootSeed: 0,
+            notice: "",
+            openChest: "",
+            openStorage: "",
+            residents: p.residents.map((r) => ({
+              ...r, personal: [],
+              ...(r.companion ? {companion:{mode:r.companion.mode}} : {}),
+            })),
+          },
+    ),
+  };
+}

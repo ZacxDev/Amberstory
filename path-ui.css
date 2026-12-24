@@ -1,0 +1,116 @@
+dialog .path-link small {
+  font-weight: 700;
+  font-size: 12px;
+}
+body.path-mode :is(footer, #moves, #touch-pad, #toast, #escort-hud) {
+  display: none !important;
+}
+#path-tools {
+  position: fixed;
+  z-index: 12;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(96vw, 490px);
+  box-sizing: border-box;
+  background: var(--walnut, linear-gradient(#925433, #452216));
+  color: var(--cream, #fff3cc);
+  border: 2px solid #351708;
+  border-radius: 19px;
+  box-shadow: var(--carve, inset 0 0 0 2px #d59d50, 0 3px 12px #32190873);
+  padding: 10px 12px;
+  text-align: center;
+  font:
+    800 14px/1.25 Nunito,
+    sans-serif;
+}
+#path-tools .path-actions {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+  margin: 6px 0;
+}
+#path-tools button {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 64px;
+  padding: 4px 0;
+  border: 1px solid #552e16;
+  border-radius: 10px;
+  background: var(--parchment, #ffedbf);
+  color: #482914;
+  font-size: 13px;
+  box-shadow:
+    inset 0 0 0 1px #fff6c4,
+    0 2px 1px #361c0a;
+  touch-action: manipulation;
+}
+#path-tools button:enabled:hover {
+  filter: brightness(1.1);
+}
+#path-tools button[aria-pressed="true"],
+#path-tools button[data-path="done"] {
+  background: linear-gradient(#5a794e, #314c30);
+  color: #fff1c7;
+  box-shadow:
+    inset 0 0 0 2px #ffcb65,
+    0 1px 4px #301804;
+}
+#path-tools button[aria-disabled="true"],
+#path-tools button:disabled {
+  filter: grayscale(1);
+  opacity: 0.72;
+}
+#path-tools button small {
+  font-size: 11px;
+}
+#path-tools button svg,
+#path-tools button img {
+  width: 25px;
+  height: 25px;
+  object-fit: contain;
+}
+#path-tools .path-cost {
+  font-size: 13px;
+  color: #ffdda0;
+}
+#path-tools .path-cost.warning {
+  color: #ffccab;
+}
+@media (max-width: 520px), (max-height: 500px) {
+  #path-tools {
+    padding: 7px 8px;
+    font-size: 12px;
+    bottom: max(6px, env(safe-area-inset-bottom));
+  }
+  #path-tools .path-actions {
+    gap: 3px;
+    margin: 3px 0;
+  }
+  #path-tools button {
+    font-size: 11px;
+    min-height: 48px;
+    padding: 3px 0;
+    gap: 0;
+  }
+  #path-tools button svg,
+  #path-tools button img {
+    width: 19px;
+    height: 19px;
+  }
+  #path-tools button small {
+    font-size: 10px;
+  }
+  #path-tools .path-cost {
+    font-size: 11px;
+  }
+}
+@media (max-width: 640px) {
+  body.path-mode #tools {
+    bottom: max(133px, calc(133px + env(safe-area-inset-bottom)));
+  }
+}

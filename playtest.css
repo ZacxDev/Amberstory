@@ -1,0 +1,238 @@
+#playtest-bar {
+  position: fixed;
+  z-index: 7;
+  right: 24px;
+  top: 94px;
+  display: flex;
+  background: #254e48;
+  border: 2px solid #fed58a;
+  border-radius: 12px;
+  box-shadow: 0 2px 0 2px #352818bb;
+  font-size: 13px;
+  color: #fff3d6;
+}
+#playtest-bar button {
+  padding: 8px;
+}
+#playtest-bar button + button {
+  border-left: 1px solid #fbeac567;
+  color: #ffdf89;
+}
+#playtest-bar svg,
+#playtest-menu svg {
+  width: 18px;
+  height: 18px;
+}
+#playtest-menu {
+  max-width: min(94vw, 650px);
+  max-height: 89dvh;
+  font-size: 14px;
+  overscroll-behavior: contain;
+}
+#playtest-menu h2 {
+  margin-bottom: 4px;
+}
+#playtest-menu h2 span {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+#playtest-menu h2 span svg {
+  width: 26px;
+  height: 26px;
+  color: #316552;
+}
+#playtest-menu h3 {
+  margin: 14px 0 6px;
+  font:
+    700 17px Lora,
+    serif;
+}
+#playtest-menu .test-hint {
+  margin: 0 0 10px;
+  color: #634b35;
+}
+.test-controls:not(:empty) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  background: #f2dbad;
+  padding: 8px 12px;
+  border-radius: 12px;
+}
+.test-controls strong {
+  flex: 1 0 165px;
+}
+.test-clock {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#playtest-menu button[aria-pressed="true"],
+#playtest-menu .primary,
+#playtest-menu form button {
+  background: #285d4e;
+}
+.test-presets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+#playtest-menu button[data-scenario] {
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  background: #fff5dc;
+  color: #55341f;
+  border: 1px solid #c29a61;
+  box-shadow: 0 2px #cdab72;
+  padding: 9px;
+  margin: 0;
+  gap: 10px;
+}
+#playtest-menu button.featured {
+  background: #ffdf8a;
+  border-color: #ae671a;
+}
+#playtest-menu button[data-scenario]:hover {
+  background: #ffe7ac;
+  filter: none;
+}
+.test-presets b,
+.test-presets small {
+  display: block;
+}
+.test-presets b {
+  font-size: 14px;
+}
+.test-presets small {
+  margin-top: 2px;
+  font-size: 12px;
+  color: #725036;
+}
+.test-presets img {
+  width: 42px;
+  height: 43px;
+  object-fit: contain;
+}
+#playtest-menu form:not([hidden]),
+.test-files,
+.test-list > div {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+#playtest-menu form input {
+  flex: 1;
+  border: 1px solid #b98950;
+  border-radius: 8px;
+  background: #fffaf0;
+  min-width: 120px;
+}
+.test-list {
+  font-size: 13px;
+}
+.test-list > div {
+  border-top: 1px solid #c59c63;
+  padding: 4px 0;
+}
+.test-list span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.test-message:not(:empty) {
+  position: sticky;
+  bottom: 0;
+  background: #51351d;
+  color: #fff2cd;
+  border-radius: 8px;
+  padding: 8px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 740px) {
+  #playtest-bar {
+    right: 10px;
+    top: 119px;
+    font-size: 11px;
+  }
+  #playtest-bar button {
+    padding: 6px;
+  }
+  #playtest-menu {
+    padding: 14px;
+  }
+  .test-presets {
+    grid-template-columns: 1fr;
+  }
+  .test-clock {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2px 6px;
+  }
+  .test-clock button:nth-child(-n + 2) {
+    grid-column: span 2;
+  }
+  #playtest-menu .test-clock button {
+    padding: 6px 4px;
+  }
+}
+.test-loot {
+  margin: 10px 0;
+  padding: 9px 12px;
+  background: #f6dfa9;
+  border: 1px solid #b78950;
+  border-radius: 10px;
+}
+.test-loot summary {
+  cursor: var(--maple-action);
+  color: #285d4e;
+}
+.test-loot div {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  align-items: center;
+}
+.test-loot input,
+.test-loot select {
+  background: #fffaeb;
+  color: #55341f;
+  font: inherit;
+  border: 1px solid #bb8a50;
+  max-width: 100%;
+  padding: 5px;
+  border-radius: 6px;
+}
+.test-loot input {
+  width: 70px;
+}
+
+.test-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 10px;
+}
+.test-filter select {
+  background: #fff5dc;
+  color: #55341f;
+  border: 1px solid #b78950;
+  border-radius: 8px;
+  padding: 6px;
+  font: inherit;
+  font-size: 14px;
+}
+.test-presets h4 {
+  grid-column: 1/-1;
+  margin: 9px 0 2px;
+  font:
+    700 15px Lora,
+    serif;
+  color: #285d4e;
+}
