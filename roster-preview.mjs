@@ -87,12 +87,17 @@ try {
   await solo.locator("header .switch-face").click();
   await solo.locator('[data-op="helpMember:1000000"]').first().click();
   await solo.locator(".founder-return").waitFor();
-  const result = await solo.evaluate(() => {
+  const { t, players: [result] } = await solo.evaluate(() => {
     window.dispatchEvent(new Event("pagehide"));
-    return JSON.parse(localStorage["maple.world.7"]).players[0];
+    return JSON.parse(localStorage["maple.world.7"]);
   });
   assert.equal(result.controlledCharacterId, 0);
-  assert.equal(result.founder.hp, 50);
+  // The real-time scene keeps ticking between the rescue and the snapshot.
+  // Account for the regular 40-tick home regeneration after revival.
+  const revivedAt = result.founder.aidedUntil - 60;
+  assert.ok(Number.isInteger(revivedAt) && revivedAt <= t);
+  const healed = Math.floor(t / 40) - Math.floor(revivedAt / 40);
+  assert.equal(result.founder.hp, Math.min(100, 50 + healed));
   assert.equal(result.food, 1);
   assert.deepEqual(errors, []);
   console.log(
