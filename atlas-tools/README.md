@@ -1,0 +1,44 @@
+# Amberstory Mechanics Atlas
+
+The atlas is a static HTML file with inline artwork, data, styles and scripts. There is no report server. Open the downloaded file in a browser with JavaScript enabled. Source links point to the public main branch, so historical line numbers can move. Use the corresponding checkout when inspecting an older milestone.
+
+## Explore
+
+- **Map** starts at Crafting. Select a system, then a record to see its inputs, outputs and evidence. Export the current diagram as an SVG.
+- **Catalog** searches by name or ID. Try `recipe:bronzeAxe`, `quest:craft_pickaxe` and `preset:fresh`.
+- **Depth** compares progression, choices, dependencies and scaling in separate columns. Select a column to sort. Counts are proxies for comparing systems over time. See [measurement definitions and limitations](GRAPH.md).
+- **Scaling** plots actual rule functions. Select a chart, expand Exact samples or export the SVG.
+- **Simulations** shows seeds, assumptions and results. Scenarios include harvesting, combat, assembly, smelting, food, terrain, settlement pressure and Night Watch.
+- **Audit** lists candidate gaps and verified quest journeys. Check the indicated source before interpreting a missing link as a bug.
+- **History** accepts an older snapshot JSON for an offline comparison. Nothing is uploaded.
+
+## Generate
+
+Run from the game root after `npm ci` on Node 24.
+
+| Command | Result |
+| --- | --- |
+| `npm run atlas` | Generate the interactive report and current data under `atlas-output/`. Compare to the latest named milestone. |
+| `npm run atlas:check` | Type-check, run atlas tests, validate IDs and graph links, and compare independent JSON and HTML fingerprints across two timezones. |
+| `npm run atlas:browser` | Exercise an existing report in offline Chromium on a desktop and phone viewport. Requires Playwright Chromium. |
+| `npm run atlas:simulate` | Update just `atlas-output/simulations.json`. |
+| `npm run atlas:snapshot -- winter` | Create `atlas-history/winter.json` and point `atlas-history/latest` to it. Refuse to overwrite an existing name. |
+| `npm run atlas:diff -- launch winter` | Compare two saved snapshots and write the report, target JSON and `changes.json`. Accepts paths ending in .json as well as milestone names. Omit the second argument to compare with the current game. |
+
+Commit the named JSON and `latest` together. The launch milestone is the earliest source-controlled reference. Future commits can be checked out to regenerate any intermediate version. The workflow builds and compares a report for each pull request and push to main. Only a named milestone changes the long-term reference.
+
+## Reproducibility
+
+The source fingerprint includes the game root’s TypeScript, browser journeys, CSS, HTML and package manifests. The generator fingerprint covers atlas code, tests and styling. Both use sorted file names and LF line endings. Keep scratch scripts outside the game root. The snapshot includes no timestamps, local paths, branch names, credentials or machine stats. Images are part of the HTML fingerprint. The JSON and report intentionally differ when inputs or the comparison milestone change. The CLI compares canonical node contents including source positions. Moving a declaration alone can change a record. Link counts compare endpoints, relationship type and evidence, independent of line positions.
+
+The scanner uses the TypeScript 6 compiler API under the alias `typescript-parser`. The game uses TypeScript 7 for type checking. The npm scripts select the game compiler explicitly because the two packages expose identically named executables.
+
+## Optional local observations
+
+Create an array of aggregate counts in the ignored folder `atlas-private/`, for example `atlas-private/counts.json`.
+
+```json
+[{"id":"quest:craft_pickaxe","attempts":12,"completions":9,"interruptions":4}]
+```
+
+Run `npm run atlas:private -- atlas-private/counts.json`. Open `atlas-private/index.html` and choose Audit. The only accepted fields are a known record ID and nonnegative whole counts. The report embeds those counts, so keep it private. No command reads raw playtest logs, worlds, browser sessions or save files. Named snapshots and CI artifacts are generated without observations.

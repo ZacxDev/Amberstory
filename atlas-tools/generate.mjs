@@ -1,0 +1,43 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { canonical, hashSources, root, validate } from "./history.mjs";
+import { simulate } from "./simulation.ts";
+import { journeys } from "./journeys.ts";
+import { extract } from "./graph.ts";
+
+export async function generate() {
+  const version = JSON.parse(
+    readFileSync(join(root, "package.json"), "utf8"),
+  ).version;
+  const sourceHash = hashSources(
+    "",
+    /\.(ts|mjs|css|html)$|^package(-lock)?\.json$/,
+  );
+  const generatorHash = hashSources("atlas-tools", /\.(ts|js|mjs|css)$/);
+  const originalRandom = Math.random;
+  Math.random = () => {
+    throw Error("Use a fixed seed in atlas probes");
+  };
+  try {
+    const measurements = { ...(await simulate()), journeys: journeys() };
+    const graph = await extract(measurements);
+    const data = {
+      schemaVersion: 1,
+      name: "Amberstory",
+      version,
+      sourceHash,
+      generatorHash,
+      ...graph,
+      ...measurements,
+    };
+    data.metrics.verifiedQuests = new Set(
+      data.journeys.flatMap((j) => j.quests),
+    ).size;
+    data.metrics.curves = data.curves.length;
+    data.metrics.simulations = data.simulations.length;
+    // Strip undefined optional properties before validation and rendering.
+    return validate(JSON.parse(canonical(data)));
+  } finally {
+    Math.random = originalRandom;
+  }
+}

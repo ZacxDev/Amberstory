@@ -1,0 +1,152 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFileSync, readdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { join } from "node:path";
+
+export const root = fileURLToPath(new URL("../", import.meta.url));
+export const canonical = (value) =>
+  JSON.stringify(value, (_key, v) => {
+    if (typeof v === "number" && !Number.isFinite(v))
+      throw Error("Nonfinite measurement");
+    if (v && typeof v === "object" && !Array.isArray(v))
+      return Object.fromEntries(
+        Object.keys(v)
+          .sort()
+          .map((k) => [k, v[k]]),
+      );
+    return v;
+  }) + "\n";
+export const digest = (text) => createHash("sha256").update(text).digest("hex");
+export function hashSources(folder, extensions) {
+  const files = readdirSync(join(root, folder), { withFileTypes: true })
+    .filter((f) => f.isFile() && extensions.test(f.name))
+    .map((f) => f.name)
+    .sort();
+  return digest(
+    canonical(
+      files.map((file) => [
+        file,
+        digest(
+          readFileSync(join(root, folder, file), "utf8").replaceAll(
+            "\r\n",
+            "\n",
+          ),
+        ),
+      ]),
+    ),
+  );
+}
+const index = (rows) => new Map(rows.map((row) => [row.id, row]));
+const difference = (a, b) => [...a.keys()].filter((k) => !b.has(k)).sort();
+const changed = (a, b) =>
+  [...a.keys()]
+    .filter((k) => b.has(k) && canonical(a.get(k)) !== canonical(b.get(k)))
+    .sort();
+function changes(a, b) {
+  const left = index(a),
+    right = index(b);
+  return [
+    ...difference(left, right),
+    ...difference(right, left),
+    ...changed(left, right),
+  ].sort();
+}
+const edges = (s) =>
+  new Set(
+    s.edges.map(({ from, to, kind, evidence }) =>
+      canonical([from, to, kind, evidence]),
+    ),
+  );
+export function compare(before, after) {
+  validate(before);
+  validate(after);
+  const left = index(before.nodes),
+    right = index(after.nodes);
+  const oldEdges = edges(before),
+    newEdges = edges(after);
+  const metricKeys = new Set([
+    ...Object.keys(before.metrics),
+    ...Object.keys(after.metrics),
+  ]);
+  return {
+    from: before.sourceHash,
+    to: after.sourceHash,
+    added: difference(right, left),
+    removed: difference(left, right),
+    changed: changed(left, right),
+    metrics: Object.fromEntries(
+      [...metricKeys]
+        .sort()
+        .map((k) => [k, (after.metrics[k] ?? 0) - (before.metrics[k] ?? 0)]),
+    ),
+    addedEdges: difference(newEdges, oldEdges).length,
+    removedEdges: difference(oldEdges, newEdges).length,
+    changedCurves: changes(before.curves, after.curves),
+    changedSimulations: changes(before.simulations, after.simulations),
+  };
+}
+export function validate(s) {
+  assert.equal(s.schemaVersion, 1, "Unknown snapshot format");
+  assert.match(s.sourceHash, /^[a-f0-9]{64}$/);
+  for (const key of ["nodes", "curves", "simulations"]) {
+    assert.ok(Array.isArray(s[key]) && s[key].length > 0, "Empty " + key);
+    assert.equal(index(s[key]).size, s[key].length, "Duplicate IDs in " + key);
+    for (const row of s[key])
+      assert.ok(typeof row.id === "string" && row.id.length);
+  }
+  const ids = index(s.nodes);
+  assert.equal(s.metrics.nodes, ids.size);
+  assert.equal(s.metrics.edges, s.edges.length);
+  for (const link of s.edges) {
+    assert.ok(
+      ids.has(link.from) && ids.has(link.to),
+      "Dangling link " + link.from + " → " + link.to,
+    );
+    assert.ok(
+      ["declared", "inferred", "verified", "observed", "annotated"].includes(
+        link.evidence,
+      ),
+      "Unknown evidence " + link.evidence,
+    );
+  }
+  for (const f of s.findings)
+    assert.ok(ids.has(f.node), "Unknown finding target " + f.node);
+  for (const item of [...s.nodes, ...s.edges, ...s.curves, ...s.simulations]) {
+    assert.ok(
+      item.source &&
+        !item.source.startsWith("/") &&
+        !item.source.includes(".."),
+      "Invalid source " + item.source,
+    );
+  }
+  for (const value of Object.values(s.metrics))
+    assert.ok(Number.isFinite(value));
+  return s;
+}
+// External observations never enter the canonical graph or milestone files.
+export function observations(rows, snapshot) {
+  const ids = index(snapshot.nodes);
+  assert.ok(Array.isArray(rows));
+  const seen = new Set();
+  return rows
+    .map((row) => {
+      const { id, attempts, completions, interruptions } = row;
+      assert.ok(
+        ids.has(id) && !seen.has(id),
+        "Unknown or duplicate observation ID",
+      );
+      seen.add(id);
+      for (const n of [attempts, completions, interruptions])
+        assert.ok(Number.isSafeInteger(n) && n >= 0);
+      assert.ok(completions <= attempts, "More completions than attempts");
+      assert.deepEqual(Object.keys(row).sort(), [
+        "attempts",
+        "completions",
+        "id",
+        "interruptions",
+      ]);
+      return { id, attempts, completions, interruptions };
+    })
+    .sort((a, b) => (a.id < b.id ? -1 : 1));
+}

@@ -1,0 +1,60 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { extract } from "./graph.ts";
+import { scenarios } from "../playtest.ts";
+import { questIds } from "../quest-rewards.ts";
+import { industryRecipes } from "../industry.ts";
+import { readFileSync } from "node:fs";
+
+test("game graph is reproducible, grounded, and complete over audited registries", async () => {
+  const graph = await extract();
+  assert.equal(JSON.stringify(graph), JSON.stringify(await extract()));
+  const ids = new Set(graph.nodes.map((n) => n.id));
+  assert.equal(ids.size, graph.nodes.length);
+  for (const k of Object.keys(scenarios)) assert.ok(ids.has("preset:" + k), k);
+  for (const k of questIds) assert.ok(ids.has("quest:" + k), k);
+  for (const k of Object.keys(industryRecipes))
+    assert.ok(ids.has("recipe:" + k), k);
+  for (const e of graph.edges) assert.ok(ids.has(e.from) && ids.has(e.to));
+  const lines = new Map<string, number>();
+  for (const { source } of [...graph.nodes, ...graph.edges]) {
+    const [file, line] = source.split(":");
+    assert.ok(!file.startsWith("/") && !file.includes(".."), source);
+    if (!lines.has(file))
+      lines.set(
+        file,
+        readFileSync(new URL("../" + file, import.meta.url), "utf8").split("\n")
+          .length,
+      );
+    assert.ok(+line > 0 && +line <= lines.get(file)!, source);
+  }
+  const linked = (a: string, b: string, k: string) =>
+    graph.edges.some((e) => e.from === a && e.to === b && e.kind === k);
+  assert.ok(linked("preset:fresh", "quest:gather_axe", "starts at"));
+  assert.ok(linked("material:flake", "recipe:hand:axeHead", "consumed by"));
+  assert.ok(linked("recipe:hand:axeHead", "material:axeHead", "produces"));
+  assert.ok(linked("quest:forage", "job:wood", "enables in a preset"));
+  assert.ok(
+    graph.nodes
+      .filter((n) => n.kind === "system")
+      .every((n) => n.depth && n.coverage),
+  );
+  assert.ok(!graph.findings.some((f) => f.level === "error"));
+});
+
+test("recipe rollups reuse surplus and count separately required wheels", async () => {
+  const { nodes } = await extract();
+  const plan = (id: string) =>
+    nodes.find((n) => n.id === "recipe:" + id)!.details
+      .production as import("./production.ts").Plan;
+  assert.deepEqual(plan("assemble:axe:plantCord").materials, {
+    flintStone: 1,
+    wood: 1,
+    fiber: 2,
+  });
+  assert.equal(plan("assemble:axe:plantCord").ticks, 220);
+  assert.equal(plan("handcart").materials.wood, 16);
+  assert.equal(plan("handcart").materials.hide, 1);
+  assert.equal(plan("bronzeAxe").materials.copperOre, 6);
+  assert.equal(plan("bronzeAxe").surplus.bronze, 2);
+});

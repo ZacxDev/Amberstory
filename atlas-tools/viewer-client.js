@@ -1,0 +1,1079 @@
+"use strict";
+(() => {
+  const { nodes, edges, metrics, findings, curves, simulations } = snapshot;
+  const $ = (s) => document.querySelector(s);
+  const e = (s) =>
+    String(s ?? "")
+      .replaceAll("&", "&amp;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;");
+  const human = (s) =>
+    String(s)
+      .replace(/([a-z])([A-Z])/g, "$1 $2")
+      .replace(/[_-]/g, " ")
+      .replace(/^./, (c) => c.toUpperCase());
+  const num = (n) =>
+    typeof n === "number" ? String(Math.round(n * 10000) / 10000) : n;
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const order = [
+    "terrain",
+    "gathering",
+    "crafting",
+    "equipment",
+    "wildlife",
+    "survival",
+    "industry",
+    "combat",
+    "travel",
+    "trade",
+    "town",
+    "military",
+    "multiplayer",
+    "companions",
+    "progression",
+    "night",
+  ];
+  const systems = nodes
+    .filter((n) => n.kind === "system")
+    .sort(
+      (a, b) =>
+        order.indexOf(a.id.split(":")[1]) - order.indexOf(b.id.split(":")[1]),
+    );
+  const byGroup = new Map(systems.map((n) => [n.group, n]));
+  const source = (s) => {
+    const m = /^([a-zA-Z0-9_./-]+?)(?::(\d+))?$/.exec(s);
+    if (!m || m[1].startsWith("/") || m[1].includes("..")) return e(s);
+    return (
+      '<a href="https://github.com/ZacxDev/Amberstory/blob/main/' +
+      m[1] +
+      (m[2] ? "#L" + m[2] : "") +
+      '" target="_blank" rel="noopener noreferrer">' +
+      e(s) +
+      "</a>"
+    );
+  };
+  const views = [
+    "Map",
+    "Catalog",
+    "Depth",
+    "Scaling",
+    "Simulations",
+    "Audit",
+    "History",
+  ];
+  let view = "Map",
+    selected = byId.get("system:crafting") ?? systems[0] ?? nodes[0],
+    selectedCurve = 0,
+    selectedSim = 0;
+  let query = "",
+    kind = "",
+    group = "",
+    evidence = "",
+    sort = "",
+    diff = comparison,
+    pages = {};
+  const button = (key, text, cls = "") =>
+    '<button type="button" data-action="' +
+    e(key) +
+    '" class="' +
+    e(cls) +
+    '">' +
+    e(text) +
+    "</button>";
+  const nodeLink = (id, cls = "link") =>
+    byId.has(id)
+      ? '<button data-id="' +
+        e(id) +
+        '" class="' +
+        cls +
+        '">' +
+        e(byId.get(id).label) +
+        "</button>"
+      : e(id);
+  const badge = (text, cls = "") =>
+    '<span class="badge ' + e(cls) + '">' + e(text) + "</span>";
+  const panel = (body, cls = "") =>
+    '<section class="panel ' + cls + '">' + body + "</section>";
+  const row = (body) => '<div class="row">' + body + "</div>";
+  const select = (key, label, options, active) =>
+    '<select id="' +
+    key +
+    '" aria-label="' +
+    e(label) +
+    '">' +
+    options
+      .map(
+        ([k, v]) =>
+          '<option value="' +
+          e(k) +
+          '" ' +
+          (k == active ? "selected" : "") +
+          ">" +
+          e(v) +
+          "</option>",
+      )
+      .join("") +
+    "</select>";
+  const choices = (key, label, options, active) =>
+    select(
+      key,
+      label,
+      [
+        ["", label],
+        ...Array.from(new Set(options))
+          .sort()
+          .map((k) => [k, human(k)]),
+      ],
+      active,
+    );
+  const table = (cols, rows) =>
+    '<div class="scroller"><table><thead><tr>' +
+    cols.map((k) => "<th>" + k + "</th>").join("") +
+    "</tr></thead><tbody>" +
+    rows
+      .map(
+        (cells) =>
+          "<tr>" +
+          cells
+            .map(
+              (s, i) =>
+                "<td" +
+                (i === cells.length - 1 ? ' class="last"' : "") +
+                ">" +
+                s +
+                "</td>",
+            )
+            .join("") +
+          "</tr>",
+      )
+      .join("") +
+    "</tbody></table></div>";
+  const stats = (items) =>
+    '<div class="stats">' +
+    items
+      .map(
+        ([label, n]) =>
+          "<div><b>" + e(n) + "</b><small>" + e(label) + "</small></div>",
+      )
+      .join("") +
+    "</div>";
+  const dl = (vals) =>
+    "<dl>" +
+    Object.entries(vals)
+      .map(
+        ([k, v]) =>
+          "<div><dt>" + e(human(k)) + "</dt><dd>" + e(v) + "</dd></div>",
+      )
+      .join("") +
+    "</dl>";
+  const pretty = (data) =>
+    "<pre>" + e(JSON.stringify(data, null, 2)) + "</pre>";
+  function slice(id, items, draw, size = 20) {
+    if (!items.length) return "<p>No matching records.</p>";
+    const last = Math.ceil(items.length / size) - 1;
+    const p = (pages[id] = Math.min(last, pages[id] ?? 0));
+    return (
+      draw(items.slice(p * size, (p + 1) * size)) +
+      (last
+        ? '<div class="page">' +
+          (p ? button("prev:" + id, "‹ Previous") : "") +
+          "<small>" +
+          (p + 1) +
+          " / " +
+          (last + 1) +
+          "</small>" +
+          (p < last ? button("next:" + id, "Next ›") : "") +
+          "</div>"
+        : "")
+    );
+  }
+  function cards(ns) {
+    return (
+      '<div class="grid">' +
+      ns
+        .map(
+          (n) =>
+            '<button data-id="' +
+            e(n.id) +
+            '"><small>' +
+            e(n.group) +
+            " · " +
+            e(human(n.kind)) +
+            "</small>" +
+            e(n.label) +
+            "</button>",
+        )
+        .join("") +
+      "</div>"
+    );
+  }
+  const graphColors = ["#146750", "#b9662d", "#85a595"];
+  function svg(width, height, body, label) {
+    return (
+      '<svg xmlns="http://www.w3.org/2000/svg" width="' +
+      width +
+      '" height="' +
+      height +
+      '" viewBox="0 0 ' +
+      width +
+      " " +
+      height +
+      '" role="group" aria-label="' +
+      e(label) +
+      '" style="font-family:system-ui,sans-serif;min-width:' +
+      Math.min(width, 700) +
+      'px"><title>' +
+      e(label) +
+      "</title>" +
+      body +
+      "</svg>"
+    );
+  }
+  function cell(n, x, y, focus, meta) {
+    const dark = focus,
+      img = icons[n.id] || icons[byGroup.get(n.group)?.id];
+    const label = n.label.length > 21 ? n.label.slice(0, 19) + "…" : n.label;
+    return (
+      '<g tabindex="0" role="button" aria-label="' +
+      e(n.label) +
+      '" data-id="' +
+      e(n.id) +
+      '" transform="translate(' +
+      x +
+      " " +
+      y +
+      ')"><title>' +
+      e(n.label + " · " + meta) +
+      '</title><rect rx="12" width="182" height="72" fill="' +
+      (dark ? "#164d40" : "#fffdf6") +
+      '" stroke="' +
+      (dark ? "#d59c41" : "#b5b9a6") +
+      '" stroke-width="2"/>' +
+      (img
+        ? '<image href="' + img + '" x="8" y="13" width="41" height="45"/>'
+        : "") +
+      '<text x="55" y="31" fill="' +
+      (dark ? "white" : "#213f38") +
+      '" font-size="15" font-weight="700" ' +
+      (label.length > 13
+        ? 'textLength="118" lengthAdjust="spacingAndGlyphs"'
+        : "") +
+      ">" +
+      e(label) +
+      '</text><text x="55" y="51" font-size="12" fill="' +
+      (dark ? "#f8d289" : "#607468") +
+      '">' +
+      e(meta.slice(0, 18)) +
+      "</text></g>"
+    );
+  }
+  function productionPlan(plan) {
+    if (!plan) return "";
+    const amounts = (values) =>
+      Object.entries(values)
+        .map(([key, n]) => e(n) + " × " + nodeLink("material:" + key))
+        .join(", ");
+    return (
+      "<h3>One batch · " +
+      e(plan.ticks / 20) +
+      " s</h3><p>" +
+      amounts(plan.materials) +
+      "</p><ol>" +
+      plan.steps
+        .map(
+          (step) =>
+            "<li>" + e(step.batches) + " × " + nodeLink(step.id) + "</li>",
+        )
+        .join("") +
+      "</ol>" +
+      (Object.keys(plan.surplus).length
+        ? "<p>Left over · " + amounts(plan.surplus) + "</p>"
+        : "") +
+      "<small>Base processing time in sequence. Shared inputs use surplus first. Hand recipes preferred. Excludes travel, heat, station construction and bonuses.</small>"
+    );
+  }
+  function diagram() {
+    const overview = selected.kind === "system";
+    const points = new Map(),
+      links = [],
+      focus = selected.id;
+    const local = edges.filter(
+      (a) =>
+        (a.from === focus || a.to === focus) &&
+        (!evidence || a.evidence === evidence),
+    );
+    const members = nodes.filter(
+      (n) => n.group === selected.group && n.kind !== "system",
+    );
+    let h,
+      w,
+      extra = "";
+    if (overview) {
+      w = 885;
+      h = Math.ceil(systems.length / 4) * 116;
+      systems.forEach((n, i) =>
+        points.set(n.id, [
+          17 + (i % 4) * 223,
+          20 + Math.floor(i / 4) * 116,
+          nodes.filter((m) => m.group === n.group && m.kind !== "system")
+            .length + " records",
+        ]),
+      );
+      for (const a of local)
+        if (points.has(a.from) && points.has(a.to)) links.push(a);
+    } else {
+      const peers = [
+        ...new Set(local.map((a) => (a.from === focus ? a.to : a.from))),
+      ].filter((k) => k !== focus && byId.has(k));
+      const page = pages.peers ?? 0;
+      let left = 0,
+        right = 0;
+      for (const id of peers.slice(page * 8, page * 8 + 8)) {
+        const edge = local.find((a) => a.from === id || a.to === id);
+        links.push(edge);
+        points.set(id, [
+          edge.from === focus ? 497 : 10,
+          (edge.from === focus ? right++ : left++) * 92 + 10,
+          human(edge.kind),
+        ]);
+      }
+      w = 690;
+      h = Math.max(1, left, right) * 92;
+      points.set(focus, [254, h / 2 - 36, human(selected.kind)]);
+      extra = slice("peers", peers, () => "", 8);
+    }
+    const defs =
+      "<defs>" +
+      graphColors
+        .map(
+          (color, i) =>
+            '<marker id="end' +
+            i +
+            '" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="' +
+            color +
+            '"/></marker>',
+        )
+        .join("") +
+      "</defs>";
+    const paths = links
+      .map((a, i) => {
+        const [x, y] = points.get(a.from),
+          [u, v] = points.get(a.to),
+          color = a.from === focus ? 1 : 0;
+        let d;
+        if (!overview)
+          d =
+            "M" +
+            (x + 182) +
+            " " +
+            (y + 36) +
+            "C" +
+            (x + 222) +
+            " " +
+            (y + 36) +
+            " " +
+            (u - 40) +
+            " " +
+            (v + 36) +
+            " " +
+            (u - 3) +
+            " " +
+            (v + 36);
+        else {
+          const sy = v > y ? y + 72 : y,
+            ey = v > y ? v - 3 : v + 75,
+            dx = u > x ? 1 : -1;
+          const start = x + 91 + ((i % 5) - 2) * 10,
+            end = u + 91;
+          const mid = sy + (v > y ? 1 : -1) * (12 + (i % 3) * 5);
+          if (y === v)
+            d =
+              "M" +
+              start +
+              " " +
+              y +
+              "V" +
+              (y - 12 - (i % 3) * 3) +
+              "H" +
+              end +
+              "V" +
+              (v - 3);
+          else if (Math.abs(v - y) === 116)
+            d = "M" + start + " " + sy + "V" + mid + "H" + end + "V" + ey;
+          else {
+            const lane = x + 91 + dx * (103 + (i % 4) * 4);
+            d =
+              "M" +
+              start +
+              " " +
+              sy +
+              "V" +
+              mid +
+              "H" +
+              lane +
+              "V" +
+              (ey + (v > y ? -13 : 13)) +
+              "H" +
+              end +
+              "V" +
+              ey;
+          }
+        }
+        return (
+          '<path d="' +
+          d +
+          '" fill="none" stroke="' +
+          graphColors[color] +
+          '" stroke-width="2.4" stroke-linejoin="round" marker-end="url(#end' +
+          color +
+          ')"><title>' +
+          e(a.kind + " · " + a.evidence) +
+          "</title></path>"
+        );
+      })
+      .join("");
+    const drawing = svg(
+      w,
+      h,
+      defs +
+        paths +
+        [...points]
+          .map(([k, [x, y, meta]]) =>
+            cell(byId.get(k), x, y, k === focus, meta),
+          )
+          .join(""),
+      selected.label + " relationships",
+    );
+    const studiesHere = [
+      ...curves.flatMap((c, i) =>
+        c.system === selected.id || c.id === selected.id
+          ? [button("curve:" + i, "Chart · " + c.title)]
+          : [],
+      ),
+      ...simulations.flatMap((c, i) =>
+        c.system === selected.id || c.id === selected.id
+          ? [button("simulation:" + i, "Run · " + c.title)]
+          : [],
+      ),
+    ];
+    const detail = panel(
+      '<div class="eyebrow">' +
+        e(selected.group + " / " + human(selected.kind)) +
+        "</div><h2>" +
+        e(selected.label) +
+        "</h2><p>" +
+        e(selected.description) +
+        "</p><small>" +
+        source(selected.source) +
+        "</small>" +
+        productionPlan(selected.details?.production) +
+        (selected.depth ? "<h3>Depth</h3>" + dl(selected.depth) : "") +
+        (selected.coverage ? "<h3>Coverage</h3>" + dl(selected.coverage) : "") +
+        (Object.keys(selected.details ?? {}).length
+          ? "<details><summary>Rule details</summary>" +
+            pretty(selected.details) +
+            "</details>"
+          : "") +
+        (studiesHere.length
+          ? "<details><summary>Related measurements · " +
+            studiesHere.length +
+            '</summary><div class="stack">' +
+            studiesHere.join("") +
+            "</div></details>"
+          : "") +
+        row(
+          (!overview && byGroup.has(selected.group)
+            ? nodeLink(byGroup.get(selected.group).id, "primary")
+            : "") + button("catalog", "Browse " + selected.group),
+        ),
+      "detail",
+    );
+    return (
+      '<div class="split">' +
+      panel(
+        '<div class="scroller">' +
+          drawing +
+          "</div>" +
+          extra +
+          '<div class="legend"><span><i style="background:#146750"></i> Incoming</span><span><i style="background:#b9662d"></i> Outgoing</span><small>' +
+          (overview
+            ? "Select a system to trace its links."
+            : "One link per neighbor here. See all relations below.") +
+          "</small></div>",
+        "network",
+      ) +
+      detail +
+      "</div>" +
+      (overview
+        ? panel(
+            row(
+              '<h3 class="flex">' +
+                e(selected.group) +
+                " · " +
+                members.length +
+                " records</h3>" +
+                button("catalog", "Search group →"),
+            ) + slice("members", members, cards, 8),
+          )
+        : "") +
+      panel(
+        row(
+          '<h3 class="flex">Relationships · ' +
+            local.length +
+            "</h3>" +
+            choices(
+              "evidence",
+              "All evidence",
+              edges.map((a) => a.evidence),
+              evidence,
+            ),
+        ) +
+          slice("edges", local, (rows) =>
+            table(
+              ["From", "Relation", "To", "Evidence", "Source"],
+              rows.map((a) => [
+                nodeLink(a.from),
+                e(human(a.kind)),
+                nodeLink(a.to),
+                badge(a.evidence, a.evidence),
+                source(a.source),
+              ]),
+            ),
+          ),
+      )
+    );
+  }
+  const palette = [
+    "#146750",
+    "#bf5821",
+    "#6d4ea2",
+    "#00779c",
+    "#a23051",
+    "#ad7b00",
+    "#3668bd",
+    "#718331",
+  ];
+  function chart(c) {
+    const sets = c.series.filter((s) => s.points.length),
+      xy = sets.flatMap((s) => s.points),
+      xs = xy.map((p) => p[0]),
+      ys = xy.map((p) => p[1]);
+    if (!xy.length) return "<p>No samples.</p>";
+    const loX = Math.min(...xs),
+      hiX = Math.max(...xs),
+      loY = Math.min(0, ...ys),
+      hiY = Math.max(...ys);
+    const X = (x) => 88 + (740 * (x - loX)) / (hiX - loX || 1),
+      Y = (y) => 344 - (297 * (y - loY)) / (hiY - loY || 1);
+    let body = '<g fill="#44594e" font-size="13">';
+    const label = (x, y, s, a = "middle") =>
+      '<text x="' +
+      x +
+      '" y="' +
+      y +
+      '" text-anchor="' +
+      a +
+      '">' +
+      e(s) +
+      "</text>";
+    for (let i = 0; i <= 5; i++) {
+      const y = 344 - (i * 297) / 5;
+      body +=
+        '<path d="M88 ' +
+        y +
+        ' H828" stroke="#cbc8ba"/>' +
+        label(78, y + 4, num(loY + (i * (hiY - loY)) / 5), "end") +
+        label(88 + (740 * i) / 5, 370, num(loX + (i * (hiX - loX)) / 5));
+    }
+    body +=
+      label(88, 24, c.yLabel, "start") + label(458, 401, c.xLabel) + "</g>";
+
+    sets.forEach((s, i) => {
+      const color = palette[i % palette.length];
+      body +=
+        '<path d="' +
+        s.points
+          .map(
+            ([x, y], j) =>
+              (j ? "L" : "M") + X(x).toFixed(2) + " " + Y(y).toFixed(2),
+          )
+          .join("") +
+        '" fill="none" stroke="' +
+        color +
+        '" stroke-width="2.6"><title>' +
+        e(s.label) +
+        "</title></path>";
+      body += s.points
+        .map(
+          ([x, y]) =>
+            '<circle cx="' +
+            X(x) +
+            '" cy="' +
+            Y(y) +
+            '" r="' +
+            (s.points.length > 40 ? 1.8 : 3.8) +
+            '" fill="' +
+            color +
+            '"><title>' +
+            e(s.label + " · " + x + " → " + y) +
+            "</title></circle>",
+        )
+        .join("");
+
+      body += label(
+        86 + (i % 3) * 260,
+        433 + Math.floor(i / 3) * 24,
+        s.label,
+        "start",
+      ).replace("<text", '<text font-size="14" fill="' + color + '"');
+    });
+    const maps = sets.map((s) => new Map(s.points));
+    return (
+      '<div class="scroller">' +
+      svg(890, 437 + 24 * Math.ceil(sets.length / 3), body, c.title) +
+      "</div><details><summary>Exact samples</summary>" +
+      table(
+        [e(c.xLabel), ...sets.map((s) => e(s.label))],
+        [...new Set(xs)]
+          .sort((a, b) => a - b)
+          .map((x) => [x, ...maps.map((m) => e(m.get(x) ?? "–"))]),
+      ) +
+      "</details>"
+    );
+  }
+  function studies() {
+    const scale = view === "Scaling",
+      items = scale ? curves : simulations;
+    const a = items[scale ? selectedCurve : selectedSim];
+    if (!a) return panel("No studies.");
+    const links = items
+      .map((m, i) => button("study:" + i, m.title, m === a ? "active" : ""))
+      .join("");
+    const keys = [...new Set((a.rows ?? []).flatMap((r) => Object.keys(r)))];
+    const result = scale
+      ? chart(a)
+      : '<div class="legend">' +
+        a.seeds.map((seed) => badge("Seed " + seed)).join("") +
+        table(
+          keys.map((k) => e(human(k))),
+          a.rows.map((r) => keys.map((k) => e(r[k]))),
+        ) +
+        "<h3>Assumptions</h3><ul>" +
+        a.assumptions.map((x) => "<li>" + e(x) + "</li>").join("") +
+        "</ul>";
+    return (
+      '<div class="split">' +
+      panel(
+        "<h2>" +
+          e(a.title) +
+          "</h2><p>" +
+          e(a.description) +
+          "</p>" +
+          result +
+          row(nodeLink(a.system) + "<small>" + source(a.source) + "</small>"),
+      ) +
+      panel('<div class="stack">' + links + "</div>") +
+      "</div>"
+    );
+  }
+  function depth() {
+    const keys = [
+      "progression",
+      "choices",
+      "dependencies",
+      "scaling",
+      "quests",
+      "verified",
+      "presets",
+      "tests",
+      "walkthroughs",
+    ];
+    const val = (n, k) => n.depth?.[k] ?? n.coverage?.[k] ?? 0;
+    const data = systems.slice().sort((a, b) => val(b, sort) - val(a, sort));
+    const largest = keys.map((k) => Math.max(1, ...data.map((n) => val(n, k))));
+    return panel(
+      "<h3>System depth and coverage</h3><p>Sort by column. Each bar compares raw counts within that column. Progression counts quest milestones, choices count catalog options, dependencies count annotated upstream systems and scaling counts audited functions. These measures do not assess game quality.</p>" +
+        table(
+          [
+            "System",
+            ...keys.map((k) =>
+              button("sort:" + k, human(k) + (k === sort ? " ↓" : "")),
+            ),
+          ],
+          data.map((n) => [
+            nodeLink(n.id),
+            ...keys.map(
+              (k, i) =>
+                val(n, k) +
+                '<span class="bar" style="width:' +
+                Math.round((42 * val(n, k)) / largest[i]) +
+                'px"></span>',
+            ),
+          ]),
+        ) +
+        "<p>Coverage counts distinct quests seen at preset start, quests earned in verified journeys, linked presets, test files and browser walkthrough files. A linked test may cover only one path. No link means evidence is missing.</p>",
+    );
+  }
+  function diffView() {
+    const d = diff;
+    const intro = panel(
+      '<h3>Compare snapshots</h3><p>Choose an earlier atlas JSON file. Comparisons run entirely in this browser.</p><input type="file" id="previous" accept=".json,application/json"><p id="status"></p>',
+    );
+    if (!d) return intro;
+    return (
+      intro +
+      panel(
+        "<small>" +
+          e(String(d.from).slice(0,12)) +
+          " → " +
+          e(String(d.to).slice(0,12)) +
+          "</small>" +
+          stats([
+            ["Added", d.added.length],
+            ["Removed", d.removed.length],
+            ["Changed", d.changed.length],
+            ["New links", d.addedEdges],
+            ["Removed links", d.removedEdges],
+          ]) +
+          dl(
+            Object.fromEntries(
+              Object.entries(d.metrics).filter(([, n]) => n !== 0),
+            ),
+          ) +
+          ["added", "removed", "changed", "changedCurves", "changedSimulations"]
+            .map(
+              (k) =>
+                "<details><summary>" +
+                human(k) +
+                " · " +
+                d[k].length +
+                "</summary><ul>" +
+                d[k].map((id) => "<li>" + nodeLink(id) + "</li>").join("") +
+                "</ul></details>",
+            )
+            .join(""),
+      )
+    );
+  }
+  function compare(old) {
+    const next = snapshot;
+    if (old.schemaVersion !== next.schemaVersion || old.name !== next.name)
+      throw Error();
+    const canonical = (obj) =>
+      JSON.stringify(obj, (_, v) =>
+        v && typeof v === "object" && !Array.isArray(v)
+          ? Object.fromEntries(
+              Object.keys(v)
+                .sort()
+                .map((k) => [k, v[k]]),
+            )
+          : v,
+      );
+    const index = (list) => new Map(list.map((n) => [n.id, canonical(n)]));
+    function changes(a, b) {
+      const x = index(a),
+        y = index(b);
+      return [...new Set([...x.keys(), ...y.keys()])]
+        .filter((k) => x.get(k) !== y.get(k))
+        .sort();
+    }
+    const a = index(old.nodes),
+      b = index(next.nodes);
+    const subtract = (x, y) => [...x.keys()].filter((k) => !y.has(k));
+    const hashes = (arr) =>
+      new Set(
+        arr.map(({ from, to, kind, evidence }) =>
+          canonical([from, to, kind, evidence]),
+        ),
+      );
+    const before = hashes(old.edges),
+      after = hashes(next.edges);
+    return {
+      from: old.sourceHash,
+      to: next.sourceHash,
+      added: subtract(b, a).sort(),
+      removed: subtract(a, b).sort(),
+      changed: changes(old.nodes, next.nodes).filter(
+        (k) => a.has(k) && b.has(k),
+      ),
+      changedCurves: changes(old.curves, next.curves),
+      changedSimulations: changes(old.simulations, next.simulations),
+      addedEdges: subtract(after, before).length,
+      removedEdges: subtract(before, after).length,
+      metrics: Object.fromEntries(
+        [...new Set([...Object.keys(metrics), ...Object.keys(old.metrics)])]
+          .sort()
+          .map((k) => [k, (metrics[k] ?? 0) - (old.metrics[k] ?? 0)]),
+      ),
+    };
+  }
+  function audit() {
+    const records = findings.filter((f) => !kind || kind === f.level);
+    const obs = snapshot.observations ?? [];
+    return (
+      panel(
+        "<h3>Review queue · " +
+          records.length +
+          "</h3><p>Review missing links before treating them as gameplay gaps. Declared links come from code definitions, observed links from simulations, inferred links from static analysis and annotated links from design mappings. Check the source for the scope of any verified assertion.</p>" +
+          slice("findings", records, (r) =>
+            table(
+              ["Level", "Record", "Finding"],
+              r.map((f) => [
+                badge(f.level, f.level),
+                nodeLink(f.node),
+                '<div class="wrap">' + e(f.message) + "</div>",
+              ]),
+            ),
+          ) +
+          "<details><summary>All snapshot counts</summary>" +
+          dl(metrics) +
+          "</details>",
+      ) +
+      panel(
+        "<h3>Verified playthroughs</h3><p>Each journey checks newly earned quest IDs in a fresh preset. Times count simulation ticks at 20 ticks per second.</p>" +
+          table(
+            ["Start", "Ticks", "Earned quests"],
+            (snapshot.journeys ?? []).map((j) => [
+              nodeLink("preset:" + j.preset),
+              e(j.ticks),
+              '<div class="wrap">' +
+                j.quests.map((q) => nodeLink("quest:" + q)).join(" · ") +
+                "</div>",
+            ]),
+          ),
+      ) +
+      (obs.length
+        ? panel(
+            "<h3>Local observations</h3>" +
+              table(
+                ["Record", "Attempts", "Completions", "Interruptions"],
+                obs.map((o) => [
+                  nodeLink(o.id),
+                  e(o.attempts),
+                  e(o.completions),
+                  e(o.interruptions),
+                ]),
+              ),
+          )
+        : "")
+    );
+  }
+  function catalog() {
+    const filtered = nodes.filter(
+      (n) =>
+        (!group || n.group === group) &&
+        (!kind || n.kind === kind) &&
+        (!query ||
+          [n.label, n.id, n.description, n.source]
+            .join(" ")
+            .toLowerCase()
+            .includes(query.toLowerCase())),
+    );
+    return panel(
+      "<h3>" +
+        filtered.length +
+        " matching records</h3>" +
+        slice("catalog", filtered, cards, 32),
+    );
+  }
+  function render() {
+    $("#build").textContent =
+      "v" + snapshot.version + " / " + snapshot.sourceHash.slice(0, 10);
+    $("nav").innerHTML = views
+      .map((k) => button("view:" + k, k, k === view ? "active" : ""))
+      .join("");
+    $("#tools").innerHTML =
+      "<h2>" +
+      ({
+        Map: "Mechanics map",
+        Audit: "Reconciliation",
+        Depth: "Depth profile",
+      }[view] ?? view) +
+      "</h2>" +
+      (view === "Map"
+        ? button("all", "Overview") + button("search", "Search records")
+        : "") +
+      (view === "Map" || view === "Scaling"
+        ? button("export", "Export SVG", "primary")
+        : "") +
+      (view === "Catalog"
+        ? '<input type="search" id="query" aria-label="Search records" placeholder="Search records or files…" value="' +
+          e(query) +
+          '">' +
+          choices(
+            "group",
+            "All systems",
+            nodes.map((n) => n.group),
+            group,
+          ) +
+          choices(
+            "kind",
+            "All types",
+            nodes.map((n) => n.kind),
+            kind,
+          ) +
+          button("reset", "Reset")
+        : "") +
+      (view === "Audit"
+        ? choices(
+            "kind",
+            "All levels",
+            findings.map((n) => n.level),
+            kind,
+          )
+        : "");
+    $("#output").innerHTML =
+      view === "Map"
+        ? stats([
+            ["Systems", systems.length],
+            ["Records", nodes.length],
+            ["Relationships", edges.length],
+            ["Curves", curves.length],
+            ["Simulations", simulations.length],
+            ["Findings", findings.length],
+          ]) + diagram()
+        : view === "Depth"
+          ? depth()
+          : view === "Catalog"
+            ? catalog()
+            : view === "History"
+              ? diffView()
+              : view === "Audit"
+                ? audit()
+                : studies();
+    // Preserve the full-size export and start the smaller viewport on the selected node.
+    const pane = $(".network .scroller");
+    if (pane) {
+      const active = [...pane.querySelectorAll("[data-id]")].find(
+        (n) => n.dataset.id === selected.id,
+      );
+      if (active) {
+        const r = active.getBoundingClientRect();
+        pane.scrollLeft =
+          r.left -
+          pane.getBoundingClientRect().left -
+          (pane.clientWidth - r.width) / 2;
+      }
+    }
+  }
+  function download() {
+    const image = $("#output svg")?.cloneNode(true);
+    if (!image) return;
+    image.removeAttribute("style");
+    const desc = document.createElementNS(image.namespaceURI, "desc");
+    desc.textContent =
+      "Amberstory Mechanics Atlas · Artwork © ZacxDev, CC BY 4.0 · https://github.com/ZacxDev/Amberstory · https://creativecommons.org/licenses/by/4.0/";
+    image.prepend(desc);
+    image.style.background = "#fffdf8";
+    image.setAttribute("font-family", "sans-serif");
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(
+      new Blob([new XMLSerializer().serializeToString(image)], {
+        type: "image/svg+xml",
+      }),
+    );
+    link.download =
+      "amberstory-" +
+      (view === "Map" ? selected.id : curves[selectedCurve].id).replace(
+        /[^a-z0-9-]/gi,
+        "-",
+      ) +
+      ".svg";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+  document.addEventListener("click", (evt) => {
+    const action = evt.target.closest("[data-id],[data-action]");
+    if (!action || action.disabled) return;
+    const id = action.dataset.id;
+    const [command, arg] = (action.dataset.action || "").split(":");
+    if (command === "export") return download();
+    if (command === "next" || command === "prev")
+      pages[arg] += command === "next" ? 1 : -1;
+    else {
+      pages = {};
+      if (id) {
+        selected = byId.get(id);
+        view = "Map";
+        evidence = "";
+      }
+      if (command === "all") {
+        selected = byId.get("system:crafting") ?? systems[0];
+        evidence = "";
+      }
+      if (
+        command === "view" ||
+        command === "catalog" ||
+        command === "search" ||
+        command === "reset"
+      ) {
+        view = arg ?? "Catalog";
+        query = "";
+        group = command === "catalog" ? selected.group : "";
+        kind = "";
+      }
+      if (command === "sort") sort = arg;
+      if (command === "curve") {
+        view = "Scaling";
+        selectedCurve = Number(arg);
+      }
+      if (command === "simulation") {
+        view = "Simulations";
+        selectedSim = Number(arg);
+      }
+      if (command === "study") {
+        if (view === "Scaling") selectedCurve = Number(arg);
+        else selectedSim = Number(arg);
+      }
+    }
+    render();
+    if (command === "search") $("#query").focus();
+    if (
+      id ||
+      command === "view" ||
+      command === "catalog" ||
+      command === "study" ||
+      command === "curve" ||
+      command === "simulation" ||
+      command === "all"
+    )
+      window.scrollTo(0, 0);
+  });
+  document.addEventListener("keydown", (evt) => {
+    if (
+      evt.target.matches("svg [data-id]") &&
+      ["Enter", " "].includes(evt.key)
+    ) {
+      evt.preventDefault();
+      evt.target.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    }
+  });
+  document.addEventListener("change", async (evt) => {
+    const input = evt.target;
+    if (input.id === "previous") {
+      try {
+        diff = compare(JSON.parse(await input.files[0].text()));
+        render();
+      } catch {
+        $("#status").textContent =
+          "Choose a valid Amberstory atlas snapshot of the same schema version.";
+      }
+      return;
+    }
+    if (input.id === "kind") kind = input.value;
+    else if (input.id === "group") group = input.value;
+    else if (input.id === "evidence") evidence = input.value;
+    else return;
+    pages = {};
+    render();
+  });
+  document.addEventListener("input", (evt) => {
+    if (evt.target.id === "query") {
+      query = evt.target.value;
+      pages = {};
+      $("#output").innerHTML = catalog();
+    }
+  });
+  render();
+})();

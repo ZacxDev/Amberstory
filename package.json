@@ -5,7 +5,7 @@
   "scripts": {
     "test": "tsx --test test.ts *.test.ts scripts/art.test.mjs",
     "dev": "tsx server.ts",
-    "build": "tsc --noEmit && vite build",
+    "build": "npm run typecheck && vite build",
     "start": "tsx server.ts --production",
     "host": "if [ -x ./deploy/start-local.sh ]; then exec ./deploy/start-local.sh; else npm start; fi",
     "preview-test": "node preview.mjs",
@@ -15,8 +15,17 @@
     "prebuild": "node scripts/check-art.mjs && tsx --test design.test.ts",
     "check:art": "node scripts/check-art.mjs --rebuild",
     "art:review": "node --import tsx scripts/review-art.mjs",
-    "check": "tsc --noEmit && npm test",
-    "verify": "npm run check && npm run check:art && npm run art:review"
+    "check": "npm run typecheck && npm test",
+    "verify": "npm run check && npm run check:art && npm run art:review",
+    "typecheck": "node node_modules/typescript/bin/tsc --noEmit",
+    "atlas": "node --import tsx atlas-tools/cli.mjs build",
+    "atlas:snapshot": "node --import tsx atlas-tools/cli.mjs snapshot",
+    "atlas:diff": "node --import tsx atlas-tools/cli.mjs diff",
+    "atlas:simulate": "node --import tsx atlas-tools/cli.mjs simulate",
+    "atlas:private": "node --import tsx atlas-tools/cli.mjs private",
+    "atlas:test": "node --import tsx --test atlas-tools/*.test.ts",
+    "atlas:check": "npm run typecheck -- -p atlas-tools/tsconfig.json && npm run atlas:test && node --import tsx atlas-tools/cli.mjs check",
+    "atlas:browser": "node atlas-tools/viewer-smoke.mjs atlas-output/index.html"
   },
   "keywords": [],
   "author": "",

@@ -2,6 +2,10 @@
 
 Build a riverside settlement from the first flint flake to a working bronze industry. Recruit residents, equip a night watch and explore six connected regions in an isometric browser RPG. Play solo or host a separate invite-only world.
 
+[Download the offline Mechanics Atlas](https://github.com/ZacxDev/Amberstory/releases/latest/download/Amberstory-Atlas.html) · [Launch snapshot](atlas-history/launch.json) · [How the atlas works](atlas-tools/README.md)
+
+[![Amberstory Mechanics Atlas showing how crafting connects to other game systems](docs/mechanics-map.png)](https://github.com/ZacxDev/Amberstory/releases/latest/download/Amberstory-Atlas.html)
+
 ## Run locally
 
 Use Node.js 24 and npm. From the repository root run
@@ -15,6 +19,12 @@ PORT=5174 npm start
 Open [Amberstory](http://127.0.0.1:5174/). A campaign belongs to its browser origin, including the port. Keep using the same origin to resume. For development use `PORT=5174 npm run dev` instead of the production server. Both servers use port 5173 when PORT is unset.
 
 Read [the design contract](DESIGN.md) for gameplay rules and their regression tests. Run `npm run check` for type, asset and simulation checks. Full `npm run verify` also needs ImageMagick 7 and Playwright Chromium (`npx playwright install chromium`). The server stores multiplayer state locally in an ignored directory. Keep saves, local diagnostics and access codes private.
+
+## Explore the mechanics
+
+Run `npm run atlas` and open `atlas-output/index.html`. Select a system, search for a recipe or quest, compare progression and coverage, inspect difficulty curves and export SVGs. Try **Catalog → Bronze axe** to see the production chain from ore to finished gear.
+
+[Atlas commands and snapshot history](atlas-tools/README.md) · [Evidence and measurement definitions](atlas-tools/GRAPH.md)
 
 ## License
 

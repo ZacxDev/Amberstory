@@ -1,0 +1,38 @@
+// Inline all runtime resources. No fetch, CDN or local server is needed.
+import { readFileSync } from "node:fs";
+const asset = (file) => readFileSync(new URL(file, import.meta.url));
+const artwork = {
+  progression: "fieldbook",
+  combat: "bronze-axe",
+  night: "moonlamp",
+  survival: "campfire",
+  companions: "fox",
+  crafting: "bench",
+  industry: "clay-furnace",
+  town: "settlement-town",
+  gathering: "basket",
+  military: "tower",
+  equipment: "bronze-body",
+  terrain: "autumn-maple",
+  travel: "trail-sign-Ridge",
+  trade: "gold",
+  wildlife: "bee",
+  multiplayer: "house-0",
+};
+const data = (obj) => JSON.stringify(obj).replaceAll("<", "\\u003c");
+export function render(snapshot, diff = null) {
+  const art = Object.fromEntries(
+    Object.entries(artwork).map(([id, file]) => [
+      "system:" + id,
+      "data:image/webp;base64," +
+        asset("../public/art/" + file + ".webp").toString("base64"),
+    ]),
+  );
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Amberstory · Mechanics Atlas</title><style>${asset("viewer.css")}</style></head>
+<body><header><div class="row frame"><img width="46" height="46" alt="" src="${art["system:progression"]}"><h1>Amberstory <em>Mechanics Atlas</em></h1><small id="build"></small></div><nav class="row frame" aria-label="Views"></nav></header>
+<main class="frame"><div id="tools"></div><div id="output"></div></main>
+<footer class="frame">Generated from Amberstory · Artwork © <a href="https://github.com/ZacxDev/Amberstory">ZacxDev</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · The atlas works offline. Source links open GitHub.</footer>
+<script>const snapshot=${data(snapshot)}, comparison=${data(diff)}, icons=${data(art)};</script><script>${asset("viewer-client.js")}</script></body></html>`;
+}
