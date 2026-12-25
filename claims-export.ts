@@ -2,7 +2,7 @@
 // usage: npm run claims:export -- FILE
 import { writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { claimDigest, ledger, problems } from "./claims-doc.ts";
+import { claimDigest, ledger, linkText, problems } from "./claims-doc.ts";
 import { claims, coverage, sources } from "./claims.ts";
 
 export function exportClaims() {
@@ -26,6 +26,8 @@ export function exportClaims() {
       note: c.note,
       departs: c.departs,
       usedBy: usedBy.get(id) ?? [],
+      // Steps inside recipes: what is needed → what it makes.
+      steps: linkText(id),
       sources: c.kind === "historical" ? group(c.cites) : [],
     })),
   };

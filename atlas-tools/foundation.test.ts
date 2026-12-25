@@ -9,15 +9,18 @@ import { readFileSync } from "node:fs";
 
 const { nodes } = await extract();
 
-test("every material, recipe, kit, good and project shows a claim", () => {
+test("every piece of content shows a claim", () => {
   const view = claimView(nodes);
   assert.equal(view.claims.length, Object.keys(claims).length);
   for (const n of nodes)
-    if (["material", "recipe", "kit", "good", "project"].includes(n.kind))
+    if (["material", "recipe", "kit", "good", "project", "plan", "item", "furnishing", "enemy", "resource", "gem", "lighting"].includes(n.kind))
       assert.ok(view.byRecord[n.id]?.length, n.id);
   assert.equal(view.byRecord["recipe:bronze"][0], view.byRecord["material:bronze"][0]);
   // Tanning has no registry entry of its own and shares the leather claim.
-  assert.deepEqual(view.byRecord["recipe:tan"], view.byRecord["material:leather"]);
+  assert.equal(view.byRecord["recipe:tan"][0], view.byRecord["material:leather"][0]);
+  // A recipe also shows the claims behind its steps, after its own label.
+  assert.equal(view.byRecord["recipe:bronzeSpear"][0], "bronze-casting");
+  assert.ok(view.byRecord["recipe:bronzeSpear"].includes("socketed-spears"));
   assert.equal(view.byRecord["recipe:assemble:axe:plantCord"].length > 0, true);
   const metals = view.claims.find((c) => c.id === "planned-metals")!;
   assert.deepEqual([metals.records, metals.planned], [[], ["Embersteel", "moonsteel"]]);
@@ -28,6 +31,9 @@ test("a record without a claim, or a claim without a record, stops the Atlas", (
   const extra = { ...nodes.find((n) => n.id === "material:wood")!, id: "material:mithril" };
   assert.throws(() => claimView([...nodes, extra]), /No historical claim for material:mithril/);
   assert.throws(() => claimView(nodes.filter((n) => n.id !== "good:honey")), /No Atlas record for claimed good:honey/);
+  const monster = { ...nodes.find((n) => n.kind === "enemy")!, id: "enemy:newBeast" };
+  assert.throws(() => claimView([...nodes, monster]), /No historical claim for enemy:newBeast/);
+  assert.throws(() => claimView([...nodes, { ...extra, id: "spell:frost", kind: "spell" }]), /New kind of record spell/);
 });
 
 test("health reports the rules, the shortages and the open reviews", () => {

@@ -1,5 +1,5 @@
 // Historical sources, progression rules and material shortages for the Atlas.
-import { claimDigest, ledger, problems } from "../claims-doc.ts";
+import { claimDigest, ledger, linkClaims, links, problems } from "../claims-doc.ts";
 import { claims, coverage, sources, type Claim } from "../claims.ts";
 import { preset } from "../playtest.ts";
 import {
@@ -24,6 +24,13 @@ export type ClaimView = {
   byRecord: Record<string, string[]>;
 };
 const hand = (k: string) => "recipe:hand:" + k;
+const alias: Record<string, string[]> = {
+  "enemy:boar": ["mixed-wildlife"],
+  "resource:boar": ["mixed-wildlife"],
+  "resource:bird": ["mixed-wildlife"],
+  "resource:buck": ["antler-growth"],
+  "resource:pineResin": ["pine-resin"],
+};
 const recordIds: Record<string, (k: string, nodes: Map<string, AtlasNode>) => string[]> = {
   materials: (k) => ["material:" + k],
   industry: (k) => ["recipe:" + k],
@@ -34,8 +41,29 @@ const recordIds: Record<string, (k: string, nodes: Map<string, AtlasNode>) => st
   works: (k) => ["plan:" + k.split(" ")[0]],
   goods: (k) => ["good:" + k],
   projects: (k) => ["project:" + k],
+  plans: (k) => ["plan:" + k],
+  items: (k) => ["item:" + k],
+  furnishings: (k) => ["furnishing:" + k.replace(" ", ":")],
+  creatures: (k) => ["enemy:" + k],
+  resources: (k) => ["resource:" + k],
+  gems: (k) => ["gem:" + k],
+  lamps: (k) => ["lighting:" + k],
+  paths: (k) => ["surface:" + k],
+  // Wild animals have no records of their own.
+  animals: () => ["system:wildlife"],
+  species: () => ["system:wildlife"],
 };
-const labelled = new Set(["material", "recipe", "kit", "good", "project"]);
+const labelled = new Set(["material", "recipe", "kit", "good", "project", "plan", "item",
+  "furnishing", "enemy", "resource", "gem", "lighting"]);
+// Every other kind of record, and why it needs no claim. A new kind stops the
+// Atlas until it is added here or above.
+const unlabelled: Record<string, string> = {
+  test: "code", walkthrough: "code", module: "code", command: "code", preset: "test worlds",
+  sim: "test runs", rule: "game rules", curve: "game rules", risk: "game rules", rarity: "game rules",
+  skill: "game rules", lot: "sells covered materials", weapon: "groups covered items",
+  surface: "paths are covered, natural ground is scenery", quest: "story", chapter: "story", contact: "story",
+  region: "invented places", job: "assigns covered work", activity: "assigns covered work", system: "groups records",
+};
 
 export function claimView(list: AtlasNode[]): ClaimView {
   const nodes = new Map(list.map((n) => [n.id, n]));
@@ -54,6 +82,18 @@ export function claimView(list: AtlasNode[]): ClaimView {
       if (!records.length) throw Error(`No Atlas record for ${group}.${key}`);
       for (const record of records) add(record, ids);
     }
+  // Bosses, wolves and carcasses the Atlas lists under another name.
+  for (const [record, ids] of Object.entries(alias))
+    if (nodes.has(record)) add(record, ids);
+  // The steps inside a recipe follow its own label.
+  for (const rule of progressionRules()) {
+    const record = [`recipe:${rule.id}`, `recipe:${rule.id === "dry" ? "drySinew" : rule.id === "camp:food" ? "roastMeat" : rule.id.replace("camp:", "")}`,
+      rule.id, rule.id.replace(/^build:(\w+):\d+$/, "plan:$1")].find((id) => nodes.has(id));
+    if (record) add(record, rule.needs.flatMap((n) => linkClaims(`${n} > ${rule.makes}`)));
+  }
+  const kinds = list.filter((n) => !labelled.has(n.kind) && !unlabelled[n.kind]);
+  if (kinds.length)
+    throw Error(`New kind of record ${kinds[0].kind} (${kinds[0].id}): give it claims or a reason in atlas-tools/foundation.ts`);
   // Rack work has no registry of its own and shares its product's claims.
   for (const n of list)
     if (labelled.has(n.kind) && !byRecord[n.id]) {
@@ -132,7 +172,7 @@ export function foundation(view: ClaimView) {
     status: faults.length ? "fail" : open ? "review" : "pass",
     detail: faults.length
       ? faults.join(". ")
-      : `Every material and recipe has a cited claim or is labelled simplified or invented. ${open ? `${open} of ${view.claims.length} claims await review${weak ? `, and the evidence is disputed or missing for ${weak}` : ""}.` : "All claims are reviewed."}`,
+      : `Every material, recipe, building, furnishing, animal and creature has a cited claim or is labelled simplified or invented, and so does each of the ${links().length} steps inside recipes. ${open ? `${open} of ${view.claims.length} claims await review${weak ? `, and the evidence is disputed or missing for ${weak}` : ""}.` : "All claims are reviewed."}`,
   });
   return { checks, shortages: shortages.map(({ steps: _, ...r }) => r) };
 }

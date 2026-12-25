@@ -134,7 +134,7 @@ globalThis.amberSources = (snapshot, ui) => {
     return (
       panel(
         "<h3>" + (claims.length - open) + " of " + claims.length + " claims reviewed</h3>" +
-          "<p>Each material and recipe links to a claim about the real world, or is labelled simplified or invented. Unreviewed claims were researched with sources but have not been checked by the game’s author. “Supported” means agents found independent sources that agree. It is not a review. The most doubtful come first.</p>" +
+          "<p>Each material, recipe, building, furnishing, animal and creature links to a claim about the real world, or is labelled simplified or invented. So does each step inside a recipe. Unreviewed claims were researched with sources but have not been checked by the game’s author. “Supported” means agents found independent sources that agree. It is not a review. The most doubtful come first.</p>" +
           (dropped
             ? '<p class="claim-note">' + dropped + (dropped === 1 ? " earlier mark was" : " earlier marks were") + " dropped because the claim text has changed.</p>"
             : "") +

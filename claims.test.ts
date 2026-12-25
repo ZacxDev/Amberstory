@@ -3,8 +3,11 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "n
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { claimDigest, ledger, problems, registries, render } from "./claims-doc.ts";
+import { contentTables } from "./claims-coverage.ts";
+import { claimDigest, ledger, links, problems, registries, render } from "./claims-doc.ts";
 import { exportClaims } from "./claims-export.ts";
+import { gameTables, tablesIn } from "./claims-scan.ts";
+import { industryRecipes } from "./industry.ts";
 import { applyMarks, readReview, reviewFormat, type Mark } from "./claims-review.ts";
 import { claims, coverage } from "./claims.ts";
 import { leaveCarcass, speciesNames, type Species } from "./carcass.ts";
@@ -20,15 +23,16 @@ test("the ledger reads real registries, not empty ones", () => {
   const live = registries();
   // Lower bounds only: growth is caught by the coverage check above.
   const least = { materials: 58, industry: 71, components: 7, assembly: 4, camp: 2, kit: 8,
-    works: 9, goods: 20, projects: 8, planned: 1 };
+    works: 9, goods: 20, projects: 8, plans: 18, items: 30, furnishings: 22, creatures: 35, animals: 25,
+    species: 20, resources: 13, gems: 5, lamps: 6, paths: 3, links: 332, planned: 1 };
   assert.deepEqual(Object.keys(live), Object.keys(least));
   for (const [k, n] of Object.entries(least)) assert.ok(live[k].length >= n, k);
 });
 
 test("the checker reports each kind of mistake", () => {
   const cases: [RegExp, (l: ReturnType<typeof ledger>) => void][] = [
-    [/^materials\.mithril has no claim$/, (l) => l.registries.materials.push("mithril")],
-    [/^materials\.wood has no claim$/, (l) => (l.coverage.materials.wood = [])],
+    [/^materials\.mithril has no claim: add one to coverage in claims\.ts$/, (l) => l.registries.materials.push("mithril")],
+    [/^materials\.wood has no claim: /, (l) => (l.coverage.materials.wood = [])],
     [/^goods\.honey is not in the game$/, (l) => l.registries.goods.splice(0, 1)],
     [/^kit\.bow uses unknown claim typo$/, (l) => (l.coverage.kit.bow = ["yew-bow", "typo"])],
     [/^spare is not used by any key$/, (l) => (l.claims.spare = l.claims["blue-ore"])],
@@ -44,6 +48,17 @@ test("the checker reports each kind of mistake", () => {
         check: { verdict: "supported", summary: "Test" },
         cites: [{ source: "ditf", quote: "Test" }],
       })],
+    [/^gear\.ts:runes is a new data table: list it in contentTables/, (l) => l.found.push("gear.ts:runes")],
+    [/^world\.ts:plans is listed in contentTables but is not in the game$/, (l) =>
+      (l.found = l.found.filter((t) => t !== "world.ts:plans"))],
+    [/^gear\.ts:gems names coverage group jewels, which does not exist$/, (l) =>
+      (l.tables["gear.ts:gems"] = { claims: "jewels" })],
+    [/^gear\.ts:gemStats follows gear\.ts:stats, which has no claims of its own$/, (l) =>
+      (l.tables["gear.ts:gemStats"] = { same: "gear.ts:stats" })],
+    [/^playtest\.ts:speeds needs no claims, but gives no reason$/, (l) =>
+      (l.tables["playtest.ts:speeds"] = { none: " " })],
+    [/^recipeLinks lists m:silver for flint-knapping, but no recipe there uses it$/, (l) =>
+      (l.entries = [{ claims: ["flint-knapping"], needs: ["m:flintStone", "m:silver"], makes: ["m:flake"] }])],
     [/^source ditf has an unexpected archive link$/, (l) => (l.sources.ditf.archive = "https://example.org/")],
     [/^flax is reviewed but still asks for a change$/, (l) =>
       Object.assign(l.claims.flax, { reviewed: true, note: "Check the date" })],
@@ -53,6 +68,36 @@ test("the checker reports each kind of mistake", () => {
     spoil(l);
     assert.ok(problems(l).some((p) => expected.test(p)), String(expected));
   }
+});
+
+test("a new recipe, ingredient or table cannot arrive without claims", () => {
+  const recipes = industryRecipes as Record<string, (typeof industryRecipes)[string]>;
+  const before = recipes.bronze;
+  try {
+    recipes.goldAxe = { ...before, id: "axe", cost: { copper: 1, resin: 1 } } as never;
+    recipes.bronze = { ...before, cost: { ...before.cost, stone: 1 } };
+    const found = problems(ledger());
+    for (const key of ["industry.goldAxe", "links.m:resin > t:axe", "links.m:copper > t:axe", "links.m:stone > m:bronze"])
+      assert.ok(found.some((p) => p.startsWith(key + " has no claim")), key + "\n" + found.join("\n"));
+  } finally {
+    delete recipes.goldAxe;
+    recipes.bronze = before;
+  }
+  assert.deepEqual(problems(ledger()), []);
+
+  assert.deepEqual(tablesIn("new.ts", `
+    export const runes = { frost: 1, fire: 2 };
+    export const songs = ["a", "b"] as const;
+    export const names = Object.keys(runes);
+    export const one = { x: 1 }, size = 3, half = size / 2, name = "n" + size, on = true;
+    export const alias: Record<string, number> = runes;
+    export const later: Record<string, number> = {};
+    export const pick = (n: number) => n;
+    const hidden = { a: 1, b: 2 };
+    export function f() {}`), ["new.ts:runes", "new.ts:songs", "new.ts:names", "new.ts:alias", "new.ts:later"]);
+  assert.ok(gameTables().includes("inventory.ts:materials"));
+  assert.equal(links().length, new Set(links()).size);
+  assert.ok(Object.values(contentTables).filter((t) => "claims" in t).length >= 19);
 });
 
 test("known inventions stay labelled as fiction", () => {
@@ -160,7 +205,7 @@ test("the exported ledger carries every claim, its verdict and all its quotes", 
     const from = claims[c.id];
     assert.equal(c.reviewed, from.reviewed, c.id);
     assert.equal(c.verdict, from.check?.verdict, c.id);
-    assert.ok(c.usedBy.length, `${c.id} names what uses it`);
+    assert.ok(c.usedBy.length + c.steps.length, `${c.id} names what uses it`);
     const quotes = from.kind === "historical" ? from.cites.map((q) => q.quote) : [];
     assert.deepEqual(c.sources.flatMap((s) => s.quotes).sort(), quotes.sort(), c.id);
     assert.ok(c.sources.every((s) => s.title && s.url.startsWith("https://")), c.id);

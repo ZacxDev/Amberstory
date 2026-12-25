@@ -4,11 +4,22 @@ import { pathToFileURL } from "node:url";
 import { kitRecipes } from "./armory.ts";
 import { componentRecipes, toolHeads } from "./axe-model.ts";
 import { campRecipes } from "./camp-cooking.ts";
+import { speciesNames } from "./carcass.ts";
+import { contentTables, recipeLinks, type LinkEntry, type TableEntry } from "./claims-coverage.ts";
+import { gameTables } from "./claims-scan.ts";
 import { claims, coverage, sources, verdicts, type Claim, type SourceId, type Verdict } from "./claims.ts";
-import { goods, projects } from "./field-data.ts";
+import { catalog } from "./equipment.ts";
+import { animals, beasts, goods, projects } from "./field-data.ts";
+import { gems } from "./gear.ts";
 import { industryRecipes } from "./industry.ts";
 import { materials } from "./inventory.ts";
+import { lampPlans } from "./lighting.ts";
+import { surfaces } from "./paths.ts";
+import { progressionRules } from "./progression-rules.ts";
+import { resources } from "./resource-calendar.ts";
+import { furnishings } from "./rooms.ts";
 import { works } from "./works.ts";
+import { plans } from "./world.ts";
 
 const root = new URL("./", import.meta.url);
 
@@ -27,10 +38,31 @@ export function registries(): Record<string, string[]> {
     ),
     goods: Object.keys(goods),
     projects: Object.keys(projects),
+    plans: Object.keys(plans),
+    items: Object.keys(catalog),
+    furnishings: Object.entries(furnishings).flatMap(([site, list]) => list.map((_, i) => `${site} ${i}`)),
+    creatures: Object.keys(beasts),
+    animals: [...new Set(animals.map((a) => a.id))],
+    species: Object.keys(speciesNames),
+    resources: Object.keys(resources),
+    gems: [...gems],
+    lamps: Object.keys(lampPlans),
+    paths: Object.keys(surfaces),
+    links: links(),
     // Design-only names. One that leaves DESIGN.md must leave the ledger too.
     planned: ["Embersteel", "moonsteel"].filter((k) => design.includes(k)),
   };
 }
+
+// Every step from something a recipe, station or tool needs to what it makes.
+export const links = () =>
+  [...new Set(progressionRules().flatMap((r) => r.needs.map((n) => `${n} > ${r.makes}`)))];
+const covers = (entry: LinkEntry, link: string) => {
+  const [need, make] = link.split(" > ");
+  return entry.needs.includes(need) && entry.makes.includes(make);
+};
+export const linkClaims = (link: string, entries = recipeLinks) =>
+  [...new Set(entries.filter((e) => covers(e, link)).flatMap((e) => e.claims))];
 
 // Identifies the text a reviewer read, sources included, without their verdict.
 export function claimDigest(claim: Claim) {
@@ -44,23 +76,59 @@ export type Ledger = {
   coverage: Record<string, Record<string, readonly string[]>>;
   sources: Record<string, { title: string; url: string; archive?: string }>;
   registries: Record<string, string[]>;
+  entries: LinkEntry[];
+  tables: Record<string, TableEntry>; // what claims-coverage.ts says
+  found: string[]; // what the game's source has
 };
-export const ledger = (): Ledger => ({
-  claims,
-  coverage,
-  sources,
-  registries: registries(),
-});
+export const ledger = (): Ledger => {
+  const live = registries();
+  return {
+    claims,
+    coverage: {
+      ...coverage,
+      links: Object.fromEntries(live.links.map((l) => [l, linkClaims(l)])),
+    },
+    sources,
+    registries: live,
+    entries: recipeLinks,
+    tables: contentTables,
+    found: gameTables(),
+  };
+};
+
+const fix = "in claims-coverage.ts";
+function tableProblems({ tables, found, registries, coverage }: Ledger) {
+  const out = found.filter((t) => !Object.hasOwn(tables, t)).map((t) =>
+    `${t} is a new data table: list it in contentTables ${fix} with its claims, or say why it needs none`);
+  for (const [t, entry] of Object.entries(tables)) {
+    if (!found.includes(t)) out.push(`${t} is listed in contentTables but is not in the game`);
+    if ("claims" in entry && !(entry.claims in registries && entry.claims in coverage))
+      out.push(`${t} names coverage group ${entry.claims}, which does not exist`);
+    if ("same" in entry && !("claims" in (tables[entry.same] ?? {})))
+      out.push(`${t} follows ${entry.same}, which has no claims of its own`);
+    if ("none" in entry && !entry.none.trim()) out.push(`${t} needs no claims, but gives no reason`);
+  }
+  return out;
+}
+function linkProblems({ entries, registries: { links = [] } }: Ledger) {
+  return entries.flatMap((e) => {
+    const hit = links.filter((l) => covers(e, l)).map((l) => l.split(" > "));
+    return [
+      ...e.needs.filter((n) => !hit.some(([need]) => need === n)),
+      ...e.makes.filter((m) => !hit.some(([, make]) => make === m)),
+    ].map((k) => `recipeLinks lists ${k} for ${e.claims[0]}, but no recipe there uses it`);
+  });
+}
 
 // Every problem is one readable line. An empty list means the ledger is sound.
 export function problems(l: Ledger) {
-  const out: string[] = [];
+  const out = [...tableProblems(l), ...linkProblems(l)];
   const used = new Set<string>(), cited = new Set<string>();
   for (const group of new Set([...Object.keys(l.registries), ...Object.keys(l.coverage)])) {
     const live = l.registries[group] ?? [], links = l.coverage[group] ?? {};
     for (const key of live)
       if (!Object.hasOwn(links, key) || !links[key].length)
-        out.push(`${group}.${key} has no claim`);
+        out.push(`${group}.${key} has no claim: add one ${group === "links" ? `to recipeLinks ${fix}` : "to coverage in claims.ts"}`);
     for (const [key, ids] of Object.entries(links)) {
       if (!live.includes(key)) out.push(`${group}.${key} is not in the game`);
       for (const id of ids) {
@@ -117,6 +185,12 @@ const intro = {
   high: "Directly supported, or plainly invented.",
 };
 
+// Links are listed by entry, not pair by pair.
+export const linkText = (id: string) => recipeLinks.filter((e) => e.claims.includes(id)).map((e) => {
+  const bare = (list: string[]) => list.map((k) => k.replace(/^[mtks]:/, "").replace(/:(\d)$/, " $1").replace(/[A-Z]/g, (c) => " " + c.toLowerCase())).join(", ");
+  return `${bare(e.needs)} → ${bare(e.makes)}`;
+});
+
 export function render() {
   const all = Object.entries(claims);
   const count = (f: (c: Claim) => boolean) => all.filter(([, c]) => f(c)).length;
@@ -125,7 +199,7 @@ export function render() {
     "",
     "Generated from [claims.ts](claims.ts). Do not edit this file. Run `node --import tsx claims-doc.ts` after changing a claim.",
     "",
-    "Each material and recipe points to a claim about the real world, or is marked as a simplification or an invention. Claims are ordered from least to most certain. To review them, open **Sources** in the Atlas, choose **Review claims**, download your marks and run `npm run claims:review -- FILE`.",
+    "Each material, recipe, building, furnishing, animal and creature points to a claim about the real world, or is marked as a simplification or an invention. So does each step inside a recipe, from what it needs to what it makes. Claims are ordered from least to most certain. To review them, open **Sources** in the Atlas, choose **Review claims**, download your marks and run `npm run claims:review -- FILE`.",
     "",
     `**${count((c) => !c.reviewed)} of ${all.length} claims still need your review.**`,
     "",
@@ -157,7 +231,9 @@ export function render() {
       out.push(`- In the game: ${c.departs}`);
       if (c.note) out.push(`- **Needs changes:** ${c.note}`);
       if (c.options) out.push(`- Options: ${c.options.map((o, i) => `(${i + 1}) ${o}`).join(" ")}`);
-      out.push(`- Used by: ${keys.join("; ")}`);
+      if (keys.length) out.push(`- Used by: ${keys.join("; ")}`);
+      const steps = linkText(id);
+      if (steps.length) out.push(`- Stands behind: ${steps.join("; ")}`);
     }
   }
   return out.join("\n") + "\n";
