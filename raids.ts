@@ -3,6 +3,7 @@ import { dayTicks } from "./clock.ts";
 import { nocturnal } from "./night.ts";
 import { recoverItems } from "./storage.ts";
 import { recoverIndustry } from "./industry.ts";
+import { dropStationCraft } from "./craft-site.ts";
 import { completeQuest } from "./quest-rewards.ts";
 import { homeCapacity } from "./construction.ts";
 import { materials } from "./inventory.ts";
@@ -219,6 +220,7 @@ export function raidHit(w: World, p: Player, b: Site) {
     if (b.workItem) recoverItems(p, [b.workItem]);
     recoverItems(p, b.finished);
     recoverIndustry(p, b);
+    dropStationCraft(p, b.uid);
     p.buildings.splice(p.buildings.indexOf(b), 1);
     p.health = Math.min(maxHP(p), p.health);
     note(w, p, name + " destroyed");

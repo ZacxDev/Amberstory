@@ -33,6 +33,15 @@ export function craftSite(p: Player, id: CraftItem, uid?: number) {
   return selected ?? sites.sort((a, b) => dist(p, a) - dist(p, b))[0];
 }
 
+// A hand craft owns no materials, so losing its workshop only ends the job.
+// Someone who is not being led can have an unfinished craft there too.
+export function dropStationCraft(p: Player, uid?: number) {
+  if (!uid) return;
+  if (p.craft?.station === uid) p.craft = null;
+  for (const r of p.founder ? [p.founder, ...p.residents] : p.residents)
+    if (r.body?.craft?.station === uid) r.body.craft = null;
+}
+
 export const outputSlots = 6;
 export function atStation(p: Player, b: Site) {
   if (p.dead) return false;

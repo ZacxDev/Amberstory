@@ -852,6 +852,8 @@ export function loseResident(p: Player, r: Resident, t: number) {
   unload(p, r);
   releaseKit(p, r);
   recoverItems(p, r.personal);
+  // Someone the player has led keeps the rest of that pack and outfit here.
+  if (r.body) recoverItems(p, [...r.body.reserve, ...Object.values(r.body.gear)]);
   p.residents.splice(i, 1);
   if (r.specialty) {
     p.specialists = p.specialists.filter((k) => k !== r.specialty);
