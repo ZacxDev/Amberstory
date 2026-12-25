@@ -65,7 +65,7 @@ test("Workbench upgrades use real sites. A remote upgraded bench cannot service 
   const c = { op: "repairGear", key: g.uid, i: 0 };
   local.workXP = 127;
   assert.equal(stationSite(p), local);
-  assert.match(gearReason(p, c), /Upgrade Carpenter’s Bench to Tier 2/);
+  assert.match(gearReason(p, c), /Upgrade Trestle Bench to Tier 2/);
   command(w, p, c);
   assert.equal(p.binding, 3);
   command(w, p, { op: "upgrade", i: 0 });

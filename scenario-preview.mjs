@@ -43,7 +43,7 @@ try {
   assert.equal((await state()).hp, 100);
   console.log("Paused spear parry passed");
   await start("forge");
-  await page.getByRole("button", { name: "Anvil", exact: true }).click();
+  await page.getByRole("button", { name: "Stone anvil", exact: true }).click();
   await page.locator('.pack-pane .cell[data-cell="0"]').click();
   await op("putWork");
   await op("upgradeGear::-2");

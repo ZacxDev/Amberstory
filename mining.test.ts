@@ -34,7 +34,7 @@ function setup() {
   return { w, p };
 }
 
-test("Willowfen veins append without changing saved node IDs, timers or the blue ore stock", () => {
+test("Willowfen veins append without changing saved node IDs, timers or the old ore stock", () => {
   const { w, p } = setup();
   const legacy = w.nodes.slice(0,w.nodes.findIndex(n => isMineOre(n.kind)));
   w.nodes = legacy;
@@ -79,6 +79,8 @@ test("Willowfen veins append without changing saved node IDs, timers or the blue
 });
 
 test("a basic pickaxe mines copper and tin into distinct pickups and distant veins are richer", () => {
+  // Copper seams are thick and tin is scarce.
+  const yields = { copperOre: [6, 9], tinOre: [3, 6] };
   for (const kind of ["copperOre", "tinOre"] as const) {
     for (const vein of miningNodes().filter((v) => v.kind === kind)) {
       const { w, p } = setup();
@@ -99,10 +101,10 @@ test("a basic pickaxe mines copper and tin into distinct pickups and distant vei
       assert.equal(p.toolCondition.pickaxe!.hp, hp - resources[kind].hits);
       assert.equal(n.ready, w.t + dayTicks * (kind === "copperOre" ? 90 : 120));
       const drop = w.drops.find((d) => d.kind === kind)!;
-      assert.equal(drop.amount, vein.level === 1 ? 3 : 6);
+      assert.equal(drop.amount, yields[kind][vein.level - 1]);
       assert.equal(p[kind], 0);
       command(w, p, { op: "pickup", i: drop.id });
-      assert.equal(p[kind], vein.level === 1 ? 3 : 6);
+      assert.equal(p[kind], yields[kind][vein.level - 1]);
       assert.equal(p.ore, 0);
     }
   }

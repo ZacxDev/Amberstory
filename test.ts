@@ -215,19 +215,21 @@ test("recruit a smith, enter forge, interact, travel, gather and craft", () => {
   for (const n of w.nodes.filter(
     (n) => n.zone === p.zone && n.kind === "ore",
   )) {
-    if (p.ore >= 3) break;
+    if (p.ore >= 4) break;
     if (n.ready) continue;
     go(n.kind, n.x, n.y);
     command(w, p, { op: "pickup" });
     run(13);
   }
-  assert.equal(p.ore, 3);
+  assert.ok(p.ore >= 4);
+  // Smelting and hammering are covered in metalwork.test.ts.
+  Object.assign(p, { ore: 0, ironBar: 2 });
   command(w, p, { op: "home" });
   go("forge", 237, -55);
   go("talk", hostSpot.x, hostSpot.y);
   command(w, p, { op: "quest" });
   assert.equal(p.quest, 2);
-  assert.equal(p.ore, 0);
+  assert.equal(p.ironBar, 0);
 });
 test("each indoor specialist needs a workplace and grants a local host", () => {
   const { w, p } = game();
@@ -729,7 +731,7 @@ test("legacy saves keep total materials, assignments and quest progress across r
   assert.equal(load(a), 3);
   for (const k of materials) assert.equal(a[k] + a.storage[k], p[k]);
   assert.equal(a.job, "stone");
-  assert.equal(objective(a, 0).title, "Return to the forge");
+  assert.equal(objective(a, 0).title, "Iron from the fire");
 });
 test("clearing a site permits construction and prevents regrowth under buildings", () => {
   const { w, p, go, run } = game(true);

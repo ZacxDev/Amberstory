@@ -18,7 +18,7 @@ export type GearStation =
   "bench" | "forge" | "jeweler" | "haft" | "leatherworks";
 
 export const serviceNames: Record<GearStation, string> = {
-  bench: "Carpenter’s Bench",
+  bench: "Trestle Bench",
   haft: works.haft[0],
   leatherworks: works.leatherworks[0],
   forge: "Ember’s forge",
@@ -105,7 +105,7 @@ export function practice(w: World, p: Player) {
     return note(
       w,
       p,
-      "Visit the Carpenter’s Bench after crafting your first gear",
+      "Visit the Trestle Bench after crafting your first gear",
     );
   if (!space(p)) return note(w, p, "Free a slot for the practice spear");
   const spare = gearStack(

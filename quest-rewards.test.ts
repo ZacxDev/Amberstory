@@ -163,10 +163,15 @@ test("Ember teaches ore repair, and the blade pays its gold exactly once", () =>
   Object.assign(p, { zone: p.name + "/forge", ...hostSpot });
   command(w, p, { op: "quest" });
   const start = p.xp;
+  // Raw ore is no use to Ember. She works bars.
+  command(w, p, { op: "quest" });
+  assert.equal(p.quest, 1);
+  assert.equal(p.ore, 3);
+  p.ironBar = 3;
   command(w, p, { op: "quest" });
   command(w, p, { op: "quest" });
   assert.equal(p.gold, 30);
-  assert.equal(p.ore, 0);
+  assert.equal(p.ironBar, 1);
   assert.equal(p.xp - start, 100);
   assert.equal(p.quest, 2);
 });

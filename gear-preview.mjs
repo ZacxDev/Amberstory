@@ -34,7 +34,7 @@ p.recipes = ["mail"];
 p.buildings.push({ ...site("forge", 135, 65), uid: 1 });
 p.storage.fiber = 10;
 p.storage.leather = 10;
-p.storage.ore = 10;
+p.storage.ironBar = 10;
 withTools(p);
 for (const [i, rarity] of rarities.entries()) {
   const gear = rollGear(p, 5, rarity, "Outskirts", {
@@ -284,7 +284,7 @@ try {
   await page
     .locator("[data-side=other][data-item=mail]")
     .click({ modifiers: ["Shift"] });
-  // Blue ore parts are worked at the forge, and land in its tray.
+  // Iron parts are worked at the forge, and land in its tray.
   await click("craftPart:ironPoint");
   await page.keyboard.down("e");
   await page.locator(".work-meter").waitFor();

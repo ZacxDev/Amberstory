@@ -20,28 +20,38 @@ test("every recipe and workshop tier can be reached from bare hands", () => {
     assert.ok(stuck.includes(id), id);
 });
 
-test("metal follows smelting: furnace before copper, tin before bronze, forge before iron", () => {
+test("metal follows smelting: furnace before copper, tin before bronze, bronze and charcoal before iron", () => {
   assert.deepEqual(smeltingFaults(), []);
   // Controls: each source of truth is really consulted.
   const cold = without((r) => r.id.startsWith("build:furnace")).facts;
   assert.ok(cold.has("m:copperOre") && !cold.has("m:copper"));
-  const bench = industryRecipes.ironPoint;
-  industryRecipes.ironPoint = { ...bench, kind: "bench" };
-  try {
-    assert.deepEqual(smeltingFaults(), ["ironPoint can be made without a forge", "ironPoint works ore cold"]);
-  } finally {
-    industryRecipes.ironPoint = bench;
+  const broken: [string, object, string[]][] = [
+    ["ironBar", { kind: "bench" }, ["ironBar can be made without a forge"]],
+    ["ironBar", { kind: "bench", cost: { ore: 2 } }, ["iron can be made before bronze",
+      "ironBar can be made without a forge",
+      "ironBar uses raw ore outside a furnace"]],
+    ["ironBloom", { level: 1 }, ["iron can be made before bronze"]],
+    ["ironBloom", { cost: { ore: 2 } }, ["iron can be smelted without charcoal"]],
+  ];
+  for (const [key, change, faults] of broken) {
+    const recipe = industryRecipes[key];
+    industryRecipes[key] = { ...recipe, ...change };
+    try {
+      assert.deepEqual(smeltingFaults(), faults, key);
+    } finally {
+      industryRecipes[key] = recipe;
+    }
   }
 });
 
 test("no recipe or salvage creates metal", () => {
-  assert.deepEqual(gained({ bronze: 5 }, { copper: 3, tin: 1 }), ["copper", "tin"]);
+  assert.deepEqual(gained({ bronze: 11 }, { copper: 9, tin: 1 }), ["copper", "tin"]);
   assert.deepEqual(gained({ fitting: 3 }, { ore: 1, leather: 1 }), ["copper"]);
   assert.equal(Object.keys(smithRecipes).length, 33);
   const p = preset("build").world.players[0];
   assert.deepEqual(metalFaults(p), []);
   const { bronze } = industryRecipes;
-  industryRecipes.bronze = { ...bronze, amount: 5 };
+  industryRecipes.bronze = { ...bronze, amount: 11 };
   try {
     assert.ok(metalFaults(p).includes("bronze creates tin"));
   } finally {
@@ -51,7 +61,7 @@ test("no recipe or salvage creates metal", () => {
 
 test("Ember's gear salvages into one of its own ingredients, found gear is unchanged", () => {
   const p = preset("build").world.players[0];
-  const expected = { beret: "leather", mail: "ore", gauntlets: "ore", greaves: "ore", sabatons: "ore" };
+  const expected = { beret: "leather", mail: "ironBar", gauntlets: "ironBar", greaves: "ironBar", sabatons: "ironBar" };
   assert.deepEqual(Object.keys(expected).sort(), [...forgeItems].sort());
   for (const id of forgeItems)
     for (const rarity of rarities) {
@@ -92,7 +102,7 @@ test("iron points are made at Ember's forge and refused at the bench", () => {
   p.customized = true;
   if (!p.specialists.includes("forge")) p.specialists.push("forge");
   Object.assign(p, { zone: p.name + "/forge", roomId: forge.uid, target: null });
-  p.storage.ore = 2;
+  p.storage.ironBar = 1;
   const before = p.storage.ironPoint + p.ironPoint;
   command(w, p, { op: "craftPart", key: "ironPoint" });
   const started = p.craft as { id: string } | null;

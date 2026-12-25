@@ -136,7 +136,7 @@ test("local upgrades validate position, tier limit, and the same costs as builde
     j.progress = duration(j) - 1;
     constructionWork(w, p, worker, j);
     assert.equal(b.level, 2);
-    b.level = kind === "furnace" ? 2 : 3;
+    b.level = 3;
     send(w, b, "tierStart");
     assert.equal(p.projects.length, 0);
   }

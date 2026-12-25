@@ -63,26 +63,26 @@ function ingredient(p: Player, k: Material, short: number): Advice {
         };
       return available(p, "fiber") < 2
         ? {
-            tip: "Gather 2 fiber from grass to make a binding at the Carpenter’s Bench.",
+            tip: "Gather 2 fiber from grass to make a binding at the Trestle Bench.",
             gather: ["fiber"],
           }
         : {
             hint: "bench",
             gather: ["binding"],
-            tip: "Twist 2 fiber into a binding at the Carpenter’s Bench, then collect it.",
+            tip: "Twist 2 fiber into a binding at the Trestle Bench, then collect it.",
           };
     case "plantCord": return {hint:"inventory",tip:"Twist two plant fibers into cord in Character → Craft."};
     case "spearhead":
       return {
         hint: "bench",
         gather: ["spearhead"],
-        tip: "Make a stone spearhead with 2 stone and 1 wood at the Carpenter’s Bench.",
+        tip: "Make a stone spearhead with 2 stone and 1 wood at the Trestle Bench.",
       };
     case "plank":
       return {
         hint: "bench",
         gather: ["plank"],
-        tip: "Turn 4 wood into planks at the Carpenter’s Bench, then collect them.",
+        tip: "Turn 4 wood into planks at the Trestle Bench, then collect them.",
       };
     case "leather":
       return {

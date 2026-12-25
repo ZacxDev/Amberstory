@@ -373,7 +373,7 @@ test("chest preserves tool condition and item identity; equipped repairs respect
 test("forge patterns use the shared idle clock and revalidate before spending", () => {
   const { w, p } = fixture();
   forge(p);
-  Object.assign(p.storage, { ore: 3, leather: 2, fiber: 3 });
+  Object.assign(p.storage, { ironBar: 2, leather: 2, fiber: 3 });
   command(w, p, { op: "craftGear", key: "mail" });
   command(w, p, { op: "craftHeld", i: 1 });
   assert.equal(p.craft, null);
@@ -381,17 +381,17 @@ test("forge patterns use the shared idle clock and revalidate before spending", 
   command(w, p, { op: "craftGear", key: "mail" });
   command(w, p, { op: "craftHeld", i: 1 });
   for (let n = 0; n < 79; n++) tick(w);
-  assert.equal(p.storage.ore, 3);
-  p.storage.ore = 0;
+  assert.equal(p.storage.ironBar, 2);
+  p.storage.ironBar = 0;
   for (let n = 0; n < 3; n++) tick(w);
   assert.equal(p.storage.leather, 2);
-  p.storage.ore = 3;
+  p.storage.ironBar = 2;
   p.zone = p.name;
   tick(w);
-  assert.equal(p.storage.ore, 3);
+  assert.equal(p.storage.ironBar, 2);
   p.zone = p.name + "/forge";
   tick(w);
-  assert.equal(p.storage.ore + p.storage.leather, 0);
+  assert.equal(p.storage.ironBar + p.storage.leather, 0);
   collect(w, "mail");
   assert.equal(p.bag[0]?.gear?.rarity, "rare");
   assert.equal(p.bag[0]?.id, "mail");

@@ -269,11 +269,11 @@ test("storehouse upgrades keep placed furniture and increase the same containers
     zone: p.name + "/storehouse",
     roomId: b.uid,
     plank: 8,
-    wood: 2,
+    wood: 6,
     ore: 2,
   });
   command(w, p, { op: "furnish", key: "0-0", x: 0, y: 72 });
-  assert.deepEqual([p.wood, p.plank, p.ore], [0, 5, 2]);
+  assert.deepEqual([p.wood, p.plank, p.ore], [4, 5, 2]);
   assert.equal(p.townXP, 15);
   const rack = { op: "furnish", key: "1-0", x: 336, y: 96 };
   p.townXP = 499;

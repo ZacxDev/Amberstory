@@ -124,7 +124,7 @@ export function previewPath(w: World, p: Player, brush: Brush, ids: number[]) {
     result.reason = "Shared roads cannot be removed";
   else if (!validStroke(ids)) result.reason = "Choose up to 128 tiles";
   else if (brush === "cobble" && !cobbleUnlocked(p))
-    result.reason = "Build a Carpenter’s Bench first";
+    result.reason = "Build a Trestle Bench first";
   if (result.reason) return result;
   let blocked = "";
   const map = pathsFor(w, p.zone);

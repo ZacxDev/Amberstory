@@ -39,19 +39,19 @@ function runFor(w: World, p: Player, n: number) {
   }
 }
 
-test("each log burns for 30 seconds, a cold load waits without losing copper ore, a hot one can finish unattended", () => {
-  const { run, w, p, b, send } = fixture();
-  p.copperOre = 2;
+test("each log burns for 30 seconds, a cold load waits without losing tin ore, a hot one can finish unattended", () => {
+  const { run, w, p, b, send } = fixture("furnace", 2);
+  p.tinOre = 2;
   p.wood = 2;
-  send("industryQueue", "copper");
+  send("industryQueue", "tin");
   runFor(w, p, 20);
-  assert.equal(p.copperOre, 2);
+  assert.equal(p.tinOre, 2);
   assert.match(industryStatus(p, b), /fuel/);
   send("industryFuel", "wood");
   send("industryFuel", "wood");
   assert.equal(p.wood, 1);
   runFor(w, p, 600);
-  assert.equal(p.copperOre, 0);
+  assert.equal(p.tinOre, 0);
   assert.equal(b.industry!.heat, 0);
   runFor(w, p, 40);
   assert.equal(b.industry!.queue[0].elapsed, 600);
@@ -61,29 +61,29 @@ test("each log burns for 30 seconds, a cold load waits without losing copper ore
   assert.deepEqual(station.industry, b.industry);
   command(saved, hero, { op: "industryFuel", key: "wood", y: station.uid });
   hero.zone = "Willowfen";
-  runFor(saved, hero, 299);
+  runFor(saved, hero, 599);
   assert.equal(station.finished, undefined);
   runFor(saved, hero, 1);
   assert.equal(station.industry!.queue.length, 0);
-  assert.equal(station.industry!.heat, 300);
+  assert.equal(station.industry!.heat, 0);
   assert.equal(hero.wood, 0);
-  assert.deepEqual(station.finished?.[0], { id: "copper", amount: 1 });
-  assert.ok(Object.hasOwn(hero.questHistory, "firstCopper"));
+  assert.deepEqual(station.finished?.[0], { id: "tin", amount: 1 });
+  assert.ok(Object.hasOwn(hero.questHistory, "firstTin"));
   hero.zone = hero.name;
   command(saved, hero, {
     op: "collectCraft",
-    key: "copper",
+    key: "tin",
     y: station.uid,
     i: 0,
   });
-  assert.equal(hero.copper, 1);
-  assert.equal(station.workXP, 45);
+  assert.equal(hero.tin, 1);
+  assert.equal(station.workXP, 60);
 });
 
 test("level two alloy furnace smelts tin then bronze in separate batches without wasting charcoal", () => {
   const { w, p, b, send } = fixture();
   p.tinOre = 2;
-  p.copper = 3;
+  p.copper = 9;
   p.tin = 1;
   p.charcoal = 2;
   p.wood = 4;
@@ -96,7 +96,7 @@ test("level two alloy furnace smelts tin then bronze in separate batches without
   runFor(w, p, 1200);
   assert.deepEqual(b.finished?.[0], { id: "tin", amount: 1 });
   runFor(w, p, 1800);
-  assert.deepEqual(b.finished?.[1], { id: "bronze", amount: 4 });
+  assert.deepEqual(b.finished?.[1], { id: "bronze", amount: 10 });
   assert.equal(b.industry!.heat, 1800);
   assert.deepEqual(
     [p.tinOre, p.charcoal, p.copper, p.tin, p.wood],
@@ -105,7 +105,7 @@ test("level two alloy furnace smelts tin then bronze in separate batches without
   assert.ok(Object.hasOwn(p.questHistory, "firstBronze"));
   assert.ok(Object.hasOwn(p.questHistory, "firstTin"));
   assert.ok(validIndustryOutput(b, { id: "bronze", amount: 3 }));
-  assert.ok(!validIndustryOutput(b, { id: "bronze", amount: 5 }));
+  assert.ok(!validIndustryOutput(b, { id: "bronze", amount: 21 }));
 });
 
 test("kiln takes four logs per minute and recovers one load on cancellation, including after save", () => {
@@ -130,11 +130,11 @@ test("kiln takes four logs per minute and recovers one load on cancellation, inc
 });
 
 test("automatic fueling respects reserve, blocked output, pause, distance and inactivity", () => {
-  const { w, p, b, send } = fixture();
+  const { w, p, b, send } = fixture("furnace", 2);
   p.wood = 2;
-  p.copperOre = 2;
+  p.tinOre = 2;
   send("industryAuto", "wood", 1, 1);
-  send("industryQueue", "copper");
+  send("industryQueue", "tin");
   send("industryPause", "", 1, 1);
   runFor(w, p, 10);
   assert.equal(p.wood, 2);
@@ -185,18 +185,18 @@ test("process stops after the last whole batch, maintain counts waiting supplies
 });
 
 test("Flint physically starts a furnace then works elsewhere, only stored fuel and stock are used", () => {
-  const { w, p, b, send } = fixture();
+  const { w, p, b, send } = fixture("furnace", 2);
   const kiln = { ...site("kiln", 50, 60), uid: p.nextSite++ };
   p.buildings.push(kiln, { ...site("crate", 160, 60), uid: p.nextSite++ });
   p.specialists.push("flint");
   ensureResidents(p);
   const r = p.residents.find((r) => r.specialty === "flint")!;
   p.wood = 10;
-  p.copperOre = 7;
-  p.storage.copperOre = 2;
+  p.tinOre = 7;
+  p.storage.tinOre = 2;
   p.storage.wood = 5;
   syncStorage(p);
-  send("industryQueue", "copper", 1, 1);
+  send("industryQueue", "tin", 1, 1);
   send("industryAuto", "wood", 1, 1);
   send("industryReserve", "", 1);
   p.zone = "Willowfen";
@@ -220,19 +220,19 @@ test("Flint physically starts a furnace then works elsewhere, only stored fuel a
   w.t++;
   assert.ok(workIndustry(w, p, b, r));
   tickIndustry(w, p);
-  runFor(w, p, 299);
+  runFor(w, p, 599);
   assert.deepEqual(
     [
-      p.storage.copper,
-      p.storage.copperOre,
+      p.storage.tin,
+      p.storage.tinOre,
       p.storage.wood,
-      p.copperOre,
+      p.tinOre,
       p.wood,
     ],
     [1, 0, 1, 7, 10],
   );
   assert.equal(b.finished, undefined);
-  assert.equal(b.workXP, 45);
+  assert.equal(b.workXP, 60);
   assert.equal(kiln.workXP, undefined);
 });
 
@@ -365,7 +365,7 @@ test("fulfilled town targets count loads in flight, avoiding two kilns spending 
 });
 
 test("Flint tops up a loaded furnace before a nearer order, then resumes shaping", () => {
-  const { w, p, b, send } = fixture();
+  const { w, p, b, send } = fixture("furnace", 2);
   const haft = { ...site("haft", 140, 60), level: 2, uid: p.nextSite++ };
   p.buildings.push(haft, { ...site("crate", 250, 70), uid: p.nextSite++ });
   p.specialists.push("flint");
@@ -373,13 +373,13 @@ test("Flint tops up a loaded furnace before a nearer order, then resumes shaping
   const flint = p.residents.find((r) => r.specialty === "flint")!;
   Object.assign(p.storage, {
     wood: 5,
-    copperOre: 2,
+    tinOre: 2,
     plank: 1,
     binding: 1,
     copperAxeHead: 1,
   });
   syncStorage(p);
-  send("industryQueue", "copper", 1, 1);
+  send("industryQueue", "tin", 1, 1);
   assert.equal(b.industry?.autoFuel, true);
   Object.assign(flint, { x: b.x, y: b.y });
   assert.ok(workIndustry(w, p, b, flint));
@@ -393,4 +393,57 @@ test("Flint tops up a loaded furnace before a nearer order, then resumes shaping
   Object.assign(flint, { x: b.x, y: b.y });
   assert.ok(workIndustry(w, p, b, flint));
   assert.equal(industrySite(p, flint), haft);
+});
+
+test("a bloomery turns ironstone and charcoal into a bloom, and only a third-tier furnace can", () => {
+  const { w, p, b, send } = fixture("furnace", 2);
+  Object.assign(p, { ore: 4, charcoal: 1, wood: 3 });
+  send("industryQueue", "ironBloom");
+  assert.equal(b.industry, undefined);
+  b.level = 3;
+  send("industryAuto", "wood", 1, 1);
+  send("industryQueue", "ironBloom", 2);
+  runFor(w, p, 1800);
+  assert.deepEqual(b.finished?.[0], { id: "ironBloom", amount: 1 });
+  assert.deepEqual([p.ore, p.charcoal, p.wood], [2, 0, 0]);
+  // Wood keeps a furnace hot, but without charcoal the next ore stays ore.
+  p.wood = 3;
+  runFor(w, p, 1800);
+  assert.equal(b.finished?.[1], null);
+  assert.equal(p.ore, 2);
+});
+
+test("a save with a bronze batch from the old three to one mix gets its metal back once", () => {
+  const { w, p, b, send } = fixture("furnace", 2);
+  p.wood = 2;
+  Object.assign(p, { copper: 9, tin: 1 });
+  send("industryFuel", "wood");
+  send("industryQueue", "bronze");
+  runFor(w, p, 100);
+  assert.equal(b.industry!.queue[0].elapsed, 100);
+  const held = (q: Player) => [q.copper + q.storage.copper + q.pending.copper, q.tin + q.storage.tin + q.pending.tin];
+  assert.deepEqual(held(p), [0, 0]);
+  // A new batch survives a reload untouched.
+  const kept = restoreWorld(JSON.parse(JSON.stringify(w))).players[0];
+  assert.equal(kept.buildings[0].industry!.queue[0].elapsed, 100);
+  assert.deepEqual(held(kept), [0, 0]);
+  const old = JSON.parse(JSON.stringify(w));
+  delete old.players[0].alloyMix;
+  const again = restoreWorld(JSON.parse(JSON.stringify(restoreWorld(old)))).players[0];
+  assert.equal(again.buildings[0].industry!.queue[0].elapsed, 0);
+  assert.deepEqual(held(again), [3, 1]);
+});
+
+test("nine copper pile up in one tray slot, and a full pile starts another", () => {
+  const { run, w, p, b, send } = fixture();
+  Object.assign(p, { copperOre: 42, charcoal: 9 });
+  send("industryAuto", "charcoal", 1, 1);
+  send("industryQueue", "copper", 9);
+  runFor(w, p, 9 * 450);
+  assert.deepEqual(b.finished, [{ id: "copper", amount: 9 }, null, null, null, null, null]);
+  send("industryQueue", "copper", 12);
+  runFor(w, p, 12 * 450);
+  assert.deepEqual(b.finished!.slice(0, 3), [{ id: "copper", amount: 20 }, { id: "copper", amount: 1 }, null]);
+  assert.deepEqual(decodeRun(encodeRun(run)).world.players[0].buildings[0].finished, b.finished);
+  assert.ok(!validIndustryOutput(b, { id: "copper", amount: 21 }));
 });

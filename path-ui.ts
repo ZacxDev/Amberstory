@@ -117,7 +117,7 @@ function select(choice: string) {
     return;
   }
   if (choice === "cobble" && !cobbleUnlocked(session.player())) {
-    tell("Build a Carpenter’s Bench to unlock cobblestone.");
+    tell("Build a Trestle Bench to unlock cobblestone.");
     return;
   }
   if (choice === "dirt" || choice === "cobble" || choice === "erase")
@@ -172,7 +172,7 @@ function preview(w: World, p: Player) {
       : brush === "erase"
         ? "Drag to remove paths and recover stone."
         : !unlocked
-          ? "Drag to lay dirt. A Carpenter’s Bench unlocks cobble."
+          ? "Drag to lay dirt. A Trestle Bench unlocks cobble."
           : brush === "cobble"
             ? "Cobblestone · Walk +15% · Wheels +60%"
             : "Drag to lay dirt. Paint beside a path to widen it.";

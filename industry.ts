@@ -37,6 +37,7 @@ import {
   addStack,
   available,
   isMaterial,
+  maxStack,
   roomFor,
   spend,
   type Material,
@@ -90,7 +91,7 @@ export const industryRecipes: Record<string, IndustryRecipe> = {
     name: "Copper ingot",
     id: "copper",
     cost: { copperOre: 2 },
-    ticks: 900,
+    ticks: 450,
     level: 1,
     amount: 1,
     heat: true,
@@ -111,10 +112,23 @@ export const industryRecipes: Record<string, IndustryRecipe> = {
     kind: "furnace",
     name: "Bronze ingot",
     id: "bronze",
-    cost: { copper: 3, tin: 1 },
+    // Nine parts copper to one of tin, close to surviving early bronze.
+    cost: { copper: 9, tin: 1 },
     ticks: 1800,
     level: 2,
-    amount: 4,
+    amount: 10,
+    heat: true,
+    passive: true,
+  },
+  // The charcoal in the charge turns the ore to iron. Wood or charcoal keeps it hot.
+  ironBloom: {
+    kind: "furnace",
+    name: "Iron bloom",
+    id: "ironBloom",
+    cost: { ore: 2, charcoal: 1 },
+    ticks: 1800,
+    level: 3,
+    amount: 1,
     heat: true,
     passive: true,
   },
@@ -282,6 +296,20 @@ export function retireBenchForging(p: Player) {
     if (!st.queue.length) st.manual = false;
   }
 }
+// Bronze was once four ingots from three copper and one tin. A batch already in
+// the fire holds that load, so hand it back and let it start again.
+export function returnOldAlloy(p: Player) {
+  // Saves from before the change have no mix recorded, or 3 while loading.
+  if (p.alloyMix === 9) return;
+  p.alloyMix = 9;
+  for (const b of [...p.buildings, ...(p.rubble ?? [])]) {
+    const o = b.industry?.queue[0];
+    if (o?.key !== "bronze" || !o.elapsed) continue;
+    p.storage.copper += 3;
+    p.storage.tin += 1;
+    o.elapsed = 0;
+  }
+}
 export const manualOnly = (key: string) =>
   key === "bow" || key === "arrow" || industryRecipes[key]?.kind === "forge";
 export const orderCost = (p: Player, key: string) =>
@@ -358,6 +386,16 @@ function matches(b: Site, key: string) {
   );
 }
 
+// Ingots and blooms pile up in one tray slot, so nine copper for a bronze batch
+// don't fill the furnace. Everything else keeps a slot each.
+const trayStack = (r: IndustryRecipe) =>
+  r.heat && isMaterial(r.id) ? maxStack(r.id) : r.amount;
+function traySlot(slots: (Stack | null)[], r: IndustryRecipe) {
+  const pile = r.heat && isMaterial(r.id)
+    ? slots.findIndex((s) => s?.id === r.id && s.amount + r.amount <= trayStack(r))
+    : -1;
+  return pile >= 0 ? pile : slots.indexOf(null);
+}
 export function validIndustryOutput(b: Site, s: Stack) {
   if (b.kind === "bench" && s.id === "axe")
     return s.amount === 1 && !s.gear && s.tool?.hp === maxUses("axe") && s.tool.reinforced === false && s.tool.woven === undefined &&
@@ -370,7 +408,7 @@ export function validIndustryOutput(b: Site, s: Stack) {
         matches(b, key) &&
         r.id === s.id &&
         s.amount > 0 &&
-        s.amount <= r.amount &&
+        s.amount <= trayStack(r) &&
         (r.material ? s.gear?.material === r.material : !s.gear && !s.tool),
     )
   );
@@ -423,6 +461,8 @@ const materialNames: Partial<Record<Material, string>> = {
   plantCord: "plant cord",
   copperOre: "copper ore",
   tinOre: "tin ore",
+  ore: "ironstone",
+  ironBloom: "iron bloom",
   copper: "copper ingots",
   tin: "tin ingots",
   bronze: "bronze ingots",
@@ -474,7 +514,7 @@ function outputReason(
     }
   }
   if (!delegate || b.kind === "wagonshop")
-    return b.finished && !b.finished.includes(null)
+    return b.finished && traySlot(b.finished, r) < 0
       ? "Collect finished items first"
       : "";
   const kind = isMaterial(r.id) ? r.id : "gear";
@@ -737,7 +777,9 @@ function finish(w: World, p: Player, b: Site, o: IndustryOrder) {
     const slots = (b.finished ??= Array(outputSlots).fill(null));
     if (o.key === "fieldAxe")
       output.tool = flintAxe("plantCord");
-    slots[slots.indexOf(null)] = output;
+    const i = traySlot(slots, r);
+    if (slots[i]) output.amount += slots[i]!.amount;
+    slots[i] = output;
   }
   awardStation(b, r.ticks);
   if (r.id === "plank") {

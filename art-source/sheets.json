@@ -1074,5 +1074,12 @@
   "hunting-small.png": [
     {"names":["chipmunk-rest","pigeon-rest","frog-rest"],"size":"240x240"},
     {"names":["owl-rest","eagle-rest","rabbit-rest"],"size":"240x240"}
+  ],
+  "ironwork.png": [
+    { "names": ["ironstone", "ironstone-fragments"], "size": "200x200" },
+    { "names": ["iron-bloom", "iron-bar"], "size": "200x200" }
+  ],
+  "early-village.png": [
+    { "names": ["stone-anvil", "straw-sheaves"], "size": "300x300" }
   ]
 }

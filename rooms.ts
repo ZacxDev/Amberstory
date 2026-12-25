@@ -78,9 +78,9 @@ export const furnishings: Record<string, string[]> = {
   tent: ["Bedroll", "Pouch"],
   storehouse: ["Shelf", "Storage rack"],
   house: ["Bed", "Hearth", "Chest"],
-  forge: ["Anvil", "Furnace", "Weapon rack"],
+  forge: ["Stone anvil", "Furnace", "Weapon rack"],
   market: ["Potions", "Scales", "Treasury"],
-  farm: ["Hay bales", "Seed sacks", "Produce"],
+  farm: ["Straw sheaves", "Seed sacks", "Produce"],
   tower: ["Shields", "Battle map", "Targets"],
   hall: ["Library", "Throne", "Ledger"],
 };
@@ -98,7 +98,7 @@ export const hosts: Record<
     name: "Ember",
     sprite: "npc1",
     words:
-      "Bring three blue ore from Whisperwood. I’ll temper a blade that burns bright against the night.",
+      "Bring me two bars of iron. Smelt ironstone from Whisperwood in a bloomery, then hammer the blooms on my anvil. I’ll forge a blade that burns bright against the night.",
   },
   market: {
     name: "Saffron",

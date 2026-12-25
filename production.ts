@@ -59,7 +59,7 @@ function timed(item: Product, label: string, left: number, total: number) {
 // Only free restocking stations have goods waiting for pickup.
 const indoor: Record<string, { item: Product; pickup?: string }> = {
   Produce: { item: "food", pickup: "Fresh produce" },
-  "Hay bales": { item: "wood", pickup: "Timber" },
+  "Straw sheaves": { item: "wood", pickup: "Timber" },
   Treasury: { item: "gold", pickup: "Market dues" },
   Hearth: { item: "food" },
   Furnace: { item: "gold" },

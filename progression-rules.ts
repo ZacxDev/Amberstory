@@ -68,14 +68,14 @@ export function closure(list: Rule[]) {
 }
 export const without = (skip: (r: Rule) => boolean) => closure(progressionRules().filter((r) => !skip(r)));
 
-// Metal units, with two ore to an ingot and bronze as three copper to one tin.
+// Metal units, with two ore to an ingot and bronze as nine copper to one tin.
 export function metal(cost: Amounts): { copper: number; tin: number; ore: number } {
   const sum = { copper: 0, tin: 0, ore: 0 };
   for (const [k, n = 0] of Object.entries(cost)) {
     if (k === "copperOre") sum.copper += n / 2;
     else if (k === "tinOre") sum.tin += n / 2;
     else if (k === "copper" || k === "tin" || k === "ore") sum[k] += n;
-    else if (k === "bronze") (sum.copper += 0.75 * n), (sum.tin += 0.25 * n);
+    else if (k === "bronze") (sum.copper += 0.9 * n), (sum.tin += 0.1 * n);
     else {
       const made = Object.values(industryRecipes).find((r) => r.id === k && isMaterial(k));
       if (!made) continue;
@@ -95,17 +95,21 @@ export const blockedRecipes = () => closure(progressionRules()).blocked;
 export function smeltingFaults() {
   const out: string[] = [];
   const cold = without((r) => r.id.startsWith("build:furnace")).facts;
-  for (const k of ["copper", "tin", "bronze", "fitting"])
+  for (const k of ["copper", "tin", "bronze", "fitting", "ironBloom"])
     if (cold.has("m:" + k)) out.push(k + " can be made without a furnace");
   if (without((r) => r.id === "mine:tinOre").facts.has("m:bronze"))
     out.push("bronze can be made without tin");
+  if (without((r) => r.id === "bronze").facts.has("m:ironBar"))
+    out.push("iron can be made before bronze");
+  if (without((r) => r.id === "charcoal").facts.has("m:ironBloom"))
+    out.push("iron can be smelted without charcoal");
   const unforged = without((r) => r.id === "build:forge:1").facts;
-  for (const k of ["ironPoint", "bowPlate"])
+  for (const k of ["ironBar", "ironPoint", "bowPlate"])
     if (unforged.has("m:" + k)) out.push(k + " can be made without a forge");
   for (const [k, r] of Object.entries(industryRecipes))
     if ((r.cost.ore || r.cost.copperOre || r.cost.tinOre) &&
-        r.kind !== "forge" && !(r.kind === "furnace" && r.heat))
-      out.push(k + " works ore cold");
+        !(r.kind === "furnace" && r.heat))
+      out.push(k + " uses raw ore outside a furnace");
   return out;
 }
 export function metalFaults(p: Player) {
@@ -113,7 +117,7 @@ export function metalFaults(p: Player) {
   const check = (name: string, made: Amounts, cost: Amounts) => {
     for (const m of gained(made, cost)) out.push(name + " creates " + m);
   };
-  for (const k of ["copper", "tin", "bronze"]) {
+  for (const k of ["copper", "tin", "bronze", "ironBloom", "ironBar"]) {
     const r = industryRecipes[k];
     check(k, { [r.id]: r.amount }, r.cost);
   }

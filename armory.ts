@@ -812,7 +812,7 @@ export function craftReason(p: Player, id: string) {
       ([k, n]) => p.storage[k as keyof Cost] < n,
     )
       ? ["hoe","sickle","fletcherKnife"].includes(id) ? "Store wood, a knapped flint flake and twisted plant cord"
-        : previousCosts[id] ? "Make the parts at the Carpenter’s Bench and put them in town storage." : "Gather the missing supplies in town storage"
+        : previousCosts[id] ? "Make the parts at the Trestle Bench and put them in town storage." : "Gather the missing supplies in town storage"
       : "")
   );
 }

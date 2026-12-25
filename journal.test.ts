@@ -78,15 +78,33 @@ test("a hunt hint ends when hides drop locally, then tanning and tent hints take
   assert.equal(quest().steps[1].current, 50);
 });
 
-test("the forge marker stays hidden while collecting ore, even when other tasks are available", () => {
+test("the forge marker stays hidden until the iron is ready, even when other tasks are available", () => {
   const w = world(),
     p = w.players[0];
   p.buildings.push(site("rack", 0, 80), site("forge", 200, 0));
   p.specialists.push("forge");
   p.quest = 1;
   p.ore = 2;
+  assert.equal(objective(p, w.t).title, "Gather ironstone");
   assert.equal(objective(p, w.t).hint, undefined);
-  p.storage.ore = 1;
+  p.storage.ore = 2;
+  assert.equal(objective(p, w.t).title, "Iron from the fire");
+  assert.match(objective(p, w.t).tip, /Cast 3 bronze/);
+  const furnace = { ...site("furnace", -200, 0), level: 2 };
+  p.buildings.push(furnace);
+  p.bronze = 3;
+  assert.match(objective(p, w.t).tip, /raise the furnace to a Bloomery/);
+  furnace.level = 3;
+  assert.equal(objective(p, w.t).hint, "kiln");
+  p.charcoal = 2;
+  assert.match(objective(p, w.t).tip, /Smelt 2 ironstone and 1 charcoal/);
+  p.ironBloom = 1;
+  assert.match(objective(p, w.t).tip, /Hammer an iron bloom/);
+  p.ironBloom = 0;
+  p.ironBar = 1;
+  assert.notEqual(objective(p, w.t).title, "Return to the forge");
+  p.storage.ironBar = 1;
+  assert.equal(objective(p, w.t).title, "Return to the forge");
   assert.equal(objective(p, w.t).hint, "forge");
   p.quest = 2;
   assert.equal(objective(p, w.t).hint, undefined);

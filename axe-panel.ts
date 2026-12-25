@@ -115,14 +115,14 @@ function bindingSource(p: Player, k: Cord) {
     return {
       ready: false,
       craftable: false,
-      availability: "Build a Carpenter’s Bench",
+      availability: "Build a Trestle Bench",
     };
   return {
     ready: false,
     craftable: hasInput,
     availability: !hasInput
       ? "Need " + material + " · " + need
-      : (woven ? "At Carpenter’s Bench" : "Craftable") + " · " + material,
+      : (woven ? "At Trestle Bench" : "Craftable") + " · " + material,
   };
 }
 

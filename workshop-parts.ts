@@ -20,10 +20,12 @@ export const benchParts = {
   bowstring: { fiber: 3 },
   spearShaft: { wood: 2 },
 };
-// Blue ore is only worked hot, so its parts belong at Ember's forge.
+// Iron is only worked hot, so its parts belong at Ember's forge. A bloom loses
+// its slag under the hammer before it can be shaped.
 export const forgeParts = {
-  ironPoint: { ore: 2 },
-  bowPlate: { ore: 1, plank: 1 },
+  ironBar: { ironBloom: 1 },
+  ironPoint: { ironBar: 1 },
+  bowPlate: { ironBar: 1, plank: 1 },
 };
 export const isForgePart = (id: string): id is keyof typeof forgeParts =>
   Object.hasOwn(forgeParts, id);
@@ -74,6 +76,7 @@ export const partNames = {
   bowStave: "Bow stave",
   bowstring: "Bowstring",
   spearShaft: "Pointed shaft",
+  ironBar: "Iron bar",
   ironPoint: "Iron spear point",
   bowPlate: "Bow plate",
 };

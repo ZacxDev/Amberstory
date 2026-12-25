@@ -399,7 +399,7 @@ try {
   });
   const g = await open(state);
   await g.mouse.click(950, 300);
-  await g.getByRole("button", { name: "Anvil", exact: true }).click();
+  await g.getByRole("button", { name: "Stone anvil", exact: true }).click();
   await click(g, "hone");
   await text(g, "Honed edge");
   await g.keyboard.press("Escape");

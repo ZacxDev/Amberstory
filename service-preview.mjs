@@ -64,7 +64,7 @@ try {
   await item(axe);
   await page
     .locator(".care-panel")
-    .getByText(/Carpenter’s Bench · Tier 2/)
+    .getByText(/Trestle Bench · Tier 2/)
     .waitFor();
   assert.equal(
     await page.locator(".gear-inspect [data-op=putWork]").count(),

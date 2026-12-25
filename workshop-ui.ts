@@ -203,10 +203,10 @@ function recipeCard(
     ${active ? craftMeter(p) : ""}${key ? orderRows(p, stationSite(p)!, key) : ""}</div>`;
 }
 function forge(w: World, p: Player, btn: Button, thumb: Thumb) {
-  const anvil = interactions(w, p).find((a) => a.label === "Anvil");
+  const anvil = interactions(w, p).find((a) => a.label === "Stone anvil");
   const key = anvil?.key.startsWith("placed-")
     ? p.roomId + "-" + anvil.key
-    : "Anvil";
+    : "Stone anvil";
   const wait = Math.ceil((p.restock[key] - w.t) / 20);
   const hone = recipeCard(
     thumb("spear"),

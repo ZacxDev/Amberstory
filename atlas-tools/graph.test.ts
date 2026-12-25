@@ -55,6 +55,6 @@ test("recipe rollups reuse surplus and count separately required wheels", async 
   assert.equal(plan("assemble:axe:plantCord").ticks, 220);
   assert.equal(plan("handcart").materials.wood, 16);
   assert.equal(plan("handcart").materials.hide, 1);
-  assert.equal(plan("bronzeAxe").materials.copperOre, 6);
-  assert.equal(plan("bronzeAxe").surplus.bronze, 2);
+  assert.equal(plan("bronzeAxe").materials.copperOre, 18);
+  assert.equal(plan("bronzeAxe").surplus.bronze, 8);
 });

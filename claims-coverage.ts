@@ -35,12 +35,16 @@ export const recipeLinks: LinkEntry[] = [
 
   // Metal, in order
   { claims: ["copper-ore", "stone-before-copper"], needs: ["t:pickaxe"], makes: ["m:copperOre", "m:tinOre"] },
-  { claims: ["blue-ore"], needs: ["t:pickaxe"], makes: ["m:ore"] },
+  { claims: ["bloomery-iron"], needs: ["t:pickaxe"], makes: ["m:ore"] },
+  { claims: ["bloomery-iron", "bronze-before-iron"], needs: ["m:ore", "s:furnace:3"], makes: ["m:ironBloom"] },
+  { claims: ["bloomery-charcoal"], needs: ["m:charcoal"], makes: ["m:ironBloom"] },
+  { claims: ["smithing-blooms"], needs: ["m:ironBloom", "s:forge:1"], makes: ["m:ironBar"] },
   { claims: ["charcoal-burning"], needs: ["m:wood", "s:kiln:1"], makes: ["m:charcoal"] },
   { claims: ["copper-smelting", "crucible-smelting"], needs: ["m:copperOre", "s:furnace:1"], makes: ["m:copper"] },
   { claims: ["tin-smelting"], needs: ["m:tinOre", "s:furnace:2"], makes: ["m:tin"] },
   { claims: ["bronze-alloy", "copper-before-bronze"], needs: ["m:copper", "m:tin", "s:furnace:2"], makes: ["m:bronze"] },
   { claims: ["workshop-ladder", "copper-before-bronze"], needs: ["s:furnace:1", "m:copper"], makes: ["s:furnace:2"] },
+  { claims: ["workshop-ladder", "bronze-before-iron"], needs: ["s:furnace:2", "m:bronze"], makes: ["s:furnace:3"] },
   { claims: ["fitting"], needs: ["m:copper", "m:wood", "s:bench:1"], makes: ["m:fitting"] },
 
   // Shaping working ends
@@ -88,12 +92,12 @@ export const recipeLinks: LinkEntry[] = [
   { claims: ["yew-bow"], needs: ["m:bowStave"], makes: ["t:bow", "k:bow", "k:reinforcedBow"] },
   { claims: ["plant-bowstrings"], needs: ["m:bowstring"], makes: ["t:bow", "k:bow", "k:reinforcedBow"] },
   { claims: ["bow-grip"], needs: ["m:leather"], makes: ["t:bow", "k:bow", "k:reinforcedBow"] },
-  { claims: ["bow-plate"], needs: ["m:ore", "m:plank", "s:forge:1"], makes: ["m:bowPlate"] },
+  { claims: ["bow-plate"], needs: ["m:ironBar", "m:plank", "s:forge:1"], makes: ["m:bowPlate"] },
   { claims: ["bow-plate"], needs: ["m:bowPlate", "s:forge:1"], makes: ["k:reinforcedBow"] },
   { claims: ["wooden-spears"], needs: ["m:wood"], makes: ["m:spearShaft"] },
   { claims: ["wooden-spears"], needs: ["m:spearShaft", "m:plantCord"], makes: ["k:woodenSpear"] },
-  { claims: ["blue-ore", "bronze-before-iron"], needs: ["m:ore", "s:forge:1"], makes: ["m:ironPoint"] },
-  { claims: ["blue-ore", "bronze-before-iron"], needs: ["m:spearShaft", "m:ironPoint", "m:binding", "s:forge:1"], makes: ["k:ironSpear"] },
+  { claims: ["smithing-blooms", "bronze-before-iron"], needs: ["m:ironBar", "s:forge:1"], makes: ["m:ironPoint"] },
+  { claims: ["smithing-blooms", "bronze-before-iron"], needs: ["m:spearShaft", "m:ironPoint", "m:binding", "s:forge:1"], makes: ["k:ironSpear"] },
 
   // Carts
   { claims: ["wooden-wheel"], needs: ["m:wood", "m:plank", "s:wagonshop:1"], makes: ["m:wheel"] },
@@ -108,7 +112,7 @@ export const recipeLinks: LinkEntry[] = [
   { claims: ["armor-lining"], needs: ["m:leather", "m:binding"], makes: ["t:mail", "t:gauntlets", "t:greaves", "t:sabatons"] },
   { claims: ["copper-helmets", "unsupported-wear"], needs: ["m:copper"], makes: metalWear },
   { claims: ["bronze-armor", "bronze-helmet", "unsupported-wear"], needs: ["m:bronze"], makes: metalWear },
-  { claims: ["blue-ore", "bronze-before-iron"], needs: ["m:ore", "s:forge:1"], makes: metalWear },
+  { claims: ["iron-mail", "unsupported-wear"], needs: ["m:ironBar", "s:forge:1"], makes: metalWear },
 
   // Buildings. The claim says what such a building was. The bill of materials is a game balance.
   { claims: ["hide-frames", "building-bills"], needs: ["m:wood", "m:stone", "t:hammer"], makes: ["s:rack:1"] },
@@ -119,8 +123,9 @@ export const recipeLinks: LinkEntry[] = [
   { claims: ["roman-workbenches", "building-bills"], needs: ["m:wood", "m:stone", "t:hammer"], makes: ["s:bench:1"] },
   { claims: ["workshop-ladder", "building-bills"], needs: ["m:wood", "m:stone", "m:fiber", "m:hide", "m:copper", "m:bronze", "t:hammer"], makes: ["s:haft:1", "s:haft:2", "s:haft:3", "s:leatherworks:1", "s:leatherworks:2", "s:leatherworks:3"] },
   { claims: ["copper-smelting", "building-bills"], needs: ["m:stone", "m:wood", "m:copper", "t:hammer"], makes: ["s:furnace:1", "s:furnace:2"] },
+  { claims: ["bloomery-iron", "building-bills"], needs: ["m:stone", "m:wood", "t:hammer"], makes: ["s:furnace:3"] },
   { claims: ["charcoal-burning", "building-bills"], needs: ["m:stone", "m:wood", "t:hammer"], makes: ["s:kiln:1"] },
-  { claims: ["bead-workshops", "building-bills"], needs: ["m:wood", "m:stone", "m:ore", "t:hammer"], makes: ["s:jeweler:1"] },
+  { claims: ["bead-workshops", "building-bills"], needs: ["m:wood", "m:stone", "m:ironBar", "t:hammer"], makes: ["s:jeweler:1"] },
   { claims: ["egyptian-chests", "building-bills"], needs: ["m:wood", "t:hammer"], makes: ["s:crate:1"] },
   { claims: ["timber-longhouses", "building-bills"], needs: ["m:stone", "m:wood", "m:plank", "t:hammer"], makes: ["s:house:1"] },
   { claims: ["first-farming", "building-bills"], needs: ["m:stone", "m:wood", "m:plank", "t:hammer"], makes: ["s:farm:1"] },

@@ -4,6 +4,12 @@ const painted = new Map(
   Object.entries({
     arrow:"kit-arrows",arrowShaft:"branch",arrowPoint:"spearPoint",fletching:"feather",
     stoneEdge:"axeHead",
+    ore: "ironstone",
+    "ore-fragments": "ironstone-fragments",
+    ironBloom: "iron-bloom",
+    ironBar: "iron-bar",
+    "forge-0": "stone-anvil",
+    "farm-0": "straw-sheaves",
     honey: "honeycomb",
     tent: "hide-tent",
     "room-tent": "room-hide",

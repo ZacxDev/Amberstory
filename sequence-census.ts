@@ -30,7 +30,8 @@ export const line = (id: string) =>
 export const loaded: Record<string, Totals> = {
   copper: { copperOre: 2 },
   tin: { tinOre: 2 },
-  bronze: { copper: 3, tin: 1 },
+  bronze: { copper: 9, tin: 1 },
+  ironBloom: { ore: 2, charcoal: 1 },
   charcoal: { wood: 4 },
 };
 export const kitCosts: Record<string, Totals> = {

@@ -92,10 +92,8 @@ try {
   await tier("tierCancel").click();
   assert.equal((await snapshot()).projects.length, 0);
   await visit("bronzework");
-  assert.equal(await trigger.getAttribute("data-state"), "max");
-  await trigger.click();
-  assert.match(await page.locator(".tier-details").innerText(), /Maximum tier/);
-  assert.equal(await tier("tierStart").count(), 0);
+  assert.equal(await trigger.getAttribute("data-state"), "locked");
+  assert.match(await trigger.getAttribute("aria-label"), /3 bronze/);
   await page.setViewportSize({ width: 390, height: 760 });
   await visit("smelting");
   assert.equal(await trigger.getAttribute("data-state"), "locked");

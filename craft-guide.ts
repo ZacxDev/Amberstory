@@ -102,6 +102,26 @@ export function guideButton(key: string) {
     '">' + icon(Compass) + '</button>'
   );
 }
+// Iron goes from ironstone to a bloom in the Bloomery, then to a bar at the forge.
+export function ironGuidance(p: Player, bar = true): { hint: "forge" | "furnace" | "kiln" | undefined; tip: string; gather: Material[] } {
+  const go = (hint: "forge" | "furnace" | "kiln" | undefined, tip: string, gather: Material[] = []) => ({ hint, tip, gather });
+  if (bar && awaitingPickup(p, "ironBar")) return go("forge", "Collect the iron bar at Ember’s forge.");
+  if (bar && available(p, "ironBloom")) return go("forge", "Hammer an iron bloom into a bar at Ember’s forge.");
+  const hearths = p.buildings.filter((b) => b.kind === "furnace");
+  if (hearths.some((b) => b.finished?.some((s) => s?.id === "ironBloom")))
+    return go("furnace", "Collect the bloom from the Bloomery.");
+  if (hearths.some((b) => b.industry?.queue.some((o) => o.key === "ironBloom")))
+    return go("furnace", "Keep the Bloomery lit until the bloom is ready.");
+  if (!hearths.some((b) => b.level >= 3))
+    return available(p, "bronze") < 3
+      ? go("furnace", "Cast 3 bronze ingots to raise the furnace to a Bloomery.")
+      : go("furnace", "Use the upgrade arrow to raise the furnace to a Bloomery with 3 bronze.");
+  if (available(p, "ore") < 2)
+    return go(undefined, toolError(p, "pickaxe") ? "Equip a working pickaxe to mine ironstone." : "Mine the rusty ironstone in Whisperwood.", ["ore"]);
+  if (!available(p, "charcoal"))
+    return go("kiln", "Burn wood into charcoal at the kiln. The Bloomery needs one for each bloom.");
+  return go("furnace", "Smelt 2 ironstone and 1 charcoal into a bloom at the Bloomery.");
+}
 export function recipeGoal(p: Player, target: RecipeTarget, w?: import("./world.ts").World): Goal {
   if (target.axeSlot) return axeGuideGoal(p, target, w);
   const { name, cost, station } = target;
@@ -127,7 +147,7 @@ export function recipeGoal(p: Player, target: RecipeTarget, w?: import("./world.
   const needsTin = missing.includes("tin") || (alloy && !available(p, "tin"));
   const needsCopper =
     missing.includes("copper") ||
-    (alloy && available(p, "copper") < 3) ||
+    (alloy && available(p, "copper") < 9) ||
     (missing.includes("fitting") &&
       !!partCost(p, "fitting").copper &&
       !available(p, "copper"));
@@ -149,7 +169,7 @@ export function recipeGoal(p: Player, target: RecipeTarget, w?: import("./world.
           name +
           "."
         : station === "bench"
-          ? "Visit the Carpenter’s Bench."
+          ? "Visit the Trestle Bench."
           : station === "forge"
             ? "Visit Ember’s forge."
             : station === "weaver"
@@ -170,7 +190,7 @@ export function recipeGoal(p: Player, target: RecipeTarget, w?: import("./world.
     const k=missing.find(k=>Object.hasOwn(arrowParts,k)) as keyof typeof arrowParts;
     const sub=recipeGoal(p,recipeTarget(k,p)!,w);
     if(awaitingPickup(p,k)){hint="bench";tip="Collect "+partNames[k]+" from the bench tray.";}
-    else{hint=sub.hint;gather.push(...sub.gather);tip=hint==="bench"?"Make "+partNames[k]+" at the Carpenter’s Bench.":sub.tip;}
+    else{hint=sub.hint;gather.push(...sub.gather);tip=hint==="bench"?"Make "+partNames[k]+" at the Trestle Bench.":sub.tip;}
   } else if(missing.includes("flightFeather")){
     tip=p.tutorial.featherPending?"Collect Moss’s gift from Character.":"Collect feathers from a hunted bird. Moss also gives a feather with the bow.";
     hint=p.tutorial.featherPending?"inventory":undefined;
@@ -225,7 +245,7 @@ export function recipeGoal(p: Player, target: RecipeTarget, w?: import("./world.
     if (inProgress)
       tip = "Check the furnace queue and collect finished ingots.";
     else if (alloy && !metal)
-      tip = "Alloy 3 copper and 1 tin at a Tier 2 furnace.";
+      tip = "Alloy 9 copper and 1 tin at a Tier 2 furnace.";
     else if (available(p, ore) >= 2)
       tip =
         ore === "tinOre"
@@ -243,6 +263,13 @@ export function recipeGoal(p: Player, target: RecipeTarget, w?: import("./world.
           ? "Mine tin in eastern Willowfen with a pickaxe."
           : "Mine copper along the banks in Willowfen with a pickaxe.";
     }
+  } else if (missing.includes("ironBar") || missing.includes("ironBloom")) {
+    const next = ironGuidance(p, missing.includes("ironBar"));
+    ({ hint, tip } = next);
+    gather.push(...next.gather);
+    seekingOre = next.gather.includes("ore");
+    if (seekingOre && !toolError(p, "pickaxe") && !["Deepwood", "Ridge"].includes(p.zone))
+      hint = nextExit(p.zone, "Deepwood", w) as Goal["hint"];
   } else if (missing.includes("leather")) {
     if (
       available(p, "hide") ||
@@ -265,7 +292,7 @@ export function recipeGoal(p: Player, target: RecipeTarget, w?: import("./world.
     )!;
     const partName=part === "spearhead" ? part : materialName(part).toLowerCase();
     const at = partStation(part);
-    const place = at === "forge" ? "forge" : "Carpenter’s Bench";
+    const place = at === "forge" ? "forge" : "Trestle Bench";
     const inputs = recipeTarget(part, p)!.cost;
     const needed = materials.filter((k) => available(p, k) < (inputs[k] ?? 0));
     component = part;
@@ -292,10 +319,10 @@ export function recipeGoal(p: Player, target: RecipeTarget, w?: import("./world.
     }
   } else if (missing.includes("ore")) {
     if (toolError(p, "pickaxe"))
-      tip = "Equip a working pickaxe to mine blue ore.";
+      tip = "Equip a working pickaxe to mine ironstone.";
     else if (!["Deepwood", "Ridge"].includes(p.zone)) {
       hint = nextExit(p.zone, "Deepwood",w) as Goal["hint"];
-      tip = "Follow the trail to the blue ore in Whisperwood.";
+      tip = "Follow the trail to the ironstone in Whisperwood.";
     }
   } else if (missing.includes("hide")) {
     hint = "hunt";

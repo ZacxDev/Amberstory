@@ -46,10 +46,10 @@ test("offline drafts match production, propagate changes and preserve the origin
   const result = analyze(graph, draft);
   assert.deepEqual(result, analyze(graph, JSON.parse(JSON.stringify(draft))));
   const axe = result.changes.find((c) => c.id === "recipe:bronzeAxe")!;
-  assert.equal(axe.before?.ticks, 6100);
-  assert.equal(axe.after.ticks, 5200);
+  assert.equal(axe.before?.ticks, 7450);
+  assert.equal(axe.after.ticks, 5650);
   assert.equal(axe.after.surplus.copper, 1);
-  assert.equal(axe.after.materials.copperOre, 4);
+  assert.equal(axe.after.materials.copperOre, 10);
   const newRecipe = {
     id: "draft:sort",
     label: "Sort",
@@ -65,7 +65,7 @@ test("offline drafts match production, propagate changes and preserve the origin
   });
   assert.equal(
     linked.changes.find((c) => c.id === "recipe:bronzeAxe")?.after.ticks,
-    6220,
+    7810,
   );
   assert.deepEqual(linked.issues, []);
   const missing = analyze(graph, { version: 1, recipes: [usesSorted] });

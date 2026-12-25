@@ -172,7 +172,7 @@ export function stages(k: Kind,fromLevel=0): Stage[] {
   if(isWorks(k))return [{name:fromLevel?"Fit hearth":"Assemble",cost:foundryCost(k,fromLevel)}];
   const [, wood, stone] = plans[k];
   if (k === "jeweler")
-    return [{ name: "Assemble", cost: { wood, stone, ore: 3 } }];
+    return [{ name: "Assemble", cost: { wood, stone, ironBar: 1 } }];
   if (k === "wagonshop")
     return [{ name: "Assemble", cost: { wood, stone, plank: 4 } }];
   if (k === "weaver") return [{ name: "Assemble", cost: { wood, fiber: 2 } }];
@@ -237,7 +237,7 @@ export const stagePoints = (k: Kind) =>
   (stages(k).length === 1 ? 100 : 160) * (stageFactor[k] ?? 1);
 // Keep the original deadlines on sites already in a campaign or checkpoint.
 export const duration = (j: Project) =>
-  j.scaled ? stagePoints(j.kind)*(j.fromLevel?3*j.fromLevel:1) : stages(j.kind,j.fromLevel).length === 1 ? 100 : 160;
+  j.scaled ? stagePoints(j.kind)*(j.fromLevel?3*(j.kind==="furnace"?1:j.fromLevel):1) : stages(j.kind,j.fromLevel).length === 1 ? 100 : 160;
 export const hammerPoints = (p: Player) =>
   Math.round(
     (10 + bonuses(p).buildSpeed / 10) *Math.min(1,rates(p).work)*
@@ -252,7 +252,7 @@ export const progress = (j: Project) =>
     : remaining(j));
 export function unlock(p: Player, k: Kind) {
   if(isWorks(k)){
-    if(!levels(p,"bench")||(!p.tutorial.legacy&&!("patrol" in p.questHistory)))return "Complete Reed’s patrol and build a Carpenter’s Bench";
+    if(!levels(p,"bench")||(!p.tutorial.legacy&&!("patrol" in p.questHistory)))return "Complete Reed’s patrol and build a Trestle Bench";
     if(k==="kiln"||k==="furnace")return "firstGear" in p.questHistory || "salvage" in p.questHistory ? "" : "Craft your first tool or armor at a workshop";
     return "";
   }
@@ -587,9 +587,9 @@ export function furnitureCost(kind: string, index: number): Cost {
   if (name === "Bedroll") return { fiber: 2, wood: 1 };
   if (name === "Pouch") return {};
   if (name === "Shelf") return { plank: 3, wood: 2 };
-  if (name === "Storage rack") return { plank: 5, ore: 2 };
+  if (name === "Storage rack") return { plank: 5, wood: 4 };
   if (name === "Bed") return { plank: 2, leather: 1 };
-  if (["Anvil", "Hearth", "Furnace"].includes(name))
+  if (["Stone anvil", "Hearth", "Furnace"].includes(name))
     return { stone: 6, wood: 2 };
   if (name === "Produce" || name === "Seed sacks") return { wood: 4, food: 2 };
   return { plank: 2, wood: 2 };

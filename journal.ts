@@ -12,7 +12,8 @@ import { awaitingPickup } from "./craft-site.ts";
 import { basketCost } from "./weaving-data.ts";
 import { nearWeaver } from "./weaving.ts";
 import { bedIcon, metContact, visitor } from "./recruitment.ts";
-import { buildQuests, type QuestId } from "./quest-rewards.ts";
+import { bladeCost, buildQuests, type QuestId } from "./quest-rewards.ts";
+import { ironGuidance } from "./craft-guide.ts";
 import {
   availableToolIndex,
   craftTicks,
@@ -291,7 +292,7 @@ export function metalGoal(p: Player) {
       {
         hint: "furnace",
         reward: "firstCopper",
-        tip: "Smelt two copper ore and keep the fire lit for 45s.",
+        tip: "Smelt two copper ore and keep the fire lit for 23s.",
       },
     );
   if (!("copperGear" in q)) return shape("The Copper Age", "copperGear");
@@ -320,10 +321,10 @@ export function metalGoal(p: Player) {
   if (!("firstBronze" in q))
     return goal(
       "Stronger together",
-      "Alloy three copper ingots with one tin ingot. Keep the fire going for 90 seconds.",
+      "Alloy nine copper ingots with one tin ingot. Keep the fire going for 90 seconds.",
       "bronze",
       [
-        step("Copper", count("copper"), 3),
+        step("Copper", count("copper"), 9),
         step("Tin", count("tin")),
         step("Cast bronze"),
       ],
@@ -397,7 +398,7 @@ export function plankGuidance(p: Player) {
   if (awaitingPickup(p, "plank"))
     return {
       hint: "bench",
-      tip: "Collect planks from the finished tray at the Carpenter’s Bench.",
+      tip: "Collect planks from the finished tray at the Trestle Bench.",
     } as const;
   if (p.craft?.id === "plank")
     return {
@@ -409,7 +410,7 @@ export function plankGuidance(p: Player) {
   if (!levels(p, "bench"))
     return {
       hint: undefined,
-      tip: "Build a Carpenter’s Bench to make planks.",
+      tip: "Build a Trestle Bench to make planks.",
     } as const;
   if (p.wood + p.storage.wood < 4)
     return {
@@ -467,7 +468,7 @@ export function bronzeSawGoal(p: Player) {
   const hammer = toolError(p, "hammer");
   return goal(
     "A bronze saw",
-    "Equip a hammer and fit a saw at the Carpenter’s Bench with 2 bronze and 1 wood. That bench makes 4 planks per batch.",
+    "Equip a hammer and fit a saw at the Trestle Bench with 2 bronze and 1 wood. That bench makes 4 planks per batch.",
     "bronze",
     [step("Bronze", bronze, 2), step("Wood", wood), step("Install saw")],
     {
@@ -487,7 +488,7 @@ export function bronzeSawGoal(p: Player) {
             ? "Gather 1 wood for the handle."
             : hammer
               ? "Equip a working hammer."
-              : "Install the bronze saw at a Carpenter’s Bench.",
+              : "Install the bronze saw at a Trestle Bench.",
       gather: !wood ? ["wood"] : [],
       action: bronze >= 2 && wood && hammer ? "inventory" : "",
       tool: hammer ? "hammer" : undefined,
@@ -923,8 +924,8 @@ export function objective(
         "Gather for a " + name.toLowerCase(),
         lumber
           ? lumber.tip
-          : kind === "jeweler" && missing.includes("ore")
-            ? "Mine blue ore in Whisperwood. The jeweler’s bench also needs wood and stone."
+          : kind === "jeweler" && missing.includes("ironBar")
+            ? "Smelt and hammer an iron bar. The jeweler’s bench also needs wood and stone."
             : kind === "weaver"
               ? "Gather wood and cut grass for fiber."
               : "Harvest trees and rocks. Press F to collect each bundle.",
@@ -1528,7 +1529,7 @@ export function objective(
       if (!("arrowCraft" in q) || (!p.arrow && !("volley" in q) && !p.arrows))
         return goal(
           "Craft ten arrows",
-          "Visit the Carpenter’s Bench. Make and collect shafts, points and fletching, then assemble ten arrows.",
+          "Visit the Trestle Bench. Make and collect shafts, points and fletching, then assemble ten arrows.",
           "kit-arrows",
           [...arrowKeys.map(k=>step(({arrowShaft:"Shafts",arrowPoint:"Flint points",fletching:"Fletching",fiber:"Fiber",treeResin:"Pine resin"})[k],stock(k))), step("Assemble a batch")],
           {
@@ -1643,32 +1644,46 @@ export function objective(
     );
   }
   if (p.quest === 1) {
-    const ore = stock("ore"),
-      mine = step("Collect ore", ore, 3);
-    return ore >= 3
-      ? goal(
-          "Return to the forge",
-          "Talk to Ember in your forge to trade 3 ore for the ember blade and 30 gold.",
-          "forge",
-          [mine, step("Talk to Ember")],
-          {
-            action: atHome(p) ? "" : "home",
-            hint: "forge",
-            reward: "blade",
-            tip: "Trade your ore with Ember.",
-          },
-        )
-      : goal(
-          "Gather blue ore",
-          "Travel through the Maplewilds to Whisperwood. Mine blue deposits and collect the drops.",
-          "ore",
-          [mine],
-          {
-            reward: "ore",
-            gather: ["ore"],
-            tip: "Hold blue deposits in Whisperwood to mine them.",
-          },
-        );
+    const bars = stock("ironBar"),
+      blooms = stock("ironBloom"),
+      ore = stock("ore");
+    if (bars >= bladeCost.ironBar)
+      return goal(
+        "Return to the forge",
+        "Talk to Ember in your forge to trade 2 iron bars for the ember blade and 30 gold.",
+        "forge",
+        [step("Iron bars", bars, 2), step("Talk to Ember")],
+        {
+          action: atHome(p) ? "" : "home",
+          hint: "forge",
+          reward: "blade",
+          tip: "Trade your iron with Ember.",
+        },
+      );
+    if (!("ore" in p.questHistory) && ore < 4)
+      return goal(
+        "Gather ironstone",
+        "Travel through the Maplewilds to Whisperwood. Mine the rusty deposits and collect the drops.",
+        "ore",
+        [step("Collect ironstone", ore, 4)],
+        {
+          reward: "ore",
+          gather: ["ore"],
+          tip: "Hold rusty deposits in Whisperwood to mine them.",
+        },
+      );
+    const next = ironGuidance(p);
+    return goal(
+      "Iron from the fire",
+      "Raise the furnace to a Bloomery with 3 bronze. Smelt ironstone with charcoal into blooms, then hammer each bloom into a bar at Ember’s forge.",
+      "ironBloom",
+      [
+        step("Bloomery", Number(p.buildings.some((s) => s.kind === "furnace" && s.level >= 3))),
+        step("Iron blooms", Math.min(2, blooms + bars), 2),
+        step("Iron bars", bars, 2),
+      ],
+      { reward: "blade", hint: next.hint, tip: next.tip, gather: next.gather },
+    );
   }
   // The raid takes precedence while it is active. A guaranteed beret recipe
   // and amber make the advanced lessons independent of random drops.
@@ -1685,7 +1700,7 @@ export function objective(
         stock("fitting") && (stock("spearhead") || stock("binding"));
       return goal(
         "An upgrade with Ember",
-        "Make a fitting at the Carpenter’s Bench using the unlocked recipe. Add a spearhead for a spear or a binding for other gear. Visit Ember’s anvil and upgrade a find or a beret you forge.",
+        "Make a fitting at the Trestle Bench using the unlocked recipe. Add a spearhead for a spear or a binding for other gear. Visit Ember’s anvil and upgrade a find or a beret you forge.",
         "fitting",
         [step("Make a fitting", stock("fitting")), step("Upgrade equipment")],
         {

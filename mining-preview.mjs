@@ -85,7 +85,7 @@ try {
       return JSON.parse(localStorage["maple.world.7"]).players[0][k] > 0;
     }, kind);
     const hero = await state();
-    assert.equal(hero[kind], kind === "copperOre" ? 3 : 6);
+    assert.equal(hero[kind], 6);
     await op("map").click();
     await op("region:Willowfen").click();
     await page
