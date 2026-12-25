@@ -223,6 +223,17 @@ export function audit(w: World) {
   for (const p of w.players) {
     if (p.bot) continue;
     inspect(p, "player");
+    // A delivery belongs to the first order of a standing, running station. The
+    // totals still add up when it is left anywhere else, so look for it here.
+    const carriers = new Set<number>();
+    for (const b of [...p.buildings, ...p.rubble])
+      b.industry?.queue.forEach((o, i) => {
+        if (!o.load) return;
+        if (i || b.industry!.paused || !p.buildings.includes(b))
+          throw Error(`Census: ${o.key} at ${b.kind} ${b.uid} kept its delivery at place ${i}${b.industry!.paused ? ", paused" : ""}`);
+        if (carriers.has(o.load.worker)) throw Error("Census: member " + o.load.worker + " carries two deliveries");
+        carriers.add(o.load.worker);
+      });
     if (!p.campaign) continue;
     const shelves: Totals = {};
     const labels = new Map<string, number>();

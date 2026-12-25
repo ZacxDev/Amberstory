@@ -268,6 +268,27 @@ export const workshopMenu: Menu = {
   adjust: [1, atOrder("industryAdjust", (n) => amount(n))],
   reorder: [2, atOrder("industryMove", (n) => (n % 4 ? 1 : 0), (b) => b.industry!.queue.length > 1)],
   pause: [2, atOrder("industryPause", () => 1, (b) => !b.industry!.paused)],
+  // Interrupt a delivery at the moment materials are in someone's hands. Left
+  // to chance, pausing or swapping such an order almost never happens.
+  intercept: [3, (play, a, b, c) => {
+    const p = play.p;
+    const s = pick(stations(p).filter((s) => ["bench", "weaver"].includes(s.kind) && !s.industry?.paused), a);
+    if (!s) return;
+    visit(play, s);
+    const y = stationAddress(p, s);
+    const add = (key: string) => play.send({ op: "industryQueue", key, i: 1, x: 1, y });
+    if (!s.industry?.queue.length) add(s.kind === "bench" ? "binding" : "basket");
+    if (s.kind === "bench" && s.industry?.queue.length === 1) add("plank");
+    for (let i = 0; i < 90 && !s.industry?.queue[0]?.load; i++) play.tick();
+    const order = s.industry?.queue[0];
+    if (!order?.load || p.dead) return;
+    visit(play, s);
+    const swap = s.industry!.queue.length > 1;
+    const op = pick([...(swap ? ["industryMove", "industryMove", "industryMove"] : []), "industryPause", "industryCancel", "industryDelegate", "industryTake"], b)!;
+    const x = op === "industryPause" || op === "industryMove" ? 1 : 0;
+    const from = op === "industryMove" ? c % 2 : 0;
+    return play.send({ op, key: s.industry!.queue[from].key, i: from, x: from ? 0 : x, y });
+  }],
   resume: [2, (play, a) => {
     const s = pick(queued(play.p).filter((s) => s.industry!.paused || !s.industry!.manual), a);
     if (!s) return;

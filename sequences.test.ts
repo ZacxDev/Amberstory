@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { audit, census } from "./sequence-census.ts";
 import { tickConstruction } from "./construction.ts";
+import { newIndustry } from "./industry.ts";
 import { raidHit } from "./raids.ts";
 import { explore, report, type Stats, type Suite } from "./sequence-runner.ts";
 import { rescue, rescueTown, shared, workshop, workshopTown } from "./sequence-menus.ts";
@@ -47,6 +48,15 @@ test("the count notices duplicates, stray shelves and containers it has not been
   assert.throws(spoil((w) => w.players[0].armory.push(w.players[0].armory[0])), /two copies|shelf label/);
   assert.throws(spoil((w) => w.players[0].storage.wood++), /shelves show/);
   assert.throws(spoil((w) => (w.players[0].storage.wood = -1)), /shelves show|countable/);
+  const misplaced = (paused: boolean, place: number) => spoil((w) => {
+    const bench = w.players[0].buildings.find((b) => b.kind === "bench")!;
+    const order = () => ({ key: "binding", mode: "quantity" as const, count: 1, delegate: true, elapsed: 0 });
+    bench.industry = { ...newIndustry(), paused, queue: [order(), order()] };
+    Object.assign(bench.industry.queue[place], { load: { worker: 1, items: {} } });
+  });
+  assert.doesNotThrow(misplaced(false, 0));
+  assert.throws(misplaced(true, 0), /kept its delivery at place 0, paused/);
+  assert.throws(misplaced(false, 1), /kept its delivery at place 1/);
 });
 
 test("random workshop sequences account for every item that appears or disappears", async () => {
