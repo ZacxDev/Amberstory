@@ -1,5 +1,6 @@
 import { workCrew } from "./residents.ts";
 import { atHome } from "./inventory.ts";
+import { homeMeals, takeMeal } from "./storage.ts";
 import type { Resident } from "./residents.ts";
 import { dist, interactionReach, note, type Player, type World } from "./world.ts";
 
@@ -56,7 +57,8 @@ function feed(person: Player | Resident, town: Player, player: boolean) {
     if (ledger?.food && !--ledger.food)delete ledger.food;
   }
   else if (traveller && !town.dead && traveller.escort?.zone===town.zone && dist(town,traveller)<interactionReach && town.food>0) town.food--;
-  else if (!traveller && (!player || atHome(town)) && town.storage.food > 0) town.storage.food--;
+  else if (!traveller && (!player || atHome(town)) && takeMeal(town)) { // Paid from town storage
+  }
   else if (player && town.food > 0) town.food--;
   else {
     if (person.hunger === 0 && person.hungerTicks >= damageInterval) {
@@ -75,7 +77,7 @@ export function feedBeforeMovement(p: Player) {
     !p.bot &&
     !p.dead &&
     p.hunger <= hungry &&
-    (p.food > 0 || (atHome(p) && p.storage.food > 0))
+    (p.food > 0 || (atHome(p) && homeMeals(p) > 0))
   )
     feed(p, p, true);
 }
