@@ -146,7 +146,7 @@ test("everything taken from an animal is a covered material or good", () => {
 
 test("the game never imports the ledger", () => {
   const dir = new URL("./", import.meta.url);
-  const own = ["claims-doc.ts", "claims-export.ts", "claims-review.ts", "claims.test.ts"];
+  const own = ["atlas-desk.test.ts", "claims-doc.ts", "claims-export.ts", "claims-review.ts", "claims.test.ts"];
   const files = readdirSync(dir).filter((f) => f.endsWith(".ts"));
   const users = files.filter((f) =>
     /["'].*\/claims(-doc)?(\.ts)?["']/.test(readFileSync(new URL(f, dir), "utf8")));
