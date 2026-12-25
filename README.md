@@ -20,7 +20,7 @@ Practice [a nearby fall](http://127.0.0.1:5174/?playtest=fall-near), [a fall awa
 
 After someone falls at home, idle residents without cargo can fight off night visitors at close range. They do not patrol or chase enemies.
 
-Enable **Rescue first** on a background character to let them fetch food and reach a casualty along outdoor trails. They avoid casualties guarded by nearby enemies. To rescue someone indoors, enter the same room and help them directly. When everyone falls, including before the first recruit, choose **Emergency recovery at home**. The founder returns with 70 HP and six seconds of protection. There is no second charge. Other members still need rescue.
+Enable **Rescue first** on a background character to let them fetch food and reach a casualty along outdoor trails. They avoid casualties guarded by nearby enemies, and defend themselves or shelter before going on if an enemy comes close. To rescue someone indoors, enter the same room and help them directly. When everyone falls, including before the first recruit, choose **Emergency recovery at home**. The founder returns with 70 HP and six seconds of protection. There is no second charge. Other members still need rescue.
 
 Multiplayer control is limited to your settlement. Run the updated server and client together for this feature.
 
