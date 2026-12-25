@@ -1,8 +1,16 @@
 # Amberstory Mechanics Atlas
 
-The atlas is a static HTML file with inline artwork, data, styles and scripts. There is no report server. Open the downloaded file in a browser with JavaScript enabled. Source links point to the public main branch, so historical line numbers can move. Use the corresponding checkout when inspecting an older milestone.
+The atlas is a static HTML file with inline artwork, data, styles and scripts. No server is needed. Open the downloaded file in a browser with JavaScript enabled. Source links point to the public main branch, so historical line numbers can move. Use the corresponding checkout when inspecting an older milestone.
 
 Choose **System**, **Light** or **Dark** in the header. System follows your device. The viewer saves your preference when the browser allows local storage. SVG exports keep the active colors.
+
+## With the game
+
+The game server also serves the Atlas. Open **Settings → Atlas**, or `/atlas` on the server's address. While the game runs, the server checks the source every minute and rebuilds the Atlas at low priority once an edit has settled. A build takes a few minutes. The old copy stays up meanwhile and offers a reload when the new one is ready. If a build fails, the last good copy stays and the error is in the server's output. Set `ATLAS_WATCH=0` to build only on a visit.
+
+A hosted copy has no Atlas tools, so `/atlas` there opens the published download. Visitors never start a build.
+
+To link each claim to a page of your own, put an https address containing `{id}` in the ignored file `atlas-private/discuss-url`, or set `ATLAS_DISCUSS_URL`. **Discuss this claim** then appears on every claim, only when you open the Atlas on the computer running the server. See [the server](../atlas-serve.ts) and [its tests](../atlas-serve.test.ts).
 
 ## Explore
 

@@ -37,6 +37,11 @@ export function hashSources(folder, extensions) {
     ),
   );
 }
+export const gameSource = () =>
+  hashSources("", /\.(ts|mjs|css|html)$|^package(-lock)?\.json$/);
+export const toolSource = () => hashSources("atlas-tools", /\.(ts|js|mjs|css)$/);
+// What an Atlas was built from. The game server compares this with a new hash.
+export const atlasSource = () => gameSource() + toolSource();
 const index = (rows) => new Map(rows.map((row) => [row.id, row]));
 const difference = (a, b) => [...a.keys()].filter((k) => !b.has(k)).sort();
 const changed = (a, b) =>

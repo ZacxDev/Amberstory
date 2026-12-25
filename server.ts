@@ -1,4 +1,5 @@
-import { worldService } from "./world-service.ts";
+import { localAtlas } from "./atlas-serve.ts";
+import { loopback, worldService } from "./world-service.ts";
 import { createServer } from "node:http";
 import { createReadStream, statSync } from "node:fs";
 import { resolve, extname } from "node:path";
@@ -31,6 +32,7 @@ const root = resolve("dist");
 const service = worldService(
   process.env.MAPLE_DB || resolve(".worlds", "worlds.sqlite"),
 );
+const atlas = localAtlas(resolve("."), (text) => console.log(text));
 const server = createServer((req, res) => {
   res.setHeader("Referrer-Policy", "no-referrer");
   res.setHeader("X-Content-Type-Options", "nosniff");
@@ -43,6 +45,13 @@ const server = createServer((req, res) => {
     );
   if (req.url === "/healthz") {
     res.end("ok");
+    return;
+  }
+  if (/^\/atlas(\/|\?|$)/.test(req.url ?? "")) {
+    atlas.handle(req, res, loopback(req)).then(
+      (served) => served || res.writeHead(404).end(),
+      () => res.destroy(),
+    );
     return;
   }
   if (req.url?.startsWith("/api/")) {
@@ -107,6 +116,7 @@ service.attach(server);
 for (const signal of ["SIGTERM", "SIGINT"])
   process.once(signal, () => {
     service.shutdown();
+    atlas.stop();
     server.close(() => process.exit(0));
     setTimeout(() => process.exit(0), 3000).unref();
   });
@@ -114,3 +124,5 @@ server.listen(
   Number(process.env.PORT || 5173),
   process.env.HOST || "127.0.0.1",
 );
+// Test servers can turn this off. A visit to /atlas still checks.
+if (process.env.ATLAS_WATCH !== "0") atlas.watch();
