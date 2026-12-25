@@ -16,6 +16,8 @@ const long = [
   ["town-survival.test.ts", "a prepared town left on day 7 lasts seven days"],
   ["town-survival.test.ts", "the same town without preparation still falls"],
 ];
+// Start these first, each on another machine. The order changes nothing else.
+const slow = ["sequences.test.ts", "playtest.test.ts", "test.ts", "progression-quantities.test.ts"];
 const root = fileURLToPath(new URL("../", import.meta.url));
 const tests = (folder) =>
   readdirSync(root + folder).filter((f) => f.endsWith(".test.ts")).sort().map((f) => folder + f);
@@ -32,7 +34,7 @@ if (part === "long") {
 } else if (part === "game" || part === "atlas") {
   // The build runs design.test.ts.
   const files = part === "atlas" ? tests("atlas-tools/")
-    : ["test.ts", ...tests("").filter((f) => f !== "design.test.ts")];
+    : [...new Set([...slow, ...tests("").filter((f) => f !== "design.test.ts")])];
   args = ["--test-concurrency=4", "--test-shard=" + share,
     ...long.map(([, name]) => "--test-skip-pattern=" + exactly(name)), ...files];
 } else throw Error("Choose game, atlas or long");

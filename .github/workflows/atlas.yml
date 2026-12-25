@@ -16,7 +16,8 @@ defaults:
     shell: bash # Fails when any part of a pipe does.
 # Jobs run side by side and none waits for another, apart from the result at the
 # end. A runner has four threads on two cores, so the longest simulations each
-# get a runner to themselves.
+# get a runner to themselves. For the same reason two studies at a time finish
+# sooner than three or four.
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -109,7 +110,7 @@ jobs:
           node --import tsx atlas-tools/cli.mjs check --alone | tee check.log
           echo "fingerprint=$(sed -n 's/^Fingerprint //p' check.log)" >> "$GITHUB_OUTPUT"
         env:
-          ATLAS_JOBS: 4
+          ATLAS_JOBS: 2
           ATLAS_STUDIES: kept-studies/results
       - name: Keep the simulations
         if: steps.earlier.outputs.cache-hit != 'true'
@@ -160,7 +161,7 @@ jobs:
           echo "$print"
           echo "fingerprint=$print" >> "$GITHUB_OUTPUT"
         env:
-          ATLAS_JOBS: 4
+          ATLAS_JOBS: 2
           ATLAS_STUDIES: kept-studies/results
           TZ: Pacific/Auckland
       - name: Keep the simulations
