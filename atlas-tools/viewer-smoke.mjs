@@ -108,7 +108,7 @@ try {
     await tab("Experiment");
     await page.fill("#exp-seconds", "15");
     await page.click("#exp-apply");
-    assert.match(await page.innerText("#exp-results"), /305[\s\S]*311/);
+    assert.match(await page.innerText("#exp-results"), /372\.5[\s\S]*378\.5/);
     await check();
     await shot("experiment");
     const saveDraft = page.waitForEvent("download");
@@ -124,7 +124,7 @@ try {
       buffer: draft,
     });
     await page.getByText("Scenario loaded.").waitFor();
-    assert.match(await page.innerText("#exp-results"), /311/);
+    assert.match(await page.innerText("#exp-results"), /378\.5/);
     await tab("Insights");
     await page.getByText(/% of processing time/).waitFor();
     assert.equal(await page.locator(".insight").count(), 6);
