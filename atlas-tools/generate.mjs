@@ -7,6 +7,7 @@ import { campaign } from "./campaign.ts";
 import { health } from "./health.ts";
 import { journeys } from "./journeys.ts";
 import { extract } from "./graph.ts";
+import { claimView, foundation } from "./foundation.ts";
 
 export async function generate() {
   const version = JSON.parse(
@@ -37,13 +38,19 @@ export async function generate() {
       ticks: run.elapsed,
     });
     const graph = await extract(measurements);
+    const evidence = claimView(graph.nodes);
+    const basis = foundation(evidence);
+    const report = health(graph, run);
+    report.checks.push(...basis.checks);
     const data = {
       schemaVersion: 1,
       name: "Amberstory",
       version,
       sourceHash,
       generatorHash,
-      health: health(graph, run),
+      health: { ...report, shortages: basis.shortages },
+      claims: evidence.claims,
+      claimsByRecord: evidence.byRecord,
       playstyles: playstyles(run.active),
       proposals,
       ...graph,
@@ -52,6 +59,8 @@ export async function generate() {
     data.metrics.verifiedQuests = new Set(
       data.journeys.flatMap((j) => j.quests),
     ).size;
+    data.metrics.claims = data.claims.length;
+    data.metrics.reviewedClaims = data.claims.filter((c) => c.reviewed).length;
     data.metrics.curves = data.curves.length;
     data.metrics.simulations = data.simulations.length;
     // Strip undefined optional properties before validation and rendering.

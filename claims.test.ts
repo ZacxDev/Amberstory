@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
-import { ledger, problems, registries, render } from "./claims-doc.ts";
+import { claimDigest, ledger, problems, registries, render } from "./claims-doc.ts";
+import { applyMarks, readReview, reviewFormat, type Mark } from "./claims-review.ts";
 import { claims, coverage } from "./claims.ts";
 import { leaveCarcass, speciesNames, type Species } from "./carcass.ts";
 import { preset } from "./playtest.ts";
@@ -33,6 +36,8 @@ test("the checker reports each kind of mistake", () => {
     [/^flax is historical but source ditf has no URL$/, (l) => (l.sources.ditf.url = "")],
     [/^blue-ore is fiction but is presented as historical by its cites$/, (l) =>
       (l.claims["blue-ore"] = { ...l.claims["blue-ore"], cites: [] } as never)],
+    [/^flax is reviewed but still asks for a change$/, (l) =>
+      Object.assign(l.claims.flax, { reviewed: true, note: "Check the date" })],
   ];
   for (const [expected, spoil] of cases) {
     const l = structuredClone(ledger());
@@ -69,11 +74,67 @@ test("everything taken from an animal is a covered material or good", () => {
 
 test("the game never imports the ledger", () => {
   const dir = new URL("./", import.meta.url);
-  const own = ["claims-doc.ts", "claims.test.ts"];
+  const own = ["claims-doc.ts", "claims-review.ts", "claims.test.ts"];
   const files = readdirSync(dir).filter((f) => f.endsWith(".ts"));
   const users = files.filter((f) =>
     /["'].*\/claims(-doc)?(\.ts)?["']/.test(readFileSync(new URL(f, dir), "utf8")));
   assert.deepEqual(users.sort(), own);
+});
+
+const mark = (id: string, verdict: Mark["verdict"], note = ""): Mark =>
+  ({ id, digest: claimDigest(claims[id]), verdict, note });
+const review = (...marks: object[]) =>
+  JSON.stringify({ format: reviewFormat, version: 1, marks });
+
+test("an exported review changes only the marked claims and can be revised later", async () => {
+  const text = readFileSync(new URL("claims.ts", import.meta.url), "utf8");
+  const dir = mkdtempSync(join(tmpdir(), "amber-claims-"));
+  const load = async (name: string, source: string) => {
+    writeFileSync(join(dir, name), source);
+    return (await import(join(dir, name))) as typeof import("./claims.ts");
+  };
+  try {
+    // Awkward punctuation has to survive the trip through source code.
+    const note = 'Say "about 10%", not $& or `25`. See C:\\notes';
+    const marks = readReview(review(mark("flax", "approved"), mark("blue-ore", "revise", "  " + note + " \n")));
+    const once = applyMarks(text, marks);
+    const first = await load("first.ts", once);
+    const expected = structuredClone(claims);
+    expected.flax.reviewed = true;
+    delete expected.flax.note;
+    Object.assign(expected["blue-ore"], { reviewed: false, note });
+    assert.deepEqual(first.claims, expected);
+    assert.deepEqual([first.coverage, first.sources], [coverage, ledger().sources]);
+    assert.deepEqual(problems({ ...ledger(), claims: first.claims }), []);
+
+    const second = await load("second.ts", applyMarks(once, [mark("blue-ore", "approved")]));
+    assert.equal(second.claims["blue-ore"].reviewed, true);
+    assert.equal(second.claims["blue-ore"].note, undefined);
+    // Every claim can be found by the editor.
+    const all = applyMarks(text, Object.keys(claims).map((id) => mark(id, "approved")));
+    assert.ok(Object.values((await load("all.ts", all)).claims).every((c) => c.reviewed));
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
+
+test("a review is refused as a whole when any mark is stale, unknown or unclear", () => {
+  const good = mark("flax", "approved");
+  for (const [bad, reason] of [
+    [{ ...mark("blue-ore", "approved"), digest: "0".repeat(16) }, /blue-ore has changed since/],
+    [{ ...good, id: "mithril" }, /mithril is not in the ledger/],
+    [good, /flax is marked twice/],
+    [mark("blue-ore", "revise"), /blue-ore needs a note/],
+    [{ ...mark("blue-ore", "approved"), verdict: "maybe" }, /blue-ore has no verdict/],
+    [mark("blue-ore", "revise", "x".repeat(1001)), /over 1000 characters/],
+  ] as const)
+    assert.throws(() => readReview(review(good, bad)), reason);
+  assert.throws(() => readReview(review()), /no marks/);
+  assert.throws(() => readReview('{"marks":[]}'), /not a claim review/);
+  // The verdict is not part of the text, but the sources are.
+  const { flax } = claims;
+  assert.equal(claimDigest({ ...flax, reviewed: !flax.reviewed, note: "x" }), claimDigest(flax));
+  assert.notEqual(claimDigest({ ...flax, statement: flax.statement + "." }), claimDigest(flax));
 });
 
 test("SOURCES.md matches the claims", () => {

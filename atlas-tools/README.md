@@ -7,11 +7,12 @@ Choose **System**, **Light** or **Dark** in the header. System follows your devi
 ## Explore
 
 - **Map** starts at Crafting. Select a system, then a record to see its inputs, outputs and evidence. Export the current diagram as an SVG.
-- **Health** shows campaign requirements, quest pacing, town endurance, supply dependencies and recovery after mistakes.
+- **Health** shows campaign requirements, quest pacing, where a new player runs short, town endurance, the [progression rules](../progression-rules.ts), supply dependencies and recovery after mistakes.
 - [**Playstyles**](PLAYSTYLES.md) compares fresh runs, checks recruitment and shows proposed specialist goals.
 - **Experiment** edits production chains offline. Compare drafts side by side and share JSON files. See [validation criteria and a worked example](VALIDATION.md).
 - **Insights** pairs observations from the current snapshot with playtest questions. Follow the links to inspect the recipes, simulation results and quest evidence.
 - **Catalog** searches by name or ID. Try `recipe:bronzeAxe`, `quest:craft_pickaxe` and `preset:fresh`.
+- **Sources** lists the historical claim behind each material and recipe, with citations, confidence and review status. The same panel appears on every covered record in the map. See [reviewing claims](#review-historical-claims).
 - **Depth** compares progression, choices, dependencies and scaling in separate columns. Select a column to sort. Counts are proxies for comparing systems over time. See [measurement definitions and limitations](GRAPH.md).
 - **Scaling** plots actual rule functions. Select a chart, expand Exact samples or export the SVG.
 - **Simulations** shows seeds, assumptions and results. Scenarios include harvesting, combat, assembly, smelting, food, terrain, settlement pressure and Night Watch.
@@ -40,6 +41,12 @@ Commit the named JSON and `latest` together. The launch milestone is the earlies
 The source fingerprint includes the game root’s TypeScript, browser journeys, CSS, HTML and package manifests. The generator fingerprint covers atlas code, tests and styling. Both use sorted file names and LF line endings. Keep scratch scripts outside the game root. The snapshot includes no timestamps, local paths, branch names, credentials or machine stats. Images are part of the HTML fingerprint. The JSON and report intentionally differ when inputs or the comparison milestone change. The CLI compares canonical node contents including source positions. Moving a declaration alone can change a record. Link counts compare endpoints, relationship type and evidence, independent of line positions.
 
 The scanner uses the TypeScript 6 compiler API under the alias `typescript-parser`. The game uses TypeScript 7 for type checking. The npm scripts select the game compiler explicitly because the two packages expose identically named executables.
+
+## Review historical claims
+
+Open **Sources** and choose **Review claims**. Mark each claim **Approve** or **Needs changes** with a short note, then choose **Download review**. Marks stay in that browser until you download them. They are tied to the exact text and sources you read and are dropped if a claim changes.
+
+Apply the file from the game root with `npm run claims:review -- FILE`. It updates `claims.ts` and `SOURCES.md`, or changes nothing if any mark is out of date. Then run `npm run atlas`. Unreviewed claims carry a badge in every report, including published ones.
 
 ## Optional local observations
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 import { chromePath } from "../scripts/browser.mjs";
 const path = process.argv[2];
@@ -155,6 +155,73 @@ try {
     assert.ok(await page.locator(".grid button").count());
     await page.locator(".grid button").first().click();
     await check();
+    // Read a source on a record, follow it to the ledger, then review two claims.
+    await tab("Catalog");
+    await page.locator("#query").fill("recipe:bronze");
+    await page.locator('.grid [data-id="recipe:bronze"]').first().click();
+    const claim = (k) => page.locator('[data-claim-action="' + k + '"]').first();
+    const record = page.locator(".claim-record");
+    await record.getByRole("heading", { name: "Historical source" }).waitFor();
+    assert.match(await record.innerText(), /Unreviewed/);
+    assert.ok((await record.locator('a[href^="https://"]').count()) > 0);
+    await check();
+    await shot("claim-record");
+    await record.locator('[data-claim-action^="open:"]').click();
+    assert.equal(await page.locator(".claim-card").count(), 1);
+    await page.locator("#claim-query").fill("");
+    await page.selectOption("#claim-level", "low");
+    const cards = await page.locator(".claim-card").count();
+    assert.ok(cards > 0 && cards < 12);
+    assert.equal(await page.locator('[data-claim-action^="approve:"]').count(), 0);
+    await claim("mode").click();
+    await check();
+    await claim("export").click();
+    await page.getByText("Mark at least one claim first.").waitFor();
+    const ids = await page
+      .locator('[data-claim-action^="approve:"]')
+      .evaluateAll((all) => all.map((b) => b.dataset.claimAction.slice(8)));
+    await claim("approve:" + ids[0]).click();
+    await claim("revise:" + ids[1]).click();
+    await claim("export").click();
+    await page.getByText("Say what should change for " + ids[1]).waitFor();
+    const note = 'Find a "better" <b>source</b>';
+    await page.locator('[data-claim-note="' + ids[1] + '"]').fill(note);
+    await page.getByText("Marked approved", { exact: true }).waitFor();
+    await check();
+    await shot("claim-review");
+    // Marks outlive a reload. Text typed into a note is never markup.
+    await page.reload();
+    await tab("Sources");
+    await page.getByText("2 claims marked").waitFor();
+    await page.selectOption("#claim-state", "revise");
+    assert.equal(await page.inputValue('[data-claim-note="' + ids[1] + '"]'), note);
+    assert.equal(await page.locator(".claim-card b").count(), 0);
+    const saveReview = page.waitForEvent("download");
+    await claim("export").click();
+    const review = readFileSync(await (await saveReview).path(), "utf8");
+    if (process.env.ATLAS_REVIEW) writeFileSync(process.env.ATLAS_REVIEW, review);
+    assert.deepEqual(
+      JSON.parse(review).marks.map((m) => [m.id, m.verdict, m.note]).sort(),
+      [[ids[0], "approved", ""], [ids[1], "revise", note]].sort(),
+    );
+    // A mark on text that has since changed is dropped, not carried over.
+    await page.evaluate(() => {
+      const key = "amberstory.atlas.review.1";
+      const saved = JSON.parse(localStorage[key]);
+      saved.marks[0].digest = "0".repeat(16);
+      localStorage[key] = JSON.stringify(saved);
+    });
+    await page.reload();
+    await tab("Sources");
+    await page.getByText("1 earlier mark was dropped").waitFor();
+    await page.getByText("1 claim marked").waitFor();
+    await claim("mode").click();
+    await page.getByRole("button", { name: "Review claims" }).waitFor();
+    await shot("sources");
+    await tab("Health");
+    await page.getByText("Where a new player runs short").waitFor();
+    await page.getByText("Metal is never created", { exact: true }).waitFor();
+    await check();
     await tab("Depth");
     await action("sort:scaling");
     await check();
@@ -200,7 +267,7 @@ try {
     assert.deepEqual(errors, []);
     await page.close();
     console.log(
-      "Offline atlas navigation, filters, chart and map SVGs, history at",
+      "Offline atlas navigation, filters, source review, chart and map SVGs, history at",
       width,
     );
   }

@@ -5,8 +5,9 @@
 // - abstraction: a real activity simplified or generalized beyond what was found.
 // - fiction: invented for the game. It carries no source, period or region.
 //
-// Only the operator sets `reviewed: true`. After an edit, rebuild SOURCES.md
-// with `node --import tsx claims-doc.ts`.
+// Only the operator sets `reviewed: true` or a `note`, by marking claims in the
+// Atlas and running `npm run claims:review -- FILE`. After any other edit,
+// rebuild SOURCES.md with `node --import tsx claims-doc.ts`.
 
 export const sources = {
   saffronWalden: {
@@ -332,6 +333,8 @@ type Common = {
   departs: string;
   // Choices for the operator where the gap matters. Nothing here is decided.
   options?: string[];
+  // What the operator asked to change. Approving the claim removes it.
+  note?: string;
   reviewed: boolean;
 };
 export type Claim = Common &

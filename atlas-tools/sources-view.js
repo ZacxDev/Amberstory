@@ -1,0 +1,236 @@
+"use strict";
+// The Sources tab, the source panel on each record, and the optional review.
+// Marks stay in this browser until they are exported.
+globalThis.amberSources = (snapshot, ui) => {
+  const { e, badge, panel, row, select, nodeLink, slice } = ui;
+  const claims = snapshot.claims ?? [];
+  const byRecord = snapshot.claimsByRecord ?? {};
+  const byId = new Map(claims.map((c) => [c.id, c]));
+  const kinds = { historical: "Historical", abstraction: "Simplified", fiction: "Invented" };
+  const states = { open: "Unreviewed", approved: "Reviewed", revise: "Needs changes" };
+  const levels = ["low", "medium", "high"];
+  const storeKey = "amberstory.atlas.review.1";
+  let state = "", kind = "", level = "", query = "", reviewing = false, dropped = 0, message = "";
+  const marks = new Map();
+  try {
+    const saved = JSON.parse(localStorage.getItem(storeKey) ?? "{}");
+    reviewing = !!saved.reviewing;
+    for (const m of saved.marks ?? []) {
+      // A mark belongs to the exact text it was made on.
+      if (byId.get(m.id)?.digest === m.digest) marks.set(m.id, m);
+      else dropped++;
+    }
+  } catch {}
+  const save = () => {
+    try {
+      localStorage.setItem(storeKey, JSON.stringify({ reviewing, marks: [...marks.values()] }));
+    } catch {
+      message = "This browser is not saving your marks. Download them before closing the page.";
+    }
+  };
+  const settled = (c) => (c.reviewed ? "approved" : c.note ? "revise" : "open");
+  const status = (c) => (reviewing && marks.get(c.id)?.verdict) || settled(c);
+  const act = (command, text, cls = "", pressed) =>
+    '<button type="button" data-claim-action="' + e(command) + '" class="' + cls + '"' +
+    (pressed === undefined ? "" : ' aria-pressed="' + pressed + '"') + ">" + e(text) + "</button>";
+  // A mark is only a review once it has been applied to the game.
+  const wording = (c) => {
+    const mark = reviewing && marks.get(c.id);
+    return mark ? { approved: "Marked approved", revise: "Marked for changes" }[mark.verdict] : states[settled(c)];
+  };
+  const badges = (c) => {
+    const s = status(c);
+    return (
+      badge(kinds[c.kind], c.kind === "historical" ? "" : "observed") +
+      badge(c.confidence + " confidence", c.confidence === "low" ? "warning" : "") +
+      badge(wording(c), s === "approved" ? "" : s === "revise" ? "error" : "warning")
+    );
+  };
+  const citations = (c) =>
+    c.cites.length
+      ? "<ul>" +
+        c.cites
+          .map(
+            (s) =>
+              '<li><a href="' + e(s.url) + '" target="_blank" rel="noopener noreferrer">' + e(s.title) +
+              "</a><br>“" + e(s.quote) + "”</li>",
+          )
+          .join("") +
+        "</ul>"
+      : "";
+  const body = (c) =>
+    "<p><strong>" + e(c.statement) + "</strong></p>" +
+    (c.period || c.region
+      ? "<small>" + e([c.period, c.region].filter(Boolean).join(" · ")) + "</small>"
+      : "") +
+    citations(c) +
+    "<p>In the game · " + e(c.departs) + "</p>";
+  const progress = () => {
+    const n = marks.size;
+    return n + (n === 1 ? " claim marked" : " claims marked");
+  };
+
+  function card(c) {
+    const mark = marks.get(c.id);
+    const uses = c.records.map((id) => nodeLink(id)).concat(c.planned.map((k) => e(k) + " (planned)"));
+    return panel(
+      row(badges(c)) +
+        body(c) +
+        (c.options
+          ? "<details><summary>Options · " + c.options.length + "</summary><ol>" +
+            c.options.map((o) => "<li>" + e(o) + "</li>").join("") + "</ol></details>"
+          : "") +
+        "<details><summary>Used by · " + uses.length + "</summary><p>" + uses.join(" · ") + "</p></details>" +
+        (c.note ? '<p class="claim-note">Asked for · ' + e(c.note) + "</p>" : "") +
+        (reviewing
+          ? '<div class="claim-review">' +
+            row(
+              act("approve:" + c.id, "Approve", mark?.verdict === "approved" ? "primary" : "", mark?.verdict === "approved") +
+                act("revise:" + c.id, "Needs changes", mark?.verdict === "revise" ? "primary" : "", mark?.verdict === "revise") +
+                (mark ? act("clear:" + c.id, "Clear") : ""),
+            ) +
+            (mark?.verdict === "revise"
+              ? '<textarea data-claim-note="' + e(c.id) + '" maxlength="1000" rows="2" aria-label="What should change" placeholder="What should change?">' +
+                e(mark.note) + "</textarea>"
+              : "") +
+            "</div>"
+          : ""),
+      "claim-card",
+    );
+  }
+  function matching() {
+    const words = query.toLowerCase().trim();
+    return claims
+      .filter(
+        (c) =>
+          (!state || status(c) === state) &&
+          (!kind || c.kind === kind) &&
+          (!level || c.confidence === level) &&
+          (!words ||
+            [c.id, c.statement, c.departs, c.period, c.region, ...c.records, ...c.planned, ...c.cites.map((s) => s.title)]
+              .join(" ")
+              .toLowerCase()
+              .includes(words)),
+      )
+      .sort((a, b) => levels.indexOf(a.confidence) - levels.indexOf(b.confidence));
+  }
+  function view() {
+    if (!claims.length) return panel("This snapshot predates the historical sources.");
+    const list = matching(), open = claims.filter((c) => settled(c) === "open").length;
+    return (
+      panel(
+        "<h3>" + (claims.length - open) + " of " + claims.length + " claims reviewed</h3>" +
+          "<p>Each material and recipe links to a claim about the real world, or is labelled simplified or invented. Unreviewed claims were researched with sources but have not been checked by the game’s author. The least certain come first.</p>" +
+          (dropped
+            ? '<p class="claim-note">' + dropped + (dropped === 1 ? " earlier mark was" : " earlier marks were") + " dropped because the claim text has changed.</p>"
+            : "") +
+          (reviewing
+            ? '<div class="claim-bar">' +
+              row(
+                "<strong>" + progress() + "</strong>" +
+                  act("export", "Download review", "primary") +
+                  act("mode", "Stop reviewing"),
+              ) +
+              "<p>Marks stay in this browser until you download them. Apply the file with <code>npm run claims:review -- FILE</code>.</p></div>"
+            : act("mode", "Review claims")) +
+          '<p id="claim-status-text" role="status">' + e(message) + "</p>",
+      ) +
+      "<h3>" + list.length + (list.length === 1 ? " claim" : " claims") + "</h3>" +
+      slice("claims", list, (part) => '<div class="insights">' + part.map(card).join("") + "</div>", 12)
+    );
+  }
+  const options = (values) => Object.entries(values);
+  const tools = () =>
+    claims.length
+      ? '<input type="search" id="claim-query" aria-label="Search sources" placeholder="Search claims, items or sources…" value="' + e(query) + '">' +
+        select("claim-state", "Review status", [["", "Any status"], ...options(states)], state) +
+        select("claim-kind", "Kind", [["", "All kinds"], ...options(kinds)], kind) +
+        select("claim-level", "Confidence", [["", "Any confidence"], ...levels.map((k) => [k, k + " confidence"])], level)
+      : "";
+  function record(id) {
+    const list = (byRecord[id] ?? []).map((k) => byId.get(k)).filter(Boolean);
+    if (!list.length) return "";
+    const [main, ...others] = list;
+    return (
+      '<div class="claim-record"><h3>Historical source</h3>' +
+      row(badges(main)) +
+      body(main) +
+      others
+        .map((c) => "<details><summary>" + e(kinds[c.kind]) + " context · " + e(wording(c)) + "</summary>" + body(c) + "</details>")
+        .join("") +
+      act("open:" + main.id, "See in Sources") +
+      "</div>"
+    );
+  }
+  function download() {
+    const missing = [...marks.values()].filter((m) => m.verdict === "revise" && !m.note.trim());
+    if (!marks.size || missing.length) {
+      message = missing.length
+        ? "Say what should change for " + missing.map((m) => m.id).join(", ") + "."
+        : "Mark at least one claim first.";
+      return ui.render();
+    }
+    message = "";
+    const file = {
+      format: "amberstory-claim-review",
+      version: 1,
+      marks: [...marks.values()].sort((a, b) => (a.id < b.id ? -1 : 1)),
+    };
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2) + "\n"], { type: "application/json" }));
+    link.download = "amberstory-claim-review.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+  document.addEventListener("click", (evt) => {
+    const hit = evt.target.closest("[data-claim-action]");
+    if (!hit) return;
+    const [command, id] = hit.dataset.claimAction.split(":");
+    if (command === "export") return download();
+    message = "";
+    if (command === "open") {
+      state = kind = level = "";
+      query = id;
+      ui.go("Sources");
+      return;
+    }
+    if (command === "mode") reviewing = !reviewing;
+    else if (command === "clear") marks.delete(id);
+    else
+      marks.set(id, {
+        id,
+        digest: byId.get(id).digest,
+        verdict: command === "approve" ? "approved" : "revise",
+        note: command === "approve" ? "" : (marks.get(id)?.note ?? ""),
+      });
+    save();
+    ui.render();
+    // The buttons were rebuilt, so put keyboard focus back where it was.
+    const next = command === "revise"
+      ? document.querySelector('[data-claim-note="' + id + '"]')
+      : document.querySelector('[data-claim-action="' + command + (id ? ":" + id : "") + '"]');
+    next?.focus({ preventScroll: true });
+  });
+  document.addEventListener("change", (evt) => {
+    const { id, value } = evt.target;
+    if (id === "claim-state") state = value;
+    else if (id === "claim-kind") kind = value;
+    else if (id === "claim-level") level = value;
+    else return;
+    ui.reset();
+    ui.render();
+    document.getElementById(id).focus({ preventScroll: true });
+  });
+  document.addEventListener("input", (evt) => {
+    const note = evt.target.dataset?.claimNote;
+    if (note && marks.has(note)) {
+      marks.get(note).note = evt.target.value;
+      save();
+    } else if (evt.target.id === "claim-query") {
+      query = evt.target.value;
+      ui.reset();
+      document.querySelector("#output").innerHTML = view();
+    }
+  });
+  return { view, tools, record };
+};
