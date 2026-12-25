@@ -1876,7 +1876,7 @@
       menu.querySelector("summary").focus();
     }
     // Arrow keys walk the quest line.
-    const way = { ArrowLeft: -1, ArrowRight: 1 }[evt.key];
+    const way = { ArrowLeft: -1, ArrowRight: 0 }[evt.key];
     if (way && view === "Quests" && plainClick(evt) && !evt.target.closest("input,select,textarea,details[open].menu")) {
       const next = quests.stops[quests.byStop.get(stop).n - 1 + way];
       if (next) {
