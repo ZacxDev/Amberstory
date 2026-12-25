@@ -152,7 +152,9 @@ test("Guided crafting leads from Willowfen ore to alloy to the selected pattern"
   assert.equal(guide().hint, "furnace");
   p.tin = 1;
   assert.ok(guide().gather.includes("copperOre"));
-  p.copper = 3;
+  p.copper = 8;
+  assert.ok(!/Alloy/.test(guide().tip));
+  p.copper = 9;
   assert.match(guide().tip, /Alloy/);
   p.bronze = 2;
   p.binding = 1;

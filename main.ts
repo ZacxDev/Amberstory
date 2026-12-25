@@ -547,7 +547,7 @@ function questGoal(): Goal {
       ? "Crossroads"
       : q.hint === "Outskirts" || q.hint === "rescue"
         ? "Outskirts"
-        : q.reward === "ore" && p.zone !== "Ridge"
+        : (q.reward === "ore" || q.gather.includes("ore")) && p.zone !== "Ridge"
           ? "Deepwood"
           : undefined;
   const to =
@@ -909,8 +909,8 @@ function ammunitionRecipes(guide: boolean) {
   const busy = p.craft ? "Finish or cancel the current craft" : "";
   return (
     (known
-      ? `<section class="ammo-recipe ${guide ? "guided-action" : ""}">${art("kit-arrows")}<div><b>Arrows ×10</b><small>Make parts and assemble at the Carpenter’s Bench</small>
-    <div class="tool-action">${btn("arrowRecipe", "Visit Carpenter’s Bench", "Visit bench")}${guideButton("arrow")}</div>
+      ? `<section class="ammo-recipe ${guide ? "guided-action" : ""}">${art("kit-arrows")}<div><b>Arrows ×10</b><small>Make parts and assemble at the Trestle Bench</small>
+    <div class="tool-action">${btn("arrowRecipe", "Visit Trestle Bench", "Visit bench")}${guideButton("arrow")}</div>
     </div></section>`
       : "") +
     (replace
@@ -1695,7 +1695,7 @@ function panel() {
       const q = mainGoal();
       const actions: Record<string, string> = {
         home: "Return home",
-        arrowRecipe:"Visit Carpenter’s Bench",
+        arrowRecipe:"Visit Trestle Bench",
         build: "Open Build",
         inventory: "Open Character",
         "townPage:storage": "Find storage",
@@ -1759,10 +1759,10 @@ function panel() {
             : btn(
                 "quest",
                 p.quest
-                  ? "Forge blade · " + available(p, "ore") + "/3 ore"
+                  ? "Forge blade · " + available(p, "ironBar") + "/2 iron bars"
                   : "Accept quest",
                 undefined,
-                p.quest && available(p, "ore") < 3 ? "Collect 3 ore" : "",
+                p.quest && available(p, "ironBar") < 2 ? "Bring 2 iron bars" : "",
               )
           : kind === "market"
             ? ["wood", "food", "stone"]

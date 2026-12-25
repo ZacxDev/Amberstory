@@ -23,6 +23,7 @@ import { pauseCraft, holdComponent, releaseLoom } from "./active-craft.ts";
 import { awardStation } from "./station-xp.ts";
 import { woodwork } from "./woodworking.ts";
 import {miningNodes,isMineOre,flintWorkplace} from "./mining.ts";
+import { updateMetalwork } from "./metal-saves.ts";
 import {handoffWork,industryCommand,retireBenchForging,tickIndustry,type IndustryState} from "./industry.ts";
 import {beforeSleepTick,afterSleepTick,restState,restoreRest,tickRest,sleepCommand} from "./sleep.ts";
 import {rates,dayTicks,daylightTicks} from "./clock.ts";
@@ -128,6 +129,7 @@ import {
   monsterLoot,
 } from "./treasure.ts";
 import {
+  bladeCost,
   completeQuest,
   gatheringQuests,
   migrateQuests,
@@ -310,7 +312,7 @@ export const plans = {
     "Weave reeds and ferns into gathering baskets",
   ],
   wagonshop: ["Wagon workshop", 8, 4, "Make wheels and assemble a handcart"],
-  bench: ["Carpenter’s Bench", 8, 4, "Split wood into planks and tie bindings"],
+  bench: ["Trestle Bench", 8, 4, "Split wood into planks and tie bindings"],
   haft: ["Hafting Bench",4,2,"Shape tools and hunting weapons"],
   leatherworks: ["Leatherworker’s Frame",4,0,"Stitch Wildwood armor"],
   furnace: ["Smelting Furnace",3,8,"Smelt copper and unlock alloys"],
@@ -413,8 +415,9 @@ export function player(
     exposed: false,
     departure: "",
     entrance: { x: 0, y: 65 },
+    alloyMix: 9,
     ore: 0,
-    copperOre:0,tinOre:0,copper:0,tin:0,bronze:0,charcoal:0,
+    copperOre:0,tinOre:0,copper:0,tin:0,bronze:0,ironBloom:0,charcoal:0,
     herd: newHerd(),
     hide: 0,
     flintStone: 0,
@@ -540,7 +543,7 @@ export type Drop = Point & {
         kind: Material;
         source:
           | Resource
-          | "copper" | "tin" | "bronze" | "charcoal"
+          | "copper" | "tin" | "bronze" | "ironBloom" | "charcoal"
           | WorkshopPart
           | "flake"
           | "pickHead" | "hammerHead" | "spearPoint" | "axeHead"
@@ -1093,7 +1096,7 @@ function interact(w: World, p: Player, key: string, hone = false) {
     (item === "Pouch" || item === "Chest" || k === "storehouse")
   )
     return openContainer(w, p, p.roomId, Number(key.slice(7)));
-  if (!hone && item === "Anvil" && gearStation(p) === "forge") {
+  if (!hone && item === "Stone anvil" && gearStation(p) === "forge") {
     p.interaction = "workshop";
     p.interacted++;
     return;
@@ -1106,11 +1109,11 @@ function interact(w: World, p: Player, key: string, hone = false) {
       item + " · ready in " + Math.ceil((p.restock[restock] - w.t) / 20) + "s",
     );
   const pay = (
-    r: "ore" | "food" | "wood" | "gold" | "stone",
+    r: "ironBar" | "food" | "wood" | "gold" | "stone",
     amount: number,
   ) => {
     if (r === "gold" ? p.gold < amount : !spend(p, { [r]: amount })) {
-      note(w, p, "Needs " + amount + " " + r);
+      note(w, p, "Needs " + amount + " " + (r === "ironBar" ? "iron bar" : r));
       return false;
     }
     if (r === "gold") p.gold -= amount;
@@ -1140,16 +1143,16 @@ function interact(w: World, p: Player, key: string, hone = false) {
         msg = "Stored 10 gold safely against death";
       }
       break;
-    case "Anvil":
+    case "Stone anvil":
       if (!pay("stone", 3)) return;
       awardStation(stationSite(p));
       p.sharp = w.t + 1800;
       msg = "Honed edge · +8 damage for 90s";
       break;
     case "Furnace":
-      if (!pay("ore", 1)) return;
+      if (!pay("ironBar", 1)) return;
       p.gold += 18;
-      msg = "Sold an ingot · +18 gold";
+      msg = "Sold an iron bar · +18 gold";
       break;
     case "Weapon rack":
       msg =
@@ -1172,7 +1175,7 @@ function interact(w: World, p: Player, key: string, hone = false) {
       p.gold += levels(p, "market") * 3;
       msg = "Collected market dues";
       break;
-    case "Hay bales":
+    case "Straw sheaves":
       if (storageRoom(p, "wood") < 3) return note(w, p, "Make room in storage");
       p.storage.wood += 3;
       msg = "Salvaged fencing · +3 wood";
@@ -1368,7 +1371,7 @@ function strike(w: World, p: Player, n: Node) {
     ? roll < 0.09
       ? 2
       : 1
-    : (isMineOre(k) ? 3 : k === "ore" ? 1 : n.kind === "herb" ? 3 : 6) +
+    : (k === "copperOre" ? 6 : k === "tinOre" ? 3 : k === "ore" ? 1 : n.kind === "herb" ? 3 : 6) +
       bonus +
       (n.kind === "herb" ? pollinationBonus(w,n.zone,n.kind,n) : 0) +
       (n.kind === "ore" && p.field.crafted.crystalpick ? 1 : 0) + expeditionYield(n,p) -
@@ -1471,7 +1474,8 @@ export function restoreWorld(saved: World) {
     p.watchNotice ??= 0;
     p.cart ??= cartState();
     p.activeWorkshop ??= 0;
-    for(const key of ["copperOre","tinOre","copper","tin","bronze","charcoal"] as const)p[key]??=0;
+    for(const key of ["copperOre","tinOre","copper","tin","bronze","ironBloom","charcoal"] as const)p[key]??=0;
+    p.alloyMix ??= 3;
     p.projects ??= [];
     p.rubble ??= [];
     for (const b of p.rubble) p.nextSite = Math.max(p.nextSite ?? 1,(b.uid ?? 0)+1);
@@ -1569,6 +1573,7 @@ export function restoreWorld(saved: World) {
     restoreTown(p);
     restoreStorage(p);
     retireBenchForging(p);
+    updateMetalwork(p);
     ensureResidents(p);
     migrateQuests(p);
     if (p.xp === undefined) {
@@ -2036,7 +2041,7 @@ function execute(w: World, p: Player, c: Command) {
   if (op === "reviveEscort") return reviveEscort(w, p, i);
   if (op === "hone") {
     if (gearStation(p) !== "forge") return fail("Enter Ember’s forge");
-    const anvil = interactions(w, p).find((a) => a.label === "Anvil");
+    const anvil = interactions(w, p).find((a) => a.label === "Stone anvil");
     if (!anvil) return fail("Place an anvil in the forge");
     return interact(w, p, anvil.key, true);
   }
@@ -2433,13 +2438,13 @@ function execute(w: World, p: Player, c: Command) {
       p.quest = 1;
       completeQuest(w, p, "visit");
       gatheringQuests(w, p);
-      note(w, p, "Find 3 blue ore in Whisperwood");
-    } else if (p.quest === 1 && spend(p, { ore: 3 })) {
+      note(w, p, "Find 4 ironstone in Whisperwood");
+    } else if (p.quest === 1 && spend(p, bladeCost)) {
       p.quest = 2;
       awardStation(stationSite(p));
       completeQuest(w, p, "blade");
       note(w, p, "Ember blade forged · +14 attack · +30 gold");
-    } else fail("Bring three ore to the forge");
+    } else fail("Bring two iron bars to the forge");
   }
   if (
     op === "buy" &&

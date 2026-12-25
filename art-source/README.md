@@ -98,6 +98,10 @@ The built-in image generator produced [metalworks](metalworks.png), [red copper]
 
 The four-by-four workshop prompt requested a hafting bench, hide frame, conical furnace and clay kiln above their improved forms. The last two rows show copper and tin deposits, ingots of copper, tin and bronze, charcoal, fire and tongs. The three-by-three copper prompt requested upright tools, a short spear, helmet, breastplate, gauntlet, leggings and a boot with reddish polished copper and leather straps. Use that sheet as an additional reference for golden bronze with teal detailing.
 
+## Ironworking and the early village
+
+[ironwork](ironwork.png) and [early village](early-village.png) are recolored and composed from sheets already painted for the game, not newly generated. Ironstone comes from the iron cell of `mountain.png` warmed to rust, its fragments from `afterdark.png`, the bloom from the bog iron in `fieldgoods.png` with most of its color removed, and the bar from the tin ingot in `metalworks.png` darkened. The stone anvil sets the dressed stone hammer head on the old anvil’s wooden block. The straw sheaves are three upright copies of the tied fiber from `props.png`. The original blue ore, iron anvil and hay bale files are kept and no longer shown.
+
 ## Early settlement and bronze woodworking
 
 The image generator painted four additional sheets from the style reference and contact sheets of the existing game sprites. The originals remain intact. See `material-art.ts` for shared texture selection and `worksArt` for the installed bronze saw.

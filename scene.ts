@@ -1991,7 +1991,7 @@ export async function scene(
               : interior?.placed
                 ? 146
                 : 110;
-      if (interior && room === "forge" && spot.label === "Anvil") {
+      if (interior && room === "forge" && spot.label === "Stone anvil") {
         const craft = badges.find((job) => job.site === interior);
         if (craft)
           showCraft(

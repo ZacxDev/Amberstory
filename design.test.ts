@@ -66,7 +66,7 @@ test("DESIGN · distinct pickups and progress use the same material art", () => 
     const icon = symbolFor(k);
     assert.ok(icon.includes("/art/" + paintedName(materialSprite[k]) + ".webp"), k);
     const labels: Partial<Record<typeof k, string>> = {
-      copperOre: "Copper ore", tinOre: "Tin ore", flintStone: "Flint",
+      ore: "Ironstone", ironBloom: "Iron bloom", copperOre: "Copper ore", tinOre: "Tin ore", flintStone: "Flint",
       pickHead:"Pickaxe head", hammerHead:"Hammer head", spearPoint:"Flint spear point", flake: "Flint flake", axeHead: "Flint axe head", plantCord: "Plant cord",
       sinewCord: "Sinew cord", rawSinew: "Raw sinew", driedSinew: "Dried sinew",
       flightFeather: "Feather", rawMeat: "Raw meat", huntingKnife: "Knife durability", treeResin:"Raw tree resin",

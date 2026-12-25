@@ -37,12 +37,12 @@ test("the checker reports each kind of mistake", () => {
     [/^materials\.wood has no claim: /, (l) => (l.coverage.materials.wood = [])],
     [/^goods\.honey is not in the game$/, (l) => l.registries.goods.splice(0, 1)],
     [/^kit\.bow uses unknown claim typo$/, (l) => (l.coverage.kit.bow = ["yew-bow", "typo"])],
-    [/^spare is not used by any key$/, (l) => (l.claims.spare = l.claims["blue-ore"])],
+    [/^spare is not used by any key$/, (l) => (l.claims.spare = l.claims["bow-plate"])],
     [/^yew-bow is historical but has no source$/, (l) =>
       (l.claims["yew-bow"] = { ...l.claims["yew-bow"], cites: [] } as never)],
     [/^flax is historical but source ditf has no URL$/, (l) => (l.sources.ditf.url = "")],
-    [/^blue-ore is fiction but is presented as historical by its cites$/, (l) =>
-      (l.claims["blue-ore"] = { ...l.claims["blue-ore"], cites: [] } as never)],
+    [/^bow-plate is fiction but is presented as historical by its cites$/, (l) =>
+      (l.claims["bow-plate"] = { ...l.claims["bow-plate"], cites: [] } as never)],
     [/^flax has an evidence verdict without a reason$/, (l) =>
       Object.assign(l.claims.flax, { check: { verdict: "disputed", summary: " " } })],
     [/^flax is called supported on one source/, (l) =>
@@ -104,9 +104,9 @@ test("a new recipe, ingredient or table cannot arrive without claims", () => {
 
 test("known inventions stay labelled as fiction", () => {
   const invented = {
-    materials: ["ore", "ironPoint", "bowPlate"],
-    industry: ["mail", "gauntlets", "greaves", "sabatons", "stoneFlail", "copperFlail", "bronzeFlail"],
-    kit: ["ironSpear", "reinforcedBow"],
+    materials: ["bowPlate"],
+    industry: ["stoneFlail", "copperFlail", "bronzeFlail"],
+    kit: ["reinforcedBow"],
     goods: ["lily", "jelly", "elderwood", "glowcap", "vine", "resin", "moonstone"],
     projects: ["longbow", "tonic", "crystalpick", "rainboots", "lantern", "stocks"],
     planned: ["Embersteel", "moonsteel"],
@@ -152,20 +152,20 @@ test("an exported review changes only the marked claims and can be revised later
   try {
     // Awkward punctuation has to survive the trip through source code.
     const note = 'Say "about 10%", not $& or `25`. See C:\\notes';
-    const marks = readReview(review(mark("flax", "approved"), mark("blue-ore", "revise", "  " + note + " \n")));
+    const marks = readReview(review(mark("flax", "approved"), mark("bow-plate", "revise", "  " + note + " \n")));
     const once = applyMarks(text, marks);
     const first = await load("first.ts", once);
     const expected = structuredClone(claims);
     expected.flax.reviewed = true;
     delete expected.flax.note;
-    Object.assign(expected["blue-ore"], { reviewed: false, note });
+    Object.assign(expected["bow-plate"], { reviewed: false, note });
     assert.deepEqual(first.claims, expected);
     assert.deepEqual([first.coverage, first.sources], [coverage, ledger().sources]);
     assert.deepEqual(problems({ ...ledger(), claims: first.claims }), []);
 
-    const second = await load("second.ts", applyMarks(once, [mark("blue-ore", "approved")]));
-    assert.equal(second.claims["blue-ore"].reviewed, true);
-    assert.equal(second.claims["blue-ore"].note, undefined);
+    const second = await load("second.ts", applyMarks(once, [mark("bow-plate", "approved")]));
+    assert.equal(second.claims["bow-plate"].reviewed, true);
+    assert.equal(second.claims["bow-plate"].note, undefined);
     // Every claim can be found by the editor.
     const all = applyMarks(text, Object.keys(claims).map((id) => mark(id, "approved")));
     assert.ok(Object.values((await load("all.ts", all)).claims).every((c) => c.reviewed));
@@ -177,12 +177,12 @@ test("an exported review changes only the marked claims and can be revised later
 test("a review is refused as a whole when any mark is stale, unknown or unclear", () => {
   const good = mark("flax", "approved");
   for (const [bad, reason] of [
-    [{ ...mark("blue-ore", "approved"), digest: "0".repeat(16) }, /blue-ore has changed since/],
+    [{ ...mark("bow-plate", "approved"), digest: "0".repeat(16) }, /bow-plate has changed since/],
     [{ ...good, id: "mithril" }, /mithril is not in the ledger/],
     [good, /flax is marked twice/],
-    [mark("blue-ore", "revise"), /blue-ore needs a note/],
-    [{ ...mark("blue-ore", "approved"), verdict: "maybe" }, /blue-ore has no verdict/],
-    [mark("blue-ore", "revise", "x".repeat(1001)), /over 1000 characters/],
+    [mark("bow-plate", "revise"), /bow-plate needs a note/],
+    [{ ...mark("bow-plate", "approved"), verdict: "maybe" }, /bow-plate has no verdict/],
+    [mark("bow-plate", "revise", "x".repeat(1001)), /over 1000 characters/],
   ] as const)
     assert.throws(() => readReview(review(good, bad)), reason);
   assert.throws(() => readReview(review()), /no marks/);

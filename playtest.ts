@@ -16,6 +16,7 @@ import {validThrows} from "./thrown.ts";
 import {restoreWeapons, validWeapons} from "./weapons.ts";
 import {setPriorities} from "./residents.ts";
 import {firstFree} from "./inventory.ts";
+import { updateMetalwork } from "./metal-saves.ts";
 import {retireBenchForging,validIndustry,validIndustryOutput} from "./industry.ts";
 import {smithOutput} from "./smith.ts";
 import {isWorks,works} from "./works.ts";
@@ -111,16 +112,16 @@ export const scenarios = {
   "craft-priority": ["Crafting priority","Fern has a binding order and Crafting above Foraging. Watch her reach the bench and deliver to storage.","binding"],
   "crossing-exits": ["Crossing paths","Click Willowfen beyond the Maplewilds exit. Travel should follow your chosen path.","willow"],
   "busy-day": ["A hard day’s work","Chop trees, mine or build. Open the clock to compare rest and food demand.","rest-bed"],
-  "bench-upgrade": ["Resume a bench upgrade", "Open the Carpenter’s Bench. Inspect the hammer icon, deliver the rest and hold to upgrade.", "bench"],
+  "bench-upgrade": ["Resume a bench upgrade", "Open the Trestle Bench. Inspect the hammer icon, deliver the rest and hold to upgrade.", "bench"],
   "bench-practice": ["Workshop experience", "Split wood or make a binding to reach station level 2. Collect the batch from the tray.", "binding"],
-  splitting: ["Split your first planks", "Open the Carpenter’s Bench. Split 4 wood with your axe, then collect 2 planks.", "plank"],
+  splitting: ["Split your first planks", "Open the Trestle Bench. Split 4 wood with your axe, then collect 2 planks.", "plank"],
   "copper-bank": ["Western copper", "Mine the red seam, collect its ore and meet Flint with 6 food.", "copperOre"],
   alloying: ["Alloy furnace", "Smelt tin with charcoal at the upgraded furnace, then combine tin and copper.", "tinOre"],
-  "bronze-saw": ["Fit a bronze saw", "Visit the Carpenter’s Bench with a hammer, 2 bronze and 1 wood.", "bronze"],
+  "bronze-saw": ["Fit a bronze saw", "Visit the Trestle Bench with a hammer, 2 bronze and 1 wood.", "bronze"],
   sawmill: ["Saw planks", "Use the installed bronze saw to turn 4 wood into 4 planks. Collect them from the tray.", "plank"],
  artisans:["Tools of the trade","Choose the Hafting Bench or Leatherworker’s Frame in Build.","haft"],
  smelting:["Copper works","Smelt the ore, fuel the furnace and upgrade your gear bench.","furnace"],
- bronzework:["The Bronze Age","Cast four bronze ingots with Flint, then upgrade a workshop.","bronze"],
+ bronzework:["The Bronze Age","Cast ten bronze ingots with Flint, then upgrade a workshop.","bronze"],
  sunrise:["Sunrise","Watch the light rise and the early shift begin.","sunrise"],
  sunset:["Sunset","Place lamps before the darkness. Press L to survey the town.","sunset"],
  midnight:["Midnight","Inspect local lights and the unprotected part of town.","midnight"],
@@ -308,7 +309,7 @@ export const scenarios = {
   ],
   ridge: [
     "Moonstone Ridge",
-    "Mine blue ore near the old mine. Travel south to King’s Crossing or west to Whisperwood.",
+    "Mine ironstone near the old mine. Travel south to King’s Crossing or west to Whisperwood.",
     "ridge-mine",
   ],
   explore: [
@@ -1476,7 +1477,7 @@ function makePreset(scenario: Scenario): Run {
     Object.assign(p.storage, { binding: 12, spearhead: 12, fitting: 12 });
     for (const gem of gems) p.gems[gem] = 10;
     p.recipes = ["mail", "gauntlets", "greaves", "sabatons"];
-    p.storage.ore = 30;
+    Object.assign(p.storage, { ore: 30, ironBar: 15 });
     const smithy = place("forge", 290, 90);
     place("jeweler", 118, -185, 2);
     smithy.level = 2;
@@ -1595,7 +1596,7 @@ function makePreset(scenario: Scenario): Run {
   if (management) {
     if(scenario==="supply"||defense)Object.assign(p.storage,{arrowShaft:16,arrowPoint:16,fletching:16,treeResin:16});
     place("forge", 290, 90);
-    Object.assign(p.storage, { fiber: 32, ore: 14, leather: 12 });
+    Object.assign(p.storage, { fiber: 32, ore: 14, ironBar: 7, leather: 12 });
     if (defense) {
       p.wall = 1;
       p.wallHP = 12;
@@ -1766,7 +1767,7 @@ export function decodeRun(raw: string): Run {
     p.basket ??= 0;
     p.binding ??= 0;
     p.fitting ??= 0;
-    for(const k of ["copperOre","tinOre","copper","tin","bronze","charcoal","flintStone","flake","pickHead","hammerHead","spearPoint","axeHead","plantCord","rawSinew","driedSinew","sinewCord","rawMeat","huntingKnife","treeResin","branch","pebble","bone","antler","flightFeather"] as const){p[k]??=0;if(p.storage)p.storage[k]??=0;}
+    for(const k of ["copperOre","tinOre","copper","tin","bronze","ironBloom","charcoal","flintStone","flake","pickHead","hammerHead","spearPoint","axeHead","plantCord","rawSinew","driedSinew","sinewCord","rawMeat","huntingKnife","treeResin","branch","pebble","bone","antler","flightFeather"] as const){p[k]??=0;if(p.storage)p.storage[k]??=0;}
     for (const k of workshopParts) {p[k]??=0;if(p.storage)p.storage[k]??=0;}
     p.spearhead ??= 0;
     if (p.skills) { p.skills.hunting ??= 0; p.skills.processing ??= 0; p.skills.throwing ??= 0; p.skills.archery ??= 0; p.skills.beekeeping ??= 0; p.skills.leadership ??= 0; }
@@ -1860,6 +1861,7 @@ export function decodeRun(raw: string): Run {
       throw Error("Invalid night watch state.");
     const sites=[...p.buildings,...p.rubble];
     retireBenchForging(p);
+    updateMetalwork(p);
     const cutting = p.craft;
     if (cutting?.id === "plank" && !p.buildings.some(b => b.kind === "bench" && b.uid === cutting.station))
       throw Error("Missing woodworking bench.");

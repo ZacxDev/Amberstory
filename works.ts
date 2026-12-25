@@ -7,7 +7,7 @@ export const works = {
     "Armorer’s Hearth",
     "Armorer’s Workshop",
   ],
-  furnace: ["Smelting Furnace", "Alloy Furnace"],
+  furnace: ["Smelting Furnace", "Alloy Furnace", "Bloomery"],
   kiln: ["Charcoal Kiln"],
 } as const;
 export type WorksKind = keyof typeof works;

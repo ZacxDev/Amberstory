@@ -28,6 +28,7 @@ export const materials = [
   "copper",
   "tin",
   "bronze",
+  "ironBloom",
   "charcoal",
   "flintStone",
   "flake",
@@ -73,6 +74,7 @@ export const emptyStock = () => ({
   copper: 0,
   tin: 0,
   bronze: 0,
+  ironBloom: 0,
   charcoal: 0,
   flintStone: 0,
   flake: 0,
@@ -117,6 +119,7 @@ export const materialArt = {
   copper: "copper",
   tin: "tin",
   bronze: "bronze",
+  ironBloom: "ironBloom",
   charcoal: "charcoal",
   flintStone: "flintStone",
   flake: "flake",
@@ -193,6 +196,8 @@ export const materialName = (id: Material | "gold") =>
   id === "treeResin" ? "Raw tree resin" :
   id === "rawSinew" ? "Raw sinew" :
   id === "driedSinew" ? "Dried sinew" :
+  id === "ore" ? "Ironstone" :
+  id === "ironBloom" ? "Iron bloom" :
   id === "copperOre"
     ? "Copper ore"
     : id === "tinOre"

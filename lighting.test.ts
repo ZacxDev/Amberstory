@@ -161,7 +161,7 @@ test("Lights on a wall, tower or hearth go dark when their supports are lost", (
   p.wall = 1;
   p.wood = 8;
   p.fiber = 2;
-  p.ore = 4;
+  p.stone = 4;
   p.plank = 4;
   p.buildings = [site("tower", 0, -135), site("house", -300, 0)];
   command(w, p, { op: "placeLight", key: "wall-torch", x: 588, y: 93 });
@@ -199,7 +199,8 @@ test("A lamp's oil and a moonstone lamp's components are debited atomically and 
     p = w.players[0],
     at = { x: 0, y: 65 };
   p.wood = 5;
-  p.ore = 5;
+  p.copper = 1;
+  p.stone = 2;
   p.plank = 2;
   p.food = 1;
   p.fiber = 1;

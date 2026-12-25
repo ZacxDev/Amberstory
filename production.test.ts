@@ -123,7 +123,7 @@ test("ready indicators use the item each station supplies", () => {
   const rack = site("rack", 0, 0);
   rack.batch = { ready: 1, worker: false };
   p.buildings.push(site("market", 100, 0));
-  Object.assign(p.restock, { Produce: 1, "Hay bales": 1, Treasury: 1 });
+  Object.assign(p.restock, { Produce: 1, "Straw sheaves": 1, Treasury: 1 });
   const farm = site("farm", 0, 0);
   assert.equal(productionStatus(p, rack, 1)?.item, "leather");
   assert.equal(stationActivity(p, farm, 0, 1)?.item, "wood");

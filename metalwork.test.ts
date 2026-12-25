@@ -220,7 +220,7 @@ for (const start of ["haft", "leatherworks", "fresh"] as const) {
       produce(kind, tool ? "stoneAxe" : "wildwoodGloves");
       assert.equal(goal().hint, "Willowfen");
       assert.equal(unlock(p, "furnace"), "");
-      Object.assign(p, { copperOre: 24, tinOre: 4, wood: 70, stone: 40 });
+      Object.assign(p, { copperOre: 28, tinOre: 2, wood: 70, stone: 40 });
       build("kiln", -230, -200);
       produce("kiln", "charcoal", 5);
       build("furnace", -30, -110);
@@ -231,13 +231,19 @@ for (const start of ["haft", "leatherworks", "fresh"] as const) {
       produce(kind, tool ? "copperAxe" : "copperGloves");
       assert.equal(goal().reward, "firstTin");
       upgrade("furnace");
-      produce("furnace", "copper", 6);
-      produce("furnace", "tin", 2);
-      produce("furnace", "bronze", 2);
+      produce("furnace", "copper", 9);
+      produce("furnace", "tin", 1);
+      produce("furnace", "bronze", 1);
+      assert.equal(p.bronze, 10);
       assert.equal(goal().reward, "bronzeGear");
       upgrade(kind);
       if(tool)produce(kind,"bronzeAxeHead");
       produce(kind, tool ? "bronzeAxe" : "bronzeGloves");
+      // What is left of the first pour raises the Bloomery.
+      upgrade("furnace");
+      Object.assign(p, { ore: 2, charcoal: 3 });
+      produce("furnace", "ironBloom", 1);
+      assert.deepEqual([p.ironBloom, p.ore], [1, 0]);
       assert.equal(metalGoal(p), undefined);
       assert.equal(goal().reward, "rescue");
       const i = p.bag.findIndex((s) => s?.gear?.material === "bronze");

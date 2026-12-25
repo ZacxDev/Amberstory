@@ -577,7 +577,10 @@ export function mainProgression(choice = thrifty, w = freshWorld()) {
       g.act({ op: "quest" });
     };
     talk();
-    g.want({ ore: 3 });
+    g.want({ ore: 4 });
+    g.build("kiln");
+    g.build("furnace", true);
+    g.want({ ironBar: 2 });
     talk();
   });
   return { rows: g.rows, delays: g.delays, days: w.t / dayTicks, w, p };

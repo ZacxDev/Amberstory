@@ -518,7 +518,7 @@ export function gearControls(
           : op === "repairTool" && id === "axe"
           ? `<small>Keep the handle. Fit a stone head and fiber cord · Durability ${maxUses("axe", { ...item.tool!, woven: undefined })}${item.tool?.woven ? " · Removes woven binding" : ""}</small>`
           : op === "upgradeTool"
-          ? item.tool?.parts ? "<small>Double the handle’s lifetime. The head and cord keep their wear.</small>" : "<small>At a Carpenter’s Bench, double maximum durability and fully restore this tool." +
+          ? item.tool?.parts ? "<small>Double the handle’s lifetime. The head and cord keep their wear.</small>" : "<small>At a Trestle Bench, double maximum durability and fully restore this tool." +
             (id === "hammer" ? " Adds one level of hammer power." : "") +
             "</small>"
           : "") +

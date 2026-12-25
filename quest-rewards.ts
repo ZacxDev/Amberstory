@@ -96,7 +96,7 @@ export const quests = {
   forge: { title: "Build a forge", xp: 50 },
   smith: { title: "Assign Ember", xp: 30 },
   visit: { title: "Visit the blacksmith", xp: 40 },
-  ore: { title: "Gather blue ore", xp: 60, skill: ["mining", 5] },
+  ore: { title: "Gather ironstone", xp: 60, skill: ["mining", 5] },
   blade: {
     title: "Forge the Ember Blade",
     xp: 100,
@@ -120,6 +120,8 @@ export const buildQuests: Partial<Record<Kind, QuestId>> = {
   farm: "farm",
   forge: "forge",
 };
+// Ember's blade takes two bars, each from a bloom of two ironstone.
+export const bladeCost = { ironBar: 2 } as const;
 export const questIds = Object.keys(quests) as QuestId[];
 
 export function prize(id: QuestId): Reward {
@@ -207,7 +209,7 @@ export function gatheringQuests(w: World, p: Player) {
       (count("fiber")>=2 || count("plantCord")+count("sinewCord")+count("binding")))
     completeQuest(w, p, `gather_${tool}`);
   if(count("copperOre")>=2)completeQuest(w,p,"copperFind");
-  if (p.quest === 1 && count("ore") >= 3) completeQuest(w, p, "ore");
+  if (p.quest === 1 && count("ore") >= 4) completeQuest(w, p, "ore");
 }
 
 // A negative tick records evidence of a pre-existing achievement, never a payout.

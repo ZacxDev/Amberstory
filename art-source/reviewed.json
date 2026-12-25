@@ -147,7 +147,9 @@
     "resting-game.png": "a6ab5cebce225eb78f3586f7236171711575577aec1933a61c00a1ca0b60e251",
     "pine-resin.png": "b3e4d74899f535531751212a45102af4d359d92a9b2120ecfdbc0c9a5b9a4477",
     "hunting.png": "c31109a5357235c804b394c61799b96b25dfc2b78be3fa6d76c010ad053e92cb",
-    "hunting-small.png": "0c782f66effed26726ce2d3c89e29ed4ba21a9f440509c8260c2f65d020defee"
+    "hunting-small.png": "0c782f66effed26726ce2d3c89e29ed4ba21a9f440509c8260c2f65d020defee",
+    "ironwork.png": "15032cd04c6de960277fd7275ef9a2f5b80148f04de4882845776836dd021074",
+    "early-village.png": "52669ba30adf278829dfd1600e0a9ffddc1cf1abe60d7619acd5eefa78e3e2db"
   },
   "sprites": {
     "gold.webp": "76722040bc776ae8b72894926d72dfec3d87ff0fbd46aefad54b5f89a415982b",
@@ -547,6 +549,12 @@
     "frog-rest.webp": "d16bf8f169315d3a698a0c2ccefd2b927106f489cc9e701b6714dfef56c42819",
     "owl-rest.webp": "d149f9061ac7a30e5b6ebbaa1c8960eb6c750d9d603d0bece81c3e13f12619cd",
     "eagle-rest.webp": "e3c5069676b4765618063b7dc46cd2015d2deb8d7a0ecbae8113ccb3a5c3bd75",
-    "rabbit-rest.webp": "cd00866ea8ee9cba6e7dd860faf9cff213f11a0a690d6ac856d4c350c7f49315"
+    "rabbit-rest.webp": "cd00866ea8ee9cba6e7dd860faf9cff213f11a0a690d6ac856d4c350c7f49315",
+    "ironstone.webp": "35a306607b9ab1dc10d0b85fdca88cd0d354dd48bdafd42348b97e64dcba4f16",
+    "ironstone-fragments.webp": "b8fd6e4a61739e784546681e782c5484412fb7041018efff8e189e427df72e82",
+    "iron-bloom.webp": "106b5dcf427e6d2836b48a6936a526c323571a50a0c7c7c95329e09ee08d63c6",
+    "iron-bar.webp": "f124eb7870478d98a38cc3ef54296b545ab5714e9b11c63c0a18c3383bcd913d",
+    "stone-anvil.webp": "946a94f2296c9391dede1433d8978eda4d72368ca7e95fc7e5784ade1c4c80aa",
+    "straw-sheaves.webp": "d8316c06e12a3988c81ac6294608ed2393305605a0d327b2b1cdbdfd10a39067"
   }
 }

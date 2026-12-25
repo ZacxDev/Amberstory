@@ -91,7 +91,7 @@ Open **Build → Paths** outdoors in your town. Click or tap for one tile, drag 
 | Surface | Cost | Walking speed | Handcart speed |
 | --- | --- | --- | --- |
 | Dirt | Free | Normal | Normal |
-| Cobblestone | 2 stone per tile after completing a Carpenter’s Bench | +15% | +60% |
+| Cobblestone | 2 stone per tile after completing a Trestle Bench | +15% | +60% |
 | Boardwalk | Existing regional crossings | +10% | +35% |
 
 The bonus applies while on that surface. A loaded cart goes from 50% of normal walking speed on grass to 80% on cobblestone. Residents can take a quicker paved route to work. Paths use no building slots. Clear trees and rocks first. Low vegetation clears when you paint and will grow back after removal. Building over a path refunds the covered cobblestone. Refunds go to your pack first, then town storage or pending supplies.
@@ -260,7 +260,7 @@ Compare [small game](http://127.0.0.1:5174/?playtest=dressing-small) and [large 
 
 Place and fuel a campfire at home using **Build → Landscaping → Lighting**. Stand beside it and hold **Roast** under Fieldcraft. One piece of raw meat becomes two food in four seconds.
 
-Dry raw sinew on the tanning rack, collect it after 60 seconds, then twist it into sinew cord. After Reed’s patrol you can make woven bindings and order spare plant-bound axes at the Carpenter’s Bench. Residents with **Crafting** can pick up unattended orders using town supplies.
+Dry raw sinew on the tanning rack, collect it after 60 seconds, then twist it into sinew cord. After Reed’s patrol you can make woven bindings and order spare plant-bound axes at the Trestle Bench. Residents with **Crafting** can pick up unattended orders using town supplies.
 
 Most prepared feature tests start with all four tools assembled and equipped. The flail tests keep the spear in the pack. Choose **F8 → Feature tests → First steps → Component workshop** to make all four tools from raw materials, **Resin and cord** to practice the spear recipe, or **Binding practice** to repair a worn axe. Restart a preset to use its new kit. Selecting a preset replaces the active playtest. Your solo campaign and named checkpoints stay separate.
 
@@ -273,7 +273,7 @@ Every hand tool needs its own prepared head, a branch and a binding. A spear als
 | Stone hammer | One stone | 150 |
 | Flint hunting spear | One knapped flint flake | 80 |
 
-Select the tool to replace worn parts. Reinforcing the handle at the Carpenter’s Bench costs two planks, three stone and one fiber. It leaves the head and cord untouched. Older tools retain their original repair rules. The town workshop uses stored flint flakes, plant cord and wood for hoes, sickles and fletcher’s knives.
+Select the tool to replace worn parts. Reinforcing the handle at the Trestle Bench costs two planks, three stone and one fiber. It leaves the head and cord untouched. Older tools retain their original repair rules. The town workshop uses stored flint flakes, plant cord and wood for hoes, sickles and fletcher’s knives.
 
 Put spare tools in town storage for residents. Each woodcutter needs an axe, each miner a pickaxe and each builder a hammer. Check **Equipment** if someone stops working.
 
@@ -282,8 +282,8 @@ Put spare tools in town storage for residents. Each woodcutter needs an axe, eac
 3. While Fern gathers, build a **Weaving station** for 4 wood and 2 fiber. Pick 3 reeds beside the river and 2 ferns at the forest edge. At the station, choose **Weave basket** and stay still for four seconds. Click the finished basket above the station. Drag it into your pack or **Shift-click** it. Meet Fern and open **Inventory**. Transfer the basket to her side to equip it. After her first food delivery, follow the marked dirt path east to the Maplewilds. Open the Trail chest and talk to Reed. Provide another bed at home and bring 10 food in your pack and 15 gold to Reed in the Maplewilds. Choose **Spearman** and wait for Reed to reach the patrol point with the spear. Build a workbench with 8 wood and 4 stone.
 4. Return to the northwest Maplewilds. Two wolves arrive first. Regroup for five seconds, then watch for two more wolves and a slime. Follow the edge arrows and stay near Moss for covering fire. Hold Interact to fight at close range. Leaving the Maplewilds or falling resets the fight. Equip the spare bow in **Ranged** and keep your spear in **Weapon**. Click a distant enemy to fire from your pack of 20 arrows. In Auto mode, a close click uses melee. Dodge or step back and land a finishing shot from range. If the rescue fails, return to try again. Claim any gifts that did not fit from **Character**.
 5. Invite Moss at the camp near the east gate with one free bed. Open **Character → Craft** at home and use 1 wood and 1 fiber to make 10 arrows. Collect the arrows from the workbench. Click a pouch or outdoor crate and deliver 10 arrows. Provide a bed and another 10 food and 15 gold for the next settler. Assign **Fletcher** and keep wood and fiber in storage. **Fiber** workers gather grass by hand or double the yield with a sickle.
-6. Once the fletcher is assigned, build a storehouse with 8 stone, 14 wood and 6 planks. Enter to use the first shelf. Equip a working axe and choose **Split** at the Carpenter’s Bench. Collect 2 planks per 4 wood from its tray. A cottage takes 6 stone for its foundation, 12 wood for its frame and 4 planks for its roof. Make a bed with 2 more planks and 1 leather.
-7. After Reed’s first patrol, find Pip on the east side of King’s Crossing. Build a farm, leave a bed free and bring Pip 6 food to invite him. Furnish the farm with Produce and assign Pip in Town. After the first delivery, prepare a spare bed in a cottage with a hearth, take 6 food to Ember in the Maplewilds and staff the forge. Talk to Ember to start the blade quest and gather three blue ore in Whisperwood. Saffron waits at King’s Crossing and Rowan in Whisperwood.
+6. Once the fletcher is assigned, build a storehouse with 8 stone, 14 wood and 6 planks. Enter to use the first shelf. Equip a working axe and choose **Split** at the Trestle Bench. Collect 2 planks per 4 wood from its tray. A cottage takes 6 stone for its foundation, 12 wood for its frame and 4 planks for its roof. Make a bed with 2 more planks and 1 leather.
+7. After Reed’s first patrol, find Pip on the east side of King’s Crossing. Build a farm, leave a bed free and bring Pip 6 food to invite him. Furnish the farm with Produce and assign Pip in Town. After the first delivery, prepare a spare bed in a cottage with a hearth, take 6 food to Ember in the Maplewilds and staff the forge. Talk to Ember to start the blade quest and bring two iron bars smelted from Whisperwood ironstone. Saffron waits at King’s Crossing and Rowan in Whisperwood.
 8. Use Defense to fortify the eastern approach, upgrade walls through level three and repair damage. Build watchtowers within range of the gate. The first automatic warning comes one game day after you have both housing and a working wall or tower. A tent or a cottage with a bed provides housing. Only rival settlements send soldiers.
 9. Hold E near enemies. Eat from Skills to restore health. Successful defenses pay 20 gold. When you fall, the next able member takes control. Bring food to rescue fallen characters.
 
@@ -301,9 +301,9 @@ Under **F8 → Exploration**, try **River gravel** to gather at the bank or **Be
 
 ## Workshop assembly
 
-Use **Heads and weights** at the Hafting Bench to shape stone, copper or bronze. Pick up the finished part, then choose a matching tool or weapon under **Assembly**. Clubs and flails share a weight of the same material. A flail also uses plant cord. Stone spears use the spearhead from the Carpenter’s Bench. A flint hunting spear uses a knapped flint point. Spear assembly at the Hafting Bench also consumes one tree resin alongside the binding.
+Use **Heads and weights** at the Hafting Bench to shape stone, copper or bronze. Pick up the finished part, then choose a matching tool or weapon under **Assembly**. Clubs and flails share a weight of the same material. A flail also uses plant cord. Stone spears use the spearhead from the Trestle Bench. A flint hunting spear uses a knapped flint point. Spear assembly at the Hafting Bench also consumes one tree resin alongside the binding.
 
-For a replacement bow, make a stave and a bowstring at the Carpenter’s Bench, then assemble them with leather. Put parts in town storage for Armory orders. To make a reinforced bow, also prepare a bow plate. Iron spear orders use a shaft, an iron point and a binding.
+For a replacement bow, make a stave and a bowstring at the Trestle Bench, then assemble them with leather. Put parts in town storage for Armory orders. To make a reinforced bow, also prepare a bow plate. Iron spear orders use a shaft, an iron point and a binding.
 
 ## Guided crafting
 
@@ -440,7 +440,7 @@ Try [Picked clean](http://127.0.0.1:5174/?playtest=depleted), [River reeds](http
 
 ### Raising a town watch
 
-1. Make pointed shafts, bow staves and bowstrings at the Carpenter’s Bench. Store the parts along with plant cord and leather. After your first farm delivery, open **Town → Armory** to order wooden spears and bows. Store spare hunting spears or armor in a town container. Recruit Ember and build a forge to unlock iron spears and reinforced bows.
+1. Make pointed shafts, bow staves and bowstrings at the Trestle Bench. Store the parts along with plant cord and leather. After your first farm delivery, open **Town → Armory** to order wooden spears and bows. Store spare hunting spears or armor in a town container. Recruit Ember and build a forge to unlock iron spears and reinforced bows.
 2. Choose **Spearman** or **Archer** on a resident’s card, or change the current counts in Workforce. Auto issue distributes real equipment. Open **Equipment** to assign or lock a specific item. Guards patrol and train instead of producing supplies.
 3. With a workbench, order a bow and assign a **Fletcher**. Each batch turns 1 wood and 1 fiber into 10 arrows. Under **Town → Defense**, choose a reserve target and rally point. Archers restock their 30-arrow quivers between raids. Give them spare spears so they can fight after running out.
 4. Toggle **Militia** on civilian cards and supply spears. Militia respond to night visitors and join organized raids when the wall falls. Other civilians seek shelter. Fallen defenders stay in place for rescue even if the town is overrun.
@@ -483,20 +483,21 @@ Your field pouch starts with 24 slots. Each newly collected unit grants one Carr
 
 ## From stone to bronze
 
-After Reed’s first patrol, build the **Carpenter’s Bench**. Split four wood into two planks or twist two fiber into one binding. A flint axe with plant cord takes four seconds per batch. Copper and bronze axes halve that time. Collect the output from the bench tray. Choose the **Hafting Bench** for honed stone tools and spears or the **Leatherworker’s Frame** for Wildwood armor. You can build both. Craft one piece to unlock the furnace and kiln. Rescue Moss, learn from Reed’s spare spear or continue into metalworking. Choose the objective to track in the journal.
+After Reed’s first patrol, build the **Trestle Bench**. Split four wood into two planks or twist two fiber into one binding. A flint axe with plant cord takes four seconds per batch. Copper and bronze axes halve that time. Collect the output from the bench tray. Choose the **Hafting Bench** for honed stone tools and spears or the **Leatherworker’s Frame** for Wildwood armor. You can build both. Craft one piece to unlock the furnace and kiln. Rescue Moss, learn from Reed’s spare spear or continue into metalworking. Choose the objective to track in the journal.
 
 1. Take a working pickaxe into Willowfen. Reddish seams near the home trail yield copper ore. The richer seams and silvery tin deposits lie farther east. Mine until the deposit breaks and pick up the bundle. King’s Crossing sells replacement ore and charcoal.
 2. Queue a copper ingot with **+** at a Smelting Furnace. Select wood or charcoal. **Light** spends one fuel. **Auto** refills while work is pending. One log gives 30 seconds of heat and one charcoal gives 120. A cold batch waits for more fuel. A hot batch can finish while you explore.
 3. Collect manual output from the finished tray by dragging, tapping or Shift-clicking. Upgrade the gear workshop using an ingot, four wood and four stone. Deliver the supplies to the plan and use your hammer or a builder. Choose Copper and keep the new hearth burning while shaping equipment.
-4. Upgrade the furnace with two copper, four wood and four stone. Smelt tin and combine three copper with one tin for four bronze. Upgrade the gear workshop with three bronze, four wood and six stone. The bronze recipe tab opens when construction finishes.
-5. Once you’ve cast bronze, you can also fit a **bronze saw** at an individual Carpenter’s Bench. Bring a working hammer, 2 bronze and 1 wood. The fitted bench yields 4 planks per 4 wood without an axe. Residents use it too.
+4. Upgrade the furnace with two copper, four wood and four stone. Smelt tin and combine nine copper with one tin for ten bronze. Ingots stack in one tray slot. Upgrade the gear workshop with three bronze, four wood and six stone. The bronze recipe tab opens when construction finishes.
+5. Once you’ve cast bronze, you can also fit a **bronze saw** at an individual Trestle Bench. Bring a working hammer, 2 bronze and 1 wood. The fitted bench yields 4 planks per 4 wood without an axe. Residents use it too.
 
 | Batch | Input | Base time |
 | --- | --- | --- |
 | Two charcoal | Four wood | 60s |
-| Copper ingot | Two copper ore | 45s |
+| Copper ingot | Two copper ore | 23s |
 | Tin ingot | Two tin ore | 60s |
-| Four bronze ingots | Three copper and one tin | 90s |
+| Ten bronze ingots | Nine copper and one tin | 90s |
+| Iron bloom | Two ironstone and one charcoal | 90s |
 
 ### Flint and work orders
 
@@ -521,7 +522,7 @@ Try **F8 → Workshops → Resume a bench upgrade** or **Workshop experience**. 
 | Station | Gear and services | Tier 1 | Tier 2 | Tier 3 |
 | --- | --- | ---: | ---: | ---: |
 | Hafting Bench and Leatherworker’s Frame | Crafted tools and armor by material | Stone or Wildwood | Copper | Bronze |
-| Carpenter’s Bench | Found axes, pickaxes and hammers, basic weapons and armor, salvage | 6 | 12 | 100 |
+| Trestle Bench | Found axes, pickaxes and hammers, basic weapons and armor, salvage | 6 | 12 | 100 |
 | Ember’s forge | Weapons and armor, including advanced pieces above level 6, set reforging | 10 | 16 | 100 |
 | Jeweler | Accessories, gear with a unique power or an installed gem, gem setting | 10 | 16 | 100 |
 
@@ -529,9 +530,10 @@ An empty socket alone does not change the repair station. Once a gem is installe
 
 A working spear can deflect frontal melee hits automatically. Its base parry chance is 5% and gear can raise that to 12%. Bonuses from matching sets reveal themselves permanently when you first wear two and four working pieces. You need those pieces equipped for the bonus to apply.
 
-1. After making your first gear, visit the **Carpenter’s Bench** for an optional lesson. Take his spare spear, make a binding from two fiber, put the spare in the work slot, repair it, then salvage it for spearheads. This teaches Keen, Sturdy and Thrifty. Salvage destroys the selected item and returns any installed gems. For a basic tool, open **Craft** and select the worn tool to repair it.
-2. Visit **Ember’s anvil** to upgrade equipment with fittings and a binding or spearhead. An upgraded gear workshop unlocks copper and wood fittings at the Carpenter’s Bench. Older Ember settlements can still use their ore recipe. Finish the Ember blade to learn Swift, Fierce and Heavy. You choose the modifier to replace and see the result before spending parts.
-3. Build a **jeweler’s bench** after the Ember blade. Select a socketed item to see which gems fit. The first bench grants amber, which fits the beret you can craft at the forge.
+1. After making your first gear, visit the **Trestle Bench** for an optional lesson. Take his spare spear, make a binding from two fiber, put the spare in the work slot, repair it, then salvage it for spearheads. This teaches Keen, Sturdy and Thrifty. Salvage destroys the selected item and returns any installed gems. For a basic tool, open **Craft** and select the worn tool to repair it.
+2. Ember needs two iron bars for the ember blade. Raise the Alloy Furnace to a **Bloomery** with three bronze, four wood and six stone. Smelt ironstone from Whisperwood with charcoal, then hammer each bloom into a bar at Ember’s forge. Iron spear points, bow plates and Ember’s armor use bars too.
+3. Visit **Ember’s anvil** to upgrade equipment with fittings and a binding or spearhead. An upgraded gear workshop unlocks copper and wood fittings at the Trestle Bench. Older Ember settlements can still use their ore recipe. Finish the Ember blade to learn Swift, Fierce and Heavy. You choose the modifier to replace and see the result before spending parts.
+4. Build a **jeweler’s bench** after the Ember blade. Select a socketed item to see which gems fit. The first bench grants amber, which fits the beret you can craft at the forge.
 
 Try [Reed’s repair lesson](http://127.0.0.1:5174/?playtest=repair-lesson) to practise with a spare. Drag or Shift-click gear into a town container. Eligible residents can use it when auto issue is enabled.
 
@@ -565,11 +567,11 @@ Scenery fades when it covers a drop. Click or tap the item or its nearby pickup 
 | Tree | 6 | 60 |
 | Ancient tree in Whisperwood | 6 | 120 |
 | Stone | 10 | 90 |
-| Blue ore | 12 | 120 |
+| Ironstone | 12 | 120 |
 
 Watch for shoots, saplings and rock fragments as deposits recover. The clock advances during sleep. You can stay in the area as the forest grows back. Construction sites and buildings keep the ground beneath them clear. Existing saves keep the deadlines of resources already harvested.
 
-The Maplewilds have extra reeds and ferns and yield two extra stone per rock. Whisperwood trees give three extra wood. Moonstone Ridge rocks give six extra stone and its blue ore deposits yield three extra ore. Higher equipment levels and reinforced tools can increase yields further.
+The Maplewilds have extra reeds and ferns and yield two extra stone per rock. Whisperwood trees give three extra wood. Moonstone Ridge rocks give six extra stone and its ironstone deposits yield three extra ore. Higher equipment levels and reinforced tools can increase yields further.
 
 In **B → Trade**, use a nearby or hitched cart to load and unload supplies in batches of up to 20. The cart holds 100 units of mixed supplies or a single treasure chest. You can buy bundles directly into a cart at King’s Crossing. Hitched carts also have a **Cargo** shortcut. If you run out of local hand-gathering patches and lack basic tool materials, check **Trade** in your home clearing for emergency supplies once per day.
 

@@ -68,9 +68,10 @@ export function bronze(w: World, built: Set<Kind>) {
   // metalworking jobs on the separate bench so the remaining heat isn't lost.
   ensure("wood", 16);
   produce("charcoal", 4);
-  // A copper spear needs one ingot and leaves enough ore for bronze.
-  ensure("copperOre", 20);
-  ensure("tinOre", 4);
+  // Nine ingots go into the bronze, two into the furnace, one into the bench
+  // and one into the spear.
+  ensure("copperOre", 26);
+  ensure("tinOre", 2);
   produce("copper", 4);
   build("haft", true);
   ensure("binding", 2);
@@ -80,9 +81,9 @@ export function bronze(w: World, built: Set<Kind>) {
   produce("copperPoint");
   produce("copperSpear");
   build("furnace", true);
-  produce("copper", 6);
-  produce("tin", 2);
-  produce("bronze", 2);
+  produce("copper", 9);
+  produce("tin", 1);
+  produce("bronze", 1);
   build("haft", true);
   ensure("wood", 2);
   produce("bronzeAxeHead");

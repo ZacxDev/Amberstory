@@ -64,7 +64,7 @@ export function requirements(p: Player, cost: Cost, paid?: Cost) {
 // Simulation messages remain plain text in saves and on the wire.
 // Only decorate amounts in changed UI text, never attributes or input values.
 const amount =
-  /(\d+(?:\/\d+)?) (?:blue )?(wood|stone|food|copper ?ore|tin ?ore|copper|tin|bronze|charcoal|ore|hides?|leather|planks?|fiber|arrows?|reeds?|ferns?|baskets?|bindings?|spearheads?|fittings?|gold)\b/gi;
+  /(\d+(?:\/\d+)?) (iron ?bars?|iron ?blooms?|ironstone|wood|stone|food|copper ?ore|tin ?ore|copper|tin|bronze|charcoal|ore|hides?|leather|planks?|fiber|arrows?|reeds?|ferns?|baskets?|bindings?|spearheads?|fittings?|gold)\b/gi;
 export function decorateAmounts(root: HTMLElement) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const texts: Text[] = [];
@@ -77,7 +77,9 @@ export function decorateAmounts(root: HTMLElement) {
       const k = match[2]
         .toLowerCase()
         .replace(/ ?ore$/, (token, i) => (i ? "Ore" : token))
-        .replace(/s$/, "") as Material | "gold";
+        .replace(/s$/, "")
+        .replace(/^iron ?b/, "ironB")
+        .replace("ironstone", "ore") as Material | "gold";
       const group = document.createElement("i");
       group.className = "quantity-label";
       group.innerHTML = match[1] + symbolFor(k);

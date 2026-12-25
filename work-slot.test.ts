@@ -124,7 +124,7 @@ test("Wrong stations, inadequate tiers, forged origins and duplicate identities 
   const key = p.bag[0]!.gear!.uid;
   assert.match(
     workSlotReason(p, { op: "putWork", key: "axe", i: -1, x: b.uid }),
-    /Carpenter/,
+    /Trestle Bench/,
   );
   b.level = 1;
   const put = { op: "putWork", key, i: 0, x: b.uid };

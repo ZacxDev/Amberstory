@@ -119,7 +119,7 @@ export const projects = {
   ],
   crystalpick: [
     "Crystal pick head",
-    "Blue ore yields an extra unit.",
+    "Ironstone yields an extra unit.",
     ["iron", "moonstone", "bogiron"],
   ],
   rainboots: [

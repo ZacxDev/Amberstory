@@ -136,7 +136,7 @@ export function foundation(view: ClaimView) {
   check("gated-recipes", "Workshops and tools", blockedRecipes().map((id) => "No way to reach " + id),
     `All ${progressionRules().length} recipes, tools and building tiers can be reached from bare hands when stations, tiers and tools count as inputs. Quest gates count as granted and quantities are ignored.`);
   check("smelting-order", "Smelting order", smeltingFaults(),
-    "Copper, tin and bronze need a furnace, bronze needs tin, and blue ore is only worked at a forge or furnace.");
+    "Copper, tin and bronze need a furnace, bronze needs tin, iron needs bronze and charcoal first, and raw ore only goes into a furnace.");
   check("metal-balance", "Metal is never created", metalFaults(preset("build").world.players[0]),
     "Smelting, casting and salvage never return more metal than went in, at any rarity.");
 

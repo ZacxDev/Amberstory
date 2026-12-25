@@ -48,7 +48,7 @@ export const valley = {
     x: 68,
     y: 24,
     art: "ridge-mine",
-    text: "Blue crystal seams line the northern pass. Packs of wolves stalk the exposed stone.",
+    text: "Rusty ironstone seams line the northern pass. Packs of wolves stalk the exposed stone.",
   },
 };
 export type Region = keyof typeof valley;

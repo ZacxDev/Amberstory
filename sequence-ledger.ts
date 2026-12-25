@@ -11,7 +11,7 @@ type Recipe = { cost: Totals; makes: Totals };
 // Written out rather than read from the game, so a changed recipe is noticed.
 export const recipes: Record<string, Recipe> = {
   ...Object.fromEntries(
-    Object.entries(loaded).map(([k, cost]) => [k, { cost, makes: { [k]: { copper: 1, tin: 1, bronze: 4, charcoal: 2 }[k]! } }]),
+    Object.entries(loaded).map(([k, cost]) => [k, { cost, makes: { [k]: { copper: 1, tin: 1, bronze: 10, ironBloom: 1, charcoal: 2 }[k]! } }]),
   ),
   plank: { cost: { wood: 4 }, makes: { plank: 2 } },
   binding: { cost: { fiber: 2 }, makes: { binding: 1 } },

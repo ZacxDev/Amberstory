@@ -136,7 +136,7 @@ export function axeGuideGoal(p: Player, target: RecipeTarget, w?: World): Goal {
     if (!("patrol" in p.questHistory))
       return result("Finish Reed’s patrol to learn woven bindings.");
     if (!p.buildings.some((b) => b.kind === "bench"))
-      return result("Build a Carpenter’s Bench to weave bindings.");
+      return result("Build a Trestle Bench to weave bindings.");
     if (
       p.buildings.some(
         (b) =>
@@ -146,7 +146,7 @@ export function axeGuideGoal(p: Player, target: RecipeTarget, w?: World): Goal {
       return result("Collect the binding at the bench.", "bench");
     if (available(p, "fiber") < 2)
       return result("Gather two fibers for the bench.", undefined, ["fiber"]);
-    return result("Weave a binding at the Carpenter’s Bench.", "bench");
+    return result("Weave a binding at the Trestle Bench.", "bench");
   }
   if (w && !questTargets(w, p, [key], true).size) {
     if (p.zone !== p.name) return home();

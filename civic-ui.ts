@@ -383,7 +383,7 @@ function defense(p: Player, btn: Button) {
     <div class="civic-line">${art("kit-arrows")}<div><b>Stored · ${p.arrows}</b><small>Stock target · ${count(p, "fletcher")} fletchers</small></div>
     ${counter(btn, "arrow target", "arrowTarget:", p.arrowTarget, 0, 2000, 10)}
     </div>
-    <small>10 arrows per set of shafts, points, fletching, fiber and resin · Carpenter’s Bench</small>`
+    <small>10 arrows per set of shafts, points, fletching, fiber and resin · Trestle Bench</small>`
         : ""
     }
 

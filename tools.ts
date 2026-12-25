@@ -307,7 +307,7 @@ function recipeLock(p: Player, op: ToolOp, id: Tool, index = -1) {
   if (op !== "craftTool") {
     const station = index === -2 ? stationSite(p) : undefined;
     if (index === -2 && station?.kind !== "bench")
-      return "Visit the Carpenter’s Bench";
+      return "Visit the Trestle Bench";
     const packed = index === -2 ? station?.workItem : p.bag[index];
     if (
       index < -2 ||

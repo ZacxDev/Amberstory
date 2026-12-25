@@ -98,8 +98,8 @@ export const chapters = [
       forge: "Build a forge for your smith.",
       smith: "Assign Ember to smithing.",
       visit: "Speak to Ember inside the forge.",
-      ore: "Mine three blue ore from mountain or forest deposits.",
-      blade: "Bring the ore to Ember for a new blade.",
+      ore: "Mine four ironstone from mountain or forest deposits.",
+      blade: "Raise a bloomery with bronze, smelt two blooms with charcoal, hammer them into bars and bring them to Ember.",
       enhance: "Fit an improvement to a piece of equipment.",
       jeweler: "Build a jeweler’s bench to work with gems.",
       inlay: "Socket a gem in a compatible piece of gear.",
@@ -133,8 +133,8 @@ export const chapters = [
     "furnace",
     "The river cuts through a rusty bank. Flint knows how to turn those bright flecks into an edge.",
     {
-      bench: "Build a Carpenter’s Bench for bindings and planks.",
-      firstPlanks: "Split wood with a working axe at the Carpenter’s Bench or assign a resident to make planks.",
+      bench: "Build a Trestle Bench for bindings and planks.",
+      firstPlanks: "Split wood with a working axe at the Trestle Bench or assign a resident to make planks.",
       firstShop:
         "Choose a Hafting Bench for tools and spears or a Leatherworker’s Frame for armor.",
       firstGear:
@@ -148,8 +148,8 @@ export const chapters = [
       firstTin:
         "Upgrade the furnace. Find tin in eastern Willowfen and smelt it.",
       firstBronze:
-        "Combine three copper ingots and one tin ingot in an alloy furnace.",
-      bronzeSaw: "Fit a bronze saw to a Carpenter’s Bench for twice the planks per log.",
+        "Combine nine copper ingots and one tin ingot in an alloy furnace.",
+      bronzeSaw: "Fit a bronze saw to a Trestle Bench for twice the planks per log.",
       bronzeGear: "Upgrade either gear workshop to Tier 3 and finish any bronze item.",
     },
   ),

@@ -348,7 +348,7 @@ test("furnace presets can start the advertised order and retain their workshop m
       tickIndustry(w, p);
     }
     assert.equal(milestones(decodeRun(encodeRun(run)).world)[label], true);
-    if (delegate) assert.equal(p.storage.bronze, 4);
+    if (delegate) assert.equal(p.storage.bronze, 10);
     else assert.equal(b.finished?.[0]?.id, key);
   }
 });

@@ -57,7 +57,7 @@ test("atlas studies reproduce byte for byte without wall time or ambient randomn
   );
   assert.equal(
     rows("smelting").find((row) => row.Recipe === "bronze")?.Ingots,
-    4,
+    10,
   );
   assert.equal(
     rows("settlement").find((row) => row.Residents === 20)?.Threat,

@@ -22,7 +22,7 @@ export const resources = {
   rock: resource("Stone", 10, 90),
   copperOre: resource("Copper vein", 6, 90),
   tinOre: resource("Tin vein", 8, 120),
-  ore: resource("Blue ore", 12, 120),
+  ore: resource("Ironstone", 12, 120),
 };
 export type NodeKind = keyof typeof resources;
 type Deposit = { kind: NodeKind; zone: string; level?: number };

@@ -39,6 +39,7 @@ import {
   space,
   spend,
   type Material,
+  materialName,
 } from "./inventory.ts";
 import {
   playerProgress,
@@ -647,10 +648,10 @@ export const forgeRecipes: Record<
   Partial<Record<Material, number>>
 > = {
   beret: { fiber: 3, leather: 1 },
-  mail: { ore: 3, leather: 2 },
-  gauntlets: { ore: 1, leather: 1 },
-  greaves: { ore: 2, leather: 2 },
-  sabatons: { ore: 2, leather: 1 },
+  mail: { ironBar: 2, leather: 2 },
+  gauntlets: { ironBar: 1, leather: 1 },
+  greaves: { ironBar: 1, leather: 2 },
+  sabatons: { ironBar: 1, leather: 1 },
 };
 export function forgeReason(p: Player, id: string) {
   if (!Object.hasOwn(forgeRecipes, id)) return "Unknown pattern";
@@ -724,7 +725,7 @@ export function stationReason(p: Player, station: GearStation, level = 1) {
 }
 function missingParts(p: Player, cost: Cost) {
   for (const [id, n] of Object.entries(cost))
-    if (available(p, id as Material) < n) return "Need " + n + " " + id;
+    if (available(p, id as Material) < n) return "Need " + n + " " + materialName(id as Material).toLowerCase();
   return "";
 }
 // Older worlds with an established smith can finish their current Ember lesson.
@@ -770,7 +771,7 @@ export function finishPart(w: World, p: Player, id: Part) {
       (isWorkshopPart(id)?partNames[id]:id === "spearhead" ? "stone spearhead" : id) +
       (partStation(id) === "forge"
         ? " at Ember’s forge"
-        : " at the Carpenter’s Bench"),
+        : " at the Trestle Bench"),
   );
 }
 export const improvementRecipes = [
@@ -810,7 +811,7 @@ export function salvageValue(g: Gear): Cost {
   if (g.material) return { [craftedPart(g)]: 1 };
   // Ember's own work gives back one of its ingredients, never new metal.
   if (g.source === "Town forge" && Object.hasOwn(forgeRecipes, g.id))
-    return { [forgeRecipes[g.id as ForgeItem].ore ? "ore" : "leather"]: 1 };
+    return { [forgeRecipes[g.id as ForgeItem].ironBar ? "ironBar" : "leather"]: 1 };
   const n = 1 + rarities.indexOf(g.rarity);
   if (g.id === "spear") return { spearhead: n };
   if (isTool(g.id) || catalog[g.id].armor > 0) return { fitting: n };

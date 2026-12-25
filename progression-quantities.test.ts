@@ -49,7 +49,7 @@ test("Willowfen's veins against the metal bill of every gear pattern", () => {
   const w = freshWorld();
   const vein = (kind: string) =>
     w.nodes.filter((n) => n.kind === kind).reduce((sum, n) => sum + yieldOf(n), 0);
-  assert.deepEqual([vein("copperOre"), vein("tinOre")], [21, 18]);
+  assert.deepEqual([vein("copperOre"), vein("tinOre")], [36, 18]);
   // Both workshop upgrades, the alloy furnace and one copper and bronze piece.
   const bills: Record<string, number[]> = {};
   for (const [key, r] of Object.entries(industryRecipes)) {
@@ -62,13 +62,12 @@ test("Willowfen's veins against the metal bill of every gear pattern", () => {
     const { copperOre = 0, tinOre = 0 } = rawBill(cost);
     bills[key.slice(6)] = [copperOre, tinOre];
   }
-  // Mining skill earned on the way covers the last three ore. Otherwise one
-  // lot of six costs 10 gold.
+  // One batch of bronze covers both upgrades and any piece, with copper to spare.
   assert.deepEqual(bills, {
-    Spear: [14, 2], Hat: [14, 2], Gloves: [14, 2],
-    Axe: [22, 4], Pickaxe: [22, 4], Club: [22, 4], Flail: [22, 4],
-    Pants: [22, 4], Boots: [22, 4],
-    Hammer: [24, 4], Body: [24, 4],
+    Spear: [26, 2], Hat: [26, 2], Gloves: [26, 2],
+    Axe: [28, 2], Pickaxe: [28, 2], Club: [28, 2], Flail: [28, 2],
+    Pants: [28, 2], Boots: [28, 2],
+    Hammer: [30, 2], Body: [30, 2],
   });
 });
 
