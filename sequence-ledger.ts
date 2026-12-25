@@ -190,8 +190,10 @@ function explainTown(a: Town, b: Town, now: number, ticking: boolean, c: Causes)
       // A departing member hands back everything, purse included.
       continue;
     }
-    // A rescue costs one carried meal. Emergency recovery of the leader is free.
-    if (was.fallen && !is.fallen && was.id !== activeId(b.p)) c.add("rescue of " + was.id, { food: -1 });
+    // A rescue costs one carried meal. Only the founder's recovery after everyone
+    // has fallen is free. A revived member can also take control in the same tick.
+    const alone = !b.people.some((q) => q.id !== was.id && !q.fallen);
+    if (was.fallen && !is.fallen && !(alone && was.id === activeId(b.p))) c.add("rescue of " + was.id, { food: -1 });
     if (is.fallen && !was.fallen) c.add("fall of " + was.id, plus({}, was.toll, -1));
     if (ticking && is.hunger > was.hunger) c.add("meal for " + was.id, { food: -1 });
     if (ticking && was.craft && (!is.craft || is.craft.batches < was.craft.batches)) {

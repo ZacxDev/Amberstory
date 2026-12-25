@@ -65,6 +65,13 @@ test("random falls charge one loss each and never leave the settlement without a
   reached(stats, { "fall of": 40, "rescue of": 30 });
 });
 
+test("a meal is counted when the member it revives takes control in the same tick", async () => {
+  // Found with seed 9002: the ledger once took this for the free recovery.
+  const stats = await explore(rescue, { seed: 9002, runs: 1, length: 60, path: "23" });
+  assert.equal(stats.runs, 1);
+  reached(stats, { "rescue of": 1 });
+});
+
 test("random visits, trades and departures conserve supplies and leave absent towns alone", async () => {
   const { stats, rate } = await play("shared", shared, 7, 28);
   if (searching) return;
