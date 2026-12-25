@@ -53,7 +53,7 @@ function bankPoint(
           continue;
         if (trails[region(zone)].some((e) => Math.hypot(e.x - x, e.y - y) < 75))
           continue;
-        if (nearby.some((m) => Math.hypot(m.x - x, m.y - y) < gap)) continue;
+        if (nearby.some((m) => Math.abs(m.x - x) < gap && Math.hypot(m.x - x, m.y - y) < gap)) continue;
         if (obstructions.some((b) => coversNode(b, { x, y, kind: n.kind })))
           continue;
         return { x, y };

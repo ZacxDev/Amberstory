@@ -6,8 +6,9 @@ import { questIds } from "../quest-rewards.ts";
 import { industryRecipes } from "../industry.ts";
 import { readFileSync } from "node:fs";
 
+const graph = await extract();
+
 test("game graph is reproducible, grounded, and complete over audited registries", async () => {
-  const graph = await extract();
   assert.equal(JSON.stringify(graph), JSON.stringify(await extract()));
   const ids = new Set(graph.nodes.map((n) => n.id));
   assert.equal(ids.size, graph.nodes.length);
@@ -42,8 +43,8 @@ test("game graph is reproducible, grounded, and complete over audited registries
   assert.ok(!graph.findings.some((f) => f.level === "error"));
 });
 
-test("recipe rollups reuse surplus and count separately required wheels", async () => {
-  const { nodes } = await extract();
+test("recipe rollups reuse surplus and count separately required wheels", () => {
+  const { nodes } = graph;
   const plan = (id: string) =>
     nodes.find((n) => n.id === "recipe:" + id)!.details
       .production as import("./production.ts").Plan;

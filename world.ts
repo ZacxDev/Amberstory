@@ -711,7 +711,7 @@ export function world(seed?: number, campaign = false, geography?: TerrainState)
       if (
         !dryRoots(x, y, 80) ||
         exits[zone].some((d) => dist(d, { x, y }) < 116) ||
-        nodes.some((n) => n.zone === zone && dist(n, { x, y }) < 64)
+        nodes.some((n) => Math.abs(n.x - x) < 64 && n.zone === zone && dist(n, { x, y }) < 64)
       )
         continue;
       nodes.push({ zone, x, y, kind, level: 1, ready: 0, hits: 0 });

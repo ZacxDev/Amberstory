@@ -28,26 +28,24 @@ jobs:
       - uses: ./.github/actions/setup
       # Also checks the approved artwork and runs design.test.ts.
       - run: npm run build
+      - run: npm run typecheck -- -p atlas-tools/tsconfig.json
   test:
-    name: test (${{ matrix.part }})
+    name: ${{ matrix.part }} ${{ matrix.shard }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
       fail-fast: false
+      # A runner has two real cores, so it gets at most two long simulations.
       matrix:
         include:
-          - part: game 1
-            files: test.ts !(town-week-*|design).test.ts
-            shard: 1/2
-          - part: game 2
-            files: test.ts !(town-week-*|design).test.ts
-            shard: 2/2
-          - part: town weeks
-            files: town-week-*.test.ts
-            shard: 1/1
-          - part: atlas
-            files: atlas-tools/*.test.ts
-            shard: 1/1
+          - { part: game, shard: 1/4 }
+          - { part: game, shard: 2/4 }
+          - { part: game, shard: 3/4 }
+          - { part: game, shard: 4/4 }
+          - { part: town weeks, shard: 1/2 }
+          - { part: town weeks, shard: 2/2 }
+          - { part: atlas, shard: 1/2 }
+          - { part: atlas, shard: 2/2 }
     steps:
       - &checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -56,12 +54,23 @@ jobs:
           # Only the build needs the 76 MB of painted originals.
           sparse-checkout: |
             /*
-            !/art-source/
+            !/art-source/*
+            /art-source/sheets.json
           sparse-checkout-cone-mode: false
       - uses: ./.github/actions/setup
-      - run: |
+      - name: Test
+        run: |
           shopt -s extglob
-          node --import tsx --test --test-concurrency=4 --test-shard=${{ matrix.shard }} ${{ matrix.files }}
+          case "$PART" in
+            # The build runs design.test.ts.
+            game) files=(test.ts !(town-week-*|design).test.ts) ;;
+            "town weeks") files=(town-week-*.test.ts) ;;
+            atlas) files=(atlas-tools/*.test.ts) ;;
+          esac
+          node --import tsx --test --test-concurrency=4 --test-shard="$SHARD" "${files[@]}"
+        env:
+          PART: ${{ matrix.part }}
+          SHARD: ${{ matrix.shard }}
   report:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -70,17 +79,17 @@ jobs:
     steps:
       - *checkout
       - uses: ./.github/actions/setup
-      - run: npm run typecheck -- -p atlas-tools/tsconfig.json
-      - id: check
+      - name: Generate and check the Atlas
+        id: check
         run: |
           node --import tsx atlas-tools/cli.mjs check --alone | tee check.log
           echo "fingerprint=$(sed -n 's/^Fingerprint //p' check.log)" >> "$GITHUB_OUTPUT"
         env:
           ATLAS_JOBS: 4
-      # The runner image includes Chrome.
-      - run: npm run atlas:browser
+      - name: Use the Atlas in a browser
+        run: npm run atlas:browser
         env:
-          CHROME: /usr/bin/google-chrome
+          CHROME: /usr/bin/google-chrome # Part of the runner image.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Amberstory-Mechanics-Atlas
@@ -101,7 +110,8 @@ jobs:
     steps:
       - *checkout
       - uses: ./.github/actions/setup
-      - id: print
+      - name: Generate the Atlas in Auckland
+        id: print
         run: |
           print=$(node --import tsx atlas-tools/cli.mjs fingerprint)
           echo "$print"

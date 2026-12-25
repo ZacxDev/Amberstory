@@ -189,7 +189,15 @@ function detour(
 // also keep the current detour so equal-cost choices replay exactly.
 const routes = new WeakMap<
   Point,
-  { x: number; y: number; path: Point[]; map?: PathMap; sites?: Obstacle[] }
+  {
+    x: number;
+    y: number;
+    path: Point[];
+    map?: PathMap;
+    sites?: Obstacle[];
+    // Where a search last found no way through.
+    blocked?: { x: number; y: number; stop: number; obstacles: number };
+  }
 >();
 const outdoors: Obstacle[] = [];
 
@@ -293,6 +301,17 @@ export function waypoint(
     const next = saved.path.at(-1);
     if (next && clear(r, next, obstacles)) return next;
     if (!next && direct) return target;
+    // A walker who cannot get there stands still. Searching again from the
+    // same spot, around the same sites, would only fail again.
+    const { blocked } = saved;
+    if (
+      blocked &&
+      blocked.x === r.x &&
+      blocked.y === r.y &&
+      blocked.stop === stop &&
+      blocked.obstacles === obstacles.length
+    )
+      return;
   }
   const path = detour(
     p,
@@ -303,6 +322,16 @@ export function waypoint(
     weighted,
     weighted ? stop : 0,
   );
-  routes.set(r, { x: target.x, y: target.y, path, sites, map: weighted });
+  routes.set(r, {
+    x: target.x,
+    y: target.y,
+    path,
+    sites,
+    map: weighted,
+    blocked:
+      path.length || direct
+        ? undefined
+        : { x: r.x, y: r.y, stop, obstacles: obstacles.length },
+  });
   return path.at(-1) ?? (direct ? target : undefined);
 }
