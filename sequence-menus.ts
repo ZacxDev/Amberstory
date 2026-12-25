@@ -78,7 +78,7 @@ export function workshopTown() {
   const at = (kind: string) => p.buildings.find((b) => b.kind === kind)!;
   const slow = (key: string, elapsed: number, delegate: boolean) => ({ ...newIndustry(),
     queue: [{ key, mode: "quantity" as const, count: 2, delegate, elapsed }] });
-  at("furnace").industry = { ...slow("copper", 780, true), heat: 90, autoFuel: true };
+  at("furnace").industry = { ...slow("copper", 330, true), heat: 90, autoFuel: true };
   at("kiln").industry = slow("charcoal", 1090, false);
   at("wagonshop").finished = [{ id: "wheel", amount: 1 }, null, null, null, null, null];
   p.wheel = 1;
