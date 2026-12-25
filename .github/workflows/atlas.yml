@@ -22,7 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
@@ -42,15 +43,7 @@ jobs:
           - { part: atlas, shard: 1/2 }
           - { part: atlas, shard: 2/2 }
     steps:
-      - &checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          # Only the build needs the 76 MB of painted originals.
-          sparse-checkout: |
-            /*
-            !/art-source/**/*.png
-          sparse-checkout-cone-mode: false
+      - *checkout
       - uses: ./.github/actions/setup
       - run: node scripts/ci-tests.mjs "${{ matrix.part }}" "${{ matrix.shard }}"
   # Each of these plays a settlement for a week. A pull request that changes
