@@ -407,6 +407,7 @@ function workshop(): Simulation {
       wood: 1,
       stone: 2,
       flintStone: 1,
+      treeResin: tool === "spear" ? 1 : 0,
       fiber: 2,
     });
     const head = toolHeads[tool];

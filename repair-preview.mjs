@@ -61,7 +61,7 @@ try {
   await tap("maintain:axe");
   const detail = phone.locator(".gear-inspect:visible");
   await detail.getByText(/Keep the handle/).waitFor();
-  await detail.getByText(/125 uses/).waitFor();
+  await detail.getByText(/Durability 125/).waitFor();
   await phone.screenshot({ path: "/tmp/axe-binding-phone.png" });
   assert.ok(await detail.evaluate(d => d.scrollWidth <= d.clientWidth + 1));
   await tap("bindAxe:axe");

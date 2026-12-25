@@ -1,3 +1,4 @@
+import { holdPart } from "./component-preview-helper.mjs";
 import { chromePath } from "./scripts/browser.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
@@ -86,10 +87,8 @@ try {
   await click("residentHelp");
   await page.locator('.resident-target [data-op="craftTool:hammer"]').waitFor();
   await shot("craft");
-  for(const key of ["hammerHead","plantCord"]){await click("makeComponent:"+key+":1");await advance(62)}
-  await click("craftTool:hammer");
-
-  await advance(90);
+  for(const key of ["hammerHead","plantCord"]){await holdPart(page,"makeComponent:"+key+":1",()=>advance(62))}
+  await holdPart(page,"craftTool:hammer",()=>advance(90));
 
   if (await page.locator('[data-op="close"]:visible').count())
     await click("close");

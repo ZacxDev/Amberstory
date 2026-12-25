@@ -101,6 +101,7 @@ export function assemblyCost(cord: Cord, p?: Player, tool: Tool = "axe") {
     ...(!saved?.head && { [toolHeads[tool]]: 1 }),
     ...(!saved?.handle && { wood: 1 }),
     [cord]: 1,
+    ...(tool === "spear" && { treeResin: 1 }),
   };
 }
 export function weakest(parts: AxeParts, value: "hp" | "max" = "hp") {

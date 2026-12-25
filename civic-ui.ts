@@ -165,7 +165,7 @@ export const workNotes: Record<Job, string> = {
   lamp:"Tends fixtures with stored wood and lamp oil · Rechecks before dusk",
   build: "Builds projects, then repairs damage",
   repair: "Requires a working hammer and stored wood",
-  craft: "Fills delegated workshop orders from town storage",
+  craft: "Fetches local supplies and works on unattended orders",
   plank: "Splits wood with an axe or uses an installed saw",
   leather: "Tans hides",
   guard: "Patrols with a spear",

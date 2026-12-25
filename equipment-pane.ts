@@ -72,7 +72,7 @@ function socket(p: Player, slot: ClothingSlot) {
 export function equipmentPane(p: Player, belt: string) {
   const actor=activeResident(p);
   const issued=actor?[actor.kit.weapon,actor.kit.backup,actor.kit.tool]
-    .map(item=>item && "uid" in item?kitName(item)+" · "+item.hp+" uses":"")
+    .map(item=>item && "uid" in item?kitName(item)+" · Durability "+item.hp:"")
     .filter(Boolean).join(" / "):"";
   const defense = armor(p.equipped) + bonuses(p).armor;
   const { level } = playerProgress(p.xp);

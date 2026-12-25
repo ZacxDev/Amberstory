@@ -1,6 +1,7 @@
 import { isComponent } from "./axe-model.ts";
 import type { Stack } from "./inventory.ts";
 import { isPart } from "./gear.ts";
+import { partStation } from "./workshop-parts.ts";
 import { isTool } from "./equipment.ts";
 import { dist, interactionReach, type Player, type Site } from "./world.ts";
 
@@ -9,15 +10,17 @@ export type CraftItem = NonNullable<Player["craft"]>["id"] | "wheel" | "cart";
 // Remember the actual site through interruptions. Older checkpoints have no
 // site ID, so use the selected or closest matching workshop in that case.
 export function craftSite(p: Player, id: CraftItem, uid?: number) {
-  if (isTool(id) || isComponent(id)) return;
+  if (isTool(id) || isComponent(id) || id === "food" || id === "huntingKnife") return;
   const kind =
     id === "basket"
       ? "weaver"
       : id === "wheel" || id === "cart"
         ? "wagonshop"
-        : id === "plank" || id === "arrow" || id === "bow" || isPart(id)
-          ? "bench"
-          : "forge";
+        : isPart(id)
+          ? partStation(id)
+          : id === "plank" || id === "arrow" || id === "bow"
+            ? "bench"
+            : "forge";
   const sites = p.buildings.filter((b) => b.kind === kind);
   const saved = sites.find((b) => uid && b.uid === uid);
   if (saved) return saved;

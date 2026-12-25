@@ -13,7 +13,7 @@ import { command, tick, plans, type World, type Kind } from "../world.ts";
 import { objective } from "../journal.ts";
 import { regions, region, trails } from "../geography.ts";
 import { questIds } from "../quest-rewards.ts";
-import { opening } from "./journeys.ts";
+import { opening, gatherResin } from "./journeys.ts";
 import { tanTicks } from "../tanning.ts";
 
 export type CampaignCheck = {
@@ -87,6 +87,7 @@ export function beforeBronze(
   wait(30, () => !!p.questHistory.clear);
   build("rack", 0, -80);
   for (const k of ["flintStone", "grass", "grass"]) gather(k);
+  gatherResin(w);
   assemble("spear", ["flake", "spearPoint", "plantCord"]);
   const boar = w.boars[0];
   go("boar-0", boar);
@@ -95,7 +96,8 @@ export function beforeBronze(
     tick(w);
   }
   command(w, p, { op: "pickup" });
-  wait(50, () => p.hide >= 2);
+  command(w,p,{op:"processCarcass",key:"hide",i:p.activeCarcass});
+  wait(60, () => p.hide >= 2);
   if (p.hide < 2) throw Error("Collect hides");
   go("rack", { x: 0, y: -80 });
   for (let i = 0; i < 2; i++) {
@@ -437,7 +439,8 @@ function develop(w: World, built: Set<Kind>, policy: Policy) {
     tick(w);
   }
   command(w, p, { op: "pickup" });
-  wait(30);
+  command(w,p,{op:"processCarcass",key:"hide",i:p.activeCarcass});
+  wait(60);
   go(
     "rack",
     p.buildings.find((b) => b.kind === "rack")!,

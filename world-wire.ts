@@ -61,6 +61,7 @@ export function applyWorldPatch(previous: World, patch: Patch): World {
 export function viewFor(w: World, id: number) {
   return {
     ...w,
+    throws: w.throws.filter(d=>d.owner===id),
     drops: w.drops.filter((d) => d.owner === undefined || d.owner === id),
     players: w.players.map((p) =>
       p.id === id

@@ -1,3 +1,4 @@
+import { supplyTrip, fetchSupply } from "./craft-supply.ts";
 import { founderField } from "./founder.ts";
 import { rescueDuty } from "./rescue-control.ts";
 import { defaultPaths, pathBonus } from "./paths.ts";
@@ -5,7 +6,7 @@ import { pollinationBonus } from "./colonies.ts";
 import { cuttingRate, plankYield, woodworkingBench } from "./woodworking.ts";
 import { worksName } from "./works.ts";
 import {flintAssigned, flintWorkplace} from "./mining.ts";
-import {industrySite, industryWork, workIndustry, residentOrder, residentCraft, needsCraftHammer, industryRecipes} from "./industry.ts";
+import {orderCost, industrySite, industryWork, workIndustry, residentOrder, residentCraft, needsCraftHammer, industryRecipes} from "./industry.ts";
 import {lampDestination,lampWork,refill,lampPlans,nightFuel} from "./lighting.ts";
 import {rates,timeAt} from "./clock.ts";
 import {maturityTicks} from "./resource-calendar.ts";
@@ -897,8 +898,8 @@ export function approach(p: Player, r: Resident, target: Point, stop: number) {
 
 const center = { x: 0, y: 0 };
 export const forageRadius = 500;
-function safeRoute(w: World, p: Player, r: Resident, n: Point) {
-  if (dist(center, n) > forageRadius) return false;
+export function safeRoute(w: World, p: Player, r: Resident, n: Point, fromStation=false) {
+  if (!fromStation && dist(center, n) > forageRadius) return false;
   const dx = n.x - r.x,
     dy = (n.y - r.y) * 1.45;
   const length = dx * dx + dy * dy || 1;
@@ -1078,7 +1079,8 @@ export function hammerHandoff(w: World, p: Player, r: Resident, item: KitItem) {
 
 // Prefer a batch that is already under way. A worker without a hammer
 // can still weave, twist bindings or stitch hide while another job waits.
-function craftWork(p: Player, r: Resident, t: number) {
+function craftWork(p: Player, r: Resident, w?: World, reserved?:Set<number>) {
+  const t=w?.t??0;
   let best: Site | undefined;
   let distance = Infinity;
   for (const b of p.buildings) {
@@ -1087,7 +1089,9 @@ function craftWork(p: Player, r: Resident, t: number) {
     if(recipe.id==="plank" && !b.bronzeSaw && !readyAxe(p,r))continue;
     const d = dist(r,b);
     if (d > 65 && !waypoint(p,r,b,p.paths,60)) continue;
-    const rank = d + (b.industry!.queue[0].elapsed ? 0 : 3000);
+    const order=b.industry!.queue[0];
+    if(w && !supplyTrip(w,p,b,r,order,orderCost(p,order.key),reserved)) continue;
+    const rank = d + (order.load ? -3000 : order.elapsed ? 0 : 3000);
     if (rank < distance) { best = b; distance = rank; }
   }
   return best;
@@ -1142,7 +1146,7 @@ function hasWork(
     case "build": {
       return !!builderProject(p, r) || !!repairTarget(p,r);
     }
-    case "craft":return !!craftWork(p,r,w?.t??0);
+    case "craft":return !!craftWork(p,r,w,reserved);
     case "lamp":return !!lampWork(p,r,w?.t??0);
     case "plank": {
       const bench = woodworkingBench(p);
@@ -1303,6 +1307,7 @@ function gather(
   if (w.players.some((a) => !a.bot && a.zone === p.name))
     emit(w, {
       type: "harvest",
+      node: r.node,
       x: n.x,
       y: n.y,
       zone: n.zone,
@@ -1706,7 +1711,7 @@ export function tickResidents(w: World, p: Player, online = true) {
       continue;
     }
     if (r.job === "craft") {
-      const bench = craftWork(p,r,w.t);
+      const bench = craftWork(p,r,w,reserved);
       if (!bench) {
         r.status = p.buildings.some(b => {
           const recipe = residentOrder(p,b,w.t);
@@ -1723,7 +1728,10 @@ export function tickResidents(w: World, p: Player, online = true) {
         r.status = "Needs hammer";
         continue;
       }
-      r.status="To workbench";
+      const order=bench.industry!.queue[0];
+      const source=supplyTrip(w,p,bench,r,order,orderCost(p,order.key),reserved);
+      if(!source || !fetchSupply(w,p,r,order,source))continue;
+      r.status="Delivering materials";
       if (approach(p,r,bench,60) && residentCraft(w,p,bench,r)) {
         learn(r);
         r.status="Crafting";

@@ -1,5 +1,5 @@
 import { activeId, canLead, cycle, founderId, founderJobs, members, rosterPanel, switchButton } from "./roster-ui";
-import { ammo, hasBow } from "./archery";
+import { ammo, hasBow, rangedWeapon, improvisedMelee } from "./archery";
 import {activeResident} from "./character-control";
 import { bowCost } from "./workshop-parts.ts";
 import {headTool,toolNames,toolHeads,fromFlake,isHead} from "./axe-model";
@@ -8,11 +8,19 @@ import { axeIcon } from "./axe-art";
 import "./craft-catalog.css";
 import { updateAxeMotion } from "./axe-motion";
 import { axeGuide } from "./axe-guide";
-import { axePanel, chooseAxePart, assemblyCord, selectSlot, selectedSlot } from "./axe-panel";
+import { axePanel, chooseBinding, loadPartChoices, chooseAxePart, assemblyCord, selectSlot, selectedSlot } from "./axe-panel";
+import { isCarcass, nearbyCarcass } from "./carcass";
+import { resinPanel, paintResin } from "./resin-ui";
+import { currentPine } from "./pine-resin";
+import { stopDressingSound, carcassPanel, paintCarcass } from "./carcass-ui";
+import { campCookingPanel } from "./camp-cooking-ui";
+import { isCampCraft } from "./camp-cooking";
+import { componentHold } from "./component-hold";
 import { assemblyCost, isComponent } from "./axe-model";
 import {nightWatch,watchAlert,attackSummary,damagedSites,siteKey} from "./night-watch-ui";
 import {dist as watchDistance, interactionReach as watchReach} from "./world";
 import { serviceEquipment, serviceSite } from "./work-slot-ui";
+import "./build-catalog.css";
 import { pathLink, pathTool } from "./path-ui";
 import {paintHints} from "./binding-hints";
 import { createControls, controlsPanel, bindControlsPanel, keyHint, type Action } from "./controls";
@@ -38,7 +46,7 @@ import {isWorks,works,worksName,worksArt,foundryCost} from "./works";
 import {industryStatus} from "./industry";
 import {smithArt} from "./gear";
 import {equipmentPane} from "./equipment-pane";
-import { Gem, Store } from "lucide";
+import { Gem, ChevronUp } from "lucide";
 import { visiblePackSlots, overflowCount, nextCarryingLevel } from "./inventory";
 import { nearCart, nearWorkshop } from "./cart";
 import { travelBlocked } from "./travel-fade";
@@ -84,7 +92,7 @@ import {
   type ResidentGuide,
 } from "./resident-help";
 import { stationInventory } from "./exchange-ui";
-import { stackKey, nearResident } from "./exchanges";
+import { stackKey, nearResident, stationAddress } from "./exchanges";
 import { awaitingPickup, craftSite } from "./craft-site";
 import { stationSite } from "./stations";
 import { woodworkingBench } from "./woodworking";
@@ -119,7 +127,7 @@ import {
 import { priorityControls } from "./priority-controls";
 import { applyNodeChanges } from "./node-updates";
 import { basketCost } from "./weaving-data.ts";
-import { weaveReason, nearWeaver } from "./weaving";
+import { nearWeaver } from "./weaving";
 import { knowsRecipe } from "./unlocks";
 import { arrowReason } from "./tutorial";
 import { campRoom } from "./camps";
@@ -135,8 +143,6 @@ import {
   price,
   stages,
   duration,
-  stagePoints,
-  hammerPoints,
   needed,
   unlock,
   progress,
@@ -166,13 +172,10 @@ import { livestockPanel } from "./wildlife";
 import { packControls, itemName } from "./pack-controls";
 import {
   catalog,
-  clothingSlots,
   toolSlots,
   isTool,
   type Tool,
   type Condition,
-  itemsList,
-  type Slot,
   type Item,
 } from "./equipment";
 import { thumb } from "./thumbnail";
@@ -240,7 +243,6 @@ import {
   ChevronDown,
   Shield,
   Backpack,
-  BookOpen,
   X,
   Castle,
   type IconNode,
@@ -298,6 +300,7 @@ let w = run?.world ?? world(undefined, true),
   lastZone = "";
 const saveKey = "maple.world.7";
 const appearanceKey = room ? "maple.look.online."+room : run ? "maple.playtest.look" : "maple.look";
+loadPartChoices(room ? "room."+room : run ? "playtest" : "solo");
 const creator = editor(),
   face = portrait();
 function startLook() {
@@ -361,6 +364,26 @@ function send(op: string, key = "", i = -1, x = 0, y = 0, cells?: number[]) {
     if (run) playtest?.observe();
   }
 }
+const releaseComponent = componentHold((op, key, count) => {
+  if (op === "craftBasket") {
+    const loom = craftSite(p, "basket");
+    if (!loom || !nearWeaver(p)) return;
+    send("industryWeave","basket",1,0,stationAddress(p,loom));
+    if(collecting?.action==="craftBasket")collecting=undefined;
+  } else if (op === "craftTool" && isTool(key) && assembling && assemblyTool === key) {
+    send("assembleTool", key + ":" + assemblyCord(p,key));
+    if (collecting?.action === "craftTool:" + key) collecting = undefined;
+  } else {
+    if (op === "makeComponent") chooseAxePart(op, key, count);
+    send(op, key, count);
+  }
+  refreshPanel();
+}, (key, op, id) => {
+  if (op === "craftBasket") send("releaseLoom");
+  else if (op === "gatherResin") send("stopResin");
+  else if (op === "processCarcass") { stopDressingSound(); send("stopCarcass", key, id); }
+  else send("releaseComponent", key);
+});
 bindControlsPanel(modal);
 el("#ui").insertAdjacentHTML("beforeend", '<div id="escort-hud"></div><div id="world-clock"></div><div id="night-veil" hidden></div>');
 el("#moves").insertAdjacentHTML("beforeend", '<div id="cart-hud"></div>');
@@ -425,14 +448,16 @@ const { render, highlightHome, gamepadAim, gamepadUse, resetTarget, aim, cancelA
 const nav: [string, string, IconNode][] = [
   ["build", "Build", Hammer],
   ["town", "Town", Castle],
-  ["inventory", "Inventory", Backpack],
-  ["skills", "Skills", BookOpen],
+  ["inventory", "Character", Backpack],
   ["map", "World map", MapIcon],
   ["diplomacy", "Diplomacy", Handshake],
   ["raid", "Defense", Shield],
 ];
 el("footer").innerHTML = nav
-  .map(([op, title, n]) => btn(op, title, icon(n) + "<b>" + title + "</b>"))
+  .map(([op, title, n]) => {
+    const button = btn(op, title, icon(n) + "<b>" + title + "</b>");
+    return op === "inventory" ? `<div class="character-split">${button}<button id="character-arrow" popovertarget="character-tabs" aria-label="Character tabs">${icon(ChevronUp)}</button></div>` : button;
+  })
   .join("");
 el("#tools").innerHTML =
   btn("in", "Zoom in", icon(Plus)) +
@@ -526,6 +551,12 @@ function questGoal(): Goal {
 }
 // A resident shortcut guides just this menu visit. The tracked quest stays active.
 let residentGuide: ResidentGuide | undefined;
+const planGroups = {
+  "Housing & storage": ["tent", "house", "crate", "storehouse"],
+  Workshops: ["rack", "weaver", "bench", "wagonshop", "haft", "leatherworks", "kiln", "furnace", "forge", "jeweler"],
+  Town: ["farm", "market", "hall", "tower"],
+} satisfies Record<string, Kind[]>;
+let planFilter = "All";
 function buildPanel() {
   const room = roomSite(w, p);
   if (room?.placed && p.zone.startsWith(p.name + "/")) {
@@ -589,33 +620,27 @@ function buildPanel() {
   const choices=!residentGuide&&currentGoal().reward==="firstShop"&&!currentGoal().hint;
   const full =
     p.buildings.length + p.rubble.length + p.projects.filter((j) => !j.upgrade).length >= 24;
-  return (
-    '<div class="work-guide"><strong>Place now, supply later.</strong> No materials needed to place a plan. ' +
-    (recommended
-      ? `Choose <b>${plans[recommended][0]}</b>, press <b>${keyHint("flip")||"Flip"}</b> to flip and click when green.`
-      : "Press <b>R</b> to flip. Click a site to deliver what you have, then hold to hammer.") +
-    "</div>" +
-    pathLink() + lightingLink(w, p) +
-    (p.equipped.hammer && p.toolCondition.hammer?.hp
-      ? "<p>Hammer · " + hammerPoints(p) + " points per strike</p>"
-      : "<p>Equip a working hammer to build. Each builder needs their own hammer.</p>") +
-    (p.projects.length
-      ? "<h3>In progress</h3><p>Counts show materials already delivered. Visit your containers to take more supplies.</p>"
-      : "") +
+  const unlocked = (Object.keys(plans) as Kind[]).filter(k =>
+    !unlock(p,k) && (k !== "hall" || (!levels(p,k) && !p.projects.some(j => j.kind === "hall"))));
+  const groups = Object.entries(planGroups)
+    .map(([label,kinds]) => [label, new Set<Kind>(kinds)] as const)
+    .filter(([,kinds]) => unlocked.some(k => kinds.has(k)));
+  const filterable = unlocked.length >= 6 && groups.length > 1;
+  const selected = filterable && groups.find(([label]) => label === planFilter);
+  const filters = filterable ? `<div class="plan-filters" role="group" aria-label="Filter building plans">
+    ${["All", ...groups.map(([label]) => label)].map(label =>
+      `<button data-op="planFilter:${label}" aria-pressed="${label === (selected ? selected[0] : "All")}">${label}</button>`).join("")}
+  </div>` : "";
+  const projects =
     p.projects
       .map((j) =>
         row(
           art(roomArt(j.kind)),
           "<b>" +
             plans[j.kind][0] +
-            "</b><br>" +
+            "</b>" +
             (supplied(j)
-              ? progress(j) +
-                "<small>" +
-                j.progress +
-                " / " +
-                duration(j) +
-                " work points</small>"
+              ? progress(j) + `<progress aria-label="Construction progress" value="${j.progress}" max="${duration(j)}"></progress>`
               : stages(j.kind,j.fromLevel)[j.stage].name +
                 requirements(p, stages(j.kind,j.fromLevel)[j.stage].cost, j.paid)),
           (supplied(j)
@@ -635,17 +660,13 @@ function buildPanel() {
             ),
         ),
       )
-      .join("") +
-    "<h3>Plans</h3>" +
-    Object.entries(plans)
-      .filter(
-        ([k]) =>
-          !unlock(p, k as Kind) &&
-          (k !== "hall" ||
-            (!levels(p, k) && !p.projects.some((j) => j.kind === "hall"))),
-      )
-      .sort(([a], [b]) => Number(b === recommended||choices&&["haft","leatherworks"].includes(b)) - Number(a === recommended||choices&&["haft","leatherworks"].includes(a)))
-      .map(([k, [name, , , desc]]) => {
+      .join("");
+  const suggested = (k: Kind) => k === recommended || (choices && ["haft","leatherworks"].includes(k));
+  const cards = unlocked
+      .filter(k => !selected || selected[1].has(k))
+      .sort((a,b) => Number(suggested(b)) - Number(suggested(a)))
+      .map(k => {
+        const [name,,,desc] = plans[k];
         const place = btn(
           "place:" + k,
           "Place " + name + " plan",
@@ -654,31 +675,28 @@ function buildPanel() {
         );
         return row(
           art(roomArt(k)),
-          "<b>" +
-            name +
-            "</b> · " +
-            desc +
-            "<small>" +
-            stagePoints(k as Kind) * stages(k as Kind).length +
-            " work points</small>" +
-            cost(k as Kind),
-          (k === recommended||choices&&["haft","leatherworks"].includes(k)) && !full && !residentGuide
+          `<b>${name}</b><small>${desc}</small>` + cost(k),
+          suggested(k) && !full && !residentGuide
             ? planAction(place, k)
             : place,
         );
       })
-      .join("")
-  );
+      .join("");
+  return `<div class="build-catalog">
+    <div class="plan-intro">Place a plan now and deliver materials later. <span><kbd>${keyHint("flip") || "R"}</kbd> Flip</span></div>
+    ${filters}
+    <div class="plan-list" data-scroll="plans-${planFilter}">
+      ${projects && !selected ? `<h3>In progress</h3>
+        ${p.projects.some(j => !supplied(j)) ? "<p>Counts show materials already delivered.</p>" : ""}
+        ${p.projects.some(supplied) && !p.toolCondition.hammer?.hp ? "<p>Equip a hammer to build or assign a builder with one.</p>" : ""}${projects}
+        <h3>Building plans</h3>` : ""}
+      ${cards}
+    </div>
+    <div class="build-extras"><h3>Landscaping</h3>
+      <div>${pathLink()}${lightingLink(w,p)}</div>
+    </div>
+  </div>`;
 }
-let shopSlot: Slot = "hat";
-const slotLabels = {
-  hat: "Hat",
-  accessory: "Pin",
-  body: "Outfit",
-  pants: "Pants",
-  boots: "Boots",
-  gloves: "Gloves",
-};
 function meter(id: Tool, state: Condition) {
   const max = maxUses(id, state);
   return `<progress class="condition ${state.hp <= max / 5 ? "low" : ""}" value="${state.hp}" max="${max}"></progress><small>${state.hp}/${max}${state.reinforced ? " · Reinforced" : ""}</small>`;
@@ -707,7 +725,27 @@ function toolBelt() {
   );
 }
 
+function modeButton() {
+  const ranged = rangedWeapon(p);
+  const melee = improvisedMelee(p) ?? equippedMelee(p);
+  const aim = p.weaponMode === "ranged" && ranged;
+  const active = aim || melee;
+  if (!active && !ranged) return "";
+  const mode = aim ? (aim==="bow"?"Shoot":"Throw") : p.weaponMode==="auto" && ranged ? "Auto" : "Melee";
+  const label = active==="branch" ? "Stick" : active || "Blade";
+  const shortcut = keyHint("toggleWeapon");
+  const hint = mode+" · "+label+" · Switch melee / ranged"+(shortcut?" ("+shortcut+")":"");
+  const sprite = active==="bow"?"kit-bow":active==="branch"||active==="pebble"?active:
+    active==="club"||active==="flail"?"stone-"+active:"avatar-"+(active||"spear");
+  return `<button class="weapon-mode" data-op="toggleWeapon" aria-label="${hint}" data-tip="${hint}" aria-pressed="${!!aim}">${art(sprite)}<small>${mode}</small></button>`;
+}
+
 function rangedSlot(guide: boolean) {
+  const selected = rangedWeapon(p);
+  if (selected && selected!=="bow") {
+    const label = selected==="branch"?"Stick":selected==="pebble"?"Pebble":"Spear";
+    return `<div data-tool-slot="ranged" class="slot ranged-slot" data-tip="Switch modes to throw · Recover with Pick up">${art(selected==="spear"?"avatar-spear":selected)}<div><b>Ranged</b><small>${label} · ${selected==="spear"?1:p[selected]}</small></div></div>`;
+  }
   const bow = p.equipped.ranged;
   return `<div data-tool-slot="ranged" data-slot="ranged" class="slot ranged-slot ${guide ? "suggested" : ""}"
     ${bow ? `data-item="bow" data-amount="1" ${gearAttributes(p.wornGear.ranged)}` : ""}>
@@ -741,10 +779,13 @@ function weavingRecipe(guide: boolean) {
         : !nearWeaver(p)
           ? btn("visitWeaver", "Go to station")
           : "";
-  const loom = tab==="weaver" ? viewedStation() : undefined;
+  const loom = nearWeaver(p) ? craftSite(p,"basket") : undefined;
+  const carried = loom?.industry?.queue[0]?.load?.items;
+  const ingredients = carried ? {reed:available(p,"reed")+(carried.reed??0),fern:available(p,"fern")+(carried.fern??0)} : undefined;
   return `<section class="ammo-recipe basket-recipe ${guide ? "guided-action" : ""}">
  ${recipePicture("kit-basket","Gathering basket",art("basket"))}<div><b>Gathering basket</b><small>Weaving station · +1 food per trip</small>
- <div class="tool-action">${requirements(p, basketCost)}${travel}${loom ? makeAction(p,loom,"basket","craftBasket") : btn("craftBasket", "Weave basket", "Weave basket", p.craft ? "Finish your current craft" : weaveReason(p))}${guideButton("basket")}</div>${loom ? orderRows(p,loom,"basket") : ""}</div></section>`;
+ <div class="tool-action">${requirements(p, basketCost,ingredients)}${travel}${loom && p.craft?.id !== "basket" ? makeAction(p,loom,"basket","craftBasket") : ""}${guideButton("basket")}</div>${loom ? orderRows(p,loom,"basket") : ""}
+ ${loom ? '<small class="loom-tip">Assign Crafting in Town to have residents gather nearby supplies and weave when you stop.</small>' : ""}</div></section>`;
 }
 function fieldRepairs() {
   return toolSlots.map(id => {
@@ -761,7 +802,8 @@ let packExpanded = false;
 function craftPanel() {
   const quest = currentGoal();
   const suggested = residentGuide ? residentGuide.tool : quest.tool;
-  const meter = p.craft ? craftMeter(p) + btn("cancelCraft","Cancel craft") : "";
+  const inlinePart = p.craft && (assembling ? isComponent(p.craft.id) || (p.craft.cord && p.craft.id === assemblyTool) : isCampCraft(p.craft.id));
+  const meter = p.craft && !inlinePart ? craftMeter(p) + btn("cancelCraft","Cancel craft") : "";
   const equip = (id: Tool) => {
     const held = p.toolCondition[id], i = availableToolIndex(p,id);
     return i >= 0 && !held?.hp
@@ -774,21 +816,22 @@ function craftPanel() {
     .sort((a,b) => Number(b === suggested) - Number(a === suggested))
     .map(id => {
       const cls = "tool-recipe" + (suggested === id ? " suggested" : "");
-      const cord = assemblyCord(p);
+      const cord = assemblyCord(p,id);
       const cost = assemblyCost(cord,p,id);
-      const total = 3 - Object.keys(cost).filter(k => isMaterial(k) && !available(p,k)).length;
-      const segments = [1,2,3].map(i => `<i class="${i <= total ? "filled":""}"></i>`).join("");
-      return `<section class="${cls}" data-ready="${total === 3}" data-axe-cord="${cord}">
+      const required = id === "spear" ? 4 : 3;
+      const total = required - Object.keys(cost).filter(k => isMaterial(k) && !available(p,k)).length;
+      const segments = Array.from({length:required},(_,i)=>i+1).map(i => `<i class="${i <= total ? "filled":""}"></i>`).join("");
+      return `<section class="${cls}" data-ready="${total === required}" data-axe-cord="${cord}">
         ${recipePicture(id,toolNames[id],axeIcon(cord,toolHeads[id]))}<div><b>${toolNames[id]}</b><small>${id==="axe"?"Chop trees":toolSpecs[id].use}</small></div>
-        <div class="tool-action"><span class="part-count">${segments}${total}/3 parts</span>
-        ${btn(id==="axe"?"openAxe":"openTool:"+id, "Open "+toolNames[id]+" assembly", total === 3 ? "Assemble ›" : "Make parts ›")}</div></section>`;
+        <div class="tool-action"><span class="part-count">${segments}${total}/${required} parts</span>
+        ${btn(id==="axe"?"openAxe":"openTool:"+id, "Open "+toolNames[id]+" assembly", total === required ? "Assemble ›" : "Make parts ›")}</div></section>`;
     }).join("");
   const other = weavingRecipe(!residentGuide && quest.reward === "basketCraft") +
     ammunitionRecipes(!residentGuide && quest.reward === "arrowCraft");
   const tools = '<div class="craft-family">Hand tools</div><div class="craft-catalog">' + cards + '</div>';
   const supplies = other ? '<div class="craft-family">Supplies</div>' + other : "";
   return meter + fieldRepairs() + (quest.reward === "basketCraft" || quest.reward === "arrowCraft"
-    ? supplies + tools : tools + supplies);
+    ? supplies + tools : tools + supplies) + campCookingPanel(w,p);
 }
 function ammunitionRecipes(guide: boolean) {
   const cost = bowCost;
@@ -823,7 +866,7 @@ function ammunitionRecipes(guide: boolean) {
   );
 }
 const metalMenu = worksMenu();
-bindOrders(modal,()=>p,viewedStation,send,refreshPanel);
+bindOrders(modal,()=>p,()=>inventoryView()==="crafting" && nearWeaver(p) ? craftSite(p,"basket") : viewedStation(),send,refreshPanel);
 const workspaceTabs = [
   "industry",
   "inventory",
@@ -834,7 +877,8 @@ const workspaceTabs = [
   "loot",
 ];
 let openSite = "";
-let packView: "bags" | "storage" | "shop" | "crafting" | "chest" = "bags";
+type PackView = "bags" | "storage" | "skills" | "crafting" | "chest";
+let packView: PackView = "bags";
 function activeSite() {
   if (openSite === "loot" && activeChest(w, p)) return "loot";
   if (openSite === "weaver" && nearWeaver(p)) return "weaver";
@@ -842,7 +886,7 @@ function activeSite() {
   if (openSite === "tanning" && nearbyRack(p, p.activeRack)) return "tanning";
   if (localWorks(p)) return "industry";
   const station = gearStation(p);
-  return station && !isWorks(station) ? "workshop" : "";
+  return station && !isWorks(station) ? "workshop" : nearWeaver(p) ? "weaver" : "";
 }
 function inventoryView() {
   return tab === "inventory" ? packView : tab;
@@ -856,15 +900,86 @@ function viewedStation(view = inventoryView()) {
     case "cart": return nearWorkshop(p) ? craftSite(p,"wheel") : undefined;
   }
 }
-function inventoryPanel() {
-  const container = currentContainer(p),
-    site = activeSite(),
-    view = inventoryView();
+function skillsPanel() {
+      return (
+        equippedSummary(p) +
+        '<details class="skill-help"><summary>Training, movement and hunger</summary><p>Hunger · ' +
+        p.hunger +
+        "/100. At 25, you eat one food automatically, first from home storage if available, then from your pack. Running out slows you down. At zero you lose health down to 1 HP. Eating to heal is separate.</p>" +
+        "<p>Shift · Combat roll (" +
+        fitness(p).rollDelay / 20 +
+        "s cooldown). J · Jump (" +
+        fitness(p).jumpDelay / 20 +
+        "s cooldown). Each successful move earns 1 Fitness XP. The first ten level-ups shorten both cooldowns and raise jump height.</p>" +
+        "<p>Each gathering hit earns 1 XP, plus 3 for finishing. Carrying earns 1 XP per unit collected. Extra slots unlock at levels 2, 3, 5, 8, 13, 21, 34 and 55.</p>" +
+        "<p>Open new chests and search caches to train Looting. Your chance of finding extra supplies is " +
+        lootChance(p) +
+        "%. Each level adds 5 percentage points up to 50%.</p></details>" +
+        Object.entries(p.skills)
+          .map(([k, v]) =>
+            row(
+              k === "combat" || k === "carrying" || k === "fitness"
+                ? actorPortrait()
+                : art(
+                    k === "leadership" ? "status-guard" : k === "looting"
+                      ? "trail-open"
+                      : k === "throwing" ? "pebble"
+                      : k === "archery"
+                        ? "kit-bow"
+                        : k === "mining"
+                          ? "ore"
+                          : k === "logging"
+                            ? "tree"
+                            : k === "beekeeping"
+                              ? "beehive"
+                              : "mushroom",
+                  ),
+              "<b>" +
+                k +
+                " · Lv " +
+                skillProgress(v).level +
+                '</b><br><progress value="' +
+                skillProgress(v).current +
+                '" max="' +
+                skillStep +
+                '"></progress> ' +
+                skillProgress(v).current +
+                "/" +
+                skillStep +
+                " XP" + (k==="leadership" ? "<br>Companion slots · "+companionSlots(p)+"/3 · Unlock at Lv 3 and 8" : ""),
+            ),
+          )
+          .join("") +
+        "<p>Harvest honeycomb to train Beekeeping. Up to three bees may defend their hive. At level 2, at most two give chase. Level 3 previews incoming nectar. At level 8 only one bee gives chase. Each level through 11 shortens the pursuit.</p>" +
+        "<p>Land throws with sticks, pebbles or spears to train Throwing. Bow hits train Archery. Both improve damage, accuracy and attack speed. Get closer for an easier shot.</p>" +
+        weaponSkills(p) +
+        (!equippedMelee(p) ? "<p>Weapon · "+(p.quest>=2?"Ember blade":"Iron sword")+"</p>":"") +
+        (hasBow(p)
+          ? "<p>Ranged · " +
+            catalog.bow.name +
+            " · " +
+            ammo(p) +
+            " arrows carried</p>"
+          : "") +
+        btn(
+          "eat",
+          "Restore 40 HP · 4 food",
+          undefined,
+          p.hp >= 100
+            ? "Already at full health"
+            : available(p, "food") < 4
+              ? "Need 4 food"
+              : "",
+        )
+      );
+}
+function characterTabs() {
+  const container = currentContainer(p), site = activeSite();
   const station = gearStation(p);
   const choices: [string, string, string][] = [
     ["bags", "Equipment", thumb("scout")],
     ["crafting", "Craft", art("avatar-hammer")],
-    ["shop", "Outfitter", icon(Store)],
+    ["skills", "Skills", art("fieldbook")],
   ];
   if (container) choices.push(["storage", container.label, art("crate")]);
   if (!p.campaign && atHome(p))
@@ -883,13 +998,34 @@ function inventoryPanel() {
       p.cart.built ? "Handcart" : "Wagon workshop",
       art("handcart"),
     ]);
-  const loot = view === "loot" ? activeChest(w, p) : undefined;
   if (site === "loot")
     choices.push([
       site,
       activeChest(w, p)?.label ?? "Shared chest",
       art("trail-open"),
     ]);
+  return choices;
+}
+const quickTabs = el("#character-tabs");
+const arrow = el("#character-arrow");
+function positionTabs() {
+  const rect = arrow.getBoundingClientRect();
+  quickTabs.style.left = Math.max(8, Math.min(rect.right - 185, innerWidth - 232)) + "px";
+  quickTabs.style.bottom = innerHeight - rect.top + 14 + "px";
+}
+quickTabs.addEventListener("beforetoggle", event => {
+  if ((event as ToggleEvent).newState !== "open") return;
+  positionTabs();
+  quickTabs.innerHTML = characterTabs().map(([key,label,picture]) =>
+    btn("characterTab:"+key,label,picture+"<b>"+label+"</b>")).join("");
+});
+window.addEventListener("resize", () => {
+  if (quickTabs.matches(":popover-open")) positionTabs();
+});
+function inventoryPanel() {
+  const view = inventoryView(), station = gearStation(p);
+  const loot = view === "loot" ? activeChest(w, p) : undefined;
+  const choices = characterTabs();
   const tabs = choices
     .map(([key, label, picture]) => {
       const action = [
@@ -920,15 +1056,14 @@ function inventoryPanel() {
         return containerPanel(p, btn, thumb);
       case "crafting":
         return craftPanel();
-      case "shop":
-        return shopPanel();
+      case "skills":
+        return skillsPanel();
       case "chest":
         return gear.chestPanel();
       case "weaver":
         return (
-          stationInventory(p, "basket") +
           (p.craft?.id === "basket" ? craftMeter(p) + btn("cancelCraft","Cancel craft") : "") +
-          weavingRecipe(currentGoal().reward === "basketCraft")
+          weavingRecipe(currentGoal().reward === "basketCraft") + stationInventory(p, "basket")
         );
       case "workshop": {
         const output =
@@ -953,8 +1088,8 @@ function inventoryPanel() {
   const toggle = crafting ? `<button class="craft-pack-toggle" data-op="toggleCraftPack" aria-expanded="${packExpanded}">
     ${icon(Backpack)}<span>Backpack · ${load(p)}/${capacity(p)}</span>${packExpanded ? "Hide" : "Show"} ${icon(ChevronDown)}</button>` : "";
   return `<div class="inventory-grid" data-view="${view}" data-pack="${packExpanded?"open":"closed"}" ${loot ? 'data-loot="' + loot.key + '"' : ""}>
-    <div class="inventory-context contents"><div class="bag-tabs" role="group" aria-label="Inventory views">${tabs}</div>
-    <div class="context-scroll" data-scroll="${crafting && assembling ? "axe" : view}" aria-label="${title}">${physical ? stationHeader(p,physical) : ""}${service ? gear.workPanel(service) : ""}${batches}${content()}</div></div>
+    <div class="inventory-context contents"><div class="bag-tabs" role="group" aria-label="Character tabs">${tabs}</div>
+    <div class="context-scroll" data-scroll="${crafting && assembling ? "axe" : view}" aria-label="${title}">${physical ? stationHeader(p,physical) : ""}${service ? gear.workPanel(service) : ""}${view === "weaver" ? content() + batches : batches + content()}</div></div>
     <div class="pack-pane contents">${toggle}${packPanel(service)}</div></div>`;
 }
 function storyLoot() {
@@ -965,54 +1100,6 @@ function storyLoot() {
   return `<section class="story-loot guided-action">${art(bowPending ? "kit-bow" : "kit-arrows")}<div>
     <b>Rescue gift</b><small>${[bowPending ? "Bow" : "", arrowsPending ? arrowsPending + " arrows" : ""].filter(Boolean).join(" · ")} waiting for pack space</small></div>
     ${btn("claimGift", "Collect gift", undefined, room ? "" : "Free a pack slot")}</section>`;
-}
-function shopPanel() {
-  return (
-    '<div class="filters outfit-filters">' +
-    clothingSlots
-      .map((slot) => {
-        const sample = itemsList.find((id) => catalog[id].slot === slot)!;
-        return `<button data-op="browse:${slot}" aria-label="${slotLabels[slot]}" aria-pressed="${shopSlot === slot}">${thumb(sample)}</button>`;
-      })
-      .join(" ") +
-    "</div>" +
-    itemsList
-      .filter((id) => id !== "wardenPin" && catalog[id].slot === shopSlot)
-      .map((id) => {
-        const it = catalog[id],
-          cost = shopCost(p, it.gold);
-        return row(
-          thumb(id),
-          "<b>" +
-            it.name +
-            "</b>" +
-            (it.armor ? " · +" + it.armor + " armor" : "") +
-            "<br>" +
-            cost +
-            " gold",
-          btn(
-            "outfit:" + id,
-            "Buy " + it.name,
-            "Buy",
-            !accessible(p)
-              ? "Visit your town with storage"
-              : it.armor && !levels(p, "forge")
-                ? "Needs forge"
-                : p.gold < cost
-                  ? "Need more gold"
-                  : load(p) >= capacity(p)
-                    ? "Pack full"
-                    : "",
-          ),
-        );
-      })
-      .join("") +
-    (!hasStorage(p)
-      ? "<p>Build a tent to open the outfitter.</p>"
-      : !accessible(p)
-        ? btn("home", "Return home")
-        : "")
-  );
 }
 function tile(s: Stack | null | undefined, index?: number) {
   const pos =
@@ -1053,7 +1140,7 @@ function tile(s: Stack | null | undefined, index?: number) {
     (index === undefined ? "" : " / " + maxStack(id)) +
     '">' +
     image +
-    (isMaterial(id) ? "<b>" + amount + "</b>" : "") +
+    (isMaterial(id) ? "<b>" + amount + (id === "huntingKnife" ? "/"+maxStack(id) : "") + "</b>" : "") +
     (s.tool && isTool(id)
       ? `<progress class="condition ${s.tool.hp <= maxUses(id, s.tool) / 5 ? "low" : ""}" value="${s.tool.hp}" max="${maxUses(id, s.tool)}"></progress>`
       : "") +
@@ -1065,38 +1152,34 @@ function tile(s: Stack | null | undefined, index?: number) {
 function tanningPanel() {
   const rack = nearbyRack(p, p.activeRack);
   if (!rack) return "<p>Move closer to your tanning rack.</p>";
-  const hide = p.bag.findIndex((s) => s?.id === "hide");
-  const sinew = p.bag.findIndex((s) => s?.id === "rawSinew");
   const batch = rack.batch;
   const output = batch?.sinew ? "driedSinew" : "leather";
   const label = batch?.sinew ? "Dried sinew" : "Leather";
   const ready = batch && batch.ready <= w.t;
-  const status = !batch
-    ? "Empty"
-    : ready
-      ? label + " ready"
-      : "";
-  const action = !batch
-    ? btn(
-        "loadHide",
-        "Load hide",
-        undefined,
-        hide < 0 ? "Carry a hide in your pack" : "",
-      ) + btn("drySinew", "Dry sinew", undefined, sinew < 0 ? "Harvest raw sinew from a hunted boar" : "")
-    : batch.worker
-      ? ""
-      : ready
-        ? btn(
-            batch.sinew ? "collectSinew" : "collectLeather",
-            "Collect " + label.toLowerCase(),
-            undefined,
-            !roomFor(p, output) ? "Make room in your pack" : "",
-          )
-        : "";
-  return `<div class="rack-info">${art("rack")}<div><b>Drying and tanning rack</b><br>1 slot · ${seconds(stationTicks(rack,tanTicks))} per hide · ${seconds(stationTicks(rack,dryTicks))} per sinew</div></div>
-  <div class="tanning-tray"><div class="rack-slot ${ready ? "finished" : ""}" data-rack="${p.activeRack}">${batch ? art(ready ? output : batch.sinew ? "rawSinew" : "hide") : "+"}</div>
-  <div><strong>${status}</strong>${batch && !ready ? workMeter(p,rack,output,"tan",label) : ""}${action}</div></div>
-  ${batch?.worker ? "<small>Assigned to town storage</small>" : ""}`;
+  const blocked = !roomFor(p,output) ? "Make room in your pack" : "";
+  const collect = batch?.sinew ? "collectSinew" : "collectLeather";
+  if (!batch) {
+    const inputs = [["hide","leather",tanTicks],["rawSinew","driedSinew",dryTicks]] as const;
+    const hint = matchMedia("(any-pointer: coarse)").matches
+      ? "Tap an item in your pack, then tap the slot."
+      : "Drag an item here or Shift-click it in your pack.";
+    return `<div class="tanning-tray">
+      <button class="rack-slot" data-rack="${p.activeRack}" aria-label="Load one hide or raw sinew" data-tip="${hint}">
+        ${art("hide")}${art("rawSinew")}
+      </button>
+      <div><strong>One hide or raw sinew</strong><small class="rack-hint" role="status">${hint}</small></div>
+    </div>
+    <div class="rack-recipes">${inputs.map(([input,result,duration]) =>
+      `<div>${art(input)}${itemName(input)} <span>→</span> ${art(result)}${itemName(result)} <b>${seconds(stationTicks(rack,duration))}</b></div>`
+    ).join("")}</div>`;
+  }
+  const visual = ready ? art(output) : art(batch.sinew ? "rawSinew" : "hide");
+  const slot = ready && !batch.worker
+    ? `<button class="rack-slot finished" data-op="takeRack" aria-label="Take ${label.toLowerCase()} from rack" ${blocked ? "disabled" : ""}>${visual}</button>`
+    : `<div class="rack-slot ${ready ? "finished" : ""}">${visual}</div>`;
+  return `<div class="tanning-tray">${slot}
+    <div>${ready ? `<strong>${label} ready</strong>${batch.worker ? "" : btn(collect, "Collect "+label.toLowerCase(), undefined,blocked)}` : workMeter(p,rack,output,"tan",label)}</div>
+  </div>${batch.worker ? "<small>Assigned to town storage</small>" : ""}`;
 }
 function ammoPanel() {
   const index = p.bag.findIndex((s) => s?.id === "bow");
@@ -1167,7 +1250,7 @@ function packPanel(service?: Site) {
       : " · Carrying slots complete");
   return `<div class="pack-heading">
     <strong data-tip="${tip}" tabindex="0">${icon(Backpack)}${load(p)} / ${cap}</strong>
-    <span>${art("gold")}${p.gold}</span>
+    ${tab === "inventory" ? "" : `<span>${art("gold")}${p.gold}</span>`}
     ${gems ? '<span tabindex="0" data-tip="' + gems + '">' + icon(Gem) + Object.values(p.gems).reduce((n, v) => n + v, 0) + "</span>" : ""}
     ${btn("natural::1", "Field satchel", art("fieldbook"))}</div>
     ${overflow ? '<small class="overflow-alert">' + overflow + " extra · Move or use these items to clear overflow</small>" : ""}
@@ -1268,6 +1351,8 @@ function actorPortrait(){
 }
 function panel() {
   switch (tab) {
+    case "resin": return resinPanel(w,p);
+    case "carcass": return carcassPanel(w,p);
     case "hive":
       return hivePanel(w, p);
     case "flower":
@@ -1377,77 +1462,6 @@ function panel() {
                 ),
           )
           .join("")
-      );
-    case "skills":
-      return (
-        btn("inventory", "Open inventory") +
-        equippedSummary(p) +
-        '<details class="skill-help"><summary>Training, movement and hunger</summary><p>Hunger · ' +
-        p.hunger +
-        "/100. At 25, you eat one food automatically, first from home storage if available, then from your pack. Running out slows you down. At zero you lose health down to 1 HP. Eating to heal is separate.</p>" +
-        "<p>Shift · Combat roll (" +
-        fitness(p).rollDelay / 20 +
-        "s cooldown). J · Jump (" +
-        fitness(p).jumpDelay / 20 +
-        "s cooldown). Each successful move earns 1 Fitness XP. The first ten level-ups shorten both cooldowns and raise jump height.</p>" +
-        "<p>Each gathering hit earns 1 XP, plus 3 for finishing. Carrying earns 1 XP per unit collected. Extra slots unlock at levels 2, 3, 5, 8, 13, 21, 34 and 55.</p>" +
-        "<p>Open new chests and search caches to train Looting. Your chance of finding extra supplies is " +
-        lootChance(p) +
-        "%. Each level adds 5 percentage points up to 50%.</p></details>" +
-        Object.entries(p.skills)
-          .map(([k, v]) =>
-            row(
-              k === "combat" || k === "carrying" || k === "fitness"
-                ? actorPortrait()
-                : art(
-                    k === "leadership" ? "status-guard" : k === "looting"
-                      ? "trail-open"
-                      : k === "archery"
-                        ? "kit-bow"
-                        : k === "mining"
-                          ? "ore"
-                          : k === "logging"
-                            ? "tree"
-                            : k === "beekeeping"
-                              ? "beehive"
-                              : "mushroom",
-                  ),
-              "<b>" +
-                k +
-                " · Lv " +
-                skillProgress(v).level +
-                '</b><br><progress value="' +
-                skillProgress(v).current +
-                '" max="' +
-                skillStep +
-                '"></progress> ' +
-                skillProgress(v).current +
-                "/" +
-                skillStep +
-                " XP" + (k==="leadership" ? "<br>Companion slots · "+companionSlots(p)+"/3 · Unlock at Lv 3 and 8" : ""),
-            ),
-          )
-          .join("") +
-        "<p>Harvest honeycomb to train Beekeeping. Up to three bees may defend their hive. At level 2, at most two give chase. Level 3 previews incoming nectar. At level 8 only one bee gives chase. Each level through 11 shortens the pursuit.</p>" +
-        weaponSkills(p) +
-        (!equippedMelee(p) ? "<p>Weapon · "+(p.quest>=2?"Ember blade":"Iron sword")+"</p>":"") +
-        (hasBow(p)
-          ? "<p>Ranged · " +
-            catalog.bow.name +
-            " · " +
-            ammo(p) +
-            " arrows carried</p>"
-          : "") +
-        btn(
-          "eat",
-          "Restore 40 HP · 4 food",
-          undefined,
-          p.hp >= 100
-            ? "Already at full health"
-            : available(p, "food") < 4
-              ? "Need 4 food"
-              : "",
-        )
       );
     case "map":
       if (!explored(p, atlas.selected)) atlas.selected = region(p.zone);
@@ -1605,7 +1619,7 @@ function panel() {
       const actions: Record<string, string> = {
         home: "Return home",
         build: "Open Build",
-        inventory: "Open inventory",
+        inventory: "Open Character",
         "townPage:storage": "Find storage",
         town: "Open Town",
         raid: "Open Defense",
@@ -1710,16 +1724,16 @@ function panel() {
         btn("natural", "Wildlife, resources and regional sets"+(keyHint("guide")?" · "+keyHint("guide"):"")) +
         btn("creator", "Customize character") +
         '<div class="guide-topics">' +
-        "<details><summary>From stone to bronze</summary><p>Gather a flint nodule, a branch and two handfuls of fiber. In Inventory → Craft, open Flint axe. Select the head to knap a flake, shape an axe head and twist plant cord. Assemble them with the branch. Make a separate head and cord for every tool. Shape stone for a pickaxe or hammer and a flint flake for a spear. Each part wears separately. Inspect the axe to replace worn parts or take it apart. Disassembly consumes the cord.</p><p>Harvest a hunted boar and dry its raw sinew on the rack to make stronger cord.</p><p>After Reed’s patrol, use the Carpenter’s Bench to twist bindings and split 4 wood into 2 planks with an equipped axe. Collect them from the tray. Metal axes halve the time. After your first bronze pour, install a bronze saw with a hammer, 2 bronze and 1 wood to double yield at that bench. Build a Hafting Bench or Leatherworker’s Frame and make your first piece. Pick a working tool or weapon under Melee in Inventory. Harvesting still uses its usual tool. Take a pickaxe to Willowfen. Look for copper in the west and tin farther east.</p><p>Queue ore with + at the Smelting Furnace. Choose wood or charcoal, then Light or Auto. Cold work keeps its progress. Upgrade a workshop with copper and fuel its hearth to shape metal equipment. Upgrade the furnace to cast four bronze ingots from three copper and one tin.</p><p>Flint can tend several stations. Invite him with a spare bed and six food, then assign him in Town. Select Flint in the order controls to use town materials and deliver to storage. The operator beside each queued batch can be changed. Hold wood in reserve to protect building supplies.</p>" +
+        "<details><summary>From stone to bronze</summary><p>Gather a flint nodule, a branch and two handfuls of fiber. In Character → Craft, open Flint axe. Select the head to knap a flake and shape an axe head. Use the arrow beside Binding to compare materials. Select Plant cord and hold to twist. Assemble them with the branch. Make a separate head and cord for every tool. Inspect the amber beads on a standing pine, then hold to loosen the resin and gather it on a leaf. Each spear needs one resin as glue in addition to its binding. Shape stone for a pickaxe or hammer and a flint flake for a spear. Each part wears separately. Inspect the axe to replace worn parts or take it apart. Disassembly consumes the cord.</p><p>Harvest a hunted boar and dry its raw sinew on the rack to make stronger cord.</p><p>After Reed’s patrol, use the Carpenter’s Bench to twist bindings and split 4 wood into 2 planks with an equipped axe. Collect them from the tray. Metal axes halve the time. After your first bronze pour, install a bronze saw with a hammer, 2 bronze and 1 wood to double yield at that bench. Build a Hafting Bench or Leatherworker’s Frame and make your first piece. Pick a working tool or weapon under Melee in Character. Harvesting still uses its usual tool. Take a pickaxe to Willowfen. Look for copper in the west and tin farther east.</p><p>Queue ore with + at the Smelting Furnace. Choose wood or charcoal, then Light or Auto. Cold work keeps its progress. Upgrade a workshop with copper and fuel its hearth to shape metal equipment. Upgrade the furnace to cast four bronze ingots from three copper and one tin.</p><p>Flint can tend several stations. Invite him with a spare bed and six food, then assign him in Town. Select Flint in the order controls to use town materials and deliver to storage. The operator beside each queued batch can be changed. Hold wood in reserve to protect building supplies.</p>" +
         "</details><details><summary>Exploration & equipment</summary><p>Once Fern has a job, head to the Maplewilds (Lv 2–3), then Whisperwood (Lv 7–9). Monster drops belong to each explorer. Major chests are shared and keep what you leave inside. Tap or drag to move items. Break supply caches to scatter your personal loot. Click a drop or press F nearby to collect it. Gold goes to your purse, gems to your collection and patterns to your recipe book. Supply caches refill after one day.</p><p>Abandoned tents may contain supplies or a monster, or be empty. Use the flap to retreat. From outside, use the axe button three times or hold it to recover wood and leather. This permanently destroys the tent, spilling anything left inside and releasing any surviving monster. You keep your equipment on death.</p><p>Press I and select gear to compare stats, check requirements and equip it. Visit a workbench to make parts, repair gear and salvage unwanted items. Learn new ways to replace a modifier by salvaging gear and completing Ember’s blade. At Ember’s forge, craft rare equipment from patterns and upgrade its main stat. Bring socketed gear to a jeweler to insert gems. Wear matching pieces to discover permanent entries for their bonuses in Skills.</p>" +
         "</details><details><summary>Hauling treasure</summary><p>After the storehouse, build a wagon workshop and make two wheels. " +
         cartGuide +
         " If you fall, check the map for your parked cart.</p>" +
         btn("map", "Open map") +
-        "</details><details><summary>Ranged combat</summary><p>Rescue Moss in the Maplewilds to learn archery. Equip the bow in Ranged and carry arrows. Click a distant monster for one shot or hold to keep firing. Up close you switch to melee. Arrows use wood and fiber at home with a workbench. Transfer them between Pack and town storage to supply archers.</p>" +
+        "</details><details><summary>Hunting and ranged combat</summary><p>In Character, select a stick, pebble or spear under Ranged. Switch modes with the portrait button, E by default, or LT + Y. Click wildlife to hunt. Get close before it flees. Collect thrown items with Pick up. Successful throws train Throwing. Hold each portion to harvest it. Bucks have antlers and birds yield feathers.</p><p>Rescue Moss in the Maplewilds to learn archery. Equip the bow in Ranged and carry arrows. Click a distant monster for one shot or hold to keep firing. Up close you switch to melee. Arrows use wood and fiber at home with a workbench. Transfer them between Pack and town storage to supply archers.</p>" +
         "</details><details><summary>Companions</summary><p>Open a resident’s Companion tab outdoors in your town. Add tasks in order, then join up. Carry food and issue tools or weapons before leaving. Regroup keeps everyone close until Resume. Hold keeps companions where they are. Return home sends them back to unload and resume work. Leadership earns another slot at levels 3 and 8.</p></details><details><summary>Escort and defense</summary><p>New neighbors walk home even when you leave. Use their health card to follow them. Bring 1 food to revive a fallen recruit. Nearby spearmen and archers help you fight in town unless a raid needs them. Once beds and residents are in place, wild animals stop returning. Hunt in the Maplewilds if you need hides.</p></details><details><summary>Town supplies</summary><p>Open Town to assign jobs, review suggestions, order equipment and rally defenders. Residents eat from storage. Carry food when leaving town. At 25 hunger you eat automatically. Empty stomachs slow work and cost health.</p>" +
         btn("town", "Open Town") +
-        "</details><details><summary>How to play</summary><p>Click Make to queue one batch or open its arrow for a quantity. Work starts automatically. Movement and other actions pause it. Stand idle to resume or use Pause to stop it. Hover or tap an equipment recipe picture to compare it. Collect finished items at their workstation. Visit a resident’s Inventory to trade nearby. Drag between the two inventories, or Shift-click to move a stack.</p><p>Click a target to approach and interact once. Hold to keep working or attacking that target. Release to stop. Hold and drag on empty ground to steer. Shift rolls in your movement direction and J jumps. Move with WASD or arrows. Click a plan to deliver supplies, then hold the site or hammer icon to build. Pick up fallen branches, pebbles and grass by hand. Press I and open Craft. Choose a recipe once. Work continues while idle. Select Pause to stop until you choose Resume. Drag each crafted tool into its own slot. Repair basic tools in Craft. Reinforce them at the Carpenter’s Bench. Drag or Shift-click gear into the matching work slot. Take it back when finished. Open a station and select its tier icon to see costs, deliver and build. Hold a resource or its marker to gather it, or hold Space nearby. Move or press Esc to stop. Click a drop or press F nearby to collect it. Press I for your pack. Visit a tent pouch, crate, cottage chest or shelf to move supplies. Town lists every location. Hover over the level bar for XP details. Herbs take 1 hit, mushrooms 2, trees 6, stone 10 and blue ore 12. Harvests recover on the calendar, even while you are nearby. Click a boar for one attack or hold it to fight. Hold Space nearby to counter its charge. Boars ignore you until hit. Collect the hides with F. After furnishing a farm, use Town to tame and breed boars. Hover over a signpost or walk near it to see the destination. Click or tap the sign to travel. Esc cancels building or closes a menu.</p><p>Solo saves automatically on this device. Click a signpost or use Space at an exit to travel. The simulation continues while menus are open.</p>" +
+        "</details><details><summary>How to play</summary><p>Click Make to queue one batch or open its arrow for a quantity. Hold to weave a basket. Release to pause. Residents assigned Crafting gather nearby supplies and take over unattended orders. The pause icon stops the entire queue. Hover or tap an equipment recipe picture to compare it. Collect finished items at their workstation. Visit a resident’s Inventory to trade nearby. Drag between the two inventories, or Shift-click to move a stack.</p><p>Click a target to approach and interact once. Hold to keep working or attacking that target. Release to stop. Hold and drag on empty ground to steer. Shift rolls in your movement direction and J jumps. Move with WASD or arrows. Click a plan to deliver supplies, then hold the site or hammer icon to build. Pick up fallen branches, pebbles and grass by hand. Press I and open Craft. Hold to make each tool component and assemble the finished tool. Keep holding through a batch or release to save progress. Other recipes continue while idle. Select Pause to stop until you choose Resume. Drag each crafted tool into its own slot. Repair basic tools in Craft. Reinforce them at the Carpenter’s Bench. Drag or Shift-click gear into the matching work slot. Take it back when finished. Open a station and select its tier icon to see costs, deliver and build. Hold a resource or its marker to gather it, or hold Space nearby. Move or press Esc to stop. Click a drop or press F nearby to collect it. Press I for Character, or K for Skills. Visit a tent pouch, crate, cottage chest or shelf to move supplies. Town lists every location. Hover over the level bar for XP details. Herbs take 1 hit, mushrooms 2, trees 6, stone 10 and blue ore 12. Harvests recover on the calendar, even while you are nearby. Click a boar for one attack or hold it to fight. Hold Space nearby to counter its charge. Boars ignore you until hit. Collect the hides with F. After furnishing a farm, use Town to tame and breed boars. Hover over a signpost or walk near it to see the destination. Click or tap the sign to travel. Esc cancels building or closes a menu.</p><p>Solo saves automatically on this device. Click a signpost or use Space at an exit to travel. The simulation continues while menus are open.</p>" +
         "</details></div>" +
         btn("music", audioLabel("music")) +
         " " +
@@ -1846,6 +1860,7 @@ function update(sel: string, html: string) {
         const slot = selectedSlot(p,assemblyTool);
         const compatible = slot === "head" ? [toolHeads[assemblyTool],...(fromFlake(assemblyTool)?["flake","flintStone"]:["stone"])] :
           slot === "handle" ? ["wood"] : ["plantCord","binding","sinewCord","fiber","rawSinew","driedSinew"];
+        if (assemblyTool==="spear") compatible.push("treeResin");
         for (const cell of modal.querySelectorAll<HTMLElement>(".pack-pane [data-item]"))
           cell.classList.toggle("part-match",compatible.includes(cell.dataset.item!));
       }
@@ -1905,7 +1920,12 @@ function show(
   residentId = -1,
   visitingContainer = false,
   guide?: ResidentGuide,
+  requested?: PackView,
 ) {
+  if (quickTabs.matches(":popover-open")) quickTabs.hidePopover();
+  releaseComponent();
+  if (tab === "resin" && k !== "resin" && p.activePine !== undefined) send("leavePine");
+  if (k === "build") planFilter = "All";
   if (building === "paths") pathTool.close();
   if (guide || residentGuide) cache.delete("dialog");
   confirmClear=undefined;
@@ -1945,7 +1965,8 @@ function show(
     const jobId=p.craft?.id;
     const inProgress=jobId && (p.craft?.cord || isComponent(jobId));
     assembling = !visitingContainer && (!!returning || isTool(guidedTool??"") || !!inProgress);
-    if(guidedTool && isTool(guidedTool)) assemblyTool=guidedTool;
+    if (p.craft?.cord && isTool(p.craft.id)) assemblyTool = p.craft.id;
+    else if(guidedTool && isTool(guidedTool)) assemblyTool=guidedTool;
     else if(jobId && isTool(jobId)) assemblyTool=jobId;
     else if(jobId && isHead(jobId)) assemblyTool=headTool[jobId];
     else if(inProgress && id) assemblyTool=id;
@@ -1965,7 +1986,8 @@ function show(
           hint === "inventory" &&
           !p.equipped[id] &&
           availableToolIndex(p, id) < 0));
-    packView=crafting?"crafting":currentContainer(p)?"storage":"bags";
+    packView = requested ?? (crafting ? "crafting" : currentContainer(p) ? "storage" : "bags");
+    if (requested === "crafting") assembling = !!inProgress;
   }
   tab = k;
   building = "";
@@ -2008,6 +2030,8 @@ function refreshPanel() {
     nav.find(([k]) => k === tab)?.[1] ||
     (
       {
+        resin: "Gather pine resin",
+        carcass: "Field dressing",
         hive: "Wild beehive",
         flower: tab === "flower" && inspectedFlower() ? flowerNames[inspectedFlower().kind] : "Wildflower",
         industry:"Workshop",
@@ -2018,7 +2042,7 @@ function refreshPanel() {
         tanning: "Tanning rack",
         creator: "Your adventurer",
         questlog: "Quest journal",
-        calendar:"Time and rest",inventory: "Inventory",
+        calendar:"Time and rest",inventory: "Character",
         nature: "Maplevale field guide",
         lighting: "Lighting",
         settings: "Settings & field guide",
@@ -2032,6 +2056,7 @@ function refreshPanel() {
     "dialog",
     "<h2>" +
       title +
+      (tab === "inventory" ? `<span class="character-gold" aria-label="${p.gold} gold">${art("gold")}${p.gold}</span>` : "") +
       (tab === "town" ? '<small id="feedback"></small>' : "") +
       (p.dead || (tab === "creator" && !p.customized)
         ? ""
@@ -2041,6 +2066,8 @@ function refreshPanel() {
       (tab === "town" ? "" : '<div id="feedback"></div>'),
   );
   paintStationUpgrade(modal,p);
+  if (tab === "resin") paintResin(modal,w,p);
+  if (tab === "carcass") paintCarcass(modal,w,p);
   if (tab === "hive") paintHive(modal,w,p);
   updateAxeMotion(modal,p);
   if (workspaceTabs.includes(tab)) paintWork(modal,w,p,viewedStation(),!!run?.paused);
@@ -2051,7 +2078,7 @@ function refreshPanel() {
       tab === "settings" && performance.now() < markedUntil
         ? "Issue marked"
         : "",
-      p.until > w.t && tab !== "meet" ? p.notice : "",
+      p.until > w.t && tab !== "meet" && !(tab === "carcass" && p.notice.startsWith("Press F")) ? p.notice : "",
     ]
       .filter(Boolean)
       .join(" · "),
@@ -2102,6 +2129,8 @@ function paint(impacts: Impact[] = drain(w), initial = false) {
     el('footer [data-op="build"] b').textContent = label;
     if (tab && tab !== "death") show();
   }
+  if (tab === "resin" && !currentPine(w,p)) show();
+  if (tab === "carcass" && !nearbyCarcass(w,p)) show();
   if (tab === "hive" && !atHive(w,p)) show();
   if (tab === "flower" && !inspectedFlower()) show();
   if (tab === "weaver" && !nearWeaver(p)) show();
@@ -2121,7 +2150,7 @@ function paint(impacts: Impact[] = drain(w), initial = false) {
       show(
         (
           {
-            hive:"hive",industry:"industry",sleep:"calendar",cart: "cart",
+            resin:"resin",carcass:"carcass",hive:"hive",industry:"industry",sleep:"calendar",cart: "cart",
             workshop: "workshop",
             storage: "inventory",
             tanning: "tanning",
@@ -2222,7 +2251,7 @@ function paint(impacts: Impact[] = drain(w), initial = false) {
   update(
     "header",
     '<div class="profile">' +
-      '<button class="switch-face" aria-label="'+switchLabel+'" data-op="roster">'+portraitArt+'<small>'+(members(p).some(r=>!!r.fallen)?"Rescue":"Switch")+'</small></button>'+returnHome+
+      '<button class="switch-face" aria-label="'+switchLabel+'" data-op="roster">'+portraitArt+'<small>'+(members(p).some(r=>!!r.fallen)?"Rescue":"Switch")+'</small></button>'+modeButton()+returnHome+
       "<div><strong>" +
       (controlled?controlled.name:place) +
       '</strong><div class="bar" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + p.hp + '" tabindex="0" data-vitals data-tip="Health · Below 36 HP, work and damage drop. Open the clock for effects."><i style="width:' +
@@ -2231,26 +2260,10 @@ function paint(impacts: Impact[] = drain(w), initial = false) {
       p.hp +
       " / 100</small></div>" +
       hungerHud(p)+restMeter(p) + statusCue(p,initial) +
-      '</div></div><div class="stock">' +
-      ([...materials, "gold"] as const)
-        .filter(
-          (k) =>
-            k === "gold" || p[k] > 0 || (k === "arrow" && (hasBow(p)||ammo(p)>0)),
-        )
-        .map(
-          (k) =>
-            '<span title="' +
-            k +
-            '">' +
-            art(materialSprite[k]) +
-            (k==="arrow"?ammo(p):p[k]) +
-            "</span>",
-        )
-        .join("") +
-      '</div><div class="buttons">' +
+      '</div></div><div class="buttons">' +
       btn(
         "inventory",
-        keyHint("inventory") ? "Inventory ("+keyHint("inventory")+")" : "Inventory",
+        keyHint("inventory") ? "Character ("+keyHint("inventory")+")" : "Character",
         icon(Backpack) + "<small>" + load(p) + "/" + capacity(p) + "</small>",
       ) +
       (run ? "" : btn("online", "Multiplayer", icon(Users)+(room?"<small>"+online.count+"</small>":""))) +
@@ -2304,7 +2317,7 @@ function paint(impacts: Impact[] = drain(w), initial = false) {
         ? (p.until > w.t && p.notice.startsWith("Found · ")
             ? '<small class="loot-receipt">' + p.notice + "</small>"
             : "") +
-          (drop.kind === "hide" && drop.carcass ? "F · Harvest boar for hides and sinew" : drop.kind === "gold"
+          (isCarcass(drop) ? "F · Harvest " + drop.species : drop.kind === "gold"
             ? "F · Pick up " + drop.amount + " gold"
             : drop.kind === "gem"
               ? "F · Pick up " + drop.gem
@@ -2320,7 +2333,7 @@ function paint(impacts: Impact[] = drain(w), initial = false) {
                         : catalog[drop.source].name
                       : Math.min(roomFor(p, drop.kind), drop.amount) +
                         " " +
-                        (drop.kind === "rawSinew" ? "raw sinew" : drop.kind))
+                        (drop.kind === "rawSinew" ? "raw sinew" : drop.kind === "rawMeat" ? "raw meat" : drop.kind === "treeResin" ? "tree resin" : drop.kind === "huntingKnife" ? "knife durability" : drop.kind))
                   : "Pack full · I to manage inventory")
         : cacheInReach && !cacheInReach.guarded
           ? cacheInReach.kind === "discovery" || cacheInReach.kind === "guard"
@@ -2400,7 +2413,7 @@ function refreshHints() {
   const hint = el("#inventory-key");
   const key = keyHint("inventory");
   hint.setAttribute("aria-keyshortcuts", keyHint("inventory", "keyboard"));
-  hint.innerHTML = key ? "Press <kbd>" + key + "</kbd>" : "Inventory";
+  hint.innerHTML = key ? "Press <kbd>" + key + "</kbd>" : "Character";
   for (const [op] of nav) {
     const control = el('footer [data-op="' + op + '"]');
     const action = (op === "raid" ? "defense" : op) as Action;
@@ -2513,6 +2526,11 @@ function pressAction(action: Action, touchPress = false): boolean {
   }
   if (controls.busy() || ranking.busy() || playtest?.held) return false;
   if (action === "cancel") {
+    if (quickTabs.matches(":popover-open")) {
+      quickTabs.hidePopover();
+      arrow.focus();
+      return true;
+    }
     if (building === "paths") pathTool.close();
     if (!tab && !building) send("stop");
     building = "";
@@ -2554,6 +2572,7 @@ function pressAction(action: Action, touchPress = false): boolean {
       perform(action);
       return true;
     }
+    if (action === "toggleWeapon") { send("toggleWeapon"); return true; }
     if (action === "pickup") {
       send("pickup");
       return true;
@@ -2593,7 +2612,7 @@ function pressAction(action: Action, touchPress = false): boolean {
     character: "inventory",
     craft: "inventory",
     map: "map",
-    skills: "skills",
+    skills: "inventory",
     town: "town",
     party: "town",
     build: "build",
@@ -2610,6 +2629,7 @@ function pressAction(action: Action, touchPress = false): boolean {
     (action === "inventory" && workspaceTabs.includes(tab)) ||
     (tab === panel &&
       !(action === "party" && residentTab !== "companion") &&
+      !(action === "skills" && packView !== "skills") &&
       !(action === "craft" && packView !== "crafting") &&
       !(action === "character" && packView !== "bags"))
   ) {
@@ -2636,11 +2656,8 @@ function pressAction(action: Action, touchPress = false): boolean {
       guide.page = 0;
       guide.owned = false;
     }
-    show(panel);
-    if (action === "craft" || action === "character") {
-      packView = action === "craft" ? "crafting" : "bags";
-      refreshPanel();
-    }
+    show(panel, -1, false, undefined, action === "skills" ? "skills" :
+      action === "craft" ? "crafting" : action === "character" ? "bags" : undefined);
   }
   return true;
 }
@@ -2757,6 +2774,14 @@ document.onclick = (e) => {
   const data = button?.dataset.op;
   if (!data) return;
   const [op, k, i] = data.split(":");
+  if (op === "characterTab") {
+    quickTabs.hidePopover();
+    if (!characterTabs().some(([view]) => view === k)) return;
+    if (k === "bags" || k === "crafting" || k === "skills" || k === "storage" || k === "chest")
+      show("inventory", -1, false, undefined, k);
+    else show(k);
+    return;
+  }
   if(op==="roster"){show("roster");return}
   if(op==="lead"){lead(Number(k));return}
   if(op==="rescueDuty"){
@@ -2819,6 +2844,12 @@ document.onclick = (e) => {
     if(!site||site.kind!==k||confirmClear!==siteKey(site))return;
     confirmClear=undefined;
   }
+  if (op === "planFilter" && tab === "build") {
+    planFilter = k;
+    refreshPanel();
+    modal.querySelector<HTMLElement>(".plan-filters [aria-pressed=true]")?.focus({preventScroll:true});
+    return;
+  }
   if (op === "paths" && p.zone === p.name && !p.dead) {
     show();
     send("stop");
@@ -2876,24 +2907,20 @@ document.onclick = (e) => {
     if (target) beginGuide(target);
     return;
   }
-  if (op === "axeCord" || op === "partCount" || op === "partStep") {
-    chooseAxePart(op, k, Number(i));
-    if (op === "axeCord" && collecting?.action === "craftTool:"+assemblyTool)
-      collecting.cost = assemblyCost(assemblyCord(p),p,assemblyTool);
-    refreshPanel(); return;
-  }
-  if (op === "makeComponent" && isComponent(k)) {
-    chooseAxePart(op,k,Number(i));
-    send(op,k,Number(i)); refreshPanel();
-    modal.querySelector(".assembly-work")?.scrollIntoView({block:"nearest"}); return;
-  }
-  if (op === "craftTool" && isTool(k) && assembling && assemblyTool===k) {
-    send("assembleTool",k+":"+assemblyCord(p));
-    if (collecting?.action === data) collecting = undefined;
-    refreshPanel();
-    modal.querySelector(".assembly-work")?.scrollIntoView({block:"nearest"});
+  if (op === "pickPart" && k === "cord" && button && assembling) {
+    chooseBinding(button, p, assemblyTool, () => {
+      if (collecting?.action === "craftTool:"+assemblyTool)
+        collecting.cost = assemblyCost(assemblyCord(p,assemblyTool),p,assemblyTool);
+      refreshPanel();
+    });
     return;
   }
+  if (op === "partCount" || op === "partStep") {
+    chooseAxePart(op, k, Number(i));
+    refreshPanel(); return;
+  }
+  if (op === "craftBasket" || op === "makeComponent" || op === "holdComponent" || op === "campCraft" || op === "processCarcass" || op === "gatherResin") return;
+  if (op === "craftTool" && assembling) return;
   if((op.startsWith("industry") || op.startsWith("order")) && metalMenu.handle(p,op,k,i,send,viewedStation())){
     if(collecting?.action===data)collecting=undefined;
     refreshPanel();
@@ -2909,7 +2936,7 @@ document.onclick = (e) => {
  if(p.sleepVote)return;
  if (op === "guideRecipe") {
     const target = recipeTarget(k,p);
-    if (target && isTool(k)) target.cost = assemblyCost(assemblyCord(p),p,assemblyTool);
+    if (target && isTool(k)) target.cost = assemblyCost(assemblyCord(p,k),p,k);
     if (target) beginGuide(target);
     return;
   }
@@ -3022,7 +3049,7 @@ document.onclick = (e) => {
     show();
     send(
       "go",
-      k === "wild" || k === "patch" ? k + "-" + i : "",
+      k === "patch" ? k + "-" + i : "",
       -1,
       point.x,
       point.y,
@@ -3328,7 +3355,6 @@ document.onclick = (e) => {
     op === "craftTool" ||
     op === "craftGear" ||
     op === "craftPart" ||
-    op === "craftBasket" ||
     op === "craftArrows" ||
     op === "replaceBow"
   ) {
@@ -3347,9 +3373,8 @@ document.onclick = (e) => {
     return;
   }
   if (
-    op === "shop" ||
+    op === "skills" ||
     op === "bags" ||
-    op === "browse" ||
     op === "crafting" ||
     op === "chest"
   ) {
@@ -3357,8 +3382,7 @@ document.onclick = (e) => {
     gear.reset();
     tab=modal.dataset.panel="inventory";
     if (op === "crafting") assembling = !!(p.craft?.cord || (p.craft && isComponent(p.craft.id)));
-    packView=op==="browse"?"shop":op;
-    if (op === "browse") shopSlot = k as Slot;
+    packView=op;
     refreshPanel();
     return;
   }
@@ -3374,13 +3398,8 @@ document.onclick = (e) => {
     return;
   }
   trace.log("menu", { op, target: k ?? "" });
-  if (op === "loadHide" || op === "collectLeather" || op === "drySinew" || op === "collectSinew") {
-    send(
-      "tan",
-      op === "loadHide" ? "load" : op === "drySinew" ? "dry" : "collect",
-      p.activeRack,
-      p.bag.findIndex((s) => s?.id === (op === "drySinew" ? "rawSinew" : "hide")),
-    );
+  if (op === "collectLeather" || op === "collectSinew" || op === "takeRack") {
+    send("tan", "collect", p.activeRack);
     return;
   }
   if (op === "tame") {

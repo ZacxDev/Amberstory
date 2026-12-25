@@ -1,3 +1,4 @@
+import { beginPart } from "./component-preview-helper.mjs";
 import { activeKey } from "./playtest.ts";
 import { chromium } from "playwright";
 import { chromePath } from "./scripts/browser.mjs";
@@ -50,7 +51,7 @@ try {
           rect.width,
           rect.height,
           getComputedStyle(el).opacity,
-        ];
+        ].map(v => typeof v === "number" ? Math.round(v * 100) / 100 : v);
       });
   await page.goto(
     "http://127.0.0.1:" + (process.env.PORT || 5174) + "/?playtest=flint-axe",
@@ -70,9 +71,10 @@ try {
   ]) {
     if (key === "sinewCord") {
       await press("axeSlot:cord");
-      await press("axeCord:sinewCord");
+      await press("pickPart:cord");
+      await page.locator('.component-picker [data-choice="sinewCord"]').click();
     }
-    await press("makeComponent:" + key + ":1");
+    let release = await beginPart(page, "makeComponent:" + key + ":1");
     await advance(1);
     await stage.locator(subject).first().waitFor();
     const start = await pose(subject);
@@ -81,10 +83,10 @@ try {
     const during = await pose(subject);
     assert.notDeepEqual(during, start);
     if (key === "flake") {
-      await press("pauseCraft");
+      await release();
       await advance(12);
       assert.deepEqual(await pose(subject), during);
-      await press("pauseCraft");
+      release = await beginPart(page, "holdComponent:" + key);
     }
     if (key === "sinewCord") {
       await page.emulateMedia({ reducedMotion: "reduce" });
@@ -95,8 +97,9 @@ try {
       await page.emulateMedia({ reducedMotion: "no-preference" });
     }
     await advance(n);
+    await release();
   }
-  await press("craftTool:axe");
+  const stop = await beginPart(page,"craftTool:axe");
   await advance(32);
   await capture("join");
   assert.notDeepEqual(head, await pose("[data-piece=head]"));
@@ -107,6 +110,7 @@ try {
   await advance(17);
   await capture("bound");
   await advance(5);
+  await stop();
   await page.locator(".axe-result").waitFor();
   await page.locator('.axe-result [data-op^="equip:axe:"]').click();
   await advance(1);

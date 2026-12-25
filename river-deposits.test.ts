@@ -10,6 +10,7 @@ import { preset, encodeRun, decodeRun } from "./playtest.ts";
 import { axeGuide } from "./axe-guide.ts";
 import { recipeGoal, recipeTarget } from "./craft-guide.ts";
 import { dayTicks } from "./clock.ts";
+import { flintReturn } from "./resource-calendar.ts";
 
 test("every river reach has five reproducible loose flints on clear, walkable gravel", () => {
   const positions = (seed: number) => {
@@ -41,11 +42,12 @@ test("every river reach has five reproducible loose flints on clear, walkable gr
   positions(0xffffffff);
 });
 
-test("depletion survives the legacy inland migration, sparse snapshots, time and reload", () => {
+test("flint taken before regrowth existed waits a full term through migration and sparse snapshots", () => {
   const run = preset("fresh");
   const w = run.world;
   const i = w.nodes.findIndex((n) => n.kind === "flintStone");
   const p = w.players[0];
+  w.t = 5000;
   Object.assign(w.nodes[i], { x: -60, y: -45, ready: 100, hits: 1 });
   Object.assign(w.nodes[i + 1], { x: 108, y: 180 });
   p.target = { x: 108, y: 180 };
@@ -55,19 +57,41 @@ test("depletion survives the legacy inland migration, sparse snapshots, time and
     decodeRun(encodeRun(run)).world,
   ]) {
     const n = migrated.nodes[i];
-    assert.equal(n.ready, 100);
+    const due = n.ready;
+    assert.ok(due >= migrated.t + 180 * dayTicks && due <= migrated.t + 360 * dayTicks);
     assert.ok(terrainAt(n.zone, n.x, n.y, migrated.terrain).flint);
     const next = migrated.nodes[i + 1];
     assert.equal(migrated.players[0].target?.x, next.x);
     assert.equal(migrated.players[0].target?.y, next.y);
-    migrated.t += dayTicks * 365;
+    migrated.t += dayTicks * 179;
     tick(migrated);
     const client = world(migrated.terrain.seed);
     applyNodeChanges(client.nodes, nodeChanges(migrated.nodes));
     assert.deepEqual(client.nodes[i], n);
-    assert.equal(n.ready, 100);
+    assert.equal(n.ready, due);
     assert.equal(n.hits, 1);
+    migrated.t = due;
+    tick(migrated);
+    assert.deepEqual([n.ready, n.hits], [0, 0]);
   }
+});
+
+test("river flint returns on scattered, repeatable dates without spending the loot RNG", () => {
+  const w = world(5174);
+  w.seed = 77;
+  const spent = w.nodes.filter((n) => n.kind === "flintStone");
+  assert.equal(spent.length, 45);
+  // A bare 1 is the marker older saves used for "gone for good".
+  for (const n of spent) n.ready = n.hits = 1;
+  tick(w);
+  assert.equal(w.seed, 77);
+  const days = spent.map((n) => (n.ready - w.t) / dayTicks);
+  assert.ok(Math.min(...days) >= 179.9 && Math.max(...days) <= 360);
+  assert.ok(Math.min(...days) < 210 && Math.max(...days) > 330);
+  assert.equal(new Set(days).size, 45);
+  const i = w.nodes.indexOf(spent[0]);
+  assert.equal(flintReturn(w, i), flintReturn(w, i));
+  assert.notEqual(flintReturn(w, i), flintReturn({ ...w, t: w.t + 1 }, i));
 });
 
 test("the opening quest and both guides follow finite flint across an unlocked exit", () => {

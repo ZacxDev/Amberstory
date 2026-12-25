@@ -3,6 +3,7 @@ import { defaultPaths, pathId } from "./paths.ts";
 import { region, trails } from "./geography.ts";
 import { coversNode } from "./footprints.ts";
 import type { Player, World } from "./world.ts";
+import { flintReturn } from "./resource-calendar.ts";
 
 type Nodes = World["nodes"];
 type Point = { x: number; y: number };
@@ -80,8 +81,10 @@ export function migrateRiverDeposits(w: World, layout: Nodes) {
     if (n.kind !== "flintStone" && n.kind !== "pebble") return;
     const base = layout[i];
     if (!base || base.kind !== n.kind || base.zone !== n.zone) return;
-    // A legacy positive cooldown denotes a nodule already taken. Leave
-    // that value and its hit count intact; the clock never renews flint.
+    // A cooldown already in the past denotes a nodule taken before flint
+    // could return. Start its wait now instead of restoring them all at once.
+    if (n.kind === "flintStone" && n.ready && n.ready <= w.t)
+      n.ready = flintReturn(w, i);
     const owner = w.players.find((p) => p.name === n.zone);
     const blocked = (p: Point) =>
       !!owner &&

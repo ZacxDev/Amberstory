@@ -145,7 +145,9 @@ try {
     page.waitForURL(url),
     button("Return to main game").click(),
   ]);
-  await page.locator("header .stock").getByText("347").waitFor();
+  await page.locator('footer [data-op="inventory"]').click();
+  await page.locator(".character-gold").filter({hasText:"347"}).waitFor();
+  await page.keyboard.press("Escape");
   assert.equal(await bar.count(), 0);
   await page.locator('[data-op="settings"]').click();
   await page.locator('[data-op="playtest"]').click();

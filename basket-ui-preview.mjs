@@ -1,3 +1,4 @@
+import { beginPart, holdPart } from "./component-preview-helper.mjs";
 // PORT=5174 node --import tsx basket-ui-preview.mjs
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
@@ -16,7 +17,7 @@ async function profile() {
   const page = await browser.newPage({
     viewport: { width: 1360, height: 800 },
   });
-  page.setDefaultTimeout(20000);
+  page.setDefaultTimeout(60000);
   page.on("pageerror", (error) => errors.push(error.message));
   return page;
 }
@@ -71,13 +72,8 @@ try {
   await craft.waitFor();
   assert.ok(await craft.isEnabled());
   await capture("recipe");
-  await craft.click();
-  await page.keyboard.down("Space");
-  await page.locator(".work-meter").waitFor();
+  await holdPart(page,"craftBasket",()=>page.waitForFunction(key=>{window.dispatchEvent(new Event("pagehide"));return JSON.parse(localStorage[key]).world.players[0].buildings.some(b=>b.finished?.some(s=>s?.id==="basket"));},activeKey,{polling:160,timeout:70000}));
   await button("close").click();
-  await page.locator(".craft-status").waitFor();
-  await page.locator(".craft-status.done").waitFor();
-  await page.keyboard.up("Space");
   const crafted = await read();
   assert.equal(crafted.reed, 0);
   assert.equal(crafted.fern, 0);

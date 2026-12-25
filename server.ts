@@ -89,6 +89,7 @@ const server = createServer((req, res) => {
         ".js": "text/javascript",
         ".css": "text/css",
         ".webp": "image/webp",
+        ".wav": "audio/wav",
         ".woff2": "font/woff2",
       } as Record<string, string>
     )[extname(file)] || "application/octet-stream",

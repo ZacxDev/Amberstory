@@ -1,4 +1,4 @@
-import { bowCost } from "./workshop-parts.ts";
+import { bowCost, partStation } from "./workshop-parts.ts";
 import { axeGuideGoal, type AxeSlot } from "./axe-guide.ts";
 import { assemblyCost, cords,toolNames } from "./axe-model.ts";
 import {Compass} from "lucide";
@@ -79,7 +79,7 @@ export function recipeTarget(
       name: key === "spearhead" ? "Stone spearhead" : materialName(key),
       cost: p ? partCost(p, key) : partRecipes[key],
       action: "craftPart:" + key,
-      station: "bench",
+      station: partStation(key),
     };
   const id = forgeItems.find((k) => k === key);
   if (id)
@@ -163,6 +163,9 @@ export function recipeGoal(p: Player, target: RecipeTarget, w?: import("./world.
       tip=hint==="haft"?"Shape the "+head.name+" at the Hafting Bench, then collect it.":sub.tip;
       seekingOre=hint==="Willowfen" || sub.gather.some(k=>k==="tinOre"||k==="copperOre");
     }
+  } else if (missing.includes("treeResin") && !missing.includes("spearhead") && !missing.includes("spearPoint")) {
+    if (toolError(p,"axe")) {hint = "inventory";tip="Equip a working axe to gather tree resin.";}
+    else {gather.push("treeResin");tip="Inspect amber beads on a pine, then loosen and collect the resin.";}
   } else if (missing.includes("pickHead") || missing.includes("hammerHead")) {
     const required=missing.includes("pickHead") ? 2 : 1;
     if(available(p,"stone") < required) gather.push("stone");
@@ -247,14 +250,16 @@ export function recipeGoal(p: Player, target: RecipeTarget, w?: import("./world.
       (k==="plank" || isPart(k)),
     )!;
     const partName=part === "spearhead" ? part : materialName(part).toLowerCase();
+    const at = partStation(part);
+    const place = at === "forge" ? "forge" : "Carpenter’s Bench";
     const inputs = recipeTarget(part, p)!.cost;
     const needed = materials.filter((k) => available(p, k) < (inputs[k] ?? 0));
     component = part;
     if (awaitingPickup(p, part)) {
-      hint = "bench";
-      tip = "Collect the " + partName + " from the Carpenter’s Bench tray.";
+      hint = at;
+      tip = "Collect the " + partName + " from the " + place + " tray.";
     } else if (p.craft?.id === part) {
-      hint = "bench";
+      hint = at;
       tip = "Stay idle until the " + partName + " is ready, then collect it.";
     } else if (part === "plank") {
       ({ hint, tip } = plankGuidance(p));
@@ -266,10 +271,10 @@ export function recipeGoal(p: Player, target: RecipeTarget, w?: import("./world.
         needed.join(" and ") +
         " to make " +
         partName +
-        " at the Carpenter’s Bench.";
+        " at the " + place + ".";
     } else {
-      hint = "bench";
-      tip = "Make and collect " + partName + " at the Carpenter’s Bench.";
+      hint = at;
+      tip = "Make and collect " + partName + " at the " + place + ".";
     }
   } else if (missing.includes("ore")) {
     if (toolError(p, "pickaxe"))

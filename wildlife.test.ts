@@ -57,15 +57,18 @@ test("boars are neutral until clicked, respond to attacks and leave collectible 
   assert.equal(w.drops[0].amount, 2);
   const hp = p.hp;
   command(w, p, { op: "pickup" });
+  assert.equal(p.hide, 0);
+  command(w,p,{op:"processCarcass",key:"hide",i:p.activeCarcass});
+  run(60);
   assert.equal(p.hide, 2);
   assert.equal(p.skills.carrying, 2);
-  assert.equal(w.drops.length, 0);
+  assert.equal(w.drops.length, 1);
   const fx = drain(w);
   assert.ok(
     fx.some((e) => e.type === "combat" && e.source === "boar" && e.final),
   );
   assert.ok(fx.some((e) => e.type === "pickup" && e.source === "hide"));
-  w.t += 35998;
+  w.t += 35938;
   run(1);
   assert.equal(b.hp, 0);
   run(1);

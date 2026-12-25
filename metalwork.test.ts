@@ -113,6 +113,7 @@ for (const start of ["haft", "leatherworks", "fresh"] as const) {
           stone: 30,
           fiber: 28,
           flintStone: 2,
+          treeResin:1,
           hide: 4,
           food: 15,
           gold: 15,

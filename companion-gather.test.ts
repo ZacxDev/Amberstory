@@ -133,3 +133,12 @@ test("Delivery keeps existing provisions, counts withdrawals once, and respects 
   assert.equal(p.storage.copperOre, 2);
   assert.equal(r.personal![0]?.amount, 5);
 });
+
+test("collectors leave the player's unfinished carcass in place",()=>{
+  const {w,p,r,run}=setup();
+  r.fieldJobs=["collect"];
+  w.drops.push({owner:p.id, zone:p.zone, x:p.x, y:p.y, id:w.nextDrop++, source:"hide",kind:"hide",amount:2,carcass:true});
+  run(10);
+  assert.equal(w.drops.length,1);
+  assert.equal(w.drops[0].amount,2);
+});

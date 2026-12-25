@@ -179,3 +179,26 @@ dialog.order-picker input {
     padding-inline: 6px;
   }
 }
+
+/* Queue changes belong below the fixed basket action. */
+.woodland dialog.inventory-shell[data-panel="weaver"] {
+  margin-block-start:max(3dvh,calc(50dvh - 360px));
+}
+.inventory-shell .basket-recipe .tool-action {display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.inventory-shell .basket-recipe .requirements {margin-right:auto}
+.inventory-shell .basket-recipe .loom-tip {display:block;margin-top:9px;line-height:1.35}
+.inventory-shell .basket-recipe .make-split [data-op=craftBasket] {
+  width:119px;transform:none;touch-action:none;user-select:none;-webkit-touch-callout:none;
+}
+.inventory-shell [data-view=weaver] .basket-recipe {align-items:flex-start}
+.inventory-shell [data-view=weaver] .basket-recipe > div {min-width:0}
+.inventory-shell [data-view=weaver] .order-row {width:100%;margin-top:8px}
+.inventory-shell [data-view=weaver] .work-meter {margin:0}
+.inventory-shell .queue-head [data-op=industryPause], .inventory-shell .work-meter [data-op=pauseCraft] {
+  width:34px;height:34px;display:inline-grid;place-items:center;padding:4px;
+}
+@media(max-width:620px) {
+  .inventory-shell [data-view=weaver] .context-scroll {max-height:49dvh}
+  .inventory-shell [data-view=weaver] .pack-scroll {max-height:calc(45dvh - 158px)}
+  .inventory-shell [data-view=weaver] .basket-recipe > img {width:34px;height:37px}
+}

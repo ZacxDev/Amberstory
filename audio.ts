@@ -79,6 +79,11 @@ export function toggleAudio(k: Channel) {
   localStorage.setItem("maple." + k, enabled[k] ? "on" : "off");
   mixer?.mix(k);
 }
+const fieldEffects = [
+  "hide", "cord", "cut", "roast", "pelt", "tuft", "pluck", "slice", "bone", "antler", "feather", "blade",
+] as const;
+type FieldEffect = typeof fieldEffects[number];
+export const fieldSound = (key:FieldEffect, knife = false, stroke = 0) => mixer?.field(key, knife, stroke);
 export const goldSound = () => mixer?.coins();
 export const sound = (e: Impact) => mixer?.play(e);
 export const celebrateSound = (
@@ -135,6 +140,40 @@ const equipmentSounds: Record<Slot, [number, number, number]> = {
 function createMixer() {
   const ctx = new AudioContext();
   const buses = { music: ctx.createGain(), effects: ctx.createGain() };
+  const fieldSamples = new Map<FieldEffect,AudioBuffer>();
+  // Load the short Foley samples once, on the first user interaction.
+  for (const key of fieldEffects) {
+    void fetch(new URL(`./sounds/${key}.wav`,import.meta.url))
+      .then(response=>response.arrayBuffer())
+      .then(data=>ctx.decodeAudioData(data))
+      .then(buffer=>fieldSamples.set(key,buffer))
+      .catch(()=>{}); // A missing effect must never block input.
+  }
+  function field(key: FieldEffect, knife = false, stroke = 0) {
+    if (!fieldSamples.has(key) || !enabled.effects || document.hidden) return;
+    const gain = ctx.createGain();
+    gain.connect(buses.effects);
+    const nodes: AudioBufferSourceNode[] = [];
+    const layer = (id: FieldEffect, volume: number, speed: number) => {
+      const buffer = fieldSamples.get(id);
+      if (!buffer) return;
+      const node = ctx.createBufferSource(), level = ctx.createGain();
+      node.buffer = buffer;
+      node.playbackRate.value = speed;
+      level.gain.value = volume;
+      node.connect(level).connect(gain);
+      node.start();
+      nodes.push(node);
+    };
+    const pitch = stroke ? [1.04, 0.94, 1][stroke % 3] : 1;
+    const rate = key === "antler" ? 0.65 : key === "bone" ? 0.84 : 1;
+    layer(key, 1, pitch * rate * (knife ? 1.14 : 1));
+    if (knife) layer("blade", 0.42, pitch * 1.3);
+    return () => {
+      gain.gain.setTargetAtTime(0, ctx.currentTime, 0.004);
+      for (const node of nodes) node.stop(ctx.currentTime + 0.02);
+    };
+  }
   function mix(k: Channel) {
     buses[k].gain.setTargetAtTime(enabled[k] ? 1 : 0, ctx.currentTime, 0.035);
   }
@@ -341,6 +380,7 @@ function createMixer() {
         });
       }
     } else if (e.type === "craft") {
+      if (e.item === "food" && !e.final) return field("roast");
       if (e.final) {
         [523, 659, 784, 1047].forEach((f, i) =>
           hit(f, f, 0.6, 0.048, i * 0.085),
@@ -489,6 +529,7 @@ function createMixer() {
   }
   return {
     ctx,
+    field,
     mix,
     ambience,
     footstep,

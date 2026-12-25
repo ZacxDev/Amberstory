@@ -1,4 +1,4 @@
-import { canShoot } from "./archery.ts";
+import { canShoot, improvisedMelee } from "./archery.ts";
 import { equippedMelee } from "./weapons.ts";
 import { supplied } from "./construction.ts";
 import { enemiesFor } from "./rescue.ts";
@@ -102,8 +102,8 @@ export function pinTarget(
       const boar = world.boars[i];
       if (!boar?.hp || boar.zone !== hero.zone || hero.cart.hitched) return;
       if (
-        (dist(hero, boar) <= interactionReach || !canShoot(hero)) &&
-        !equippedMelee(hero)
+        ((dist(hero, boar) <= interactionReach && hero.weaponMode !== "ranged") || !canShoot(hero)) &&
+        !equippedMelee(hero) && !improvisedMelee(hero)
       )
         return;
       return { key, at: boar };

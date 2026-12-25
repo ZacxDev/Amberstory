@@ -1,0 +1,100 @@
+.woodland dialog.component-picker[open] {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 10px;
+  width: min(350px, calc(100vw - 16px));
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 20px);
+  overflow: auto;
+  border-width: 3px;
+  border-radius: 17px;
+  text-align: left;
+  box-sizing: border-box;
+}
+.woodland dialog.component-picker::backdrop {
+  background: #28140028;
+}
+.woodland dialog.component-picker[open]:not(.inventory-shell) > h2 {
+  padding: 4px 6px 4px 13px;
+  font-size: 17px;
+  margin: 0 0 7px;
+}
+.component-picker [data-close] {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+}
+.component-picker svg {
+  width: 18px;
+  height: 18px;
+}
+.material-choices {
+  display: grid;
+  gap: 5px;
+}
+.woodland .component-picker button.part-option {
+  display: grid;
+  grid-template-columns: 42px 1fr 20px;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  min-height: 68px;
+  padding: 7px 10px;
+  background: linear-gradient(#fff9e8, #f5e1b9);
+  color: #512a16;
+  border: 1px solid #b38348;
+  border-radius: 10px;
+  text-align: left;
+  box-shadow:
+    inset 0 1px #fff9e0,
+    0 1px #6c381847;
+  text-shadow: none;
+  font:
+    600 14px/1.25 Nunito,
+    system-ui;
+}
+.woodland .component-picker .part-option[aria-pressed="true"] {
+  background: linear-gradient(#fff6cf, #ffdf91);
+  border-color: #895323;
+  box-shadow: inset 0 0 0 2px #edbc55;
+}
+.woodland .component-picker .part-option:is(:hover, :focus-visible) {
+  outline: 2px solid #784729;
+  outline-offset: 0;
+}
+.component-picker .part-option img {
+  width: 40px;
+  height: 42px;
+  object-fit: contain;
+}
+.component-picker .part-option b {
+  font-weight: 900;
+}
+.component-picker .part-option small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.component-picker .part-option :is(svg, .gain, [data-available="true"]) {
+  color: #356023;
+  font-weight: 900;
+}
+.component-picker .part-option :is(.loss, [data-available="false"]) {
+  color: #8c4125;
+}
+@media (max-width: 660px) {
+  .woodland dialog.component-picker[open] {
+    width: min(420px, calc(100vw - 16px));
+  }
+  .woodland .component-picker button.part-option {
+    min-height: 74px;
+  }
+}
+
+.woodland .component-picker .part-option strong {
+  font: inherit;
+  font-weight: 900;
+}

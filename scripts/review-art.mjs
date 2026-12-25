@@ -1,3 +1,4 @@
+import { beginPart } from "../component-preview-helper.mjs";
 import { preset } from "../playtest.ts";
 import { chromePath } from "./browser.mjs";
 // Exercise the built client in a clean browser without touching the user's
@@ -208,6 +209,7 @@ try {
     const assembly=first.locator(`[data-op="craftTool:${tool}"]`);
     assert.ok(await assembly.isDisabled());
     assert.equal(await first.locator(".axe-slot").count(),3);
+    assert.equal(await first.locator(".resin-input").count(),tool==="spear"?1:0);
     assert.equal(await assembly.evaluate(b=>getComputedStyle(b).filter),"grayscale(1)");
     assert.equal(await first.locator(".part-chain img").first().evaluate(b=>getComputedStyle(b).filter),"none");
     await first.screenshot({path:out("tool-"+tool+".png")});
@@ -278,12 +280,13 @@ try {
     ),
     "none",
   );
-  await axe.click();
+  const releaseAssembly = await beginPart(tutorial, "craftTool:axe");
 
   await tutorial.locator(".axe-motion[data-process=assemble]").waitFor();
   assert.equal(await key.isVisible(), false);
   await tutorial.screenshot({ path: out("crafting.png") });
   await tutorial.locator(".axe-result").waitFor({ timeout: 60000 });
+  await releaseAssembly();
 
   await tutorial.locator('[data-op="bags"]').click();
   await tutorial

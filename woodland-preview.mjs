@@ -38,7 +38,7 @@ try {
     i: "inventory",
     t: "town",
     m: "map",
-    k: "skills",
+    k: "inventory",
     q: "questlog",
     v: "build",
     b: "nature",
@@ -52,6 +52,7 @@ try {
   })) {
     await page.keyboard.press(key);
     await open(panel);
+    if (key === "k") await page.locator('[data-view="skills"]').waitFor();
     if (key === "p") await page.locator(".party-section").waitFor();
     if (key === "x")
       await page.locator(".inventory-shell[data-hand-craft=true]").waitFor();

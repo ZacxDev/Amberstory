@@ -80,7 +80,7 @@ export function effects(root: Container, textures: Record<string, Texture>) {
       } else if (key === "tree" || key === "herb" || key === "wildlife") {
         g.ellipse(0, 0, 5, 2);
       } else g.poly([-4, -3, 3, -2, 5, 2, -2, 4]);
-      g.fill(colors[i % 3]);
+      g.fill(colors[i % colors.length]);
     }
     const ring = node.addChild(new Graphics());
     if (key === "parry") {
@@ -93,7 +93,7 @@ export function effects(root: Container, textures: Record<string, Texture>) {
       ring
         .poly([-14, -6, -2, -11, 13, -26, 2, -10, -4, 0, -3, -9])
         .fill(0xffffff);
-    } else ring.circle(0, 0, 17).stroke({ width: 2, color: colors[2] });
+    } else ring.circle(0, 0, 17).stroke({ width: 2, color: colors[colors.length - 1] });
     if (key === "combat" || key === "hurt") {
       ring.poly([-31, 19, -5, -4, 31, -19, 6, 4]).fill(0xfff7bf);
     }

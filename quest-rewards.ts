@@ -202,7 +202,7 @@ export function gatheringQuests(w: World, p: Player) {
         : rack && !p.crafted.spear
           ? "spear"
           : undefined;
-  if (tool && (count("wood") || recovered(p,tool)?.handle) &&
+  if (tool && (tool !== "spear" || count("treeResin")) && (count("wood") || recovered(p,tool)?.handle) &&
       (count(toolHeads[tool]) || recovered(p,tool)?.head || (fromFlake(tool) ? count("flintStone")+count("flake") : count("stone") >= (tool==="pickaxe"?2:1))) &&
       (count("fiber")>=2 || count("plantCord")+count("sinewCord")+count("binding")))
     completeQuest(w, p, `gather_${tool}`);

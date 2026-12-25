@@ -235,7 +235,7 @@ export function panelCue(panel: HTMLElement, tab: string, q: Goal, p: Player) {
           if (["flake", "axeHead","pickHead","hammerHead","spearPoint", "plantCord"].includes(q.picture)) {
             if (mark('[data-op^="makeComponent:' + q.picture + ':"]:enabled', q.picture)) return;
             if (action("partStep:" + q.picture, q.picture)) return;
-            if (q.picture === "plantCord" && action("axeCord:plantCord", q.picture)) return;
+            if (q.picture === "plantCord" && action("pickPart:cord", q.picture)) return;
             if (mark('.axe-slot[data-ready="false"]', q.picture)) return;
           }
         }
@@ -295,7 +295,7 @@ export function panelCue(panel: HTMLElement, tab: string, q: Goal, p: Player) {
         mark('[data-op="townPage:storage"]:not([aria-current])', "house-2");
       break;
     case "tanning":
-      if (q.hint === "rack" && !action("loadHide", "hide"))
+      if (q.hint === "rack" && !mark("[data-rack]", "hide"))
         action("collectLeather", "leather");
       break;
     case "meet":

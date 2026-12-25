@@ -94,7 +94,7 @@ try {
       .evaluate((d) => d.scrollWidth <= d.clientWidth + 1),
   );
   await click("close");
-  await click("skills");
+  await page.keyboard.press("k");
   await page
     .getByText(/Archery · Lv/i)
     .first()

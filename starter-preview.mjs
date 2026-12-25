@@ -1,3 +1,4 @@
+import { beginPart, holdPart } from "./component-preview-helper.mjs";
 import { holdHarvest } from "./hold-preview-helper.mjs";
 import { chromePath } from "./scripts/browser.mjs";
 import { chromium } from "playwright";
@@ -8,7 +9,7 @@ const browser = await chromium.launch({
 });
 const page = await browser.newPage({
   viewport: { width: 1360, height: 800 },
-  deviceScaleFactor: 0.65,
+  deviceScaleFactor: process.env.FAST_PREVIEW ? 0.4 : 0.65,
 });
 const errors = [];
 page.on("pageerror", (e) => {
@@ -64,16 +65,16 @@ async function tool(id) {
   for (const part of [...heads[id], "plantCord"]) {
     const action = "makeComponent:" + part + ":1";
     await page.locator(`[data-op="${action}"] .quest-cue`).waitFor();
-    await click(action);
-    await wait((p) => p[part] === 1);
+    await holdPart(page, action, () => wait((p) => p[part] === 1));
     assert.equal((await state()).craft, null);
   }
   await shot("ready-" + id);
-  await click("craftTool:" + id);
+  const release = await beginPart(page,"craftTool:" + id);
   const badge = page.locator(".craft-status");
   if (id === "axe") {
     await page.locator(".axe-motion[data-process=assemble]").waitFor();
     await wait((p) => p.craft?.elapsed >= 10);
+    await release();
     await shot("working");
     await click("close");
     await page.keyboard.down("d");
@@ -84,8 +85,12 @@ async function tool(id) {
     assert.notEqual(moved.x, paused.x);
     assert.equal(moved.craft.elapsed, paused.craft.elapsed);
     await page.keyboard.up("d");
+    await page.keyboard.press("i");
+    await holdPart(page,"holdComponent:axe",()=>page.locator(".axe-result").waitFor());
+    await click("close");
   } else {
     await page.locator(".axe-result").waitFor();
+    await release();
     await page.locator('.axe-result [data-op^="equip:"]').click();
     await wait((p) => p.equipped[id] === id);
     assert.equal(
@@ -110,6 +115,14 @@ async function tool(id) {
 async function harvest(label, k) {
   await holdHarvest(page, marker(label), k);
   await gather("Pick up " + k, k);
+  const outstanding = await page.evaluate(material =>
+    JSON.parse(localStorage["maple.world.7"]).drops.some(d=>d.kind===material),k);
+  if (outstanding) {
+    // The first pickup may already have advanced the quest marker.
+    const before = (await state())[k];
+    await page.keyboard.press("f");
+    await wait(p=>p[k]>before);
+  }
 }
 try {
   // Step the same simulation four times per interval on slow software renderers.
@@ -161,23 +174,33 @@ try {
   await gather("Gather grass", "fiber");
   await gather("Pick flint", "flintStone");
   await gather("Gather grass", "fiber");
+  await marker("Inspect resin").click();
+  await page.locator(".pine-card").waitFor();
+  const tree=(await state()).activePine;
+  await holdPart(page,"gatherResin:loosen:"+tree,()=>op("gatherResin:collect:"+tree).waitFor());
+  await holdPart(page,"gatherResin:collect:"+tree,()=>wait(p=>p.treeResin===1));
   await tool("spear");
   await click("home");
   await page.waitForTimeout(800);
   await page.locator(".hunt:visible").first().click();
   await wait((p) => p.toolCondition.spear.hp < 80);
   await page.keyboard.down("Space");
-  await wait((p) => p.notice.includes("collect the hides"));
+  await page.getByText("Harvest boar",{exact:true}).first().waitFor();
   await page.keyboard.up("Space");
   await page.keyboard.press("f");
-  await wait((p) => p.hide === 2);
+  await page.locator(".harvest-panel").waitFor();
+  const id=await page.locator(".harvest-panel").getAttribute("data-drop");
+  for(const k of ["hide","rawSinew"])
+    await holdPart(page,"processCarcass:"+k+":"+id,()=>wait(p=>p[k]>0));
+  await click("close");
   await page.reload();
   await page.locator("footer button").first().waitFor();
   const p = await state();
   assert.equal(p.hide, 2);
   assert.equal(p.rawSinew, 1);
-  assert.equal(p.toolCondition.axe.parts.cord.hp, 88);
-  assert.equal(p.toolCondition.axe.hp, 88);
+  // Twelve hits for two trees, then one scrape for resin.
+  assert.equal(p.toolCondition.axe.parts.cord.hp, 87);
+  assert.equal(p.toolCondition.axe.hp, 87);
   assert.equal(p.toolCondition.hammer.hp, 140);
   await click("inventory");
   await shot("gear");

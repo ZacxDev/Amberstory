@@ -1,4 +1,5 @@
 import { industryRecipes, queueCapacity } from "./industry";
+import { partStation } from "./workshop-parts";
 import { makeAction } from "./order-picker";
 import { orderRows } from "./industry-ui";
 import { recipePicture } from "./recipe-preview.ts";
@@ -86,21 +87,7 @@ function bench(p: Player, btn: Button, thumb: Thumb) {
       : `<div class="bench-lesson">${thumb("spear")}<div><b>Reed’s practice spear · Optional</b>
     <small>${!Object.hasOwn(p.questHistory, "repair") ? "Make a binding, then put the spare in the work slot to repair it." : "Salvage the spare to learn your first improvements."}</small></div>
     ${spare ? btn("practice", "Take practice spear", "Take spare", space(p) ? "" : "Free a pack slot") : ""}</div>`;
-  const parts = (Object.keys(partRecipes) as Part[])
-    .filter((key) => knowsPart(p, key))
-    .map((key) =>
-      recipeCard(
-        art(key),
-        (key === "spearhead" ? "Stone spearhead" : itemName(key)) +
-          " · " +
-          available(p, key),
-        p,
-        partCost(p, key),
-        makeAction(p, site, key, "craftPart:" + key),
-        key,
-      ),
-    )
-    .join("");
+  const parts = partCards(p, "bench");
   const ammo = (["arrow", "bow"] as const)
     .filter(
       (key) =>
@@ -139,6 +126,23 @@ function bench(p: Player, btn: Button, thumb: Thumb) {
       )
     : "";
   return `<div class="station-recipes">${lumber}<h3 class="craft-family">Parts</h3>${parts}${ammo||axe?'<h3 class="craft-family">Assembly</h3>':""}${ammo}${axe}</div>` + lesson;
+}
+function partCards(p: Player, station: "bench" | "forge") {
+  return (Object.keys(partRecipes) as Part[])
+    .filter((key) => partStation(key) === station && knowsPart(p, key))
+    .map((key) =>
+      recipeCard(
+        art(key),
+        (key === "spearhead" ? "Stone spearhead" : itemName(key)) +
+          " · " +
+          available(p, key),
+        p,
+        partCost(p, key),
+        makeAction(p, stationSite(p)!, key, "craftPart:" + key),
+        key,
+      ),
+    )
+    .join("");
 }
 function recipeCard(
   icon: string,
@@ -189,7 +193,7 @@ function forge(w: World, p: Player, btn: Button, thumb: Thumb) {
         key,
       ),
     )
-    .join("")}</div>`;
+    .join("")}<h3 class="craft-family">Parts</h3>${partCards(p, "forge")}</div>`;
 }
 export function workshopPanel(w: World, p: Player, btn: Button, thumb: Thumb) {
   const station = gearStation(p);

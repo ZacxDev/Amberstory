@@ -5,7 +5,7 @@ import { fieldLabels } from "./party.ts";
 import { slots, catalog, type Condition } from "./equipment.ts";
 import { validSlots, isSpecial } from "./chests.ts";
 import { validCraft } from "./tools.ts";
-import { validWeapons } from "./weapons.ts";
+import { restoreWeapons, validWeapons } from "./weapons.ts";
 import { validEscort } from "./escort.ts";
 import { packs, isMaterial, type Stack } from "./inventory.ts";
 import { kitSlots } from "./armory.ts";
@@ -92,6 +92,7 @@ export function validControl(
     if (r.fallen && r.hp !== 0) return false;
     const body = r.body;
     if (!body) continue;
+    restoreWeapons(body);
     if (
       r.controlled ||
       p.bot ||

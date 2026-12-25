@@ -20,6 +20,7 @@ const labels: Record<Skill, string> = {
   logging: "Logging",
   combat: "Combat",
   archery: "Archery",
+  throwing: "Throwing",
   looting: "Looting",
   carrying: "Carrying",
   fitness: "Fitness",

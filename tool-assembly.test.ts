@@ -18,7 +18,7 @@ for (const tool of toolSlots) {
       const run = preset("fresh"),
         w = run.world,
         p = w.players[0];
-      Object.assign(p, { wood: 2, stone: 4, fiber: 4, flintStone: 2 });
+      Object.assign(p, { wood: 2, stone: 4, fiber: 4, flintStone: 2, treeResin:2 });
       const start = () => command(w, p, { op: "craftTool", key: tool });
       const part = (key: string, n = 60) => {
         command(w, p, { op: "makeComponent", key });
@@ -41,6 +41,10 @@ for (const tool of toolSlots) {
       assert.equal(p[head], 1);
       const saved = decodeRun(encodeRun(run)).world,
         q = saved.players[0];
+      advance(saved, 20);
+      assert.equal(q.craft?.elapsed, 59);
+      assert.equal(q[head], 1);
+      command(saved, q, { op:"holdComponent", key:tool });
       tick(saved);
       const i = q.bag.findIndex((item) => item?.id === tool);
       assert.deepEqual(q.bag[i]?.tool, assembleTool(tool, "plantCord"));

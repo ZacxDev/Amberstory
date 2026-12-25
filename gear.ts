@@ -1,4 +1,4 @@
-import { benchParts,isWorkshopPart,partNames } from "./workshop-parts.ts";
+import { benchParts,forgeParts,isWorkshopPart,partNames,partStation } from "./workshop-parts.ts";
 import { clearWorkSlot } from "./work-slot.ts";
 import {isHaftWeapon} from "./weapons.ts";
 import { awardStation } from "./station-xp.ts";
@@ -686,6 +686,7 @@ export function finishForge(w: World, p: Player, id: ForgeItem) {
 
 export const partRecipes = {
   ...benchParts,
+  ...forgeParts,
   binding: { fiber: 2 },
   spearhead: { stone: 2, wood: 1 },
   fitting: { copper: 1, wood: 1 },
@@ -752,7 +753,7 @@ export function partReason(p: Player, id: string) {
   if (!knowsPart(p, id))
     return "Upgrade the Hafting Bench or Leatherworker’s Frame to Tier 2";
   return (
-    stationReason(p, "bench") ||
+    stationReason(p, partStation(id)) ||
     outputReason(p, id) ||
     missingParts(p, partCost(p, id))
   );
@@ -766,7 +767,9 @@ export function finishPart(w: World, p: Player, id: Part) {
     p,
     "Collect " +
       (isWorkshopPart(id)?partNames[id]:id === "spearhead" ? "stone spearhead" : id) +
-      " at the Carpenter’s Bench",
+      (partStation(id) === "forge"
+        ? " at Ember’s forge"
+        : " at the Carpenter’s Bench"),
   );
 }
 export const improvementRecipes = [
@@ -804,6 +807,9 @@ export const improveCost = (g: Gear): Cost =>
       : { binding: 1, fitting: 1 };
 export function salvageValue(g: Gear): Cost {
   if (g.material) return { [craftedPart(g)]: 1 };
+  // Ember's own work gives back one of its ingredients, never new metal.
+  if (g.source === "Town forge" && Object.hasOwn(forgeRecipes, g.id))
+    return { [forgeRecipes[g.id as ForgeItem].ore ? "ore" : "leather"]: 1 };
   const n = 1 + rarities.indexOf(g.rarity);
   if (g.id === "spear") return { spearhead: n };
   if (isTool(g.id) || catalog[g.id].armor > 0) return { fitting: n };

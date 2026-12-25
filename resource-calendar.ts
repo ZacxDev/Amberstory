@@ -50,6 +50,23 @@ export function maturityTicks(n: Deposit) {
   );
 }
 
+// A flood or low water uncovers another nodule after half a year to a year.
+// Hash the harvest itself: the simulation's evolving loot RNG stays untouched
+// and a replay of the same world gives the same dates.
+export const flintDays = { least: 180, most: 360 };
+export function flintReturn(w: Pick<World, "t" | "terrain">, index: number) {
+  let h = (w.terrain.seed ^ Math.imul(index + 1, 0x9e3779b1) ^ w.t) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0;
+  h = (h ^ (h >>> 16)) >>> 0;
+  const spread = (flintDays.most - flintDays.least) * dayTicks;
+  return w.t + flintDays.least * dayTicks + (h % (spread + 1));
+}
+export const harvestReady = (w: World, n: World["nodes"][number]) =>
+  n.kind === "flintStone"
+    ? flintReturn(w, w.nodes.indexOf(n))
+    : w.t + maturityTicks(n);
+
 // Whole game days and hours, rounded up. A partially grown node stays unavailable
 // until the simulation releases it, even if the client receives a late snapshot.
 export function growthTime(ticks: number) {

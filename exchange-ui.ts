@@ -36,7 +36,7 @@ function grid(
     if (!s) return start + "></div>";
     const name = s.tool?.parts ? toolNames[headTool[s.tool.parts.head.id]] : s.gear ? gearTitle(s.gear) : itemName(s.id);
     const label =
-      name + " ×" + s.amount + (s.tool ? " · " + s.tool.hp + " uses" : "");
+      name + " ×" + s.amount + (s.tool ? " · Durability " + s.tool.hp : "");
     const action = enabled
       ? `role="button" tabindex="0" data-item="${s.id}" data-stack-key="${stackKey(s)}" data-amount="${s.amount}"`
       : "";

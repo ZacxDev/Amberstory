@@ -109,7 +109,7 @@ try {
     await disabled.evaluate((el) => getComputedStyle(el).cursor),
     /svg.*12 2, not-allowed/,
   );
-  await hover(disabled, "Assemble");
+  await hover(disabled, "Hold to assemble");
   await shot("disabled");
   assert.deepEqual(errors, []);
   console.log(

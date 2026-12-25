@@ -510,9 +510,9 @@ export function gearControls(
           ? `<button class="guide-recipe" data-op="guideService:${op}" aria-label="Guide me · ${escape(label)}">${icon(Compass)}</button>`
           : "") +
         (op === "bindAxe"
-          ? `<small>Fit a stone head with a woven binding · ${maxUses("axe", { ...item.tool!, woven: true })} uses</small>`
+          ? `<small>Fit a stone head with a woven binding · Durability ${maxUses("axe", { ...item.tool!, woven: true })}</small>`
           : op === "repairTool" && id === "axe"
-          ? `<small>Keep the handle. Fit a stone head and fiber cord · ${maxUses("axe", { ...item.tool!, woven: undefined })} uses${item.tool?.woven ? " · Removes woven binding" : ""}</small>`
+          ? `<small>Keep the handle. Fit a stone head and fiber cord · Durability ${maxUses("axe", { ...item.tool!, woven: undefined })}${item.tool?.woven ? " · Removes woven binding" : ""}</small>`
           : op === "upgradeTool"
           ? item.tool?.parts ? "<small>Double the handle’s lifetime. The head and cord keep their wear.</small>" : "<small>At a Carpenter’s Bench, double maximum durability and fully restore this tool." +
             (id === "hammer" ? " Adds one level of hammer power." : "") +

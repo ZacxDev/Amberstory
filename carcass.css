@@ -1,0 +1,304 @@
+.woodland dialog[data-panel="carcass"] {
+  width: min(96vw, 510px);
+  max-width: 96vw;
+  max-height: 94dvh;
+  padding: 14px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.harvest-panel {
+  color: #57321b;
+  font-size: 14px;
+  --pull: 0;
+  --contact: 0;
+  --work: 0;
+}
+.harvest-stage {
+  position: relative;
+  isolation: isolate;
+  height: 166px;
+  overflow: hidden;
+  border: 3px solid #623a21;
+  border-radius: 14px;
+  background:
+    linear-gradient(#142717a6, transparent 68%),
+    url("/art/vale-town.webp") 40% 32% / 230% auto;
+  box-shadow: inset 0 0 20px #301e12aa;
+}
+.harvest-name,
+.harvest-count {
+  position: absolute;
+  top: 9px;
+  color: #fff5d0;
+  text-shadow: 0 2px 2px #2f1d0b;
+  z-index: 1;
+}
+.harvest-name {
+  left: 13px;
+  font:
+    700 19px Lora,
+    serif;
+}
+.harvest-count {
+  right: 12px;
+  font-size: 12px;
+  background: #332211a6;
+  padding: 3px 8px;
+  border-radius: 15px;
+}
+.harvest-animal {
+  position: absolute;
+  bottom: 10%;
+  left: 3%;
+  width: 51%;
+  height: 67%;
+}
+.harvest-animal img,
+.harvest-board img,
+.harvest-action img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 2px #2a1a1266);
+}
+.harvest-animal::before {
+  content: "";
+  position: absolute;
+  inset: 68% 0 0;
+  border-radius: 50%;
+  background: #482d1588;
+  filter: blur(5px);
+}
+.harvest-board {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  right: 3%;
+  width: 44%;
+  height: 59px;
+  bottom: 17%;
+  border: 2px solid #48290f;
+  background: var(--grain), linear-gradient(#d39a50, #905424);
+  border-radius: 12px;
+  box-shadow:
+    0 5px #572e15,
+    0 10px 7px #39251588,
+    inset 0 0 0 2px #f5bd6b;
+}
+.harvest-board span {
+  width: 30%;
+  height: 80%;
+}
+.harvest-board [data-done="true"] {
+  opacity: 0.2;
+  filter: grayscale(1);
+}
+.harvest-board [data-active="true"] {
+  transform: scale(calc(1 + var(--pull) * 0.18));
+  filter: drop-shadow(0 0 4px #ffeb93);
+}
+.harvest-action {
+  display: none;
+  position: absolute;
+  height: 63px;
+  width: 44px;
+  bottom: 43%;
+  left: 69%;
+  transform-origin: 50% 80%;
+}
+.harvest-panel:not([data-active=""]) .harvest-action {
+  display: block;
+}
+.harvest-panel[data-active="hide"] .harvest-action,
+.harvest-panel[data-active="fur"] .harvest-action,
+.harvest-panel[data-active="wool"] .harvest-action {
+  left: 56%;
+}
+.harvest-panel[data-active="rawMeat"] .harvest-action {
+  left: 81%;
+}
+.harvest-action img {
+  transform: rotate(162deg);
+}
+.harvest-action i {
+  position: absolute;
+  bottom: 0;
+  left: 14%;
+  height: 19px;
+  width: 70%;
+  opacity: var(--contact);
+  background: #ffefad;
+  clip-path: polygon(
+    0 48%,
+    42% 38%,
+    52% 0,
+    61% 39%,
+    100% 49%,
+    62% 61%,
+    50% 100%,
+    39% 60%
+  );
+}
+.harvest-panel[data-motion="hide"] .harvest-action {
+  transform: translate(calc(var(--pull) * -19px), calc(var(--contact) * 20px))
+    rotate(-28deg);
+}
+.harvest-panel[data-motion="cord"] .harvest-action {
+  transform: translateY(calc(var(--pull) * -16px + 12px)) rotate(12deg);
+}
+.harvest-panel[data-motion="cord"] [data-piece="rawSinew"] {
+  transform: scaleY(calc(1 + var(--pull) * 0.45));
+}
+.harvest-panel[data-motion="cut"] .harvest-action {
+  transform: translateY(calc(var(--contact) * 28px - 10px))
+    rotate(calc(-38deg + var(--pull) * 32deg));
+}
+.harvest-kit,
+.harvest-hint {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 39px;
+  font-size: 13px;
+}
+.harvest-kit img {
+  width: 26px;
+  height: 28px;
+  object-fit: contain;
+}
+.harvest-part {
+  display: grid;
+  grid-template-columns: 53px minmax(0, 1fr) 126px;
+  gap: 12px;
+  align-items: center;
+  padding: 10px;
+  margin-bottom: 6px;
+  background: linear-gradient(120deg, #fff7df, #f5dfaf);
+  border: 1px solid #c89153;
+  border-radius: 11px;
+  box-shadow: 0 2px #9156222e;
+}
+.harvest-part img {
+  width: 100%;
+  height: 48px;
+  object-fit: contain;
+}
+.harvest-part b {
+  font:
+    700 16px Lora,
+    serif;
+}
+.harvest-part small {
+  display: block;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.harvest-part progress {
+  display: block;
+  width: 100%;
+  height: 9px;
+  accent-color: #4f712a;
+}
+.harvest-part[data-active="true"] {
+  border-color: #b57721;
+  box-shadow: inset 0 0 0 2px #f2c469;
+}
+.harvest-part[data-done="true"] {
+  background: #e0e5b8;
+  border-color: #a3ae70;
+}
+.harvest-part[data-done="true"] img {
+  opacity: 0.6;
+}
+.woodland dialog .harvest-part button {
+  height: 44px;
+  justify-content: center;
+  transform: none;
+  padding: 5px;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.woodland dialog .harvest-part button:enabled {
+  background: linear-gradient(#598246, #355827);
+  color: #fff6cd;
+}
+.woodland dialog .harvest-part[data-done="true"] button {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: #34572a;
+  opacity: 1;
+  filter: none;
+}
+.harvest-hint {
+  justify-content: center;
+  min-height: 28px;
+  text-align: center;
+  color: #754921;
+}
+dialog[data-panel="carcass"] #feedback {
+  min-height: 36px;
+  margin-top: 4px;
+  font-size: 13px;
+}
+@media (max-width: 480px) {
+  .woodland dialog[data-panel="carcass"] {
+    padding: 9px;
+  }
+  .harvest-stage {
+    height: 132px;
+  }
+  .harvest-part {
+    grid-template-columns: 38px minmax(0, 1fr) 98px;
+    gap: 7px;
+    padding: 7px;
+  }
+  .harvest-part b {
+    font-size: 14px;
+  }
+  .harvest-kit,
+  .harvest-hint,
+  .harvest-part button {
+    font-size: 12px;
+  }
+  .harvest-part small {
+    font-size: 10px;
+  }
+  .harvest-count {
+    font-size: 11px;
+    right: 6px;
+  }
+  .harvest-name {
+    font-size: 16px;
+    left: 8px;
+  }
+  .harvest-action {
+    width: 36px;
+    height: 47px;
+  }
+  .harvest-board {
+    height: 44px;
+  }
+}
+/* Receipts may expire mid-hold. They must not recenter the input rows. */
+.woodland dialog[data-panel="carcass"] {
+  margin-block-start: max(3dvh, calc(50dvh - 318px));
+}
+dialog[data-panel="carcass"] #feedback {
+  height: 40px;
+  margin: 4px 0 0;
+  overflow-y: auto;
+}
+.harvest-part small {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  justify-content: space-between;
+}
+.harvest-part output {
+  float: none;
+  white-space: nowrap;
+}

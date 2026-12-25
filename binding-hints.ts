@@ -16,7 +16,7 @@ const labels: Record<string, Action> = {
   Shift: "roll",
 };
 const touch: Partial<Record<Action, string>> = {
-  inventory: "Inventory",
+  inventory: "Character",
   pickup: "Pick up",
   flip: "Flip",
   jump: "Jump",

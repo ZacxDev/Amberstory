@@ -116,3 +116,21 @@ test("cord strength changes plank speed, retaining fractional work across a chec
     assert.equal(q.toolCondition.axe!.parts?.head.hp, 159);
   }
 });
+
+test("holding continues a batch, release and checkpoint reload preserve partial work", () => {
+  const run = preset("fresh"), w = run.world, p = w.players[0];
+  p.flintStone = 3;
+  command(w,p,{op:"makeComponent",key:"flake",i:3});
+  step(w,53);
+  command(w,p,{op:"releaseComponent",key:"flake"});
+  step(w,60);
+  assert.deepEqual([p.flake,p.flintStone,p.craft?.elapsed,p.craft?.batches],[1,2,13,2]);
+  command(w,p,{op:"holdComponent",key:"flake"});
+  step(w,10);
+  const saved = decodeRun(encodeRun(run)).world, q=saved.players[0];
+  step(saved,60);
+  assert.equal(q.craft?.elapsed,23);
+  command(saved,q,{op:"holdComponent",key:"flake"});
+  step(saved,57);
+  assert.deepEqual([q.flake,q.flintStone,q.craft],[3,0,null]);
+});

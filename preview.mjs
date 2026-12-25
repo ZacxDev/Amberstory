@@ -1,3 +1,4 @@
+import { holdPart } from "./component-preview-helper.mjs";
 import {holdHarvest} from "./hold-preview-helper.mjs";
 import { chromePath } from "./scripts/browser.mjs";
 import { prepareGathering } from "./preview-kit.mjs";
@@ -182,12 +183,14 @@ try {
     .evaluate((el) => el.click());
   await text(p, "Hold Space to fight");
   await p.keyboard.down("Space");
-  await p
-    .locator('#toast .quantity-label:has([data-material="hide"])')
-    .filter({ hasText: "2" })
-    .waitFor();
+  await p.getByText("Harvest boar", {exact:true}).first().waitFor();
   await p.keyboard.up("Space");
   await p.keyboard.press("f");
+  const panel = p.locator(".harvest-panel");
+  await panel.waitFor();
+  const harvestId = await panel.getAttribute("data-drop");
+  await holdPart(p,"processCarcass:hide:"+harvestId,()=>panel.locator('[data-portion="hide"][data-done="true"]').waitFor());
+  await click(p,"close");
   await text(p, "Tan your hides");
   await p.locator(".hunt:visible").first().waitFor({ state: "hidden" });
   await p.getByRole("button", { name: "Open rack", exact: true }).click();
@@ -200,7 +203,7 @@ try {
   await shot(p, "rack-timer");
   await collect.waitFor({ timeout: 80000 });
   await collect.click();
-  await click(p, "loadHide");
+  await p.locator('.pack-pane [data-item="hide"]').first().click({modifiers:["Shift"]});
   await collect.waitFor({ timeout: 80000 });
   await collect.click();
   await click(p, "close");
@@ -285,10 +288,7 @@ try {
   await p
     .getByRole("button", { name: "Open weaving station", exact: true })
     .click();
-  await click(p, "craftBasket");
-  await p.keyboard.down("Space");
-  await p.locator(".station-output [data-item=basket]").waitFor();
-  await p.keyboard.up("Space");
+  await holdPart(p,"craftBasket",()=>p.locator(".station-output [data-item=basket]").waitFor());
   await p
     .locator("[data-side=other][data-item=basket]")
     .click({ modifiers: ["Shift"] });

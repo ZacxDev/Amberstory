@@ -18,6 +18,7 @@ const effort = {
   Mining: [2.2, 2.2],
   Melee: [2.5, 2.5],
   Archery: [1.5, 1.5],
+  Throwing: [1.8, 1.8],
   Jumping: [1.6, 1.6],
   Rolling: [1.8, 1.8],
 } as const;
@@ -39,6 +40,7 @@ export function playerActivity(p: Player, t: number): Activity {
     if (p.action === "axe") return "Chopping";
     if (p.action === "pickaxe") return "Mining";
     if (p.action === "bow") return "Archery";
+    if (p.action === "throw") return "Throwing";
     if (p.action === "gather") return "Gathering";
     if (p.action) return "Melee";
   }

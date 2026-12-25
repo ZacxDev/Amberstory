@@ -16,6 +16,8 @@ export const lots = {
   tinOre: { amount: 3, buy: 9, sell: 4 },
   charcoal: { amount: 4, buy: 7, sell: 3 },
   ore: { amount: 5, buy: 14, sell: 7 },
+  // Quarried far away and carried in. Dear, but it never runs out.
+  flintStone: { amount: 3, buy: 12, sell: 4 },
   reed: { amount: 3, buy: 6, sell: 3 },
   fern: { amount: 2, buy: 4, sell: 2 },
 };

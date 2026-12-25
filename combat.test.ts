@@ -24,7 +24,7 @@ for (const [kind, item, tool] of [
       kind +
         (take
           ? " shares a two-piece early pickup across reload"
-          : " merges one loose piece into the final stack"),
+          : " keeps a loose piece separate from the final stack"),
       (t) => {
         const initial = world(),
           hero = initial.players[0];
@@ -62,14 +62,38 @@ for (const [kind, item, tool] of [
           continueHarvest(w, p);
           tick(w);
         }
-        assert.equal(w.drops.length, 1);
-        assert.equal(w.drops[0].amount, take ? 4 : 6);
+        assert.equal(w.drops.length, take ? 1 : 2);
+        if (!take) {
+          assert.equal(w.drops[0], first);
+          assert.ok(dist(first,w.drops[1]) >= 60);
+          assert.notEqual(first.id,w.drops[1].id);
+          command(w,p,pickup);
+          assert.equal(p[item],1);
+          assert.equal(w.drops.length,1);
+        }
+        assert.equal(w.drops[0].amount, take ? 4 : 5);
         command(w, p, { op: "pickup" });
         assert.equal(p[item] + q[item], 6);
         assert.equal(p.xp, resources[kind].hits + 4 + 10);
         assert.equal(w.drops.length, 0);
       },
     );
+
+test("a harvest can finish without any loose stack", t => {
+  const w = world(), p = w.players[0];
+  withTools(p, ["axe"]);
+  const tree = w.nodes.find(n => n.kind === "tree" && n.zone === p.zone)!;
+  Object.assign(p, { x:tree.x, y:tree.y });
+  t.mock.method(Math,"random",()=>0.95);
+  command(w,p,{op:"go",key:"tree",x:tree.x,y:tree.y});
+  for (let i=0; i<120 && !tree.ready; i++) {
+    continueHarvest(w,p);
+    tick(w);
+  }
+  assert.ok(tree.ready);
+  assert.equal(tree.loose,undefined);
+  assert.deepEqual(w.drops.map(d=>d.amount),[6]);
+});
 
 function duel(kind: string, x = 100) {
   const w = world(),

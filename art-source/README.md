@@ -148,3 +148,19 @@ The built-in image generator used the original upright tools and flint parts to 
 ## Workshop components
 
 [Workshop parts](workshop-parts.png) uses the painted stone, copper and bronze tools as references. The image generator was asked for a transparent four-by-four atlas of unhafted axe, pick, hammer and spear heads in copper and bronze, followed by a bow stave, whittled shaft, iron point, bow plate, three weights and a looped bowstring. The source was doubled using nearest-neighbor sampling before baking to retain the thin pick tips. Keep the custom cut positions in sheets.json.
+
+## Game meat
+
+`game-meat.png` is a single transparent square inventory sprite. Generated with the built-in image tool using the original style and equipment references. Prompt summary — A boneless, rounded triangular cut of uncooked game meat. Coral red with ivory marbling and a sepia outline, elevated view with stepped pixel clusters and warm light from the upper left. No props or background.
+
+## Regional game
+
+`resting-game.png` is a two-by-two sheet of resting fox, muskrat, hare and goat poses. The built-in image tool used the original style sheet and a contact sheet of existing wildlife and materials. Prompt summary — Peaceful side views with folded legs, eyes closed and chins low, matching Amberstory’s warm painted outlines. Transparent square cells, no scenery or shadows.
+
+## Pine resin
+
+`pine-resin.png` is a transparent two-by-two sheet generated with the built-in image tool. The original style reference and a contact sheet of the existing tree, branch, hide, fern, honeycomb, plant cord, flint and sap guided the rendering. Prompt summary — A tall forest pine with a visible trunk, irregular amber nuggets resting on a folded green leaf, deeply furrowed chestnut bark, and a cluster of congealed golden droplets. Four separate painted sprites with honey-lit highlights and stepped sepia outlines. No container.
+
+## Hunting and field dressing
+
+The built-in image generator produced two transparent sheets using the original style and equipment sheets, the existing buck, resting hare and meat as visual references. The first prompt requested four matching left-facing walking poses of an antlerless spotted doe, isolated bone, forked antler and feather icons, and peacefully curled woodland animals with eyes closed. The second prompt requested sleeping chipmunk, pigeon, frog, owl, eagle and rabbit in two rows. Both use warm upper-left light, fine sepia edges and transparent margins. The harvested antler uses raw-antler to preserve the earlier antler sprite.

@@ -401,6 +401,11 @@ export function createControls(hooks: Hooks) {
       down("pad" + i, "cancel");
       return;
     }
+    // Keep all standard buttons available and allow an explicit binding to replace the chord.
+    if (i===3 && pressed.has(6) && !menu && !prefs.map.toggleWeapon.pad) {
+      down("pad"+i,"toggleWeapon");
+      return;
+    }
     const match = conflict(prefs.map, "pad", padKeys[i]);
     if (match) down("pad" + i, match.action);
   }
@@ -421,6 +426,7 @@ export function createControls(hooks: Hooks) {
       connected = !!pad;
       if (!connected) {
         for (const i of pressed) release("pad" + i);
+        window.dispatchEvent(new Event("padrelease"));
         pressed.clear();
         moveStick = stick();
         aimStick = stick();
@@ -457,7 +463,10 @@ export function createControls(hooks: Hooks) {
           switchDevice("gamepad");
           if (dir !== i) padButton(i);
         }
-      } else if (pressed.delete(i)) release("pad" + i);
+      } else if (pressed.delete(i)) {
+        if (i === 0) window.dispatchEvent(new Event("padrelease"));
+        release("pad" + i);
+      }
     }
     if (dir >= 0 && (dir !== lastDirection || now >= repeat)) {
       padButton(dir);

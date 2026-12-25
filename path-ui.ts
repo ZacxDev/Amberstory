@@ -10,7 +10,7 @@ import type { World, Player, Point } from "./world";
 import "./path-ui.css";
 
 export const pathLink = () =>
-  `<button class="lighting-link path-link" data-op="paths" aria-label="Paths">${art("trail-sign-town")}Paths <small>Dirt · Cobblestone</small></button>`;
+  `<button class="lighting-link path-link" data-op="paths" aria-label="Paths">${art("trail-sign-town")}Paths</button>`;
 
 type Session = {
   world: () => World;

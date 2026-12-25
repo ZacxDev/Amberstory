@@ -76,10 +76,7 @@ try {
   await click("inventory");
   await equip(0);
   assert.equal((await state()).equipped.body, "scout");
-  await click("shop");
-  await click("browse:body");
-  await shot("outfitter");
-  await click("bags");
+  assert.equal(await page.locator('[data-op="shop"]').count(),0);
   await page.evaluate(() => {
     window.dispatchEvent(new Event("pagehide"));
     const w = JSON.parse(localStorage["maple.world.7"]);
@@ -141,7 +138,7 @@ try {
   await worn("beret").waitFor();
   assert.deepEqual(errors, []);
   console.log(
-    "Hat customization, equipped gear, world drops, pickup, pack persistence, outfitter, stack splitting, dropping, merging and large pack scrolling passed",
+    "Hat customization, equipped gear, world drops, pickup, pack persistence, stack splitting, dropping, merging and large pack scrolling passed",
   );
 } finally {
   await browser.close();

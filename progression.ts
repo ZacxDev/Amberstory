@@ -6,6 +6,7 @@ export const skillNames = [
   "leadership",
   "combat",
   "archery",
+  "throwing",
   "looting",
   "carrying",
   "fitness",

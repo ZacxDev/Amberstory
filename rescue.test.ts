@@ -139,6 +139,7 @@ test("a ranged boar attack needs ammunition and credits the volley only on a kil
     p = w.players[0],
     b = w.boars[0];
   p.equipped.ranged = "bow";
+  p.aimSeed = 1; // Both practice shots land.
   p.x = b.x - 280;
   p.y = b.y;
   assert.ok(dist(p, b) > 250);

@@ -1,3 +1,6 @@
+import {closePine} from "./pine-resin.ts";
+import { stopProcessing } from "./carcass.ts";
+import { forgetHold } from "./active-craft.ts";
 import { catalog, slots, isTool, type Slot } from "./equipment.ts";
 import { isMaterial, materials, wagonItem, type Stack } from "./inventory.ts";
 import { skillNames } from "./progression.ts";
@@ -26,6 +29,7 @@ const personalKeys = [
   "gold",
   "gems",
   "craft",
+  "weaponMode", "readyThrow", "readyMelee", "aimSeed",
   "meleeSlot",
   "weaponXP",
   "pack",
@@ -285,6 +289,10 @@ function takeOver(p: Player, r: Resident) {
 function transfer(w: World, p: Player, target: Resident) {
   const current = activeResident(p) ?? (p.founder ??= makeFounder(p));
   if (current === target) return;
+  forgetHold(p);
+  closePine(p);
+  stopProcessing(p);
+  p.activeCarcass=0;
   closeChest(p);
   parkCart(p);
   // A manual station session belongs to the departing member. The order

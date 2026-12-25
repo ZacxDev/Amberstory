@@ -83,7 +83,7 @@ try {
   const hero = await advance();
   assert.equal(hero.action, "flail");
   assert.equal(hero.weaponXP.flail, 1);
-  await click("skills");
+  await page.keyboard.press("k");
   await page
     .locator("[data-family=flail]")
     .getByText(/1\/4 XP/)

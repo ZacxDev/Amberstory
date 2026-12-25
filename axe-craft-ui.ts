@@ -10,7 +10,7 @@ const steps = {
 };
 
 export function axeProcess() {
-  return '<ol class="axe-process" aria-label="Make a stone axe">' +
+  return '<ol class="axe-process" aria-label="Axe assembly">' +
     axeStages.map(({ id, label, detail }) => {
       const [part, image] = steps[id];
       return `<li tabindex="0" aria-label="${label}. ${detail}" data-tip="${detail}">${art(image)}${part}</li>`;

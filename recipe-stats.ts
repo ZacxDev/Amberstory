@@ -115,9 +115,7 @@ export function recipeStats(p: Player, key: string, cord?: Cord) {
       rows: [],
       note:
         kitDescription({ id, uid: "", hp: recipe.hp, locked: false }) +
-        " · " +
-        recipe.hp +
-        " uses",
+        " · Durability " + recipe.hp,
       ranges: [],
     };
   }
@@ -169,7 +167,7 @@ export function recipeStats(p: Player, key: string, cord?: Cord) {
         candidate.rarity +
         (candidate.material ? " · " + candidate.material : "")
       : "Standard · Lv 1",
-    equipped: current === "axe" && p.toolCondition.axe?.parts ? "Flint axe" : current ? (worn?.name ?? catalog[current].name) : "Empty slot",
+    equipped: current && isTool(current) && p.toolCondition[current]?.parts ? toolNames[current] : current ? (worn?.name ?? catalog[current].name) : "Empty slot",
     rows,
     note: forge
       ? "Guaranteed stats above. Rolls 2–3 distinct bonuses."

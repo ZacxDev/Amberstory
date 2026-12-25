@@ -147,6 +147,8 @@ test("Boar melee and bow train on actual hits only. Broken weapons cannot train.
   attackBoar(w, p, b);
   assert.equal(p.weaponXP.axe, 1);
   p.equipped.ranged = "bow";
+  command(w, p, { op: "readyWeapon", key: "bow" });
+  p.aimSeed = 1;
   p.arrow = 2;
   const target = { x: p.x + 200, y: p.y, kind: "slime" };
   assert.ok(rangedHit(w, p, target) > 0);

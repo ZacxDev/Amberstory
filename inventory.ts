@@ -40,7 +40,14 @@ export const materials = [
   "driedSinew",
   "sinewCord",
   ...workshopParts,
-
+  "rawMeat",
+  "huntingKnife",
+  "treeResin",
+  "branch",
+  "pebble",
+  "bone",
+  "antler",
+  "flightFeather",
 ] as const;
 export type Material = (typeof materials)[number];
 export const emptyStock = () => ({
@@ -78,6 +85,14 @@ export const emptyStock = () => ({
   driedSinew: 0,
   sinewCord: 0,
   ...emptyParts(),
+  rawMeat: 0,
+  huntingKnife: 0,
+  treeResin: 0,
+  branch: 0,
+  pebble: 0,
+  bone: 0,
+  antler: 0,
+  flightFeather: 0,
 });
 export const materialArt = {
   wood: "tree",
@@ -114,6 +129,14 @@ export const materialArt = {
   driedSinew: "driedSinew",
   sinewCord: "sinewCord",
   ...partArt,
+  rawMeat: "rawMeat",
+  huntingKnife: "flint-knife",
+  treeResin: "treeResin",
+  branch: "branch",
+  pebble: "pebble",
+  bone: "bone",
+  antler: "raw-antler",
+  flightFeather: "feather",
 } as const satisfies Record<Material, string>;
 export const packs = [
   { name: "Field pouch", bonus: 0 },
@@ -164,6 +187,10 @@ export const materialName = (id: Material | "gold") =>
   id === "axeHead" ? "Flint axe head" :
   id === "plantCord" ? "Plant cord" :
   id === "sinewCord" ? "Sinew cord" :
+  id === "rawMeat" ? "Raw meat" :
+  id === "flightFeather" ? "Feather" :
+  id === "huntingKnife" ? "Knife durability" :
+  id === "treeResin" ? "Raw tree resin" :
   id === "rawSinew" ? "Raw sinew" :
   id === "driedSinew" ? "Dried sinew" :
   id === "copperOre"
@@ -213,6 +240,17 @@ export function subtract(p: Player, i: number, n: number) {
   stack.amount -= n;
   if (!stack.amount) p.bag[i] = null;
 }
+// A branch is usable as wood, but a log cannot be thrown as a branch.
+// Keep physical stacks distinct for transfers, equipment and recovery.
+const substitute = (k: Material) =>
+  k === "wood" ? "branch" : k === "stone" ? "pebble" : undefined;
+export function bagTotal(p: Pick<Player, "bag">, k: Material) {
+  const alt = substitute(k);
+  let total = 0;
+  for (const stack of p.bag)
+    if (stack && (stack.id === k || stack.id === alt)) total += stack.amount;
+  return total;
+}
 // Material totals used by recipes, quests and network snapshots are derived from
 // the slots. Spending consumes later stacks first without shifting other items.
 export function bindBag(p: Player) {
@@ -230,22 +268,27 @@ export function bindBag(p: Player) {
   if (migrate) {
     p.bag = [];
     for (const id of old ?? []) addStack(p, id, 1);
-    for (const k of materials) addStack(p, k, p[k]);
+    for (const k of materials) addStack(p, k, p[k] ?? 0);
   }
   for (const k of materials) {
     Object.defineProperty(p, k, {
       enumerable: true,
       configurable: true,
-      get: () => p.bag.reduce((n, s) => (s?.id === k ? n + s.amount : n), 0),
+      get: () => bagTotal(p, k),
       set: (amount: number) => {
         let diff = p[k] - amount;
         if (diff < 0) return addStack(p, k, -diff);
-        for (let i = p.bag.length - 1; i >= 0 && diff > 0; i--) {
-          const s = p.bag[i];
-          if (s?.id !== k) continue;
-          const n = Math.min(diff, s.amount);
-          subtract(p, i, n);
-          diff -= n;
+        if (!diff) return;
+        // Spend regular wood or stone first, saving throwable stacks for last.
+        for (const id of [k, substitute(k)]) {
+          if (!id || !diff) break;
+          for (let i = p.bag.length - 1; i >= 0 && diff > 0; i--) {
+            const s = p.bag[i];
+            if (s?.id !== id) continue;
+            const n = Math.min(diff, s.amount);
+            subtract(p, i, n);
+            diff -= n;
+          }
         }
       },
     });
@@ -257,26 +300,40 @@ export const hasStorage = (p: Player) =>
     ? Object.keys(p.bins).some((id) => id !== "overflow")
     : p.buildings.length > 0;
 export const accessible = (p: Player) => hasStorage(p) && atHome(p);
-export const available = (p: Player, k: Material) =>
-  p[k] + (accessible(p) ? p.storage[k] : 0);
+export function available(p: Player, k: Material) {
+  const alt = substitute(k);
+  return p[k] + (accessible(p) ? p.storage[k] + (alt ? p.storage[alt] : 0) : 0);
+}
+
+const paymentOrder = [...new Set<Material>(["branch", "pebble", ...materials])];
 
 // Validate all ingredients before spending any. Town supplies are used first.
 export function spend(p: Player, cost: Partial<Record<Material, number>>) {
-  if (materials.some((k) => available(p, k) < (cost[k] ?? 0))) return false;
   for (const k of materials) {
+    const alt = substitute(k);
+    if (available(p, k) < (cost[k] ?? 0) + (alt ? cost[alt] ?? 0 : 0)) return false;
+  }
+  // Pay specific inputs before flexible ones to avoid counting a stack twice.
+  for (const k of paymentOrder) {
     const amount = cost[k] ?? 0;
+    if (!amount) continue;
     const stored = accessible(p) ? Math.min(amount, p.storage[k]) : 0;
     if (k === "food" && stored) trackSpending(p, stored);
     p.storage[k] -= stored;
-    p[k] -= amount - stored;
+    const alt = substitute(k);
+    const extra = alt && accessible(p) ? Math.min(amount - stored, p.storage[alt]) : 0;
+    if (alt) p.storage[alt] -= extra;
+    p[k] -= amount - stored - extra;
   }
   return true;
 }
 export function deposit(p: Player, k: Material) {
   if (wagonItem(k)) return;
   if (k === "arrow") recordDelivery(p, p[k]);
-  p.storage[k] += p[k];
-  p[k] = 0;
+  const alt = substitute(k);
+  const count = p[k] - (alt ? p[alt] : 0);
+  p.storage[k] += count;
+  p[k] -= count;
 }
 
 // Count deposits only after the personal crafting milestone.

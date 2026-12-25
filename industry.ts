@@ -1,5 +1,6 @@
-import { benchParts,bowCost,partNames } from "./workshop-parts.ts";
-import { craftInterruption } from "./active-craft.ts";
+import { benchParts,bowCost,forgeParts,isForgePart,partNames } from "./workshop-parts.ts";
+import { releaseUnattended, returnLoad, validLoad, type Load } from "./craft-supply.ts";
+import { craftInterruption, holdLoom, loomHeld, releaseLoom } from "./active-craft.ts";
 import { assemblyCost, assemblyTicks, flintAxe, validFlintAxe } from "./axe-model.ts";
 import { maxUses, tickCraft, toolError } from "./tools.ts";
 import { arrowReason, ownsBow } from "./tutorial.ts";
@@ -235,11 +236,13 @@ export const industryRecipes: Record<string, IndustryRecipe> = {
   greaves: forgePattern("greaves", "Greaves"),
   sabatons: forgePattern("sabatons", "Sabatons"),
   ...Object.fromEntries(Object.entries(benchParts).map(([id,cost])=>[id,{id,kind:"bench",name:partNames[id as keyof typeof benchParts],cost,ticks:80,amount:1,level:1}])),
+  ...Object.fromEntries(Object.entries(forgeParts).map(([id,cost])=>[id,{id,kind:"forge",name:partNames[id as keyof typeof forgeParts],cost,ticks:80,amount:1,level:1}])),
   ...workingEnds,
   ...smithRecipes,
 };
 
 export type IndustryOrder = {
+  load?: Load;
   key: string;
   mode: "quantity" | "maintain" | "process";
   count: number;
@@ -267,6 +270,18 @@ export function newIndustry(): IndustryState {
   };
 }
 export const queueLimit = 6;
+// Iron points and bow plates were once bench orders. Drop those rows from old
+// saves and hand back anything a resident had already fetched for them.
+export function retireBenchForging(p: Player) {
+  for (const b of [...p.buildings, ...(p.rubble ?? [])]) {
+    const st = b.industry;
+    if (b.kind !== "bench" || !st?.queue.some((o) => isForgePart(o.key)))
+      continue;
+    for (const o of st.queue) if (isForgePart(o.key)) returnLoad(p, o);
+    st.queue = st.queue.filter((o) => !isForgePart(o.key));
+    if (!st.queue.length) st.manual = false;
+  }
+}
 export const manualOnly = (key: string) =>
   key === "bow" || key === "arrow" || industryRecipes[key]?.kind === "forge";
 export const orderCost = (p: Player, key: string) =>
@@ -355,7 +370,7 @@ export function validIndustryOutput(b: Site, s: Stack) {
   );
 }
 
-export function validIndustry(b: Site) {
+export function validIndustry(b: Site, p?:Player) {
   const st = b.industry;
   if (st === undefined) return true;
   return (
@@ -374,6 +389,9 @@ export function validIndustry(b: Site) {
       (o, i) =>
         !!o &&
         matches(b, o.key) &&
+        (o.load === undefined || (i===0 && generalCraft(industryRecipes[o.key]) &&
+          !manualOnly(o.key) && validLoad(o, p ? orderCost(p,o.key) : industryRecipes[o.key].cost) &&
+          (!p || p.founder?.id===o.load.worker || p.residents.some(r=>r.id===o.load!.worker)))) &&
         (!manualOnly(o.key) || (!o.delegate && o.mode === "quantity")) &&
         (!townWorkshop(b.kind) || o.delegate || o.mode === "quantity") &&
         typeof o.delegate === "boolean" &&
@@ -394,6 +412,7 @@ const materialNames: Partial<Record<Material, string>> = {
   pickHead: "pickaxe head",
   hammerHead: "hammer head",
   spearPoint: "spear point",
+  treeResin: "tree resin",
   axeHead: "flint axe head",
   plantCord: "plant cord",
   copperOre: "copper ore",
@@ -616,9 +635,15 @@ export function industryStatus(p: Player, b: Site) {
   const st = b.industry,
     o = st?.queue[0];
   if (!st || !o) return b.finished?.some(Boolean) ? "Ready to collect" : "Idle";
+  if (st.paused) return "Paused";
+  if(o.load) {
+    const worker=p.residents.find(a=>a.id===o.load?.worker) ?? (p.founder?.id===o.load.worker ? p.founder : undefined);
+    if(worker)return worker.name+" · "+worker.status;
+  }
   const reason = blocked(p, b, o);
   if (reason) return reason;
   const r = industryRecipes[o.key];
+  if (b.kind==="weaver" && !o.delegate && !st.manual) return "Hold to weave";
   if (r.passive && o.elapsed && !needsFuel(st, r))
     return b.kind === "kiln" ? "Making charcoal" : "Smelting";
   if (o.delegate && generalCraft(r)) {
@@ -651,6 +676,7 @@ export function industryStatus(p: Player, b: Site) {
 // town without consuming anything from a distant pack, even after a reload.
 export function recoverIndustry(p: Player, b: Site, atSite = false) {
   const o = b.industry?.queue[0];
+  if (o) returnLoad(p,o);
   if (!o?.elapsed) return;
   const r = industryRecipes[o.key];
   if (!r.passive) return;
@@ -759,16 +785,21 @@ function finish(w: World, p: Player, b: Site, o: IndustryOrder) {
 const staffed = new WeakMap<Site, number>();
 export function residentOrder(p: Player, b: Site, t: number) {
   const o = b.industry?.queue[0];
-  if (!o?.delegate || staffed.get(b) === t || blocked(p, b, o)) return;
-  const recipe = industryRecipes[o.key];
-  if (generalCraft(recipe)) return recipe;
+  if (!o || staffed.get(b)===t || b.industry!.paused || manualOnly(o.key) || satisfied(p,o))return;
+  const recipe=industryRecipes[o.key];
+  if (!generalCraft(recipe) || recipeReason(p,b,o.key) || outputReason(p,b,recipe,o.delegate))return;
+  if (b.uid && (p.craft?.station===b.uid || p.cart.station===b.uid))return;
+  if (recipe.id==="handcart" && b.finished?.filter(s=>s?.id==="wheel").length!==2)return;
+  if (!o.delegate && b.industry!.manual && atStation(p,b) && !p.craft && !p.cart.job &&
+    !craftInterruption(p,t) && (b.kind==="weaver" ? loomHeld(p,b) : !blocked(p,b,o)))return;
+  return recipe;
 }
 export function residentCraft(w: World, p: Player, b: Site, r: Resident) {
   const recipe = residentOrder(p, b, w.t);
   if (
     !recipe ||
     !p.buildings.includes(b) ||
-    !p.residents.includes(r) ||
+    (!p.residents.includes(r) && p.founder!==r) ||
     !jobUnlocked(p, "craft") ||
     r.specialty ||
     r.job !== "craft" ||
@@ -784,6 +815,8 @@ export function residentCraft(w: World, p: Player, b: Site, r: Resident) {
   const axe = splitter && activeTool(splitter);
   const rate = axe && "amount" in axe ? cuttingRate(axe.gear?.material, axe.tool) : 1;
   const order = b.industry!.queue[0];
+  if(!order.load || order.load.worker!==r.id ||
+    Object.entries(orderCost(p,order.key)).some(([id,amount])=>(order.load!.items[id as Material]??0)<amount))return false;
   staffed.set(b, w.t);
   working(
     r,
@@ -794,7 +827,11 @@ export function residentCraft(w: World, p: Player, b: Site, r: Resident) {
       ? "Sewing"
       : "Crafting",
   );
-  advance(w, p, b, order, workRate(splitter ?? r) * rate);
+  order.elapsed+=stationStep(b,order.elapsed,workRate(splitter ?? r)*rate);
+  if(order.elapsed>=recipe.ticks){
+    delete order.load;
+    finish(w,p,b,order);
+  }
   if (!order.elapsed && splitter) wearKit(splitter, "tool");
   if (!order.elapsed && needsCraftHammer(recipe)) wearKit(r, "tool");
   return true;
@@ -846,6 +883,7 @@ function manualReady(w: World, p: Player, b: Site, online: boolean) {
   return (
     online &&
     b.industry!.manual &&
+    (b.kind !== "weaver" || loomHeld(p,b)) &&
     atStation(p, b) &&
     !p.craft &&
     !p.cart.job &&
@@ -854,7 +892,12 @@ function manualReady(w: World, p: Player, b: Site, online: boolean) {
 }
 function runStation(w: World, p: Player, b: Site, online: boolean) {
   const st = b.industry!;
-  if (st.paused || !st.queue.length) return;
+  if (online && st.queue[0]) releaseUnattended(p,st.queue[0],w.t);
+  if (b.kind==="weaver" && st.manual && (!loomHeld(p,b)||!online||!atStation(p,b)||st.paused||!st.queue.length)) {
+    if(loomHeld(p,b))releaseLoom(p);
+    st.manual=false;
+  }
+  if (st.paused || !st.queue.length || staffed.get(b)===w.t || st.queue[0].load) return;
   // A target met by another station should never starve later finite orders.
   if (satisfied(p, st.queue[0])) {
     const next = st.queue.findIndex((o) => !satisfied(p, o));
@@ -919,6 +962,7 @@ export function tickIndustry(w: World, p: Player, online = true) {
 }
 
 const commands = new Set([
+  "industryWeave",
   "industryTake",
   "industryQueue",
   "industryMaintain",
@@ -984,11 +1028,24 @@ export function industryCommand(w: World, p: Player, c: Command) {
         resumeAt: w.t,
       };
     } else return fail("Unknown job");
+    returnLoad(p,o);
     b.industry!.queue.shift();
     return true;
   }
   const st = b.industry ?? newIndustry();
   switch (op) {
+    case "industryWeave": {
+      if (b.kind!=="weaver" || key!=="basket" || st.paused || p.craft || p.cart.job) return true;
+      if (!st.queue.length) industryCommand(w,p,{op:"industryQueue",key,i:1,y});
+      const loom=b.industry,first=loom?.queue[0];
+      if (!loom || !first || first.key!==key || first.mode!=="quantity")return true;
+      returnLoad(p,first);
+      if (industryReason(p,b,key))return true;
+      first.delegate=false;
+      activate(p,b);
+      holdLoom(p,loom);
+      return true;
+    }
     case "industryQueue":
     case "industryMaintain":
     case "industryProcess": {
@@ -1022,7 +1079,7 @@ export function industryCommand(w: World, p: Player, c: Command) {
       if (merge) last.count += count;
       else st.queue.push({ key, mode, count, elapsed: 0, delegate: !!x });
       b.industry = st;
-      if (!x) activate(p, b);
+      if (!x && b.kind!=="weaver") activate(p, b);
       break;
     }
     case "industryAdjust":
@@ -1049,6 +1106,7 @@ export function industryCommand(w: World, p: Player, c: Command) {
         const head = st.queue[0];
         if ((!i || !x) && head.elapsed && industryRecipes[head.key].passive)
           return fail("Finish or cancel the loaded batch first");
+        if(!i||!x)returnLoad(p,head);
         st.queue.splice(x, 0, st.queue.splice(i, 1)[0]);
       } else if (op === "industryCancel") {
         if (!i) recoverIndustry(p, b, true);
@@ -1063,16 +1121,19 @@ export function industryCommand(w: World, p: Player, c: Command) {
           return fail("Keep this order assigned to a resident");
         if (o.elapsed && industryRecipes[key].passive && !!x !== o.delegate)
           return fail("Finish or cancel this loaded batch first");
+        returnLoad(p,o);
         o.delegate = !!x;
         if (x && industryRecipes[o.key].heat) st.autoFuel = true;
-        if (!x) activate(p, b);
+        if (!x && b.kind!=="weaver") activate(p, b);
       }
       break;
     }
     case "industryPause":
       st.paused = !!x;
+      if(st.paused && st.queue[0])returnLoad(p,st.queue[0]);
       break;
     case "industryWork":
+      if (b.kind==="weaver")return true;
       if (x) {
         b.industry = st;
         activate(p, b);
@@ -1103,7 +1164,7 @@ export function industryCommand(w: World, p: Player, c: Command) {
 }
 
 // Explicitly transfer one personal batch. Walking away merely interrupts
-// personal work. Station queue orders have their own Hand off command.
+// personal work. Retain the older command for interrupted legacy jobs.
 export function handoffWork(w: World, p: Player) {
   const wheel = p.cart.job === "wheel";
   const job = p.craft;
@@ -1114,7 +1175,7 @@ export function handoffWork(w: World, p: Player) {
       !matches(b,key) || manualOnly(key) || recipeReason(p,b,key))
     return note(w,p,"Return to the workstation to hand off this craft");
   const line = b.industry ?? newIndustry();
-  if (line.queue.length >= queueLimit || line.queue[0]?.elapsed)
+  if (line.queue.length >= queueLimit || line.queue[0]?.elapsed || line.queue[0]?.load)
     return note(w,p,"Finish the current order or free a queue slot");
   const recipe = industryRecipes[key];
   line.queue.unshift({

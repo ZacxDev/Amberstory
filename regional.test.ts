@@ -223,6 +223,10 @@ test("Gathering and hunting validate local range, tools and renewable supplies",
   const i = animals.findIndex((a) => a.id === "goat");
   Object.assign(p, animalPoint(i, w.t));
   fieldAction(w, p, "wild-" + i);
+  assert.equal(p.field.pouch.wool ?? 0, 0);
+  command(w,p,{op:"pickup"});
+  command(w,p,{op:"processCarcass",key:"wool",i:p.activeCarcass});
+  for(let n=0;n<40;n++)tick(w);
   assert.equal(p.field.pouch.wool, 1);
   assert.equal(animalPresent(w, i, p.zone), false);
 });

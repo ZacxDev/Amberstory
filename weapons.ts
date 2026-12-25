@@ -24,21 +24,35 @@ export const weaponNames: Record<WeaponFamily, string> = {
 };
 export const isHaftWeapon = (id: string): id is "club" | "flail" =>
   id === "club" || id === "flail";
+export type Loose = "branch" | "pebble";
+export type Throwable = Loose | "spear";
 export function weaponState() {
   return {
     meleeSlot: "spear" as Tool,
+    weaponMode: "auto" as "auto" | "melee" | "ranged",
+    readyMelee: null as Loose | null,
+    readyThrow: null as Throwable | null,
+    aimSeed: 0,
     weaponXP: Object.fromEntries(weaponFamilies.map((id) => [id, 0])) as Record<
       WeaponFamily,
       number
     >,
   };
 }
-export function restoreWeapons(p: Player) {
+export function restoreWeapons(p: ReturnType<typeof weaponState>) {
+  p.weaponMode ??= "auto";
+  p.readyMelee ??= null;
+  p.readyThrow ??= null;
+  p.aimSeed ??= 0;
   p.meleeSlot ??= "spear";
   p.weaponXP ??= weaponState().weaponXP;
 }
-export function validWeapons(p: Pick<Player,"weaponXP"|"meleeSlot">) {
+export function validWeapons(p: ReturnType<typeof weaponState>) {
   return (
+    ["auto", "melee", "ranged"].includes(p.weaponMode) &&
+    (p.readyMelee === null || p.readyMelee === "branch" || p.readyMelee === "pebble") &&
+    (p.readyThrow === null || p.readyThrow === "branch" || p.readyThrow === "pebble" || p.readyThrow === "spear") &&
+    Number.isSafeInteger(p.aimSeed) && p.aimSeed >= 0 && p.aimSeed <= 0xffffffff &&
     isTool(p.meleeSlot) &&
     !!p.weaponXP &&
     typeof p.weaponXP === "object" &&

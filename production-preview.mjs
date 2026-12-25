@@ -67,6 +67,8 @@ try {
   const label = (text) =>
     page.locator(`#places .production[aria-label^="${text}"]:visible`);
   await label("Tanning").waitFor();
+  assert.equal(await label("Tanning").innerText(), "");
+  assert.equal(await label("Tanning").evaluate(e=>getComputedStyle(e,"::before").content),"none");
   const pickup = page.getByRole("button", {
     name: "Collect leather",
     exact: true,

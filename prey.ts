@@ -5,10 +5,11 @@ import { onLand } from "./terrain.ts";
 import { names, dist, type Player, type Point, type World } from "./world.ts";
 
 type Species = "rabbit" | "deer";
-const health = { rabbit: 16, deer: 24 };
-type Prey = Point & {
+const health = { rabbit: 12, deer: 24 };
+export type Prey = Point & {
   zone: string;
   kind: Species;
+  buck?: boolean;
   hp: number;
   left: boolean;
   stride: number;
@@ -34,6 +35,7 @@ export function spawnPrey(towns: string[]): Prey[] {
       return {
         zone,
         kind,
+        ...(kind === "deer" ? { buck: i === 2 } : {}),
         x,
         y,
         hp: health[kind],
@@ -48,14 +50,24 @@ export function spawnPrey(towns: string[]): Prey[] {
   );
 }
 
-export function startle(w: World, p: Player, a?: Prey) {
+export function startle(w: World, p: Player, a?: Prey, audible = true) {
   if (!a?.hp || a.zone !== p.zone || a.fleeUntil > w.t) return;
   a.fleeUntil = w.t + 13;
   a.goal = null;
-  emit(w, { type: "wildlife", source: a.kind, zone: a.zone, x: a.x, y: a.y });
+  if (audible) emit(w, { type: "wildlife", source: a.kind, zone: a.zone, x: a.x, y: a.y });
 }
 
-// For future weapon impacts. No input command supplies damage or awards loot.
+// Old worlds did not store sex. The two deer in each region have stable
+// opposite index parity, so visiting, saving and switching never reroll it.
+export const isBuck = (a: Prey, i: number) =>
+  a.kind === "deer" && (a.buck ?? i % 2 === 0);
+
+export function awareness(p: Player, t: number, base: number) {
+  if (p.motion.rollUntil > t || p.motion.jumpUntil > t || p.anim > t)
+    return base + 55;
+  return p.target ? base + 28 : base;
+}
+
 export function hitPrey(w: World, p: Player, a: Prey, damage: number) {
   if (
     !a.hp ||
@@ -114,7 +126,7 @@ export function tickPrey(w: World, connected?: Set<number>) {
     const closest = local.reduce((near, p) =>
       dist(p, a) < dist(near, a) ? p : near,
     );
-    if (dist(closest, a) < 35) startle(w, closest, a);
+    if (dist(closest, a) < awareness(closest, w.t, a.kind === "rabbit" ? 116 : 135)) startle(w, closest, a, false);
     const pursued = hunter && dist(hunter, a) < 310;
     const threat = pursued ? hunter : closest;
     if (w.t < a.fleeUntil || pursued) {

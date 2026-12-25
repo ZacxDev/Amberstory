@@ -26,6 +26,35 @@ export function makeAction(
   delegate = false,
 ) {
   const r = industryRecipes[key];
+  if (key === "basket") {
+    const order = b.industry?.queue[0];
+    const needed = Object.entries(r.cost).some(
+      ([k, n]) =>
+        available(p, k as Material) + (order?.load?.items[k as Material] ?? 0) <
+        n,
+    );
+    const why =
+      recipeReason(p, b, key) ||
+      (b.industry?.paused
+        ? "Resume the queue first"
+        : order && order.mode !== "quantity"
+          ? "Resident order"
+          : order && needed
+            ? "Waiting for supplies"
+            : p.craft || p.cart.job
+              ? "Finish the current craft first"
+              : "");
+    const label = b.industry?.manual
+      ? "Keep holding"
+      : needed && !order
+        ? "Queue basket"
+        : order && needed
+          ? "Queued"
+          : "Hold to weave";
+    return `<span class="make-split" data-queue-key="basket" data-delegate="0">
+      <button type="button" data-op="craftBasket" aria-label="${label}${why ? " · " + why : ""}" ${why ? "disabled" : ""}>${label}</button>
+      <button type="button" data-op="orderOptions:basket" aria-label="Queue baskets" aria-haspopup="dialog">${icon(ChevronDown)}</button></span>`;
+  }
   const why =
     recipeReason(p, b, key) ||
     (!queueCapacity(p, b, key, delegate) ? "Order limit reached" : "");
@@ -59,7 +88,7 @@ export function bindOrders(
     e.stopPropagation();
     const b = station(),
       key = split.dataset.queueKey!;
-    if (!b) return;
+    if (!b || button.dataset.op === "craftBasket") return;
     const address = stationAddress(player(), b),
       r = industryRecipes[key];
     let mode = 0;

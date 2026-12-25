@@ -25,9 +25,10 @@ import {
   axeTicks,
   wovenAxeCost,
 } from "./axe-craft.ts";
+import { isCampCraft, campReason, finishCampCraft, campRecipes, type CampCraft } from "./camp-cooking.ts";
 import { stationSite } from "./stations.ts";
 import { working } from "./activity.ts";
-import { craftInterruption } from "./active-craft.ts";
+import { craftInterruption, componentHeld, holdComponent, requiresHold } from "./active-craft.ts";
 import { awardStation, stationStep } from "./station-xp.ts";
 import {
   cuttingRate,
@@ -108,6 +109,7 @@ type Craft = {
   batches?: number;
   station?: number;
   id:
+    | CampCraft
     | "plank"
     | ComponentKey
     | Tool
@@ -121,6 +123,7 @@ type Craft = {
   resumeAt: number;
 };
 export function craftDuration(job: Pick<Craft, "id" | "cord">) {
+  if (isCampCraft(job.id)) return campRecipes[job.id].ticks;
   return isComponent(job.id)
     ? componentRecipes[job.id].ticks
     : job.cord
@@ -143,7 +146,8 @@ export function validCraft(job: Craft | null, tick: number) {
         job.batches <= 99 &&
         !isTool(id) &&
         id !== "bow")) &&
-    (isTool(id) ||
+    ((isCampCraft(id) && job.station === undefined && job.batches === undefined) ||
+      isTool(id) ||
       isComponent(id) ||
       isPart(id) ||
       forgeItems.some((item) => item === id) ||
@@ -234,7 +238,7 @@ export function availableToolIndex(p: Player, id: Tool) {
 }
 export function toolError(p: Player, id: Tool) {
   if (p.bot) return "";
-  const name = catalog[id].name.toLowerCase();
+  const name = (p.wornGear[id]?.name ?? toolNames[id]).toLowerCase();
   if (p.equipped[id] !== id)
     return (
       "Press I to " +
@@ -245,7 +249,7 @@ export function toolError(p: Player, id: Tool) {
   if (!p.toolCondition[id]?.hp) {
     if (p.wornGear[id])
       return Object.hasOwn(p.questHistory, "patrol")
-        ? "Worn out · Select the item in Inventory for service"
+        ? "Worn out · Select the item in Character for service"
         : "Worn out · Press I to equip or craft a spare";
     return "Worn out · Press I to repair your " + name;
   }
@@ -265,7 +269,7 @@ export function wearTool(w: World, p: Player, id: Tool) {
       p.wornGear[id]
         ? toolError(p, id)
         : (state.parts ? toolNames[id] : catalog[id].name) +
-            " worn out · Repair in Inventory",
+            " worn out · Repair in Character",
     );
   } else if (state.hp === maxUses(id, state) / 5)
     note(
@@ -378,6 +382,7 @@ export function craftTool(
       resumeAt: w.t,
       cord: "plantCord",
     };
+    holdComponent(p, true);
     return;
   }
   if (!spend(p, recipe(op, key))) return;
@@ -427,8 +432,11 @@ export function tickCraft(w: World, p: Player, order?: object) {
   if (!job) return;
   const key = job.id;
   job.paused =
+    (!order && requiresHold(job) && !componentHeld(job) && "Hold to continue") ||
     craftInterruption(p, w.t, order ?? job) ||
-    (key === "plank"
+    (isCampCraft(key)
+      ? campReason(p, key)
+      : key === "plank"
       ? plankReason(p)
       : isComponent(key)
         ? componentReason(p, key)
@@ -474,7 +482,8 @@ export function tickCraft(w: World, p: Player, order?: object) {
   job.elapsed = Math.min(duration, before + step);
   const final = job.elapsed === duration;
   if (final && !isTool(key)) {
-    if (isComponent(key)) {
+    if (isCampCraft(key)) finishCampCraft(w,p,key);
+    else if (isComponent(key)) {
       const recipe = componentRecipes[key];
       spend(p, recipe.cost);
       addStack(p, key, 1);
@@ -534,6 +543,7 @@ export function tickCraft(w: World, p: Player, order?: object) {
 }
 
 function materialLock(p: Player, cost: Cost, output?: ComponentKey) {
+  if (cost.treeResin && !available(p,"treeResin")) return "Gather resin from a standing pine";
   for (const [k, amount] of Object.entries(cost))
     if (available(p, k as Material) < amount)
       return "Gather the missing materials";
@@ -615,10 +625,12 @@ export function axeCommand(
       resumeAt: w.t,
       batches: Math.max(1, i),
     };
+    holdComponent(p, true);
   } else if (op === "assembleAxe" && isCord(key)) {
     const reason = assemblyLock(p, key, tool);
     if (reason) return note(w, p, reason);
     p.craft = { id: tool, cord: key, elapsed: 0, paused: "", resumeAt: w.t };
+    holdComponent(p, true);
   } else if (op === "axeService") {
     const reason = axeServiceLock(p, key, i, tool);
     if (reason) return note(w, p, reason);

@@ -23,6 +23,21 @@ function advance(w: World, until: () => boolean, limit = 450) {
   );
 }
 
+export function gatherResin(w:World) {
+  const p=w.players[0];
+  const targets=questTargets(w,p,["treeResin"],true);
+  const i=w.nodes.findIndex(n=>targets.has(n)),pine=w.nodes[i];
+  assert.ok(pine,"Find a resin-bearing pine");
+  const before=p.treeResin;
+  command(w,p,{op:"go",key:"resin-"+i,x:pine.x,y:pine.y});
+  advance(w,()=>p.activePine===i);
+  for(const key of ["loosen","collect"]){
+    command(w,p,{op:"gatherResin",key,i});
+    advance(w,()=>!p.resinStep);
+  }
+  assert.equal(p.treeResin,before+1);
+}
+
 function opening(w: World) {
   const p = w.players[0];
   const gather = (kind: string) => {
@@ -64,6 +79,7 @@ function opening(w: World) {
       (d) => d.zone === p.zone && d.kind === item && !d.loose,
     );
     assert.ok(drop, item);
+    if (site.loose) command(w,p,{op:"pickup",i:site.loose.id});
     command(w, p, { op: "go", x: drop.x, y: drop.y });
     advance(w, () => !p.target);
     command(w, p, { op: "pickup", i: drop.id });

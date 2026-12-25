@@ -1,3 +1,4 @@
+import { applyNodeChanges } from "./node-updates.ts";
 // Use a disposable room, independent of browser storage and other towns.
 import { createRoom, roomSocket } from "./room-preview-helper.mjs";
 import { defaultLook, encodeLook } from "./appearance.ts";
@@ -12,6 +13,10 @@ const connect = async () => {
   socket.on("message", (data) => {
     const next = JSON.parse(data.toString());
     if (!next.state) return;
+    if (next.changes) {
+      applyNodeChanges(frame.state.nodes, next.changes);
+      next.state.nodes = frame.state.nodes;
+    }
     frame = next;
     if (frame.id !== undefined) {
       assert.equal(frame.id, owner.id);
@@ -36,7 +41,6 @@ const command = (op, params = {}) =>
   socket.send(JSON.stringify({ op, ...params }));
 try {
   await connect();
-  const nodes = frame.state.nodes;
   command("look", { key: encodeLook(defaultLook()) });
   await until(() => player().customized);
   for (const [key, item] of [
@@ -71,7 +75,8 @@ try {
   const elapsed = player().craft.elapsed;
   assert.ok(elapsed >= before);
   await until(() => frame.state.t > player().craft.resumeAt + elapsed + 7);
-  assert.ok(player().craft.elapsed > elapsed);
+  assert.equal(player().craft.elapsed, elapsed);
+  command("holdComponent", { key: "hammer" });
   await until(() => player().crafted.hammer);
   console.log(
     "Room crafting, effort sync, disconnect pause, reconnect and completion passed",

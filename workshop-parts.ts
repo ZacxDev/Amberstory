@@ -4,9 +4,16 @@ export const benchParts = {
   bowStave: { wood: 3 },
   bowstring: { fiber: 3 },
   spearShaft: { wood: 2 },
+};
+// Blue ore is only worked hot, so its parts belong at Ember's forge.
+export const forgeParts = {
   ironPoint: { ore: 2 },
   bowPlate: { ore: 1, plank: 1 },
 };
+export const isForgePart = (id: string): id is keyof typeof forgeParts =>
+  Object.hasOwn(forgeParts, id);
+export const partStation = (id: string) =>
+  isForgePart(id) ? "forge" : "bench";
 export const headMaterials = {
   stone: {
     axe: "stoneEdge",

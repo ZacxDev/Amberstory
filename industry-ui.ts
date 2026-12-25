@@ -74,8 +74,8 @@ function queuePanel(p: Player, b: Site) {
   const busy =
     industryRecipes[st.queue[0].key].passive && st.queue[0].elapsed > 0;
   return `<div class="work-queue"><div class="queue-head"><strong>Queue · ${st.queue.length}/${queueLimit}</strong>
- ${!st.queue[0].delegate && !st.manual ? command("industryWork", "Resume work", "Work") : ""}
- ${command("industryPause", st.paused ? "Resume" : "Pause", icon(st.paused ? Play : Pause) + (st.paused ? " Resume" : " Pause"))}
+ ${b.kind!=="weaver" && !st.queue[0].delegate && !st.manual ? command("industryWork", "Resume work", "Work") : ""}
+ ${command("industryPause", st.paused ? "Resume" : "Pause", icon(st.paused ? Play : Pause))}
  </div>${st.queue
    .map((o, i) => {
      const key = o.key,
@@ -84,10 +84,10 @@ function queuePanel(p: Player, b: Site) {
      const name = r.name;
      const max = queueCapacity(p, b, key, o.delegate, i);
      const handoff =
-       !(o.elapsed && r.passive) &&
+       !generalCraft(r) && !(o.elapsed && r.passive) &&
        !manualOnly(key) &&
        (!townWorkshop(b.kind) || o.mode === "quantity") &&
-       (o.delegate || generalCraft(r) || flintAssigned(p));
+       (o.delegate || flintAssigned(p));
      const label =
        o.mode === "process"
          ? "All"
@@ -99,7 +99,7 @@ function queuePanel(p: Player, b: Site) {
  <span>${label}</span>
  ${o.mode !== "process" ? command(op("industryMore"), "Increase " + name, icon(Plus), o.count >= max ? "Maximum" : "") : ""}
  ${st.queue.length > 1 ? command(op("industryUp"), "Move " + name + " earlier", icon(ChevronUp), !i || (i === 1 && busy) ? "Already first" : "") + command(op("industryDown"), "Move " + name + " later", icon(ChevronDown), i === st.queue.length - 1 || (!i && busy) ? "Cannot move" : "") : ""}
- ${handoff ? command(op("industryDelegate"), o.delegate ? "Continue yourself" : "Hand off", o.delegate ? "Take over" : "Hand off") : ""}
+ ${handoff ? command(op("industryDelegate"), o.delegate ? "Continue yourself" : "Assign Flint", icon(UserRound) + (o.delegate ? " You" : " Flint")) : ""}
  ${command(op("industryCancel"), "Cancel " + name, icon(X))}</div>`;
    })
    .join("")}</div>`;

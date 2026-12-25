@@ -1,3 +1,6 @@
+import {closePine} from "./pine-resin.ts";
+import { stopProcessing } from "./carcass.ts";
+import { forgetHold } from "./active-craft.ts";
 import { linkTerrain } from "./terrain-state.ts";
 import {
   names,
@@ -72,6 +75,10 @@ export function visiting(w: World, p: Player) {
 
 function disconnect(w: World, p: Player) {
   p.offline = true;
+  forgetHold(p);
+  closePine(p);
+  stopProcessing(p);
+  p.activeCarcass=0;
   closeChest(p);
   wake(p);
   delete p.tradeWith;
@@ -190,6 +197,10 @@ export function freezeTowns(w: World) {
       if (a.until > t) a.until++;
       if (a.fleeUntil > t) a.fleeUntil++;
     }
+  for (const key in w.habitats.game) {
+    const a = w.habitats.game[key];
+    if (frozen.has(key.split("-")[0]) && a.fleeUntil > t) a.fleeUntil++;
+  }
   for (const k in w.habitats.due) {
     const zone = k.startsWith("g:") ? k.split(":")[1] : k.split("-")[0];
     if (frozen.has(zone) && w.habitats.due[k] > t) w.habitats.due[k]++;

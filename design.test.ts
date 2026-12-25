@@ -69,6 +69,7 @@ test("DESIGN · distinct pickups and progress use the same material art", () => 
       copperOre: "Copper ore", tinOre: "Tin ore", flintStone: "Flint",
       pickHead:"Pickaxe head", hammerHead:"Hammer head", spearPoint:"Flint spear point", flake: "Flint flake", axeHead: "Flint axe head", plantCord: "Plant cord",
       sinewCord: "Sinew cord", rawSinew: "Raw sinew", driedSinew: "Dried sinew",
+      flightFeather: "Feather", rawMeat: "Raw meat", huntingKnife: "Knife durability", treeResin:"Raw tree resin",
     };
     const label = isWorkshopPart(k) ? partNames[k] : labels[k] ?? k[0].toUpperCase() + k.slice(1);
     assert.ok(icon.includes('aria-label="'+label+'"'),k);
@@ -91,7 +92,7 @@ test("DESIGN · empty hands, one accessible target per starter ingredient, four 
       [{ wood: 1, axeHead: 1, plantCord: 1 }, 100],
       [{ wood:1, pickHead:1,plantCord:1 }, 100],
       [{wood:1,hammerHead:1,plantCord:1},150],
-      [{wood:1,spearPoint:1,plantCord:1},80],
+      [{wood:1,spearPoint:1,plantCord:1,treeResin:1},80],
     ],
   );
   assert.deepEqual(repairCost, { stone: 1, fiber: 1 });
@@ -187,9 +188,9 @@ test("DESIGN · every animal uses all four left-facing poses, mirroring its hit 
   assert.ok(animalPose("rabbit", true, 0.5, false).lift > 0);
 });
 test("DESIGN · loot and pickup effects use the gathered material sprite", () => {
-  for (const src of ["branch", "tree"] as const)
-    assert.equal(pickupSprite(src), materialSprite.wood);
-  assert.equal(pickupSprite("pebble"), materialSprite.stone);
+  assert.equal(pickupSprite("branch"), "branch");
+  assert.equal(pickupSprite("tree"), materialSprite.wood);
+  assert.equal(pickupSprite("pebble"), materialSprite.pebble);
   assert.equal(pickupSprite("grass"), materialSprite.fiber);
   for (const src of ["plank", "hide", "leather", "ore"] as const)
     assert.equal(pickupSprite(src), materialSprite[src]);

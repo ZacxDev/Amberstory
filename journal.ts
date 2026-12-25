@@ -1,4 +1,5 @@
 import { regions, route as trailRoute, nextExit, valley } from "./geography.ts";
+import { resinAvailable, resinPrompt } from "./pine-resin.ts";
 import { cords, componentRecipes, isComponent, toolHeads,toolNames,fromFlake,recovered } from "./axe-model.ts";
 import { craftDuration } from "./tools.ts";
 import {equippedMelee} from "./weapons.ts";
@@ -524,7 +525,7 @@ export function flintDirection(
     .sort((a, b) => a.length - b.length)[0];
   if (!dest)
     return {
-      tip: "All accessible loose flint is gone. Check stored parts or salvage an axe head.",
+      tip: "No loose flint for now. Buy some at King’s Crossing, salvage an axe head, or wait for the river to uncover more.",
       gather: [],
     };
   const next = dest[1];
@@ -575,7 +576,7 @@ export function objective(
         job.cord ? toolNames[id] : name;
       return goal(
         (job.paused ? "Paused · " : "Crafting ") + label,
-        job.paused || "Work continues while idle. Move to pause.",
+        job.paused || (isComponent(job.id) || job.cord ? "Keep holding to craft. Release to pause." : "Work continues while idle. Move to pause."),
         isComponent(job.id) ? job.id : picture,
         [step(label, Math.floor(job.elapsed / 20), craftDuration(job) / 20)],
         { tool: id, reward: `craft_${id}` },
@@ -630,6 +631,7 @@ export function objective(
       const raw: Cost = {
         ...(needHead && (fromFlake(id) ? (!stock("flake") && {flintStone:1}) : {stone:id==="pickaxe"?2:1})),
         ...(needHandle && {wood:1}), ...(needCord && {fiber:2}),
+        ...(!repair && id==="spear" && {treeResin:1}),
       };
       const missing = materials.filter(k => stock(k)<(raw[k]??0));
       const gathering=repair?"Repair your "+id:id==="axe"?"Gather your bearings":"Gather for your "+id;
@@ -641,8 +643,8 @@ export function objective(
             return goal(gathering,find.tip,"flintStone",[step("Flint")],{tool:id,hint:find.hint,gather:find.gather,reward});
         }
         if(p.zone!==p.name)return home();
-        return goal(gathering,missing.includes("flintStone")?"Look for flint in the gravel beside the river.":"Follow the gold markers to gather by hand.",headId,
-          materials.filter(k=>raw[k]).map(k=>step(k==="wood"?"Branch":k==="fiber"?"Plant fiber":k==="stone"?"Stone":"Flint",stock(k),raw[k])),
+        return goal(gathering,missing.includes("treeResin")?"Look for golden beads on a standing pine. Inspect the resin and loosen it with your axe.":missing.includes("flintStone")?"Look for flint in the gravel beside the river.":"Follow the gold markers to gather by hand.",headId,
+          materials.filter(k=>raw[k]).map(k=>step(k==="wood"?"Branch":k==="fiber"?"Plant fiber":k==="stone"?"Stone":k==="treeResin"?"Tree resin":"Flint",stock(k),raw[k])),
           {gather:missing,tool:id,action:"inventory",reward});
       }
       const part=needHead ? fromFlake(id)&&!stock("flake")?"flake":headId : needCord?"plantCord":undefined;
@@ -652,7 +654,7 @@ export function objective(
         return goal(title,`Press I → Craft → ${toolNames[id]}. ${title}.`,part,[step(title)],guide);
       }
       if(repair)return goal("Repair your "+id,"Inspect the tool and replace each broken part.",headId,[step("Restore the "+id)],guide);
-      return goal("Craft your "+id,"Press I → Craft. Choose a cord and assemble the head and branch.",headId,[step("Assemble "+id)],guide);
+      return goal("Craft your "+id,id === "spear" ? "Press I → Craft. Use one tree resin and your chosen cord with the point and branch." : "Press I → Craft. Choose a cord and assemble the head and branch.",headId,[step("Assemble "+id)],guide);
     }
     const cost: Cost = repairCost;
     const missing = materials.filter((k) => stock(k) < (cost[k] ?? 0));
@@ -690,11 +692,11 @@ export function objective(
       (repair ? "Repair your " : "Craft your ") + id,
       repair
         ? id === "axe"
-          ? "Open Inventory → Craft → Repair axe. Replace the stone head and cord, keeping the handle."
-          : `Open Inventory → Craft and select the equipped ${name} to repair it.`
+          ? "Open Character → Craft → Repair axe. Replace the stone head and cord, keeping the handle."
+          : `Open Character → Craft and select the equipped ${name} to repair it.`
         : id === "axe"
           ? "Assemble the axe head, branch and cord."
-          : `Open Inventory → Craft and craft the ${name}.`,
+          : `Open Character → Craft and craft the ${name}.`,
       picture,
       [...supplies(cost), step((repair ? "Repair " : "Craft ") + id)],
       {
@@ -756,13 +758,13 @@ export function objective(
         (d) =>
           d.zone === p.zone &&
           (d.owner === undefined || d.owner === p.id) &&
-          d.kind === "hide" &&
+          d.kind === "hide" && (!d.carcass || !d.portions || d.portions.some(s=>s.key==="hide"&&!s.done)) &&
           (d.roomId ?? 0) === p.roomId,
       )
     )
       return goal(
         "Collect the hides",
-        "Click the carcass or press F nearby to harvest hides and raw sinew.",
+        "Open the carcass with F nearby, then hold to collect the hides.",
         "hide",
         [hides, leather],
         { reward: "hides" },
@@ -787,13 +789,13 @@ export function objective(
     }
     return goal(
       "Hunt a boar",
-      "Hold on a boar to fight it, then press F nearby to harvest hides and sinew.",
+      "Hold on a boar to fight it, then press F nearby and hold to collect the hides.",
       "boar",
       [hides, leather],
       {
         reward: "hunt",
         hint: "hunt",
-        tip: "Hold on a boar to attack. Press F to harvest hides and sinew.",
+        tip: "Hold on a boar to attack. Press F nearby and hold to collect the hides.",
       },
     );
   }
@@ -1247,8 +1249,9 @@ export function objective(
         );
       if (!levels(p, "weaver")) return gather("weaver");
       if (p.zone !== p.name && !outside) return home();
+      const queued = p.buildings.find(b => b.kind==="weaver" && b.industry?.queue[0]?.key==="basket")?.industry?.queue[0];
       const missing = (["reed", "fern"] as const).filter(
-        (k) => basketCost[k] > stock(k),
+        (k) => basketCost[k] > stock(k) + (queued?.load?.items[k]??0),
       );
       if (missing.length) {
         const depleted =
@@ -1282,12 +1285,12 @@ export function objective(
       if (outside) return home();
       return goal(
         "Weave a gathering basket",
-        "Choose Weave basket at the weaving station. Stay nearby until it finishes.",
+        "Hold to weave at the station, or give a resident the Crafting priority.",
         "weaver",
         [
           step(
             "Weave basket · seconds",
-            p.craft?.id === "basket" ? Math.floor(p.craft.elapsed / 20) : 0,
+            Math.floor((p.craft?.id === "basket" ? p.craft.elapsed : queued?.elapsed ?? 0) / 20),
             craftTicks / 20,
           ),
         ],
@@ -1297,8 +1300,8 @@ export function objective(
           reward: "basketCraft",
           tip:
             p.craft?.id === "basket"
-              ? p.craft.paused || "Stay by the weaving station to continue."
-              : "Click the weaving station to craft a basket.",
+              ? p.craft.paused || "Keep holding to weave."
+              : queued?.load ? "A resident is working on your basket." : "Hold to weave at the station. Release to pause.",
         },
       );
     }
@@ -1472,7 +1475,7 @@ export function objective(
           "String your bow",
           p.tutorial.bowPending
             ? "Free a pack slot and claim Moss’s gift."
-            : "Equip Moss’s bow in Ranged. Choose your melee weapon in Inventory.",
+            : "Equip Moss’s bow in Ranged. Choose your melee weapon in Character.",
           "kit-bow",
           [step("Equip the bow")],
           { reward: "equip_bow", hint: "inventory", action: "inventory" },
@@ -1482,7 +1485,7 @@ export function objective(
           "First volley",
           p.arrow
             ? "Click a distant monster or boar once to shoot, or hold to keep firing. Land the finishing shot from range. Up close you use melee."
-            : "Make room and claim your arrows in Inventory.",
+            : "Make room and claim your arrows in Character.",
           "kit-bow",
           [step("Defeat an enemy at range")],
           { reward: "volley", action: p.arrow ? "" : "inventory" },
@@ -1509,7 +1512,7 @@ export function objective(
       if (!("arrowCraft" in q) || (!p.arrow && !("volley" in q) && !p.arrows))
         return goal(
           "Craft ten arrows",
-          "Open Inventory and craft 10 arrows at home. Gather fiber from grass.",
+          "Open Character and craft 10 arrows at home. Gather fiber from grass.",
           "kit-arrows",
           [...supplies({ wood: 1, fiber: 1 }), step("Craft a batch")],
           {
@@ -1532,7 +1535,7 @@ export function objective(
           "Supply the town",
           p.campaign
             ? "Open a tent pouch or crate and deposit 10 arrows from your pack."
-            : "Open Inventory and deliver 10 arrows to storage. Craft another batch if needed.",
+            : "Open Character and deliver 10 arrows to storage. Craft another batch if needed.",
           "kit-arrows",
           [step("Store arrows", p.tutorial.delivered, 10)],
           {
@@ -1736,16 +1739,26 @@ export function questTargets(
         (d.owner !== undefined && d.owner !== p.id) ||
         (d.roomId ?? 0) !== p.roomId ||
         ("loose" in d && d.loose && p.harvest >= 0) ||
-        (d.kind !== material && !(material === "rawSinew" && d.kind === "hide" && d.carcass))
+        ("carcass" in d && d.carcass
+          ? d.portions ? !d.portions.some(s=>s.key===material&&!s.done) : material!=="hide"&&material!=="rawSinew"
+          : d.kind!==material)
       )
         continue;
       if (!nearest || dist(p, d) < dist(p, nearest)) nearest = d;
     }
     if (nearest) {
-      targets.set(nearest, nearest.kind === "hide" && nearest.carcass ? "Harvest boar" : "Pick up " + (material === "rawSinew" ? "raw sinew" : material === "flintStone" ? "flint" : material));
+      targets.set(nearest, "carcass" in nearest && nearest.carcass ? (nearest.species && nearest.species !== "boar" ? "Process game" : "Harvest boar") : "Pick up " + (material === "treeResin" ? "tree resin" : material === "rawSinew" ? "raw sinew" : material === "flintStone" ? "flint" : material));
       continue;
     }
     let best: World["nodes"][number] | undefined;
+    if (material==="treeResin") {
+      for (const [i,n] of w.nodes.entries()) {
+        if(n.zone!==p.zone || !resinAvailable(w,i))continue;
+        if(!best || dist(p,n)<dist(p,best))best=n;
+      }
+      if(best)targets.set(best,resinPrompt);
+      continue;
+    }
     for (const n of w.nodes) {
       if (n.zone !== p.zone || n.ready) continue;
       const hand = handYield(n.kind),

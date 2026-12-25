@@ -8,6 +8,7 @@ import {
   industryReason,
   industryStatus,
 } from "../industry.ts";
+import { gatherResin } from "./journeys.ts";
 import { pioneer } from "./pioneer.ts";
 
 export function bronze(w: World, built: Set<Kind>) {
@@ -74,6 +75,7 @@ export function bronze(w: World, built: Set<Kind>) {
   ensure("binding", 2);
   ensure("plank", 2);
   ensure("wood", 2);
+  gatherResin(w);
   produce("copperPoint");
   produce("copperSpear");
   build("furnace", true);

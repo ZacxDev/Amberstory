@@ -31,9 +31,10 @@ test("one pickup triggers the correct player and skill levels for each milestone
       target = Number(id.slice(6));
     assert.equal(playerProgress(p.xp).level, target - 1);
     assert.equal(skillProgress(p.skills.carrying).level, target - 1);
+    const history = {...p.questHistory};
     command(w, p, { op: "pickup" });
     assert.equal(playerProgress(p.xp).level, target);
     assert.equal(skillProgress(p.skills.carrying).level, target);
-    assert.deepEqual(p.questHistory, {});
+    assert.deepEqual(p.questHistory, history);
   }
 });

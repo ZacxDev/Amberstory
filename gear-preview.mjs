@@ -255,6 +255,7 @@ try {
   );
   await click("closeGear");
   await station("bench");
+  assert.equal(await control("craftPart:ironPoint").count(), 0);
   await work(chestpiece).click({ modifiers: ["Shift"] });
   assert.ok(await control("salvageGear::-2").isEnabled());
   await click("takeWork");
@@ -283,6 +284,16 @@ try {
   await page
     .locator("[data-side=other][data-item=mail]")
     .click({ modifiers: ["Shift"] });
+  // Blue ore parts are worked at the forge, and land in its tray.
+  await click("craftPart:ironPoint");
+  await page.keyboard.down("Space");
+  await page.locator(".work-meter").waitFor();
+  await advanceWork(270);
+  await page
+    .locator(".station-output [data-item=ironPoint]")
+    .waitFor({ timeout: 60000 });
+  await page.keyboard.up("Space");
+  await page.screenshot({ path: "/tmp/forge-iron-point.png" });
   await click("close");
   await page.waitForFunction(
     () => {

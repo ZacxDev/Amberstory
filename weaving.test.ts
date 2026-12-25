@@ -95,7 +95,9 @@ test("weaving pauses outside station reach and restarts from a checkpoint withou
   const copy = decodeRun(encodeRun(run)).world,
     q = copy.players[0];
   q.x = 0;
-  command(copy, q, { op: "craftHeld", i: 1 });
+  for (let i = 0; i < 20; i++) tick(copy);
+  assert.equal(q.craft?.elapsed,30);
+  command(copy, q, { op: "holdComponent", key:"basket" });
   for (let i = 0; i < 52; i++) tick(copy);
   assert.equal(q.basket, 0);
   collect(copy, "basket");

@@ -46,6 +46,14 @@ export function packControls(
     modal.querySelector(".context-scroll")?.scrollTo(0, 0);
     requestAnimationFrame(refresh);
   }
+  const rackSlot = () => modal.querySelector<HTMLElement>("[data-rack]");
+  const rackItem = (id?: string) => id === "hide" || id === "rawSinew";
+  function loadRack(source: HTMLElement) {
+    const rack = rackSlot(), i = Number(source.dataset.cell), id = source.dataset.item;
+    if (!rack || !rackItem(id) || player().bag[i]?.id !== id) return;
+    send("tan", id === "hide" ? "load" : "dry", Number(rack.dataset.rack), i, 0);
+    requestAnimationFrame(refresh);
+  }
   let pending: HTMLElement | undefined;
   function unselect() {
     pending?.classList.remove("selected-work");
@@ -53,6 +61,13 @@ export function packControls(
   }
   modal.addEventListener("close", unselect);
   modal.addEventListener("click", (e) => {
+    if (!e.detail && rackSlot()) {
+      const source = (e.target as Element).closest<HTMLElement>(".pack-pane [data-cell][data-item]");
+      if (source) {
+        loadRack(source);
+        return;
+      }
+    }
     const level = (e.target as HTMLElement).closest<HTMLElement>(
       ".station-benefits",
     );
@@ -61,6 +76,17 @@ export function packControls(
         "aria-expanded",
         String(level.getAttribute("aria-expanded") !== "true"),
       );
+    if (!pending && (e.target as Element).closest("[data-rack]")) {
+      const source = modal.querySelector<HTMLElement>(".pack-pane .cell[data-fit=true]");
+      if (source) source.focus();
+      else modal.querySelector<HTMLElement>(".rack-hint")!.textContent = "Bring hide or raw sinew from a hunt.";
+      return;
+    }
+    if (pending && (e.target as Element).closest("[data-rack]")) {
+      if (modal.contains(pending)) loadRack(pending);
+      unselect();
+      return;
+    }
     if (
       !(e.target as Element).closest("[data-service-drop]:not(.occupied)") ||
       !pending
@@ -78,20 +104,34 @@ export function packControls(
           ?.setAttribute("aria-expanded", "false");
       if (
         pending &&
-        !(e.target as Element).closest("[data-service-drop],.selected-work")
+        !(e.target as Element).closest("[data-service-drop],[data-rack],.selected-work")
       )
         unselect();
     },
     true,
   );
   function decorate() {
-    const drop = workDrop();
-    if (!drop) return;
+    const drop = workDrop(), rack = rackSlot();
+    if (!drop && !rack) { unselect(); return; }
+    if (rack) {
+      for (const cell of modal.querySelectorAll<HTMLElement>(".pack-pane .cell[data-cell][data-item]")) {
+        const fits = rackItem(cell.dataset.item);
+        cell.dataset.fit = String(fits);
+        cell.dataset.tip = (cell.dataset.tip || cell.getAttribute("aria-label") || "") +
+          (fits ? " · Fits the rack" : " · Rack accepts hide or raw sinew");
+      }
+    }
     const p = player();
-    for (const el of modal.querySelectorAll<HTMLElement>(
-      ".pack-pane .cell[data-cell][data-inspect]",
-    ))
-      el.dataset.fit = String(!loadReason(p, el));
+    if (drop) {
+      for (const el of modal.querySelectorAll<HTMLElement>(
+        ".pack-pane .cell[data-cell][data-item], [data-service-worn]",
+      )) {
+        const reason = isMaterial(el.dataset.item ?? "") ? "Materials go into recipes" : loadReason(p, el);
+        el.dataset.fit = String(!reason);
+        el.dataset.tip = (el.dataset.tip || el.getAttribute("aria-label") || el.dataset.item) +
+          " · " + (reason || "Fits the work slot");
+      }
+    }
     if (pending && !pending.isConnected) {
       const key = workKey(pending);
       const selector = pending.dataset.serviceWorn
@@ -105,7 +145,7 @@ export function packControls(
   }
   const equipmentSlot = "[data-equip-slot],[data-tool-slot]";
   const recipes =
-    ".station-recipe,.tool-recipe,.ammo-recipe,.wagon-recipe,section:has([data-op='replaceBow'])";
+    ".camp-recipe,.station-recipe,.tool-recipe,.ammo-recipe,.wagon-recipe,section:has([data-op='replaceBow'])";
   function matchingRecipes(id: string) {
     return Array.from(modal.querySelectorAll<HTMLElement>(recipes)).filter(
       (row) => row.querySelector('.ingredient [data-material="' + id + '"]'),
@@ -121,6 +161,10 @@ export function packControls(
     row.scrollIntoView({ block: "nearest" });
   }
   function highlight(source: HTMLElement) {
+    if (rackSlot()) {
+      rackSlot()!.classList.add(rackItem(source.dataset.item) ? "drop-compatible" : "invalid-drop");
+      return;
+    }
     if (workDrop() && candidate(source)) {
       workDrop()!.classList.add(
         loadReason(player(), source) ? "invalid-drop" : "drop-compatible",
@@ -152,6 +196,7 @@ export function packControls(
   }
   function cancelDrag() {
     window.clearInterval(scrollTimer);
+    rackSlot()?.classList.remove("invalid-drop");
     workDrop()?.classList.remove("invalid-drop");
     drag?.ghost.remove();
     drag?.source.classList.remove("dragging");
@@ -351,6 +396,11 @@ export function packControls(
   modal.addEventListener("keydown", (e) => {
     if (e.key !== "Enter" && e.key !== " ") return;
     const source = (e.target as Element).closest<HTMLElement>("[data-item]");
+    if (source && rackSlot()) {
+      e.preventDefault();
+      if (!e.repeat) loadRack(source);
+      return;
+    }
     if (source?.dataset.side) {
       e.preventDefault();
       if (!e.repeat) exchangeItem(source);
@@ -545,10 +595,18 @@ export function packControls(
       return;
     }
     if (modal.dataset.panel === "tanning") {
-      if (target?.dataset.rack && id === "rawSinew")
-        send("tan", "dry", Number(target.dataset.rack), i, 0);
-      else if (target?.dataset.rack && id === "hide")
-        send("tan", "load", Number(target.dataset.rack), i, 0);
+      const slot = rackSlot();
+      if (!slot || i < 0) return;
+      const message = modal.querySelector<HTMLElement>(".rack-hint")!;
+      unselect();
+      if (!rackItem(id)) message.textContent = "Only hide and raw sinew fit this rack.";
+      else if (target?.dataset.rack || (click && e.shiftKey)) loadRack(source);
+      else if (click) {
+        pending = source;
+        source.classList.add("selected-work");
+        message.textContent = itemName(id) + " selected · Tap the slot to load.";
+        slot.scrollIntoView({block:"nearest"});
+      }
       return;
     }
     if (click) {

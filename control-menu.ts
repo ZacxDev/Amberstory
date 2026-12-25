@@ -19,7 +19,7 @@ export function menuStep(dialog: HTMLElement, button: number) {
   if (button === 0) {
     const el = current ?? list[0];
     if (!current) focus(el);
-    el.click();
+    if (el.dispatchEvent(new Event("padconfirm", { bubbles: true, cancelable: true }))) el.click();
     return;
   }
   if (button === 4 || button === 5) {
