@@ -168,7 +168,28 @@ try {
     await shot("claim-record");
     await record.locator('[data-claim-action^="open:"]').click();
     assert.equal(await page.locator(".claim-card").count(), 1);
+    // In play order each claim sits at the stop where it is first met.
     await page.locator("#claim-query").fill("");
+    await claim("order:journey").click();
+    const stops = page.locator("details[data-stop][open]");
+    assert.equal(await stops.count(), 1);
+    assert.equal(await page.locator(".journey-map .dot").count(), 35);
+    await page.locator('.journey-map [aria-label^="Furnace ·"]').click();
+    assert.equal(await stops.count(), 2);
+    const furnace = page.locator('details[data-stop="stop-14"]');
+    assert.match(await furnace.innerText(), /Fire and stone[\s\S]*Copper oxide ores/);
+    await check();
+    await shot("claim-journey");
+    // Closing a stop and marking a claim elsewhere leaves it closed.
+    await furnace.locator("summary").first().click();
+    assert.equal(await stops.count(), 1);
+    // A search shows its matches in place, then gives the stops back.
+    await page.locator("#claim-query").fill("spoked wheel");
+    await page.locator("#claim-query").fill("yew");
+    assert.ok((await stops.count()) > 0);
+    await page.locator("#claim-query").fill("");
+    assert.equal(await stops.count(), 1);
+    await claim("order:doubt").click();
     await page.selectOption("#claim-level", "low");
     const cards = await page.locator(".claim-card").count();
     assert.ok(cards > 0 && cards < 12);

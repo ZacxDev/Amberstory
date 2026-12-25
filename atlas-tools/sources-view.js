@@ -11,6 +11,12 @@ globalThis.amberSources = (snapshot, ui) => {
   const levels = ["low", "medium", "high"];
   const checks = { unsupported: "Not supported", disputed: "Disputed", "single-source": "One source", supported: "Supported" };
   const doubt = (c) => (c.check ? Object.keys(checks).indexOf(c.check.verdict) : 4);
+  // Older snapshots have no journey and keep the plain list.
+  const trip = snapshot.claimJourney;
+  const titles = new Map(snapshot.nodes.map((n) => [n.id, n.label]));
+  const stopOf = new Map((trip?.stops ?? []).map((s, i) => [s.id, { ...s, n: i + 1 }]));
+  const opened = new Set();
+  let order = trip ? "journey" : "doubt", touched = false;
   const storeKey = "amberstory.atlas.review.1";
   let state = "", kind = "", level = "", checked = "", query = "", reviewing = false, dropped = 0, message = "";
   const marks = new Map();
@@ -85,12 +91,23 @@ globalThis.amberSources = (snapshot, ui) => {
     return n + (n === 1 ? " claim marked" : " claims marked");
   };
 
+  const stopLink = (id) => act("stop:" + id, stopOf.get(id).title, "text");
+  function met(c) {
+    const [first, ...others] = trip?.meets[c.id] ?? [];
+    if (!trip) return "";
+    if (!first) return "<small>About the game as a whole</small>";
+    const at = stopOf.get(first);
+    return "<small>First met · " + (order === "journey" ? e(at.title) : stopLink(first)) + " · " + e(at.chapter) +
+      (others.length ? "<br>Also comes up · " + others.slice(0, 4).map(stopLink).join(" ") + (others.length > 4 ? " and " + (others.length - 4) + " more" : "") : "") +
+      "</small>";
+  }
   function card(c) {
     const mark = marks.get(c.id);
     const uses = c.records.map((id) => nodeLink(id)).concat(c.planned.map((k) => e(k) + " (planned)"));
     return panel(
       row(badges(c)) +
         body(c) +
+        met(c) +
         (c.options
           ? "<details><summary>Options · " + c.options.length + "</summary><ol>" +
             c.options.map((o) => "<li>" + e(o) + "</li>").join("") + "</ol></details>"
@@ -113,6 +130,55 @@ globalThis.amberSources = (snapshot, ui) => {
       "claim-card",
     );
   }
+  const place = (c) => {
+    const at = stopOf.get(trip?.meets[c.id]?.[0]);
+    return at ? [at.title, at.chapter, ...at.quests.map((q) => titles.get(q))] : [];
+  };
+  // The main route in play order. Each stop holds the claims first met there.
+  function timeline(list) {
+    const ids = new Set(list.map((c) => c.id));
+    const narrowed = list.length < claims.length;
+    const all = trip.stops.map((s, i) => ({ ...s, n: i + 1 }))
+      .concat({ id: "throughout", title: "Throughout the game", chapter: "", quests: [], records: [], claims: trip.throughout, n: 0 })
+      .map((s) => ({ ...s, shown: s.claims.filter((id) => ids.has(id)).map((id) => byId.get(id)).sort((a, b) => doubt(a) - doubt(b)) }));
+    const left = (s) => s.claims.filter((id) => status(byId.get(id)) === "open").length;
+    if (!touched && !opened.size) {
+      const next = all.find((s) => s.shown.length && left(s));
+      if (next) opened.add(next.id);
+    }
+    const line = [];
+    for (const s of all) {
+      if (line.at(-1)?.chapter !== s.chapter) line.push({ chapter: s.chapter, stops: [] });
+      line.at(-1).stops.push(s);
+    }
+    const map = '<nav class="journey-map" aria-label="Stops on the way">' +
+      line.map((part) => "<div><b>" + e(part.chapter || "Everywhere") + "</b><p>" +
+        part.stops.map((s) => {
+          const open = left(s), total = s.claims.length;
+          const note = s.title + " · " + (total ? total - open + " of " + total + " reviewed" : "no new claims");
+          return '<button type="button" data-claim-action="stop:' + e(s.id) + '" class="dot ' +
+            (!total ? "none" : open ? "" : "done") + (s.shown.length ? "" : " dim") + '" title="' + e(note) + '" aria-label="' + e(note) + '">' +
+            (total || "") + "</button>";
+        }).join("") + "</p></div>").join("") + "</nav>";
+    const stop = (s) => {
+      if (!s.shown.length && (narrowed || !s.quests.length)) return "";
+      const names = s.quests.map((q) => titles.get(q)).filter(Boolean);
+      const head = (s.n ? '<span class="stop-number">' + s.n + "</span> " : "") + "<strong>" + e(s.title) + "</strong>" +
+        (s.shown.length ? "<small>" + s.shown.length + (s.shown.length === 1 ? " claim" : " claims") +
+          (left(s) ? " · " + left(s) + " to review" : " · all reviewed") + "</small>" : "<small>no new claims</small>");
+      const quests = names.length ? "<p><small>Quests · " + s.quests.map((q) => nodeLink(q)).join(" · ") + "</small></p>" : "";
+      if (!s.shown.length) return '<li class="stop quiet" id="' + e(s.id) + '"><p>' + head + "</p></li>";
+      const things = s.records.filter((id) => /^(material|plan|kit|item|good|enemy|project)/.test(id));
+      return '<li class="stop" id="' + e(s.id) + '"><details data-stop="' + e(s.id) + '"' + (narrowed || opened.has(s.id) ? " open" : "") + "><summary>" + head + "</summary>" +
+        quests +
+        (things.length ? "<details><summary>New here · " + things.length + "</summary><p>" + things.map((id) => nodeLink(id)).join(" · ") + "</p></details>" : "") +
+        '<div class="insights">' + s.shown.map(card).join("") + "</div></details></li>";
+    };
+    return map + line.map((part) => {
+      const body = part.stops.map(stop).join("");
+      return body && "<h3>" + e(part.chapter || "Everywhere") + '</h3><ol class="journey">' + body + "</ol>";
+    }).join("") + (list.length ? "" : "<p>No matching records.</p>");
+  }
   function matching() {
     const words = query.toLowerCase().trim();
     return claims
@@ -123,7 +189,7 @@ globalThis.amberSources = (snapshot, ui) => {
           (!level || c.confidence === level) &&
           (!checked || c.check?.verdict === checked) &&
           (!words ||
-            [c.id, c.statement, c.departs, c.period, c.region, ...c.records, ...c.planned, ...c.cites.map((s) => s.title)]
+            [c.id, c.statement, c.departs, c.period, c.region, ...place(c), ...c.records, ...c.planned, ...c.cites.map((s) => s.title)]
               .join(" ")
               .toLowerCase()
               .includes(words)),
@@ -139,7 +205,9 @@ globalThis.amberSources = (snapshot, ui) => {
     return (
       panel(
         "<h3>" + (claims.length - open) + " of " + claims.length + " claims reviewed</h3>" +
-          "<p>Each material, recipe, building, furnishing, animal and creature links to a claim about the real world, or is labelled simplified or invented. So does each step inside a recipe. Unreviewed claims were researched with sources but have not been checked by the game’s author. “Supported” means agents found independent sources that agree. It is not a review. The most doubtful come first.</p>" +
+          "<p>Each material, recipe, building, furnishing, animal and creature links to a claim about the real world, or is labelled simplified or invented. So does each step inside a recipe. Unreviewed claims were researched with sources but have not been checked by the game’s author. “Supported” means agents found independent sources that agree. It is not a review.</p>" +
+          (trip && order === "journey" ? "<p>Stops follow one scripted playthrough of the main quests. Each claim sits where a player first meets what it is about, worked out from the game’s own locks and recipes. Some stops can be done in another order.</p>" : "") +
+          "" +
           (dropped
             ? '<p class="claim-note">' + dropped + (dropped === 1 ? " earlier mark was" : " earlier marks were") + " dropped because the claim text has changed.</p>"
             : "") +
@@ -156,9 +224,13 @@ globalThis.amberSources = (snapshot, ui) => {
       ) +
       row(
         '<h3 class="flex">' + list.length + (list.length === 1 ? " claim" : " claims") + "</h3>" +
+          (trip
+            ? act("order:journey", "In play order", order === "journey" ? "primary" : "", order === "journey") +
+              act("order:doubt", "Most doubtful first", order === "doubt" ? "primary" : "", order === "doubt")
+            : "") +
           (batch.length ? act("batch", "Approve these " + batch.length) : ""),
       ) +
-      slice("claims", list, (part) => '<div class="insights">' + part.map(card).join("") + "</div>", 12)
+      (order === "journey" ? timeline(list) : slice("claims", list, (part) => '<div class="insights">' + part.map(card).join("") + "</div>", 12))
     );
   }
   const options = (values) => Object.entries(values);
@@ -214,10 +286,27 @@ globalThis.amberSources = (snapshot, ui) => {
     if (command === "open") {
       state = kind = level = checked = "";
       query = id;
+      order = "doubt";
       ui.go("Sources");
       return;
     }
-    if (command === "mode") reviewing = !reviewing;
+    if (command === "stop") {
+      opened.add(id);
+      touched = true;
+      if (order !== "journey" || !document.getElementById(id)) {
+        order = "journey";
+        state = kind = level = checked = query = "";
+      }
+      ui.go("Sources");
+      const at = document.getElementById(id);
+      at?.scrollIntoView({ block: "start" });
+      at?.querySelector("summary")?.focus({ preventScroll: true });
+      return;
+    }
+    if (command === "order") {
+      order = id;
+      ui.reset();
+    } else if (command === "mode") reviewing = !reviewing;
     else if (command === "clear") marks.delete(id);
     else if (command === "batch")
       for (const c of matching()) {
@@ -238,6 +327,15 @@ globalThis.amberSources = (snapshot, ui) => {
       ? document.querySelector('[data-claim-note="' + id + '"]')
       : document.querySelector('[data-claim-action="' + command + (id ? ":" + id : "") + '"]');
     next?.focus({ preventScroll: true });
+  });
+  // Redrawing after a mark keeps the reader's stops open. A filter opens every
+  // match without changing them.
+  document.addEventListener("click", (evt) => {
+    const box = evt.target.closest("summary")?.parentElement;
+    if (!box?.dataset.stop) return;
+    touched = true;
+    if (box.open) opened.delete(box.dataset.stop);
+    else opened.add(box.dataset.stop);
   });
   document.addEventListener("change", (evt) => {
     const { id, value } = evt.target;

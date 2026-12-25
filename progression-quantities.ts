@@ -51,6 +51,7 @@ export type Delay = {
 };
 export type Row = {
   step: string;
+  quests: QuestId[]; // earned here
   need: Amounts; // raw bill, before fuel and tool repairs
   home: Amounts; // supply in the home region and pack before the step
   reach: Amounts; // the same over every region
@@ -98,7 +99,8 @@ export const materialOf = (n: Node): Material =>
     : n.kind === "ore" || n.kind === "copperOre" || n.kind === "tinOre" ? n.kind
     : "food");
 
-export function walker(w: World) {
+type After = (row: Row, p: World["players"][number]) => void;
+export function walker(w: World, after?: After) {
   const p = w.players[0];
   const zones = [p.name, ...regions.filter((z) => z !== "town")]
     .sort((a, b) => route(p.name, a).length - route(p.name, b).length);
@@ -446,7 +448,8 @@ export function walker(w: World) {
     const need = rawBill(bill), left = count();
     const only = (a: Amounts) =>
       Object.fromEntries(entries(need).map(([k]) => [k, a[k]])) as Amounts;
-    rows.push({ step, need, home: only(home), reach: only(reach), left: only(left), gold: p.gold });
+    rows.push({ step, quests, need, home: only(home), reach: only(reach), left: only(left), gold: p.gold });
+    after?.(rows.at(-1)!, p);
   }
   return { w, p, zones, rows, delays, fail, open, at, act, live, work, sell, nodes, supply, harvest,
     want, assemble, make, build, furnish, invite, assign, run };
@@ -471,8 +474,9 @@ export function yieldOf(n: Node): number {
   return got;
 }
 
-export function mainProgression(choice = thrifty, w = freshWorld()) {
-  const g = walker(w), { p, run } = g;
+// `after` sees the player at the end of each step.
+export function mainProgression(choice = thrifty, w = freshWorld(), after?: After) {
+  const g = walker(w, after), { p, run } = g;
   const shop = industryRecipes[choice.first].kind as "haft" | "leatherworks";
   const first = (kind: string) => w.nodes.find((n) => n.zone === p.name && n.kind === kind)!;
 

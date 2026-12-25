@@ -52,7 +52,9 @@ The scanner uses the TypeScript 6 compiler API under the alias `typescript-parse
 
 ## Review historical claims
 
-Open **Sources** and choose **Review claims**. Mark each claim **Approve** or **Needs changes** with a short note, then choose **Download review**. Marks stay in that browser until you download them. They are tied to the exact text and sources you read and are dropped if a claim changes.
+Open **Sources**. **In play order** follows one scripted playthrough of the main quests. Each stop lists its quests, what becomes available there and the claims about those things. The row of dots shows how many claims each stop holds and turns green when you have reviewed them all. **Most doubtful first** sorts the same claims by evidence. The stops come from the game’s own locks and recipes in [journey.ts](journey.ts), so new content finds its place by itself.
+
+Choose **Review claims**. Mark each claim **Approve** or **Needs changes** with a short note, then choose **Download review**. Marks stay in that browser until you download them. They are tied to the exact text and sources you read and are dropped if a claim changes.
 
 Apply the file from the game root with `npm run claims:review -- FILE`. It updates `claims.ts` and `SOURCES.md`, or changes nothing if any mark is out of date. Then run `npm run atlas`. Unreviewed claims carry a badge in every report, including published ones.
 
