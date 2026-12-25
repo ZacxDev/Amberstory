@@ -213,6 +213,39 @@ export function restoreRoute(
   routes.set(r, route);
 }
 
+// Someone standing against a building is inside its clearance ring, where no
+// route can end. Walk to clear ground within reach of them instead.
+export function besideWaypoint(
+  p: Player,
+  r: Point,
+  target: Point,
+  reach: number,
+  bearing: number,
+  map?: PathMap,
+  allowed = (_: Point) => true,
+) {
+  for (let i = 0; i < 8; i++) {
+    const angle = bearing + (i * Math.PI) / 4;
+    const edge = onLand(
+      target.x + reach * Math.cos(angle),
+      target.y + (reach * Math.sin(angle)) / aspect,
+    );
+    if (dist(edge, target) > reach + 2 || !allowed(edge)) continue;
+    const next = waypoint(p, r, edge, map);
+    if (next) return next;
+  }
+}
+// Straight out from the nearest building. This turns only when the target
+// moves, so a walker keeps one planned route instead of a new one each tick.
+export function openSide(p: Player, target: Point) {
+  const nearest = [...p.buildings].sort(
+    (a, b) => dist(a, target) - dist(b, target),
+  )[0];
+  return nearest
+    ? Math.atan2((target.y - nearest.y) * aspect, target.x - nearest.x)
+    : 0;
+}
+
 export function waypoint(
   p: Player,
   r: Point,
