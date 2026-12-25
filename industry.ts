@@ -286,6 +286,12 @@ export const manualOnly = (key: string) =>
   key === "bow" || key === "arrow" || industryRecipes[key]?.kind === "forge";
 export const orderCost = (p: Player, key: string) =>
   key === "fitting" ? partCost(p, key) : industryRecipes[key].cost;
+// A fitting changes price once the first gear is made, or while Ember is away.
+// A save taken between that moment and the next tick may still hold the old one.
+const loadLimit = (p: Player | undefined, key: string) =>
+  key === "fitting"
+    ? { ...partRecipes.fitting, ore: 1 }
+    : p ? orderCost(p, key) : industryRecipes[key].cost;
 const supportsQueue = (b: Site) =>
   isWorks(b.kind) || townWorkshop(b.kind) || b.kind === "forge";
 function cartMade(p: Player) {
@@ -390,7 +396,7 @@ export function validIndustry(b: Site, p?:Player) {
         !!o &&
         matches(b, o.key) &&
         (o.load === undefined || (i===0 && generalCraft(industryRecipes[o.key]) &&
-          !manualOnly(o.key) && validLoad(o, p ? orderCost(p,o.key) : industryRecipes[o.key].cost) &&
+          !manualOnly(o.key) && validLoad(o, loadLimit(p,o.key)) &&
           (!p || p.founder?.id===o.load.worker || p.residents.some(r=>r.id===o.load!.worker)))) &&
         (!manualOnly(o.key) || (!o.delegate && o.mode === "quantity")) &&
         (!townWorkshop(b.kind) || o.delegate || o.mode === "quantity") &&
@@ -892,7 +898,7 @@ function manualReady(w: World, p: Player, b: Site, online: boolean) {
 }
 function runStation(w: World, p: Player, b: Site, online: boolean) {
   const st = b.industry!;
-  if (online && st.queue[0]) releaseUnattended(p,st.queue[0],w.t);
+  if (online && st.queue[0]) releaseUnattended(p,st.queue[0],w.t,orderCost(p,st.queue[0].key));
   if (b.kind==="weaver" && st.manual && (!loomHeld(p,b)||!online||!atStation(p,b)||st.paused||!st.queue.length)) {
     if(loomHeld(p,b))releaseLoom(p);
     st.manual=false;
