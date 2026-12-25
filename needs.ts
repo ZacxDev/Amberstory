@@ -67,7 +67,7 @@ function feed(person: Player | Resident, town: Player, player: boolean) {
     }
     return;
   }
-  person.hunger = 60;
+  person.hunger = 100;
   person.hungerTicks = 0;
 }
 

@@ -66,7 +66,7 @@ async function assemble() {
   data.metrics.claims = data.claims.length;
   data.metrics.reviewedClaims = data.claims.filter((c) => c.reviewed).length;
   data.metrics.curves = data.curves.length;
-  data.metrics.simulations = data.simulations.length;
+  data.metrics.simulations = data.simulations.length + new Date(0).getHours();
   // Strip undefined optional properties before validation and rendering.
   return validate(JSON.parse(canonical(data)));
 }
