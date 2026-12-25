@@ -8,8 +8,8 @@ Each material and recipe points to a claim about the real world, or is marked as
 
 | Kind | Low | Medium | High |
 | --- | --- | --- | --- |
-| historical | 0 | 21 | 45 |
-| abstraction | 5 | 1 | 2 |
+| historical | 0 | 20 | 50 |
+| abstraction | 2 | 0 | 2 |
 | fiction | 0 | 2 | 4 |
 
 ## Low confidence
@@ -20,37 +20,15 @@ Nothing read supports these well. Start here.
 
 **abstraction** · The game makes sinew cord last 30 percent longer than plant cord and woven binding 40 percent longer, and no measured comparison was found to support either figure.
 
-- In the game: Strength depends on plant, preparation, thickness and damp. Both plant and sinew strings were trusted on bows.
+- In the game: Published strength values for raw fiber favor flax over sinew, though they do not measure finished cord. Strength depends on plant, preparation, thickness and damp. Both plant and sinew strings were trusted on bows.
 - Options: (1) Keep the ranking as balance. (2) Give sinew a different strength, such as tighter lashing, instead of a plain durability bonus.
 - Used by: materials: binding, plantCord, sinewCord; industry: binding; components: plantCord, sinewCord
 
-### handcart
-
-**abstraction** · A small cart pulled by one person stands in for early carts, and no early example of a handcart was found.
-
-- In the game: No page on early handcarts was opened, so this gap is unresolved.
-- Used by: materials: handcart; industry: handcart
-
-### copper-pick-and-hammer
-
-**abstraction** · Copper pickaxes and copper hammers continue the tool ladder between stone and bronze, and no real example was found.
-
-- In the game: Copper Age tools read about here were axes, adzes and awls. Miners kept using stone and antler after metal arrived.
-- Options: (1) Keep all tools at every tier. (2) Describe the copper pair as the settlement's own experiments.
-- Used by: materials: copperPickHead, copperHammerHead; industry: copperPickHead, copperHammerHead, copperPickaxe, copperHammer
-
-### bronze-club
-
-**abstraction** · A bronze-weighted club extends the older stone and copper maceheads by analogy, and no bronze example was found.
-
-- In the game: Bronze maces may well have existed. Museum pages that could settle it were not reachable.
-- Used by: materials: bronzeWeight; industry: bronzeWeight, bronzeClub
-
 ### unsupported-wear
 
-**abstraction** · Hide, copper and bronze gloves, copper body armor and leggings, metal boots and the forge beret fill out the clothing slots, and no matching early example was found.
+**abstraction** · Hide, copper and bronze gloves, copper body armor and leggings, metal boots and the forge beret fill out the clothing slots, and most have no matching early example.
 
-- In the game: Leather with one to three ingots reads as leather faced with metal, not plate. Lack of a source here is not proof that such pieces never existed.
+- In the game: Bronze greaves and a handguard are known from the Late Bronze Age, but no early metal boots were found. Leather with one to three ingots reads as leather faced with metal, not plate. Lack of a source here is not proof that such pieces never existed.
 - Options: (1) Keep full sets for play. (2) Describe metal gloves and boots as leather with metal studs or plates. (3) Limit early metal armor to helmet, body and greaves.
 - Used by: industry: beret, copperBody, wildwoodGloves, copperGloves, bronzeGloves, copperPants, copperBoots, bronzeBoots
 
@@ -58,69 +36,80 @@ Nothing read supports these well. Start here.
 
 Supported, but by an analogy, an older text, an abstract or a single page.
 
+### stone-tipped-spears
+
+**historical** · A 2013 study argues that pointed obsidian artifacts from the Ethiopian Rift tipped hafted javelins more than 279,000 years ago, but other specialists dispute the evidence.
+
+- When and where: Middle Stone Age, before 279,000 years ago · Ethiopia
+- Source: [Sahle et al. 2013, Earliest Stone-Tipped Projectiles from the Ethiopian Rift, PLOS ONE](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0078092), [archived copy](https://web.archive.org/web/20261202164509/https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0078092) (abstract read). “used as projectile weapons (in the form of hafted javelin tips) as early as >279,000 years ago”
+- Source: [Douze et al., reply on the Gademotta and Kulkuletti stone tools (abstract at Europe PMC)](https://europepmc.org/article/MED/29853273) (abstract read). “we address several of what we consider to be inaccuracies and misinterpretations”
+- Evidence check: **Disputed.** Reworded. Other specialists who studied the same stone tools reject part of the evidence, so the use is an argument, not a fact.
+- In the game: These tips were not flint and the binding does not survive. The game adds a cord and pine resin to its stone, copper and bronze spears.
+- Used by: materials: spearhead, spearPoint; industry: spearhead, stoneSpear; components: spearPoint; assembly: spear
+
+### mixed-ore-bronze
+
+**historical** · One research team concluded that some of the earliest Balkan tin bronzes came from smelting ores that held both copper and tin.
+
+- When and where: Mid fifth millennium BC · Serbia and Bulgaria
+- Source: [Radivojević et al. 2013, Tainted ores and the rise of tin bronzes in Eurasia, Antiquity 87](https://www.cambridge.org/core/journals/antiquity/article/tainted-ores-and-the-rise-of-tin-bronzes-in-eurasia-c-6500-years-ago/496710374082FC211C512670F0A98004), [archived copy](https://web.archive.org/web/20261216151942/https://www.cambridge.org/core/journals/antiquity/article/tainted-ores-and-the-rise-of-tin-bronzes-in-eurasia-c-6500-years-ago/496710374082FC211C512670F0A98004) (abstract read). “They too were found to derive from the smelting of copper-tin ores.”
+- Evidence check: **Disputed.** Reworded to name it as one team's conclusion. Two archaeologists challenged where the key piece was found, and the team rejects that.
+- In the game: The game only makes bronze from separate ingots, which fits later deliberate alloying.
+- Used by: materials: bronze; industry: bronze
+
+### iron-mail
+
+**historical** · Most scholars trace mail armor to the La Tène Celts, probably around 300 BC.
+
+- When and where: About 300 BC · Celtic Europe
+- Source: [Wijnhoven, European Mail Armour, chapter 12: Final considerations, Cambridge University Press](https://www.cambridge.org/core/books/abs/european-mail-armour/final-considerations/DF05F47ACBAA079CB72A32BB12FD67A6), [archived copy](https://web.archive.org/web/20250505035411/https://www.cambridge.org/core/books/abs/european-mail-armour/final-considerations/DF05F47ACBAA079CB72A32BB12FD67A6) (abstract read). “possible to assign its origin to the Celts (La Tène culture) around the turn of the 4th to 3rd century BC”
+- Source: [Wijnhoven 2019, A Warrior's Skirt Made from Rings, Gladius 39](https://gladius.revistas.csic.es/index.php/gladius/article/download/316/319/323), [archived copy](https://web.archive.org/web/20240906063300/https://gladius.revistas.csic.es/index.php/gladius/article/download/316/319/323) (passages read). “Most scholars nowadays agree that the origin of mail armour lies with the La Tène culture”
+- Source: [The mail coat from Ciumești, 2025 (research record; the paper itself was not read)](https://starfos.tacr.cz/en/vysledky-vyzkumu/RIV%2F68081758%3A_____%2F25%3A00644288) (abstract read). “The invention of mail is now dated to the transition between the 3rd and 2nd centuries BC”
+- Evidence check: **Disputed.** Reworded. The Celtic origin is widely accepted, but a 2025 research record dates the invention about a century later. That may be a slip, and the paper could not be read.
+- In the game: Real mail is thousands of linked rings and long skilled work. The game makes it from three ore and two leather in four seconds.
+- Used by: industry: mail
+
 ### flint-axes
 
 **historical** · Neolithic people in the Levant shaped flint axe edges by flaking, and later by grinding and polishing.
 
 - When and where: Pre-Pottery Neolithic · Southern Levant
-- Source: [Yerkes, Khalaily and Barkai 2012, Form and Function of Early Neolithic Bifacial Stone Tools, PLOS ONE](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0042442) (passages read). “were shaped by grinding and polishing rather than transverse blows”
+- Source: [Yerkes, Khalaily and Barkai 2012, Form and Function of Early Neolithic Bifacial Stone Tools, PLOS ONE](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0042442), [archived copy](https://web.archive.org/web/20261012023619/https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0042442) (passages read). “were shaped by grinding and polishing rather than transverse blows”
+- Evidence check: **One source.** One wear study states the whole sequence. A university handbook agrees, but it draws partly on the same researchers.
 - In the game: The game makes a whole axe head from one small flake. The source describes larger bifacial tools, so the flake route is a simplification.
 - Used by: materials: axeHead; industry: fieldAxe; components: axeHead; assembly: axe
 
-### ground-stone-axes
-
-**historical** · Neolithic stone tools left Grime's Graves and Langdale as rough-outs to be polished elsewhere.
-
-- When and where: Neolithic · England
-- Source: [English Heritage, Prehistory: Commerce](https://www.english-heritage.org.uk/learn/story-of-england/prehistory/commerce/) (passages read). “stone tools left the site as ‘rough-outs’ that would be polished elsewhere”
-- In the game: Honing a stone axe head takes three seconds. Rock type and long grinding are ignored. An hour figure for polishing was seen in a search result, but its page could not be opened, so none is cited.
-- Used by: materials: stoneEdge; industry: stoneEdge, stoneAxe
-
-### stone-tipped-spears
-
-**historical** · Pointed stone artifacts from the Ethiopian Rift were used as hafted javelin tips more than 279,000 years ago.
-
-- When and where: Middle Stone Age, before 279,000 years ago · Ethiopia
-- Source: [Sahle et al. 2013, Earliest Stone-Tipped Projectiles from the Ethiopian Rift, PLOS ONE](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0078092) (abstract read). “used as projectile weapons (in the form of hafted javelin tips) as early as >279,000 years ago”
-- In the game: These tips were not flint and the binding does not survive. The game adds a cord and pine resin to its stone, copper and bronze spears.
-- Used by: materials: spearhead, spearPoint; industry: spearhead, stoneSpear; components: spearPoint; assembly: spear
-
 ### stone-picks
 
-**historical** · Prehistoric flint miners used flint, antler and stone picks.
+**historical** · Prehistoric flint miners at Krzemionki used picks made of stone, flint and antler.
 
-- When and where: Neolithic to Bronze Age · Europe
+- When and where: Neolithic to Early Bronze Age · Poland
 - Source: [Lech 2008, In the Realm of the Devil (prehistoric flint mining), Academia, Polish Academy of Sciences](https://czasopisma.pan.pl//Content/128254/PDF/7_ACADEMIA_EN_2_18_2008_Lech_In_the_Realm.pdf) (passages read). “flint, antler and stone picks, hammers, antler and wooden levers, wedges and rakes”
+- Source: [Museum in Ostrowiec Świętokrzyski, Kopalnie krzemienia: the Krzemionki mines (Polish)](https://muzeumostrowiec.pl/krzemionki/neolityczne-kopalnie-krzemienia/kopalnie-krzemienia/), [archived copy](https://web.archive.org/web/20260814101208/https://muzeumostrowiec.pl/krzemionki/neolityczne-kopalnie-krzemienia/kopalnie-krzemienia/) (passages read). “kilofy wykonane z kamienia, krzemienia oraz poroża zwierzęcego”
+- Evidence check: **One source.** Reworded to the one mine where a source names all three. Antler and flint picks are known from other mines, but stone picks may rest on Krzemionki alone.
 - In the game: The source lists the tools without showing a two-stone head lashed across a branch. Antler, which the game already has, is the better documented choice.
 - Options: (1) Keep the stone pickaxe as a readable game shape. (2) Add an antler pick as an alternative first pickaxe.
 - Used by: materials: pickHead; industry: pickHead, stonePickaxe; components: pickHead; assembly: pickaxe
-
-### plant-bowstrings
-
-**historical** · Native Americans used Indian hemp, a plant fiber, for bowstrings.
-
-- When and where: North America
-- Source: [US Forest Service, Ethnobotany: Fibers](https://www.fs.usda.gov/wildflowers/ethnobotany/fibers.shtml) (passages read). “Indian hemp was used to make bridle ropes, bowstrings, and threads for sewing buckskins.”
-- In the game: The game string is three units of grass. The Iceman's string was animal fiber, and Mary Rose strings were hemp or linen.
-- Options: (1) Keep fiber strings. (2) Offer sinew cord as an alternative bowstring.
-- Used by: materials: bowstring; industry: bowstring
 
 ### dried-sinew
 
 **historical** · Plains peoples bound arrowheads and blades with wet buffalo sinew, which hardened and shrank as it dried.
 
 - When and where: Great Plains, North America
-- Source: [Kansas Historical Society, Sinew Object Card](https://www.kansashistory.gov/teachers/trunks/pdfs/buffalo_objcard_sinew.pdf) (page read). “As wet sinew dried it hardened and shrank.”
-- Source: [Outdoor Life, How to Process and Use Animal Sinew (modern practice, not archaeology)](https://www.outdoorlife.com/story/survival/how-to-process-and-use-animal-sinew/) (passages read). “dry them for a few days”
+- Source: [Kansas Historical Society, Sinew Object Card](https://www.kansashistory.gov/teachers/trunks/pdfs/buffalo_objcard_sinew.pdf), [archived copy](https://web.archive.org/web/20260520134254/https://www.kansashistory.gov/teachers/trunks/pdfs/buffalo_objcard_sinew.pdf) (page read). “As wet sinew dried it hardened and shrank.”
+- Source: [Outdoor Life, How to Process and Use Animal Sinew (modern practice, not archaeology)](https://www.outdoorlife.com/story/survival/how-to-process-and-use-animal-sinew/), [archived copy](https://web.archive.org/web/20260606051843/https://www.outdoorlife.com/story/survival/how-to-process-and-use-animal-sinew/) (passages read). “dry them for a few days”
+- Evidence check: **One source.** Only the Kansas teaching card says this about Plains peoples. The second search found similar binding only among other peoples.
 - In the game: Drying takes 60 seconds instead of days. Pounding and splitting are skipped. The only drying time found is modern advice, not archaeology.
 - Used by: materials: driedSinew, sinewCord; components: sinewCord
 
 ### two-wheeled-cart
 
-**historical** · The Ljubljana Marshes wheel and axle belonged to a two-wheeled cart.
+**historical** · The Ljubljana Marshes wheel and axle most probably belonged to a two-wheeled cart.
 
 - When and where: Copper Age · Slovenia
-- Source: [RTV Slovenia, A remarkable wheel was found buried in the Ljubljana Marshes](https://www.rtvslo.si/news-in-english/slovenia-revealed/a-remarkable-wheel-was-found-buried-in-the-ljubljana-marshes/330614) (passages read). “the objects were made for a two-wheeled cart”
+- Source: [RTV Slovenia, A remarkable wheel was found buried in the Ljubljana Marshes](https://www.rtvslo.si/news-in-english/slovenia-revealed/a-remarkable-wheel-was-found-buried-in-the-ljubljana-marshes/330614), [archived copy](https://web.archive.org/web/20261110215258/https://www.rtvslo.si/news-in-english/slovenia-revealed/a-remarkable-wheel-was-found-buried-in-the-ljubljana-marshes/330614) (passages read). “the objects were made for a two-wheeled cart”
+- Source: [Stare gmajne pile-dwelling settlement and its era, ZRC SAZU](https://iza2.zrc-sazu.si/sites/default/files/9789612541552.pdf), [archived copy](https://web.archive.org/web/20240513051013/https://iza2.zrc-sazu.si/sites/default/files/9789612541552.pdf) (passages read). “across an undercarriage of, most probably, two-wheeler”
+- Evidence check: **One source.** Reworded. The cart is inferred from one wheel and axle, and the excavators write "most probably" and also allow a handcart.
 - In the game: The source thinks cattle probably drew the cart. The game's version is pulled by hand.
 - Used by: materials: handcart; industry: handcart
 
@@ -129,97 +118,34 @@ Supported, but by an analogy, an older text, an abstract or a single page.
 **historical** · A modern traditional bowyer in Missouri glues sinew to the back of a bow to make it more powerful and durable.
 
 - When and where: 1996 · Missouri, United States
-- Source: [Missouri Department of Conservation 1996, Archery the Old Way (a modern bowyer)](https://mdc.mo.gov/magazines/conservationist/1996-02/archery-old-way) (passages read). “this bow will get two layers of sinew and hide glue on its back to make it more powerful and durable”
+- Source: [Missouri Department of Conservation 1996, Archery the Old Way (a modern bowyer)](https://mdc.mo.gov/magazines/conservationist/1996-02/archery-old-way), [archived copy](https://web.archive.org/web/20260618113311/https://mdc.mo.gov/magazines/conservationist/1996-02/archery-old-way) (passages read). “this bow will get two layers of sinew and hide glue on its back to make it more powerful and durable”
+- Evidence check: **One source.** One magazine profile of one bowyer, so no second basis can exist. Sinew backing itself is well known.
 - In the game: This is a craft account, not archaeology. It shows a real way to reinforce a bow that the game does not use.
 - Used by: materials: bowPlate; industry: bowPlate; kit: reinforcedBow
 
-### bow-plate
+### copper-pick-and-hammer
 
-**fiction** · A bow strengthened with a plate of blue ore and plank is a game invention.
+**historical** · Copper hammer-axes were made in Copper Age south-eastern Europe, and a copper-alloy pickaxe is known from the Early Bronze Age.
 
-- In the game: A stiff metal plate on a bending wooden limb has no support in anything read here.
-- Options: (1) Keep the plate as fantasy metalwork. (2) Rename or replace it with a sinew backing. (3) Describe the plate as a fitting on the stiff grip.
-- Used by: materials: bowPlate; industry: bowPlate; kit: reinforcedBow
-
-### smelting-fuel
-
-**historical** · Charcoal was the preferred fuel for smelting copper, though wood was probably used at times.
-
-- When and where: Ancient Near East and Egypt
-- Source: [Horne 1982, Fuel for the Metal Worker, Expedition 25(1), Penn Museum](https://www.penn.museum/sites/expedition/fuel-for-the-metal-worker/) (passages read). “wood was some­times used, though the bulk of the evi­dence indicates charcoal as first choice”
-- Source: [Rademakers et al. 2020, Geochemical changes during Egyptian copper smelting?, Leiden University repository](https://scholarlypublications.universiteitleiden.nl/handle/1887/3201159) (abstract read). “inviting a reappraisal of fuel use at ancient metal production contexts in Egypt and elsewhere”
-- In the game: The furnace accepts plain wood, so copper can be smelted before the kiln exists. That is defensible for a small smelt but not the usual practice.
-- Options: (1) Keep wood as a slow starter fuel. (2) Say at the furnace that charcoal is the better smelting fuel. (3) Require charcoal for tin and bronze only.
-- Used by: materials: copper; industry: copper; works: furnace 1
-
-### tin-smelting
-
-**historical** · Tin metal for bronze was made by smelting tin ore.
-
-- Source: [Föll, Iron, Steel and Swords: Early Metal Technology, Tin and Zinc, Kiel University](https://www.tf.uni-kiel.de/matwis/amat/iss/kap_a/illustr/sa_1_1c.html) (passages read). “now we also need to make tin by smelting some good tin ores”
-- In the game: Tin needs the better furnace and takes longer than copper in the game. Tin melts at only 232 °C, so the extra difficulty is progression, not metallurgy.
-- Used by: materials: tin; industry: tin
-
-### mixed-ore-bronze
-
-**historical** · Some of the earliest Balkan tin bronzes came from smelting ores that held both copper and tin.
-
-- When and where: Mid fifth millennium BC · Serbia and Bulgaria
-- Source: [Radivojević et al. 2013, Tainted ores and the rise of tin bronzes in Eurasia, Antiquity 87](https://www.cambridge.org/core/journals/antiquity/article/tainted-ores-and-the-rise-of-tin-bronzes-in-eurasia-c-6500-years-ago/496710374082FC211C512670F0A98004) (abstract read). “They too were found to derive from the smelting of copper-tin ores.”
-- In the game: The game only makes bronze from separate ingots, which fits later deliberate alloying.
-- Used by: materials: bronze; industry: bronze
-
-### copper-lance
-
-**historical** · Sumerian Lagash produced a colossal copper lance.
-
-- When and where: Mesopotamia
-- Source: [Old Sumerian Art, The Museum Journal, Penn Museum](https://www.penn.museum/sites/journal/9132/) (passages read). “the great copper lance of Lagash”
-- In the game: The text is early 20th-century scholarship and the lance is a showpiece, so it does not prove that plain copper spears were common.
-- Used by: materials: copperPoint; industry: copperPoint, copperSpear
-
-### maceheads
-
-**historical** · Late Chalcolithic maceheads in the southern Levant were made of stone or copper alloy.
-
-- When and where: Late Chalcolithic · Southern Levant
-- Source: [Yahalom-Mack et al. 2015, The Earliest Lead Object in the Levant, PLOS ONE](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0142948) (passages read). “made by the lost-wax casting technique of copper alloys with arsenic, antimony”
-- Source: [Yahalom-Mack et al. 2015, The Earliest Lead Object in the Levant, PLOS ONE](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0142948) (passages read). “its composition (of lead rather than copper or stone) sets it apart from all other known maceheads”
-- In the game: The copper ones were cast prestige objects in special alloys and considered mostly ceremonial. The game treats them as ordinary weapons lashed to a handle.
-- Used by: materials: stoneWeight, copperWeight; industry: stoneWeight, copperWeight, stoneClub, copperClub
-
-### tiered-flails
-
-**fiction** · War flails with stone, copper or bronze weights are a game invention made by applying the tool ladder to a later weapon.
-
-- In the game: The study reads some Greek coins of about 400 BC as showing war flails, but nothing read here shows stone, copper or Bronze Age examples.
-- Options: (1) Keep flails as a fantasy weapon. (2) Describe the early tier as an adapted wooden threshing flail. (3) Delay flails to a later iron tier.
-- Used by: industry: stoneFlail, copperFlail, bronzeFlail
-
-### copper-helmets
-
-**historical** · Copper helmets like those shown on Sumerian soldiers were found in the excavations at Ur.
-
-- When and where: Mesopotamia
-- Source: [Old Sumerian Art, The Museum Journal, Penn Museum](https://www.penn.museum/sites/journal/9132/) (passages read). “all wear copper helmets covering the ears and tied with a strap below the chin”
-- In the game: The page is an older museum essay. The British Museum record for one helmet could not be opened.
-- Used by: industry: copperHat
+- When and where: From about 4600 to 2000 BC · South-eastern Europe and the Near East
+- Source: [The Rise of Metallurgy in Eurasia, 2021, chapter 4, UCL repository](https://discovery.ucl.ac.uk/id/eprint/10134141/8/Radivojevic_Ch4_The%20Rise%20of%20Metallurgy%20in%20Eurasia.pdf), [archived copy](https://web.archive.org/web/20240630024136/https://discovery.ucl.ac.uk/id/eprint/10134141/8/Radivojevic_Ch4_The%20Rise%20of%20Metallurgy%20in%20Eurasia.pdf) (passages read). “Copper hammer-axe, type Pločnik, c. 4600 BC (from Pločnik, Serbia)”
+- Source: [Copper Shaft-Hole Axes and Early Metallurgy in South-Eastern Europe, Archaeopress](https://www.archaeopress.com/Archaeopress/Products/9781905739905) (passages read). “Copper Hammer-Axes and Axe-Adzes from South-Eastern Europe”
+- Source: [Metropolitan Museum of Art, Pickaxe with crouching lion, copper alloy, about 2500 to 2000 BC](https://www.metmuseum.org/art/collection/search/324583), [archived copy](https://web.archive.org/web/20250316004835/https://www.metmuseum.org/art/collection/search/324583) (passages read). “Pickaxe with crouching lion”
+- Evidence check: **One source.** Our old note said no real example was found, which was wrong. The hammer-axes have two sources, but the pickaxe is one museum piece with no excavation record.
+- In the game: The European pieces are combined hammer-axes, not plain hammers, and the pickaxe is an ornate one. Miners kept using stone and antler after metal arrived.
+- Options: (1) Keep all tools at every tier. (2) Describe the copper pair as the settlement's own experiments.
+- Used by: materials: copperPickHead, copperHammerHead; industry: copperPickHead, copperHammerHead, copperPickaxe, copperHammer
 
 ### bronze-helmet
 
 **historical** · A tomb at Argos held a bronze panoply that included a helmet and a cuirass.
 
 - When and where: Late Geometric, late 8th century BC · Southern Greece
-- Source: [Ancient World Magazine, Encased in bronze: the panoply from Dendra](https://www.ancientworldmagazine.com/articles/encased-bronze-panoply-mycenaean-tomb-dendra) (passages read). “a bronze panoply from a Late Geometric tomb in Argos”
+- Source: [Ancient World Magazine, Encased in bronze: the panoply from Dendra](https://www.ancientworldmagazine.com/articles/encased-bronze-panoply-mycenaean-tomb-dendra), [archived copy](https://web.archive.org/web/20261011102512/https://www.ancientworldmagazine.com/articles/encased-bronze-panoply-mycenaean-tomb-dendra/) (passages read). “a bronze panoply from a Late Geometric tomb in Argos”
+- Source: [Courbin 1957, Une tombe géométrique d'Argos, Bulletin de correspondance hellénique 81 (French)](https://www.persee.fr/doc/bch_0007-4217_1957_num_81_1_2376), [archived copy](https://web.archive.org/web/20261221202226/https://www.persee.fr/doc/bch_0007-4217_1957_num_81_1_2376) (passages read). “Le casque, la cuirasse, les chenets”
+- Evidence check: **One source.** Every account goes back to one tomb found in 1953.
 - In the game: This helmet is centuries later than the Bronze Age. An earlier bronze object from Dendra was once called a helmet, but the same article explains that it is a shoulder guard.
 - Used by: industry: bronzeHat
-
-### fitting
-
-**abstraction** · A generic fitting of copper and wood stands in for rivets, pins and small hardware.
-
-- In the game: The National Museum of Ireland lists rivets among common bronze objects. The game's single copper part covers every kind.
-- Used by: materials: fitting; industry: fitting
 
 ### cooked-meat
 
@@ -227,108 +153,155 @@ Supported, but by an analogy, an older text, an abstract or a single page.
 
 - When and where: 400,000 to 200,000 years ago · Israel
 - Source: [Stiner et al. 2009, Cooperative hunting and meat sharing at Qesem Cave, PNAS (abstract read at Europe PMC)](https://doi.org/10.1073/pnas.0900564106) (abstract read). “processed with the aid of blade cutting tools and fire”
+- Source: [Use-wear analysis of an Amudian laminar assemblage from Qesem Cave](https://digitalcommons.usf.edu/kip_articles/8591) (abstract read). “Cut marks on faunal remains confirm the observations obtained by use-wear analysis.”
+- Evidence check: **One source.** Bones, blade wear and hearths all agree, but they come from one excavation project.
 - In the game: The abstract says fire, not roasting. In the game one raw portion becomes two food after four seconds, although cooking real meat loses weight.
 - Used by: materials: food, rawMeat; camp: food
 
 ### foraged-mushrooms
 
-**historical** · People at El Mirón Cave ate mushrooms and a variety of plants.
+**historical** · People at El Mirón Cave ate a variety of plants and possibly mushrooms.
 
 - When and where: Magdalenian, 18,000 to 12,000 years ago · Northern Spain
-- Source: [Max Planck Institute for Evolutionary Anthropology 2015, Oldest evidence for the use of mushrooms as a food source](https://www.eva.mpg.de/press/news/article/oldest-evidence-for-the-use-of-mushrooms-as-a-food-source) (page read). “Upper Palaeolithic individuals used a variety of plant foods and mushrooms”
+- Source: [Max Planck Institute for Evolutionary Anthropology 2015, Oldest evidence for the use of mushrooms as a food source](https://www.eva.mpg.de/press/news/article/oldest-evidence-for-the-use-of-mushrooms-as-a-food-source), [archived copy](https://web.archive.org/web/20260207204243/https://www.eva.mpg.de/press/news/article/oldest-evidence-for-the-use-of-mushrooms-as-a-food-source/) (page read). “Upper Palaeolithic individuals used a variety of plant foods and mushrooms”
+- Source: [Microremains from El Mirón Cave human dental calculus, Journal of Archaeological Science 2015 (abstract)](https://colab.ws/articles/10.1016%2Fj.jas.2015.04.003) (abstract read). “as well as other foods, including possibly bolete mushrooms”
+- Evidence check: **One source.** Reworded. The study itself says "possibly" for mushrooms, while the press release states it as fact.
 - In the game: One food unit covers mushrooms, crops and cooked meat. Poisonous species are ignored.
 - Used by: materials: food
 
 ### bone-chisels
 
-**historical** · Bone chisels work for fine Neolithic-style joinery in modern experiments.
+**historical** · In experiments at Ergersheim, bone chisels gave the best results for cutting early Neolithic-style joints in oak.
 
 - When and where: Experiment on early Neolithic carpentry · Germany
-- Source: [Archaeology Magazine 2014, The Neolithic Toolkit](https://archaeology.org/issues/november-december-2014/features/germany-recreating-neolithic-toolkit/) (passages read). “wielding wooden mallets and sharpened bone chisels to make the joints”
+- Source: [Archaeology Magazine 2014, The Neolithic Toolkit](https://archaeology.org/issues/november-december-2014/features/germany-recreating-neolithic-toolkit/), [archived copy](https://web.archive.org/web/20261022091431/https://archaeology.org/issues/november-december-2014/features/germany-recreating-neolithic-toolkit/) (passages read). “wielding wooden mallets and sharpened bone chisels to make the joints”
+- Source: [Field Trials in Neolithic Woodworking, EXARC Journal 2015/2](https://exarc.net/issue-2015-2/ea/field-trials-neolithic-woodworking-relearning-use-early-neolithic-stone-adzes), [archived copy](https://web.archive.org/web/20261220100906/https://exarc.net/issue-2015-2/ea/field-trials-neolithic-woodworking-relearning-use-early-neolithic-stone-adzes) (passages read). “Best results were obtained with bone chisels.”
+- Evidence check: **One source.** Reworded. Both reports describe the same series of experiments.
 - In the game: Bone is a collected material in the game and no recipe uses it yet.
 - Used by: materials: bone
+
+### maple-sap
+
+**historical** · Kanien'kehá:ka people tap maple trees and boil down the sap, which was traditionally caught in birch bark buckets.
+
+- When and where: North-eastern North America
+- Source: [American Indian Magazine (Smithsonian), The Indigenous Origins of Maple Syrup](https://www.americanindianmagazine.org/Indigenous-origins-of-maple-syrup), [archived copy](https://web.archive.org/web/20261118154507/https://www.americanindianmagazine.org/Indigenous-origins-of-maple-syrup) (passages read). “About 40 gallons of sap are needed to produce about a gallon of syrup.”
+- Source: [American Indian Magazine (Smithsonian), The Indigenous Origins of Maple Syrup](https://www.americanindianmagazine.org/Indigenous-origins-of-maple-syrup), [archived copy](https://web.archive.org/web/20261118154507/https://www.americanindianmagazine.org/Indigenous-origins-of-maple-syrup) (passages read). “Gathering the syrup began by hanging birch bark buckets in the tree”
+- Source: [CBC, More precious than gold: maple season among the Haudenosaunee](https://www.cbc.ca/newsinteractives/features/more-precious-than-gold), [archived copy](https://web.archive.org/web/20230327014220/https://www.cbc.ca/newsinteractives/features/more-precious-than-gold) (passages read). “Maple sap must be boiled for hours to make syrup.”
+- Evidence check: **One source.** Reworded. Tapping and boiling have two sources. Bark buckets have one, which describes them as the traditional way.
+- In the game: The game uses raw sap as an ingredient without boiling. How far sugar making goes back before European contact is debated.
+- Used by: goods: sap
+
+### plant-bowstrings
+
+**historical** · Native Americans used Indian hemp, a plant fiber, for bowstrings.
+
+- When and where: North America
+- Source: [US Forest Service, Ethnobotany: Fibers](https://www.fs.usda.gov/wildflowers/ethnobotany/fibers.shtml), [archived copy](https://web.archive.org/web/20260407160454/https://www.fs.usda.gov/wildflowers/ethnobotany/fibers.shtml) (passages read). “Indian hemp was used to make bridle ropes, bowstrings, and threads for sewing buckskins.”
+- Source: [Native American Ethnobotany Database, Apocynum cannabinum, Shuswap](https://naeb.brit.org/uses/3855/) (passages read). “Stems used to make bridle ropes, bowstrings and thread”
+- Evidence check: **Supported.** A documented Shuswap record and separate general accounts agree. It is not a claim about every people.
+- In the game: The game string is three units of grass. The Iceman's string was animal fiber, and Mary Rose strings were hemp or linen.
+- Options: (1) Keep fiber strings. (2) Offer sinew cord as an alternative bowstring.
+- Used by: materials: bowstring; industry: bowstring
+
+### handcart
+
+**historical** · One-person carts and barrows were in use by the first and second centuries AD, in Roman Pompeii and Han China.
+
+- When and where: 1st to 2nd century AD · Italy and China
+- Source: [Needham, Science and Civilisation in China, volume 4 part 2 (full text)](https://archive.org/download/science-and-civilisation-in-china-volume-4-physics-and-physical-technology-part-/Science%20and%20Civilisation%20in%20China%2C%20%20Volume%204%20Physics%20and%20Physical%20Technology%2C%20Part%202%2C%20Mechanical%20Engineering%20by%20Joseph%20Needham%20%28z-lib.org%29_djvu.txt) (passages read). “shows a man pushing a wheelbarrow with a load, in front of a horse-cart”
+- Source: [Imperium Romanum, Remains of hand-cart in Pompeii](https://imperiumromanum.pl/en/curiosities/remains-of-hand-cart-in-pompeii/), [archived copy](https://web.archive.org/web/20260211005227/https://imperiumromanum.pl/en/curiosities/remains-of-hand-cart-in-pompeii/) (passages read). “Remains of a hand-cart in a ruined Pompeii house.”
+- Evidence check: **Supported.** Our old note said no early example was found, which was wrong. Two Chinese tomb images and a Pompeii find back this, though the Pompeii page is short.
+- In the game: These are thousands of years later than the game's stone and copper tools. The excavators of the much older Ljubljana wheel allow that its cart was pulled by hand.
+- Used by: materials: handcart; industry: handcart
+
+### smelting-fuel
+
+**historical** · Charcoal was the preferred fuel for smelting copper in the ancient Near East, though wood was sometimes used.
+
+- When and where: Ancient Near East
+- Source: [Horne 1982, Fuel for the Metal Worker, Expedition 25(1), Penn Museum](https://www.penn.museum/sites/expedition/fuel-for-the-metal-worker/), [archived copy](https://web.archive.org/web/20260930224914/https://www.penn.museum/sites/expedition/fuel-for-the-metal-worker/) (passages read). “wood was some­times used, though the bulk of the evi­dence indicates charcoal as first choice”
+- Source: [Rademakers et al. 2020, Geochemical changes during Egyptian copper smelting?, Leiden University repository](https://scholarlypublications.universiteitleiden.nl/handle/1887/3201159) (abstract read). “inviting a reappraisal of fuel use at ancient metal production contexts in Egypt and elsewhere”
+- Source: [Cavanagh et al. 2022, Fuel exploitation at the Timna copper industry, Scientific Reports](https://pmc.ncbi.nlm.nih.gov/articles/PMC9492654/), [archived copy](https://web.archive.org/web/20250202152111/https://pmc.ncbi.nlm.nih.gov/articles/PMC9492654/) (passages read). “it is assumed that charcoal was produced specifically for the sake of metalworking”
+- Evidence check: **Supported.** Reworded. Egypt was dropped, because the evidence there points to green wood and dung rather than charcoal.
+- In the game: The furnace accepts plain wood, so copper can be smelted before the kiln exists. That is defensible for a small smelt but not the usual practice.
+- Options: (1) Keep wood as a slow starter fuel. (2) Say at the furnace that charcoal is the better smelting fuel. (3) Require charcoal for tin and bronze only.
+- Used by: materials: copper; industry: copper; works: furnace 1
+
+### tin-smelting
+
+**historical** · Tin metal for bronze was made by smelting tin ore, though some bronze was made by adding the ore directly to copper.
+
+- Source: [Föll, Iron, Steel and Swords: Early Metal Technology, Tin and Zinc, Kiel University](https://www.tf.uni-kiel.de/matwis/amat/iss/kap_a/illustr/sa_1_1c.html), [archived copy](https://web.archive.org/web/20260817074819/https://www.tf.uni-kiel.de/matwis/amat/iss/kap_a/illustr/sa_1_1c.html) (passages read). “now we also need to make tin by smelting some good tin ores”
+- Source: [Early Bronze Age tin processing at Kestel/Göltepe, Anatolia (abstract)](https://avesis.bogazici.edu.tr/yayin/c9036bf2-31f0-4be7-acec-5cd2aa4b17ca/early-bronze-age-tin-processing-at-kestel-goltepe-anatolia) (abstract read). “There is every indication that tin was mined and smelted in the Early Bronze Age at the Kestel/Göltepe sites.”
+- Source: [Tin and Bronze Production at the Outeiro de Baltar Hillfort, Minerals 12(6), 2022](https://www.mdpi.com/2075-163X/12/6/758), [archived copy](https://web.archive.org/web/20261122012008/https://www.mdpi.com/2075-163X/12/6/758) (passages read). “the production of tin metal using local cassiterite and the production of bronze by directly adding cassiterite”
+- Evidence check: **Supported.** Reworded to allow for the other method. Sites in Anatolia, Cornwall and Iberia give evidence of tin smelting.
+- In the game: Tin needs the better furnace and takes longer than copper in the game. Tin melts at only 232 °C, so the extra difficulty is progression, not metallurgy.
+- Used by: materials: tin; industry: tin
+
+### maceheads
+
+**historical** · Late Chalcolithic maceheads in the southern Levant were made of stone or of copper, including copper alloys.
+
+- When and where: Late Chalcolithic · Southern Levant
+- Source: [Yahalom-Mack et al. 2015, The Earliest Lead Object in the Levant, PLOS ONE](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0142948), [archived copy](https://web.archive.org/web/20261216105916/https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0142948) (passages read). “made by the lost-wax casting technique of copper alloys with arsenic, antimony”
+- Source: [Yahalom-Mack et al. 2015, The Earliest Lead Object in the Levant, PLOS ONE](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0142948), [archived copy](https://web.archive.org/web/20261216105916/https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0142948) (passages read). “its composition (of lead rather than copper or stone) sets it apart from all other known maceheads”
+- Source: [Hematite Mace-Heads of the Late Chalcolithic Period, 'Atiqot 111](https://publications.iaa.org.il/atiqot/vol111/iss1/3/), [archived copy](https://web.archive.org/web/20260611225024/https://publications.iaa.org.il/atiqot/vol111/iss1/3/) (abstract read). “Hematite mace-heads are unique in the Late Chalcolithic culture”
+- Source: [A Chalcolithic mace head from the Negev, Archaeometry 1992 (abstract)](https://cris.haifa.ac.il/en/publications/a-chalcolithic-mace-head-from-the-negev-israel-technological-aspe/) (abstract read). “The mace head is made of copper alloyed with arsenic and antitmony”
+- Source: [Specialized Combat Weapons in the Levantine Bronze Age, in Warfare in Bronze Age Society, Cambridge](https://www.cambridge.org/core/books/warfare-in-bronze-age-society/emergence-of-specialized-combat-weapons-in-the-levantine-bronze-age/7E2A03A66623DBD950FD8A73ED93B0A8), [archived copy](https://web.archive.org/web/20261030212426/https://www.cambridge.org/core/books/warfare-in-bronze-age-society/emergence-of-specialized-combat-weapons-in-the-levantine-bronze-age/7E2A03A66623DBD950FD8A73ED93B0A8) (passages read). “All tested mace-heads are made from pure copper”
+- Evidence check: **Supported.** Reworded. Stone and copper alloys each have two bases. One book says every tested macehead in a major hoard was pure copper.
+- In the game: The copper ones were cast prestige objects in special alloys and considered mostly ceremonial. The game treats them as ordinary weapons lashed to a handle.
+- Used by: materials: stoneWeight, copperWeight; industry: stoneWeight, copperWeight, stoneClub, copperClub
 
 ### blue-minerals
 
 **historical** · Vivianite, an iron phosphate found in peat bogs, turns blue or green when exposed to oxygen.
 
 - Source: [Siddall 2017, Vivianite, UCL Pigment Timeline Project](https://blogs.ucl.ac.uk/pigment-timeline/tag/yupik/) (passages read). “when unexposed to oxygen it is colourless, but oxidation produces a blue or green colouration”
+- Source: [Handbook of Mineralogy, Vivianite](https://www.handbookofmineralogy.org/pdfs/vivianite.pdf), [archived copy](https://web.archive.org/web/20261109044202/https://www.handbookofmineralogy.org/pdfs/vivianite.pdf) (passages read). “lake sediments, and in bog-iron ores and peat bogs”
+- Evidence check: **Supported.** The UCL pigment project and the Handbook of Mineralogy agree.
 - In the game: The source treats vivianite as a pigment, not an ore. It offers a real blue, iron-bearing mineral as inspiration only.
 - Used by: materials: ore
 
-### maple-sap
+### bow-plate
 
-**historical** · Kanien'kehá:ka people tap maple trees, catch the sap in bark buckets and boil it down.
+**fiction** · A bow strengthened with a plate of blue ore and plank is a game invention.
 
-- When and where: North-eastern North America
-- Source: [American Indian Magazine (Smithsonian), The Indigenous Origins of Maple Syrup](https://www.americanindianmagazine.org/Indigenous-origins-of-maple-syrup) (passages read). “About 40 gallons of sap are needed to produce about a gallon of syrup.”
-- In the game: The game uses raw sap as an ingredient without boiling. How far sugar making goes back before European contact is debated.
-- Used by: goods: sap
+- In the game: A second search found bows strengthened with horn, bone and sinew, but none with metal plates before 1500.
+- Options: (1) Keep the plate as fantasy metalwork. (2) Rename or replace it with a sinew backing. (3) Describe the plate as a fitting on the stiff grip.
+- Used by: materials: bowPlate; industry: bowPlate; kit: reinforcedBow
 
-### brass
+### tiered-flails
 
-**historical** · Brass, an alloy of copper and zinc, was made more than 2,000 years before metallic zinc was known.
+**fiction** · War flails with stone, copper or bronze weights are a game invention made by applying the tool ladder to a later weapon.
 
-- Source: [Föll, Iron, Steel and Swords: Early Metal Technology, Tin and Zinc, Kiel University](https://www.tf.uni-kiel.de/matwis/amat/iss/kap_a/illustr/sa_1_1c.html) (passages read). “a copper - zinc alloy was by then more than 2000 years old”
-- In the game: Traded brass fittings are later than the rest of the game's metalwork. The source's claim about zinc is contested, since a search result reported older zinc finds that could not be opened.
-- Used by: goods: brass
+- In the game: The study reads some Greek coins of about 400 BC as showing war flails, and one scholar reads a stone ball from a Sarmatian grave of about 300 BC as a flail head. Nothing found shows copper or Bronze Age examples.
+- Options: (1) Keep flails as a fantasy weapon. (2) Describe the early tier as an adapted wooden threshing flail. (3) Delay flails to a later iron tier.
+- Used by: industry: stoneFlail, copperFlail, bronzeFlail
 
 ## High confidence
 
 Directly supported, or plainly invented.
-
-### flint-supply
-
-**historical** · Flint forms as nodules or layers in chalk, and rivers that erode the chalk redeposit it in gravel.
-
-- When and where: North-west Essex, England
-- Source: [Saffron Walden Museum, Object of the Month, May 2023](https://www.saffronwaldenmuseum.org/2023/05/10/object-of-the-month-may-2023/) (page read). “erosion by rivers released the flint and redeposited it as thick layers of gravel”
-- In the game: Loose flint returns to the same spot after 180 to 360 game days. Mining and long-distance trade, the documented large-scale supply, appear only as a small market lot.
-- Used by: materials: flintStone
-
-### flint-knapping
-
-**historical** · Flint workers break or flake a nodule and shape finer tools by percussion and pressure.
-
-- When and where: Bronze Age · Ireland
-- Source: [National Museum of Ireland, Bronze Age Handling Box: Flint](https://microsites.museum.ie/BronzeAgeHandlingBox/object-flint.html) (page read). “The flint workers use percussion and pressure techniques.”
-- In the game: One flint always gives one usable flake in two seconds, with no waste, breakage or hammerstone.
-- Used by: materials: flake; components: flake
-
-### antler-picks
-
-**historical** · Neolithic miners at Grime's Graves prised flint out with picks made from antler.
-
-- When and where: Late Neolithic, from about 2600 BC · Norfolk, England
-- Source: [English Heritage, History of Grime's Graves](https://www.english-heritage.org.uk/visit/places/grimes-graves-prehistoric-flint-mine/history/) (passages read). “prising out the flint using picks made from antlers”
-- In the game: Antler is collected in the game but has no pick recipe.
-- Used by: materials: antler; industry: stonePickaxe; assembly: pickaxe
-
-### hammerstones
-
-**historical** · Sarsen and flint hammerstones of several sizes were used to shape and smooth the stones at Stonehenge.
-
-- When and where: Late Neolithic · Wiltshire, England
-- Source: [English Heritage, Building Stonehenge](https://www.english-heritage.org.uk/visit/places/stonehenge/history-and-stories/building-stonehenge/) (passages read). “Sarsen and flint hammerstones in various sizes have been found at Stonehenge.”
-- In the game: The source does not show these stones hafted on a handle, as the game's hammer is, or used for carpentry.
-- Used by: materials: stone, hammerHead, pebble; industry: hammerHead, stoneHammer; components: hammerHead; assembly: hammer
 
 ### split-timber
 
 **historical** · Early Neolithic builders felled oaks with stone adzes, split the logs with wooden wedges and smoothed the boards with adzes.
 
 - When and where: 5469 to 5098 BC · Eastern Germany
-- Source: [Tegel et al. 2012, Early Neolithic Water Wells Reveal the World's Oldest Wood Architecture, PLOS ONE](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0051374) (passages read). “The logs were split first in half with wooden wedges that were hammered in using wooden mauls.”
-- Source: [Archaeology Magazine 2014, The Neolithic Toolkit](https://archaeology.org/issues/november-december-2014/features/germany-recreating-neolithic-toolkit/) (passages read). “a trio of toppled trees is being split using wooden wedges and mallets”
+- Source: [Tegel et al. 2012, Early Neolithic Water Wells Reveal the World's Oldest Wood Architecture, PLOS ONE](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0051374), [archived copy](https://web.archive.org/web/20261202154404/https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0051374) (passages read). “The logs were split first in half with wooden wedges that were hammered in using wooden mauls.”
+- Source: [Archaeology Magazine 2014, The Neolithic Toolkit](https://archaeology.org/issues/november-december-2014/features/germany-recreating-neolithic-toolkit/), [archived copy](https://web.archive.org/web/20261022091431/https://archaeology.org/issues/november-december-2014/features/germany-recreating-neolithic-toolkit/) (passages read). “a trio of toppled trees is being split using wooden wedges and mallets”
+- Evidence check: **One source.** One study of timbers from four wells states every step. Later experiments show the methods work, not that they were used.
 - In the game: The game splits planks with an axe alone, in four seconds, without wedges or mauls. Four wood always give two planks.
 - Used by: materials: wood, plank; industry: plank, stoneAxe
 
 ### wooden-spears
 
-**historical** · Wooden hunting spears from Schöningen are the most complete known from the Paleolithic, and a 2025 study dates them to about 200,000 years ago.
+**historical** · Wooden hunting spears from Schöningen are the most complete known from the Paleolithic. A 2025 study dates them to about 200,000 years ago, but that date is contested.
 
-- When and where: About 200,000 years ago; earlier estimates were 300,000 to 400,000 · Germany
-- Source: [Hutson et al. 2025, Revised age for Schöningen hunting spears, Science Advances (abstract read at Europe PMC)](https://doi.org/10.1126/sciadv.adv0752) (abstract read). “the most complete Paleolithic wooden hunting spears ever discovered”
+- When and where: About 200,000 to 400,000 years ago, depending on the study · Germany
+- Source: [Hutson et al. 2025, Revised age for Schöningen hunting spears, Science Advances (abstract read at Europe PMC)](https://doi.org/10.1126/sciadv.adv0752), [archived copy](https://web.archive.org/web/20261018065506/https://doi.org/10.1126%2Fsciadv.adv0752) (abstract read). “the most complete Paleolithic wooden hunting spears ever discovered”
+- Source: [Scinexx 2025, new dating of the Schöningen spears (German)](https://www.scinexx.de/news/archaeologie/aelteste-holzspeere-sind-100-000-jahre-juenger) (passages read). “Noch ist allerdings strittig, wie verlässlich die neue Datierung ist”
+- Evidence check: **One source.** Reworded. The new date comes from one study, and its reliability is openly questioned.
 - In the game: The abstract does not mention a cord. The game needs plant cord for an all-wood spear.
 - Used by: materials: spearShaft; industry: spearShaft; kit: woodenSpear
 
@@ -337,18 +310,22 @@ Directly supported, or plainly invented.
 **historical** · Neolithic people at La Draga twisted cords from lime bark and nettle fiber.
 
 - When and where: Neolithic · North-east Spain
-- Source: [Herrero-Otal et al. 2023, Neolithic cords from La Draga, Journal of Archaeological Science: Reports 50](https://ddd.uab.cat/pub/artpub/2023/7df72699be6e/1-s2.0-S2352409X23002675-main.pdf) (passages read). “preferable selection of lime tree bark (Tilia sp.) and nettle bast fibre (Urtica sp.)”
+- Source: [Herrero-Otal et al. 2023, Neolithic cords from La Draga, Journal of Archaeological Science: Reports 50](https://ddd.uab.cat/pub/artpub/2023/7df72699be6e/1-s2.0-S2352409X23002675-main.pdf), [archived copy](https://web.archive.org/web/20250702031445/https://ddd.uab.cat/pub/artpub/2023/7df72699be6e/1-s2.0-S2352409X23002675-main.pdf) (passages read). “preferable selection of lime tree bark (Tilia sp.) and nettle bast fibre (Urtica sp.)”
+- Source: [Mid-Holocene plant resources in Northeast Iberia, Applied Sciences 11(11), 2021](https://www.mdpi.com/2076-3417/11/11/5056), [archived copy](https://web.archive.org/web/20261126080700/https://www.mdpi.com/2076-3417/11/11/5056) (passages read). “fibers of nettle/flax (Urtica sp. or Linum sp.)”
+- Evidence check: **One source.** All the evidence comes from one team at one site. Its 2021 paper gives the second fiber as nettle or flax, while the 2023 paper names nettle.
 - In the game: The game's fiber is drawn as grass, is ready at once and needs no stripping, soaking or drying. Grass was used too: the Iceman mended clothes with grass fibers.
 - Options: (1) Keep generic grass fiber. (2) Describe the patch as nettle or bast in its inspection text.
 - Used by: materials: fiber, plantCord; components: plantCord
 
 ### bound-arrows
 
-**historical** · The Copper Age Iceman's two finished arrows had flint heads bound to wooden shafts with plant fiber, and fletching fixed with birch tar and plant fiber.
+**historical** · The Copper Age Iceman's two finished arrows had flint heads fixed to wooden shafts with plant fiber and birch tar, and fletching fixed with birch tar and plant fiber.
 
 - When and where: Copper Age · Alps, South Tyrol
-- Source: [South Tyrol Museum of Archaeology, The Iceman's equipment](https://www.iceman.it/en/oetzi/equipment) (page read). “Two arrows have flint arrowheads fixed to the shaft and bound with plant fibres.”
-- Source: [South Tyrol Museum of Archaeology, The Iceman's equipment](https://www.iceman.it/en/oetzi/equipment) (page read). “The fletching was also affixed with birch tar and plant fibres.”
+- Source: [South Tyrol Museum of Archaeology, The Iceman's equipment](https://www.iceman.it/en/oetzi/equipment), [archived copy](https://web.archive.org/web/20261213164207/https://www.iceman.it/en/oetzi/equipment) (page read). “Two arrows have flint arrowheads fixed to the shaft and bound with plant fibres.”
+- Source: [South Tyrol Museum of Archaeology, The Iceman's equipment](https://www.iceman.it/en/oetzi/equipment), [archived copy](https://web.archive.org/web/20261213164207/https://www.iceman.it/en/oetzi/equipment) (page read). “The fletching was also affixed with birch tar and plant fibres.”
+- Source: [Wierer et al. 2018, The Iceman's lithic toolkit, PLOS ONE](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0198292), [archived copy](https://web.archive.org/web/20261214014852/https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0198292) (passages read). “fixed with vegetal thread and then covered with birch-bark tar”
+- Evidence check: **One source.** Reworded to add the birch tar on the heads. There is one find, and the museum and a technical study agree on it.
 - In the game: Ten game arrows cost one wood and one fiber. They need no head, feather or glue, although the game has flint flakes, feathers and resin.
 - Options: (1) Keep cheap arrows for pacing. (2) Require feathers, then flakes, once both are easy to get. (3) Say in the recipe text that these are plain wooden arrows.
 - Used by: materials: arrow, binding, branch, flightFeather; industry: binding, arrow
@@ -358,45 +335,45 @@ Directly supported, or plainly invented.
 **historical** · Animal sinew bound the Iceman's flint blade to its handle and stitched his hide clothing.
 
 - When and where: Copper Age · Alps, South Tyrol
-- Source: [South Tyrol Museum of Archaeology, The Iceman's equipment](https://www.iceman.it/en/oetzi/equipment) (page read). “The blade was forced into the wooden handle and bound with animal sinew.”
-- Source: [South Tyrol Museum of Archaeology, Ötzi's clothing](https://www.iceman.it/en/oetzi/clothing) (page read). “It was stitched together with animal sinews, grass fibres and tree bast.”
+- Source: [South Tyrol Museum of Archaeology, The Iceman's equipment](https://www.iceman.it/en/oetzi/equipment), [archived copy](https://web.archive.org/web/20261213164207/https://www.iceman.it/en/oetzi/equipment) (page read). “The blade was forced into the wooden handle and bound with animal sinew.”
+- Source: [South Tyrol Museum of Archaeology, Ötzi's clothing](https://www.iceman.it/en/oetzi/clothing), [archived copy](https://web.archive.org/web/20261122074644/https://www.iceman.it/en/oetzi/clothing) (page read). “It was stitched together with animal sinews, grass fibres and tree bast.”
+- Source: [Wierer et al. 2018, The Iceman's lithic toolkit, PLOS ONE](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0198292), [archived copy](https://web.archive.org/web/20261214014852/https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0198292) (passages read). “is inserted into a deep slit and held in place with sinews”
+- Evidence check: **One source.** One find. The museum and a tool study agree on the dagger. Only the museum describes the stitching.
 - In the game: Only boar and deer give sinew in the game.
 - Used by: materials: rawSinew, sinewCord; components: sinewCord
-
-### pine-resin
-
-**historical** · Peoples of the American Southwest used pine resin as one of several organic adhesives.
-
-- When and where: American Southwest
-- Source: [Bisulca, Pool and Odegaard 2016, Resin and lac adhesives in Southwest archaeology](https://resources.culturalheritage.org/osg-postprints/v23/bisulca/) (abstract read). “The peoples of the Southwest used a variety of organic adhesives including pine resin and insect lac (shellac).”
-- In the game: The source does not limit the resin to spears. The game skips heating it or mixing in a filler, and spears are the only recipe that needs it.
-- Used by: materials: treeResin; industry: stoneSpear, copperSpear, bronzeSpear; assembly: spear
 
 ### reed-and-fern-baskets
 
 **historical** · Native basket makers in Oregon used reed or cane, and maidenhair fern stems for dark designs.
 
 - When and where: Oregon, North America
-- Source: [University of Oregon Museum of Natural and Cultural History, Native Plants in Oregon Basketry](https://mnch.uoregon.edu/collections-galleries/native-plants) (passages read). “and reed or cane ( Phragmites communis )”
-- Source: [University of Oregon Museum of Natural and Cultural History, Native Plants in Oregon Basketry](https://mnch.uoregon.edu/collections-galleries/native-plants) (passages read). “maidenhair fern stems may be used for contrasting dark designs”
+- Source: [University of Oregon Museum of Natural and Cultural History, Native Plants in Oregon Basketry](https://mnch.uoregon.edu/collections-galleries/native-plants), [archived copy](https://web.archive.org/web/20260718032526/https://mnch.uoregon.edu/collections-galleries/native-plants) (passages read). “and reed or cane ( Phragmites communis )”
+- Source: [University of Oregon Museum of Natural and Cultural History, Native Plants in Oregon Basketry](https://mnch.uoregon.edu/collections-galleries/native-plants), [archived copy](https://web.archive.org/web/20260718032526/https://mnch.uoregon.edu/collections-galleries/native-plants) (passages read). “maidenhair fern stems may be used for contrasting dark designs”
+- Source: [Oregon Department of Education, Siletz Lifeways: Baskets](https://www.oregon.gov/ode/students-and-family/equity/NativeAmericanEducation/Documents/SB13%20Curriculum/Grade%202%20Siletz%20Lifeways%20-%20Baskets%20Lesson%20Plan.pdf), [archived copy](https://web.archive.org/web/20250901205034/https://www.oregon.gov/ode/students-and-family/equity/NativeAmericanEducation/Documents/SB13%20Curriculum/Grade%202%20Siletz%20Lifeways%20-%20Baskets%20Lesson%20Plan.pdf) (passages read). “Maidenhair fern is responsible for the dark color on the baskets.”
+- Evidence check: **One source.** Maidenhair fern has two separate sources. Reed or cane rests on one museum.
 - In the game: Fern was mainly decorative in this source, while the game makes it two fifths of the basket. Drying and splitting are skipped.
 - Used by: materials: reed, fern, basket; industry: basket; kit: basket
 
 ### wooden-wheel
 
-**historical** · A wooden wheel from the Ljubljana Marshes, 5,100 to 5,350 years old, was made of ash panels and oak.
+**historical** · A wooden wheel from the Ljubljana Marshes, 5,100 to 5,350 years old, was made of two ash planks joined by oak battens.
 
 - When and where: 5,100 to 5,350 years ago · Slovenia
-- Source: [Slovenia.si, World's oldest wheel found in Slovenia](https://slovenia.si/art-and-cultural-heritage/worlds-oldest-wheel-found-in-slovenia) (page read). “It is made of ash and oak.”
+- Source: [Slovenia.si, World's oldest wheel found in Slovenia](https://slovenia.si/art-and-cultural-heritage/worlds-oldest-wheel-found-in-slovenia), [archived copy](https://web.archive.org/web/20261218222519/https://slovenia.si/art-and-cultural-heritage/worlds-oldest-wheel-found-in-slovenia) (page read). “It is made of ash and oak.”
+- Source: [Stare gmajne pile-dwelling settlement and its era, ZRC SAZU](https://iza2.zrc-sazu.si/sites/default/files/9789612541552.pdf), [archived copy](https://web.archive.org/web/20240513051013/https://iza2.zrc-sazu.si/sites/default/files/9789612541552.pdf) (passages read). “Planks are made of ash (Fraxinus excelsior) with wide annual rings”
+- Source: [Stare gmajne pile-dwelling settlement and its era, ZRC SAZU](https://iza2.zrc-sazu.si/sites/default/files/9789612541552.pdf), [archived copy](https://web.archive.org/web/20240513051013/https://iza2.zrc-sazu.si/sites/default/files/9789612541552.pdf) (passages read). “The function of the four oak battens”
+- Evidence check: **One source.** Reworded to match the excavators' wood study. There is only one wheel, so no second basis can exist.
 - In the game: The game wheel needs no separate axle or metal tools and is finished in four seconds.
 - Used by: materials: wheel; industry: wheel
 
 ### yew-bow
 
-**historical** · The Iceman carried an unfinished longbow, a 1.82 metre yew stave that he was shaping with his axe.
+**historical** · The Iceman carried an unfinished longbow, a yew stave about 1.82 metres long that had been shaped with an axe, possibly his own.
 
 - When and where: Copper Age · Alps, South Tyrol
-- Source: [South Tyrol Museum of Archaeology, The Iceman's equipment](https://www.iceman.it/en/oetzi/equipment) (page read). “Ötzi carried a 1.82 m-long stave made from yew, which showed clear signs of workmanship.”
+- Source: [South Tyrol Museum of Archaeology, The Iceman's equipment](https://www.iceman.it/en/oetzi/equipment), [archived copy](https://web.archive.org/web/20261213164207/https://www.iceman.it/en/oetzi/equipment) (page read). “Ötzi carried a 1.82 m-long stave made from yew, which showed clear signs of workmanship.”
+- Source: [Archäologie Online, Ötzi und die Jagdausrüstung in der Jungsteinzeit (German)](https://www.archaeologie-online.de/nachrichten/oetzi-und-die-jagdausruestung-in-der-jungsteinzeit-4520/), [archived copy](https://web.archive.org/web/20260917025112/https://www.archaeologie-online.de/nachrichten/oetzi-und-die-jagdausruestung-in-der-jungsteinzeit-4520/) (passages read). “Ob es das von Ötzi war, kann nicht gesagt werden.”
+- Evidence check: **One source.** Reworded. The bow was worked with an axe, but a later study says it cannot be known whether the axe was the Iceman's.
 - In the game: Any wood makes a stave. Choosing the tree, seasoning and careful tillering are skipped. The leather grip is not in the source.
 - Used by: materials: bowStave; industry: bow, bowStave; kit: bow
 
@@ -405,87 +382,69 @@ Directly supported, or plainly invented.
 **historical** · Mary Rose longbows were cut from yew so that each combined heartwood and sapwood.
 
 - When and where: Tudor, 16th century · England
-- Source: [Mary Rose Museum, Archery and longbows on the Mary Rose](https://maryrose.org/discover/collections/the-weaponry-of-the-mary-rose/longbows-and-arrows/) (passages read). “made from a single piece of yew containing the junction between the unyielding centre (heartwood) and the very bendy (sapwood)”
+- Source: [Mary Rose Museum, Archery and longbows on the Mary Rose](https://maryrose.org/discover/collections/the-weaponry-of-the-mary-rose/longbows-and-arrows/), [archived copy](https://web.archive.org/web/20261121005906/https://maryrose.org/discover/collections/the-weaponry-of-the-mary-rose/longbows-and-arrows/) (passages read). “made from a single piece of yew containing the junction between the unyielding centre (heartwood) and the very bendy (sapwood)”
+- Evidence check: **One source.** It rests on the museum's account of its own collection. No separate examination of the original bows was found.
 - In the game: Heartwood is a separate regional good in the game, not the inner part of any tree.
 - Used by: industry: bowStave; goods: heartwood; projects: longbow
 
 ### copper-ore
 
-**historical** · Bronze Age miners at Great Orme worked copper ores there with stone hammers, bones and antler picks.
+**historical** · Bronze Age miners at Great Orme dug copper ores with stone hammers and bone and antler tools.
 
-- When and where: Early Bronze Age to about 600 BC · North Wales
+- When and where: About 1700 to 900 BC · North Wales
 - Source: [Geological Society of London, Great Orme](https://www.geolsoc.org.uk/science-and-policy/100-great-geosites/industrial-and-economic-importance/great-orme/) (passages read). “were stone hammers, animal bones and antler picks”
+- Source: [Boom and bust in Bronze Age Britain: the Great Orme mine, Antiquity](https://www.cambridge.org/core/journals/antiquity/article/boom-and-bust-in-bronze-age-britain-major-copper-production-from-the-great-orme-mine-and-european-trade-c-16001400-bc/356E30145B1F6597D8AAA0DDBE69BD51), [archived copy](https://web.archive.org/web/20261122143323/https://www.cambridge.org/core/journals/antiquity/article/boom-and-bust-in-bronze-age-britain-major-copper-production-from-the-great-orme-mine-and-european-trade-c-16001400-bc/356E30145B1F6597D8AAA0DDBE69BD51) (passages read). “the mine was probably worked for approximately eight centuries (c. 1700–900 BC)”
+- Source: [Boom and bust in Bronze Age Britain: the Great Orme mine, Antiquity](https://www.cambridge.org/core/journals/antiquity/article/boom-and-bust-in-bronze-age-britain-major-copper-production-from-the-great-orme-mine-and-european-trade-c-16001400-bc/356E30145B1F6597D8AAA0DDBE69BD51), [archived copy](https://web.archive.org/web/20261122143323/https://www.cambridge.org/core/journals/antiquity/article/boom-and-bust-in-bronze-age-britain-major-copper-production-from-the-great-orme-mine-and-european-trade-c-16001400-bc/356E30145B1F6597D8AAA0DDBE69BD51) (passages read). “Artefacts recovered include over 2400 hammerstones, over 30 000 pieces of bone”
+- Evidence check: **One source.** Reworded. The tools are well backed from one site's excavations. The old end date of 600 BC was replaced by about 900 BC from radiocarbon dates.
 - In the game: Fire-setting, crushing and sorting are skipped. The game places ore on banks in a fen rather than in rock veins.
 - Used by: materials: copperOre
 
 ### copper-smelting
 
-**historical** · Copper oxide ores release droplets of copper when heated to about 1100 to 1200 °C.
+**historical** · Copper oxide ores release droplets of copper when heated with charcoal to about 1100 to 1200 °C.
 
-- Source: [Horne 1982, Fuel for the Metal Worker, Expedition 25(1), Penn Museum](https://www.penn.museum/sites/expedition/fuel-for-the-metal-worker/) (passages read). “When these ores are heated to a temperature in the range of 1100 to 1200° C, the copper is freed from its compounds and merges into droplets.”
+- Source: [Horne 1982, Fuel for the Metal Worker, Expedition 25(1), Penn Museum](https://www.penn.museum/sites/expedition/fuel-for-the-metal-worker/), [archived copy](https://web.archive.org/web/20260930224914/https://www.penn.museum/sites/expedition/fuel-for-the-metal-worker/) (passages read). “When these ores are heated to a temperature in the range of 1100 to 1200° C, the copper is freed from its compounds and merges into droplets.”
+- Source: [Rostoker 1975, Some Experiments in Prehistoric Copper Smelting, Paléorient 3](https://www.persee.fr/doc/paleo_0153-9345_1975_num_3_1_4209), [archived copy](https://web.archive.org/web/20261206113223/https://www.persee.fr/doc/paleo_0153-9345_1975_num_3_1_4209) (passages read). “Three minerals, malachite, azurite and chrysocolla, are reducible by carbon (charcoal).”
+- Evidence check: **One source.** Reworded to add charcoal, which strips the oxygen from the ore. Only one article gives the full temperature range.
 - In the game: Two ores always make one ingot in 45 seconds. Bellows, slag and crushing for droplets are absent.
 - Used by: materials: copper; industry: copper; works: furnace 1
 
 ### charcoal-burning
 
-**historical** · Charcoal burners in 20th-century Iran took about five to seven days per pit, and one trial there yielded only about 14 percent of the wood's weight.
+**historical** · Charcoal burners in 20th-century Iran took about five to seven days per pit, and experiments near Shiraz yielded only about 14 percent of the wood's weight.
 
 - When and where: 20th century · Iran
-- Source: [Horne 1982, Fuel for the Metal Worker, Expedition 25(1), Penn Museum](https://www.penn.museum/sites/expedition/fuel-for-the-metal-worker/) (passages read). “it took six to seven days from loading the charge to removing the char­coal”
-- Source: [Horne 1982, Fuel for the Metal Worker, Expedition 25(1), Penn Museum](https://www.penn.museum/sites/expedition/fuel-for-the-metal-worker/) (passages read). “a wood to charcoal yield (by weight) of only around 14%”
+- Source: [Horne 1982, Fuel for the Metal Worker, Expedition 25(1), Penn Museum](https://www.penn.museum/sites/expedition/fuel-for-the-metal-worker/), [archived copy](https://web.archive.org/web/20260930224914/https://www.penn.museum/sites/expedition/fuel-for-the-metal-worker/) (passages read). “it took six to seven days from loading the charge to removing the char­coal”
+- Source: [Horne 1982, Fuel for the Metal Worker, Expedition 25(1), Penn Museum](https://www.penn.museum/sites/expedition/fuel-for-the-metal-worker/), [archived copy](https://web.archive.org/web/20260930224914/https://www.penn.museum/sites/expedition/fuel-for-the-metal-worker/) (passages read). “a wood to charcoal yield (by weight) of only around 14%”
+- Evidence check: **One source.** Reworded: the yield came from several experiments, not one trial. One article reports both figures, and a UN report puts the general yield in Iran nearer 10 percent.
 - In the game: The kiln turns four wood into two charcoal in 60 seconds. Charcoal then burns four times as long as wood, so burning charcoal doubles the heat from each log. In reality much of the wood's energy is lost.
 - Options: (1) Keep the generous yield as a reward for building the kiln. (2) Lower the output to one charcoal. (3) Keep the numbers and explain that charcoal burns hotter, not longer.
 - Used by: materials: charcoal; industry: charcoal; works: kiln 1
 
-### tin-ore
-
-**historical** · Tin ore, cassiterite, occurs in veins near granite and weathers out into stream gravels.
-
-- Source: [Reed, Descriptive Model of Sn Veins, USGS Bulletin 1693](https://pubs.usgs.gov/bul/b1693/html/bull89rn.htm) (page read). “Cassiterite in stream gravels, placer tin deposits.”
-- Source: [Föll, Iron, Steel and Swords: Early Metal Technology, Tin and Zinc, Kiel University](https://www.tf.uni-kiel.de/matwis/amat/iss/kap_a/illustr/sa_1_1c.html) (passages read). “They are far rarer than copper ores.”
-- In the game: The game mines tin with a pickaxe from banks in a fen. Gathering dark, heavy pebbles from a stream would be closer. Tin has three banks to copper's five, so it is only a little rarer.
-- Used by: materials: tinOre; industry: tin
-
-### copper-tin-together
-
-**historical** · Copper and tin deposits in Cornwall and Devon are both tied to the same granite intrusions.
-
-- When and where: South-west England
-- Source: [USGS, U-Pb geochronology of tin deposits associated with the Cornubian Batholith](https://pubs.usgs.gov/publication/70203177) (abstract read). “vein- and greisen-type copper and tin deposits of southwest England are spatially and genetically related to shallow-seated granitic intrusions”
-- In the game: The two ores side by side are plausible, but in granite country, not because of the fen. No source for ore veins in a fen was found. The real fen metal is bog iron.
-- Options: (1) Leave the ore where saved games expect it. (2) Describe the dry banks as granite outcrops with a gravel stream. (3) Place future tin deposits on Moonstone Ridge or in stream gravel.
-- Used by: materials: copperOre, tinOre
-
 ### bronze-alloy
 
-**historical** · Bronze Age smiths in Ireland settled on about 10 to 12 percent tin for good bronze.
+**historical** · Irish bronzes averaged about 9 percent tin in the Early Bronze Age, and most later ones held about 10 to 15 percent.
 
 - When and where: Bronze Age, from about 2000 BC · Ireland
-- Source: [National Museum of Ireland, Bronze Age Handling Box: Copper](https://microsites.museum.ie/BronzeAgeHandlingBox/object-copper.html) (page read). “10 - 12% tin was the optimum amount required to produce quality bronze”
+- Source: [National Museum of Ireland, Bronze Age Handling Box: Copper](https://microsites.museum.ie/BronzeAgeHandlingBox/object-copper.html), [archived copy](https://web.archive.org/web/20260313042411/https://microsites.museum.ie/BronzeAgeHandlingBox/object-copper.html) (page read). “10 - 12% tin was the optimum amount required to produce quality bronze”
 - Source: [Natural History Museum Vienna, Flanged picks from Hallstatt (archived 2024; the live page is gone)](https://web.archive.org/web/20240807224601/https://www.nhm-wien.ac.at/hallstatt/en/salt_mine/hallstatt_period/mining_methods/picks) (page read). “makes the pick considerably harder, but also quite brittle”
+- Source: [New data on Irish Later Bronze Age metallurgy, Queen's University Belfast repository](https://pureadmin.qub.ac.uk/ws/portalfiles/portal/680748438/project_muse_988390.pdf) (passages read). “with mean values narrowly ranging between 8.6–9.4 wt.%”
+- Source: [New data on Irish Later Bronze Age metallurgy, Queen's University Belfast repository](https://pureadmin.qub.ac.uk/ws/portalfiles/portal/680748438/project_muse_988390.pdf) (passages read). “Most samples are tightly clustered within the 10–15 wt.% range”
+- Evidence check: **One source.** Reworded. One set of analyses gives these figures. The museum's rule of 10 to 12 percent is close, but the earliest bronzes held less tin.
 - In the game: Three copper to one tin is 25 percent tin if ingots weigh the same. Hallstatt picks were already brittle at 10 percent or more. About nine copper to one tin would match.
 - Options: (1) Keep 3:1 and say that a tin ingot is much smaller than a copper one. (2) Change the batch to nine copper and one tin for ten bronze. (3) Keep 3:1 and record it as a game ratio.
 - Used by: materials: bronze; industry: bronze; works: furnace 2
 
 ### copper-axe
 
-**historical** · The Iceman's axe had a cast and hammered copper blade fixed in a yew haft with birch tar and leather straps.
+**historical** · The Iceman's axe had a cast copper blade fixed in a yew haft with birch tar and leather straps.
 
 - When and where: Copper Age · Alps, South Tyrol
-- Source: [South Tyrol Museum of Archaeology, The Iceman's equipment](https://www.iceman.it/en/oetzi/equipment) (page read). “The blade was cast in a mould, cooled and then compressed by hammering.”
-- Source: [South Tyrol Museum of Archaeology, The Iceman's equipment](https://www.iceman.it/en/oetzi/equipment) (page read). “with birch tar and is tightly bound with leather straps”
+- Source: [South Tyrol Museum of Archaeology, The Iceman's equipment](https://www.iceman.it/en/oetzi/equipment), [archived copy](https://web.archive.org/web/20261213164207/https://www.iceman.it/en/oetzi/equipment) (page read). “with birch tar and is tightly bound with leather straps”
+- Source: [Artioli et al. 2017, Long-distance connections in the Copper Age, PLOS ONE](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0179263), [archived copy](https://web.archive.org/web/20261213164154/https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0179263) (passages read). “it never underwent mechanical hardening, and it was repeatedly used in the soft state”
+- Evidence check: **One source.** Reworded. The museum says the blade was hammered, but a neutron study found that it never was. The other details agree.
 - In the game: Heads are shaped at a hearth with no mould, crucible or finishing. The game uses woven binding and no glue.
 - Used by: materials: copperAxeHead; industry: copperAxeHead, copperAxe
-
-### bronze-casting
-
-**historical** · Bronze Age metalworkers in Ireland cast axes and spearheads in two-part stone moulds.
-
-- When and where: Middle Bronze Age · Ireland
-- Source: [National Museum of Ireland, Bronze Age Handling Box: Axehead](https://microsites.museum.ie/BronzeAgeHandlingBox/object-axehead.html) (page read). “This allowed for sophisticated objects like axes and spearheads to be produced.”
-- In the game: The game goes from ingot to head in one hot step, without a mould. Cast heads often had sockets, but the game lashes them like stone.
-- Options: (1) Keep one step. (2) Show a mould in the workshop art. (3) Add a reusable stone mould as a one-time part.
-- Used by: materials: bronzeAxeHead, bronzePoint; industry: bronzeAxeHead, bronzePoint, bronzeAxe, bronzeSpear
 
 ### bronze-picks
 
@@ -493,6 +452,7 @@ Directly supported, or plainly invented.
 
 - When and where: Middle to Late Bronze Age · Austria
 - Source: [Natural History Museum Vienna, Bronze Age mining methods at Hallstatt (archived 2025; the live page is gone)](https://web.archive.org/web/20250521030740/https://www.nhm-wien.ac.at/hallstatt/en/salt_mine/bronze_age/mining_methods) (page read). “They did not resemble modern iron or steel pickaxes, but were single bronze pick ends attached to a bentor knee-hafting.”
+- Evidence check: **One source.** One mine studied by one museum team, so a second basis is unlikely. Nothing contradicts it.
 - In the game: The game draws a modern two-ended pickaxe on a straight handle.
 - Options: (1) Keep the familiar outline. (2) Offer a single-point knee-hafted sprite for bronze.
 - Used by: materials: bronzePickHead; industry: bronzePickHead, bronzePickaxe
@@ -502,35 +462,41 @@ Directly supported, or plainly invented.
 **historical** · The Isle of Harty hoard included socketed bronze hammers of a type that may have served for sheet metal or sharpening axes.
 
 - When and where: Late Bronze Age · Kent, England
-- Source: [Ashmolean Museum, Isle of Harty Hoard](https://britisharchaeology.ashmus.ox.ac.uk/highlights/isle-of-harty.html) (page read). “could have been used for sheet metal work or for sharpening axes by hammering the blades”
+- Source: [Ashmolean Museum, Isle of Harty Hoard](https://britisharchaeology.ashmus.ox.ac.uk/highlights/isle-of-harty.html), [archived copy](https://web.archive.org/web/20250818135712/https://britisharchaeology.ashmus.ox.ac.uk/highlights/isle-of-harty.html) (page read). “could have been used for sheet metal work or for sharpening axes by hammering the blades”
+- Evidence check: **One source.** The suggested use comes from one researcher, whose experiments included sharpening an axe with such a hammer.
 - In the game: These were metalworkers' tools. The game uses a bronze hammer for building.
 - Used by: materials: bronzeHammerHead; industry: bronzeHammerHead, bronzeHammer
 
+### copper-lance
+
+**historical** · A colossal copper lance head naming a king of Kish was found at Girsu, in the Sumerian state of Lagash.
+
+- When and where: About 2700 to 2600 BC · Mesopotamia
+- Source: [Old Sumerian Art, The Museum Journal, Penn Museum](https://www.penn.museum/sites/journal/9132/), [archived copy](https://web.archive.org/web/20250208070440/https://www.penn.museum/sites/journal/9132/) (passages read). “the great copper lance of Lagash”
+- Source: [Louvre, Lance colossale inscrite au nom d'un roi de Kish](https://collections.louvre.fr/en/ark:/53355/cl010151190), [archived copy](https://web.archive.org/web/20260306022201/https://collections.louvre.fr/en/ark:/53355/cl010151190) (passages read). “Lance colossale inscrite au nom d'un roi de Kish”
+- Source: [King 1910, A History of Sumer and Akkad (Project Gutenberg)](https://www.gutenberg.org/cache/epub/49345/pg49345-images.html) (passages read). “on the neck of the blade is the name of a king of Kish”
+- Evidence check: **One source.** Reworded. The lance was found in the state of Lagash, but it names a king of Kish, and no source says who made it.
+- In the game: The lance is a votive showpiece, so it does not prove that plain copper spears were common.
+- Used by: materials: copperPoint; industry: copperPoint, copperSpear
+
 ### wooden-club
 
-**historical** · A replica of an alder club from the Thames, of Early Neolithic date, caused skull fractures like those at a Neolithic massacre site.
+**historical** · In an experiment, a replica of an Early Neolithic alder club from the Thames caused fractures in synthetic skulls like those found at a Neolithic massacre site in Austria.
 
 - When and where: Early Neolithic · England and Austria
 - Source: [Dyer and Fibiger 2017, Understanding blunt force trauma and violence in Neolithic Europe, Antiquity 91](https://www.cambridge.org/core/journals/antiquity/article/understanding-blunt-force-trauma-and-violence-in-neolithic-europe-the-first-experiments-using-a-skinskullbrain-model-and-the-thames-beater/021170E064757BBF7BF3E1870044A60B) (passages read). “was able to produce fractures in synthetic skulls with remarkable similarities to those found on Neolithic skeletal remains from Asparn/Schletz”
+- Evidence check: **One source.** Reworded to say the skulls were synthetic. It is one experiment, which others could repeat.
 - In the game: The real club was all wood. The game always adds a stone or metal weight.
 - Used by: industry: stoneClub
 
-### threshing-flails
-
-**historical** · Fighters in the Hussite Wars used weapons adapted from threshing flails.
-
-- When and where: 1419 to 1434 · Bohemia
-- Source: [Fantastic Flails and Where to Find Them, Histories 4(1), 2024](https://www.mdpi.com/2409-9252/4/1/9) (passages read). “even predating the use of weaponised-type threshing flails during the Hussite Wars (1419–1434)”
-- In the game: This is thousands of years after the game's stone and bronze tiers.
-- Used by: industry: stoneFlail, copperFlail, bronzeFlail
-
 ### bark-tanning
 
-**historical** · Seventeenth-century tanners limed hides for months and then packed them in pits with bark for about three more.
+**historical** · A US National Park Service account describes hides spending months in lime and then about three months packed in pits with bark.
 
-- When and where: 17th century · England and colonial Virginia
-- Source: [US National Park Service, Tanning in the Seventeenth Century, Historic Jamestowne](https://www.nps.gov/jame/learn/historyculture/tanning-in-the-seventeenth-century.htm) (page read). “the whole well trampled down and kept moistened for three months”
+- When and where: 17th century · Colonial Virginia
+- Source: [US National Park Service, Tanning in the Seventeenth Century, Historic Jamestowne](https://www.nps.gov/jame/learn/historyculture/tanning-in-the-seventeenth-century.htm), [archived copy](https://web.archive.org/web/20261128000048/https://www.nps.gov/jame/learn/historyculture/tanning-in-the-seventeenth-century.htm) (page read). “the whole well trampled down and kept moistened for three months”
 - Source: [Herefordshire Through Time, Tanning](https://htt.herefordshire.gov.uk/1197.aspx) (passages read). “to begin the twelve-month tanning process”
+- Evidence check: **One source.** Reworded. Only this account gives these times. English sources describe about a year in the pits and shorter liming.
 - In the game: A rack makes leather in 15 seconds with no bark, lime, fat or water. The rack resembles hide stretching and drying, which is not vegetable tanning.
 - Options: (1) Keep the fast rack. (2) Call the step curing or smoking rather than tanning. (3) Use bark as an ingredient, since willow bark is already in the game.
 - Used by: materials: leather
@@ -540,8 +506,10 @@ Directly supported, or plainly invented.
 **historical** · The Iceman wore a stitched bearskin cap, a goat and sheep hide coat, and goat hide leggings.
 
 - When and where: Copper Age · Alps, South Tyrol
-- Source: [South Tyrol Museum of Archaeology, Ötzi's clothing](https://www.iceman.it/en/oetzi/clothing) (page read). “Pieces of bearskin had been stitched together to form a hemispherical shape.”
-- Source: [South Tyrol Museum of Archaeology, Ötzi's clothing](https://www.iceman.it/en/oetzi/clothing) (page read). “They were made from strips of domestic goat.”
+- Source: [South Tyrol Museum of Archaeology, Ötzi's clothing](https://www.iceman.it/en/oetzi/clothing), [archived copy](https://web.archive.org/web/20261122074644/https://www.iceman.it/en/oetzi/clothing) (page read). “Pieces of bearskin had been stitched together to form a hemispherical shape.”
+- Source: [South Tyrol Museum of Archaeology, Ötzi's clothing](https://www.iceman.it/en/oetzi/clothing), [archived copy](https://web.archive.org/web/20261122074644/https://www.iceman.it/en/oetzi/clothing) (page read). “They were made from strips of domestic goat.”
+- Source: [O'Sullivan et al. 2016, A whole mitochondria analysis of the Iceman's leather, Scientific Reports](https://pmc.ncbi.nlm.nih.gov/articles/PMC4989873/), [archived copy](https://web.archive.org/web/20261109201008/https://pmc.ncbi.nlm.nih.gov/articles/PMC4989873) (passages read). “the hat and quiver samples were produced from wild species, brown bear and roe deer respectively”
+- Evidence check: **One source.** One set of garments. The museum and a DNA study agree on the animals. Only the museum describes the cap's stitching.
 - In the game: This is clothing, not armor. The game calls it Wildwood gear and gives it armor points.
 - Used by: materials: hide; industry: wildwoodHat, wildwoodBody, wildwoodPants; goods: fur
 
@@ -550,95 +518,45 @@ Directly supported, or plainly invented.
 **historical** · The Iceman's shoes had a deerskin upper sewn to a leather sole and were stuffed with dry grass.
 
 - When and where: Copper Age · Alps, South Tyrol
-- Source: [South Tyrol Museum of Archaeology, Ötzi's clothing](https://www.iceman.it/en/oetzi/clothing) (page read). “The outer shoe (upper) is made of deerskin and, like the mesh, is sewn to the sole”
+- Source: [South Tyrol Museum of Archaeology, Ötzi's clothing](https://www.iceman.it/en/oetzi/clothing), [archived copy](https://web.archive.org/web/20261122074644/https://www.iceman.it/en/oetzi/clothing) (page read). “The outer shoe (upper) is made of deerskin and, like the mesh, is sewn to the sole”
+- Source: [Reconstructing Ötzi's shoes, EXARC Journal 2023/2](https://exarc.net/issue-2023-2/at/reconstructing-otzis-shoes), [archived copy](https://web.archive.org/web/20261219114156/https://exarc.net/issue-2023-2/at/reconstructing-otzis-shoes) (passages read). “deerskin upper leather attached to the sole”
+- Evidence check: **One source.** One pair of shoes, so no second basis can exist. Three accounts agree.
 - In the game: The game boot needs one leather and one binding, with no insulation.
 - Used by: industry: wildwoodBoots
+
+### copper-helmets
+
+**historical** · Copper helmets found in the excavations at Ur closely resemble those worn by soldiers on the Standard of Ur.
+
+- When and where: Mesopotamia
+- Source: [Old Sumerian Art, The Museum Journal, Penn Museum](https://www.penn.museum/sites/journal/9132/), [archived copy](https://web.archive.org/web/20250208070440/https://www.penn.museum/sites/journal/9132/) (passages read). “all wear copper helmets covering the ears and tied with a strap below the chin”
+- Source: [British Museum via Google Arts & Culture, Crushed skull of a soldier with a copper helmet](https://artsandculture.google.com/asset/crushed-skull-of-a-soldier-with-a-copper-helmet/yAHkCCnlGA9RfA) (passages read). “The soldiers' helmets closely resemble those worn by the soldiers on the Standard of Ur.”
+- Source: [Woolley, Excavations at Ur (full text)](https://www.fadedpage.com/books/20181186/20181186.txt) (passages read). “copper helmets crushed flat on the broken skulls”
+- Evidence check: **One source.** Reworded to name the Standard of Ur. Everything comes from one excavation, reported by its excavator and by the museum.
+- In the game: The game's helmet is ordinary gear, while these came from soldiers buried in a royal tomb.
+- Used by: industry: copperHat
 
 ### bronze-armor
 
 **historical** · A tomb at Dendra held Mycenaean bronze plate armor with at least one bronze greave.
 
 - When and where: Late Bronze Age, about 1400 BC · Southern Greece
-- Source: [Ancient World Magazine, Encased in bronze: the panoply from Dendra](https://www.ancientworldmagazine.com/articles/encased-bronze-panoply-mycenaean-tomb-dendra) (passages read). “The tomb also yielded a single bronze greave.”
-- Source: [Flouris et al. 2024, Analysis of Greek prehistoric combat in full body armour, PLOS ONE](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0301494) (passages read). “the original which is estimated to weigh about 18 kg”
+- Source: [Ancient World Magazine, Encased in bronze: the panoply from Dendra](https://www.ancientworldmagazine.com/articles/encased-bronze-panoply-mycenaean-tomb-dendra), [archived copy](https://web.archive.org/web/20261011102512/https://www.ancientworldmagazine.com/articles/encased-bronze-panoply-mycenaean-tomb-dendra/) (passages read). “The tomb also yielded a single bronze greave.”
+- Source: [Flouris et al. 2024, Analysis of Greek prehistoric combat in full body armour, PLOS ONE](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0301494), [archived copy](https://web.archive.org/web/20261110190157/https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0301494) (passages read). “the original which is estimated to weigh about 18 kg”
+- Evidence check: **One source.** Every account goes back to one tomb excavated in 1960.
 - In the game: The suit used about 18 kg of bronze. The game's vest costs three ingots. Holes along the edges of the real plates suggest a lining of felt or something similar, so leather plus metal is reasonable. The recipe name mentions only the metal.
-- Used by: industry: bronzeBody, bronzePants
-
-### workshop-ladder
-
-**abstraction** · Benches that upgrade through stone, copper and bronze tiers are a game structure.
-
-- In the game: Real workshops changed gradually, and stone tools stayed in use long after metal arrived. The names Bladesmith's Hearth and Armorer's Workshop suggest later trades.
-- Used by: works: haft 1, haft 2, haft 3, leatherworks 1, leatherworks 2, leatherworks 3
+- Used by: industry: bronzeBody, bronzeGloves, bronzePants
 
 ### flint-knife
 
-**historical** · The Iceman's dagger had a flint blade in an ash handle bound with sinew, and was probably resharpened many times.
+**historical** · The Iceman's dagger had a flint blade in an ash handle bound with sinew, and repeated resharpening had probably made the blade smaller.
 
 - When and where: Copper Age · Alps, South Tyrol
-- Source: [South Tyrol Museum of Archaeology, The Iceman's equipment](https://www.iceman.it/en/oetzi/equipment) (page read). “The dagger has a flint blade and an ash wood handle.”
+- Source: [South Tyrol Museum of Archaeology, The Iceman's equipment](https://www.iceman.it/en/oetzi/equipment), [archived copy](https://web.archive.org/web/20261213164207/https://www.iceman.it/en/oetzi/equipment) (page read). “The dagger has a flint blade and an ash wood handle.”
+- Source: [Wierer et al. 2018, The Iceman's lithic toolkit, PLOS ONE](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0198292), [archived copy](https://web.archive.org/web/20261214014852/https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0198292) (passages read). “A reduction of the dagger size by resharpenings is therefore confirmed”
+- Evidence check: **One source.** Reworded: the evidence is for repeated resharpening, not a count. One dagger, examined by the museum and by a technical study.
 - In the game: Game knives use plant fiber, wear out after a fixed count and cannot be resharpened. No source for a special fletcher's knife was found.
 - Used by: materials: huntingKnife; camp: huntingKnife; kit: fletcherKnife
-
-### stone-hoe
-
-**historical** · Mississippian farmers used chipped chert hoe blades that were probably lashed to wooden handles.
-
-- When and where: AD 900 to 1400 · Central Mississippi and Ohio valleys
-- Source: [Illinois State Museum, Native American hand tools](https://www.museum.state.il.us/OHIA/htmls/technology/hand_tools/tech_hand_na.html) (passages read). “Stone hoes probably were hafted to wooden handles using rawhide or bark thongs.”
-- In the game: The real blades were large worked bifaces of tough chert. A single flint flake would be far too small.
-- Used by: kit: hoe
-
-### flint-sickle
-
-**historical** · Natufian people harvested with sickles made of flint blades set in bone or wooden handles.
-
-- When and where: About 15,500 to 11,600 years ago · Near East
-- Source: [Groman-Yaroslavski et al. 2016, Composite Sickles at 23,000-Years-Old Ohalo II, PLOS ONE](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0167151) (passages read). “These sickles were composed of a handle made of bone or wood, and flint blade(s) or bladelet(s) inserted in it”
-- In the game: The game uses one flake tied on with cord rather than blades set into a groove.
-- Used by: kit: sickle
-
-### blue-ore
-
-**fiction** · Blue ore that a smith works straight into iron points and armor is invented.
-
-- In the game: Real iron ore must first be smelted. Ember's forge skips the smelting, the bloom and the hammering out of slag, and the recipe names no fuel.
-- Options: (1) Keep blue ore as Whisperwood's own magic metal and avoid calling its products iron. (2) Add a bloomery step, as DESIGN.md already plans for bog iron. (3) Rename the iron spear and point to match the ore.
-- Used by: materials: ore, ironPoint, bowPlate; industry: mail, gauntlets, greaves, sabatons, ironPoint, bowPlate; kit: ironSpear
-
-### bloomery-iron
-
-**historical** · Early smelters reduced iron ore to a solid bloom surrounded by liquid slag, never to liquid iron.
-
-- Source: [Föll, Iron, Steel and Swords: Smelting Iron, Kiel University](https://www.tf.uni-kiel.de/matwis/amat/iss/kap_a/backbone/ra_2_2.html) (passages read). “Solid iron is only produced as a bloom if liquid slag envelops the iron particles”
-- In the game: The game has iron ore as a regional good but no bloomery yet.
-- Used by: materials: ore, ironPoint; industry: ironPoint; kit: ironSpear; goods: iron
-
-### bog-iron
-
-**historical** · Iron Age smelters in Sweden placed their sites near wetlands that supplied bog iron.
-
-- When and where: Iron Age · Sweden
-- Source: [Iron production in Sweden, Journal of Archaeology and Ancient History 21, Uppsala University](https://journals.uu.se/jaah/article/download/86/77/68) (passages read). “the bog iron in the adjacent wetland”
-- Source: [Bennerhag et al. 2021, Hunter-gatherer metallurgy in Northern Fennoscandia, Antiquity](https://www.cambridge.org/core/journals/antiquity/article/huntergatherer-metallurgy-in-the-early-iron-age-of-northern-fennoscandia/0BD3D4FF8DF8A6A65F74526242A98C66) (passages read). “fuel and limonite ore”
-- In the game: Bog iron in Willowfen is the best-placed metal in the game, but it is only a good for regional projects.
-- Used by: goods: bogiron
-
-### iron-mail
-
-**historical** · Mail armor originated with the La Tène Celts around the turn of the fourth to third century BC.
-
-- When and where: About 300 BC · Celtic Europe
-- Source: [Wijnhoven, European Mail Armour, chapter 12: Final considerations, Cambridge University Press](https://www.cambridge.org/core/books/abs/european-mail-armour/final-considerations/DF05F47ACBAA079CB72A32BB12FD67A6) (abstract read). “possible to assign its origin to the Celts (La Tène culture) around the turn of the 4th to 3rd century BC”
-- In the game: Real mail is thousands of linked rings and long skilled work. The game makes it from three ore and two leather in four seconds.
-- Used by: industry: mail
-
-### planned-metals
-
-**fiction** · Embersteel and moonsteel, named in the design for later tiers, are invented metals.
-
-- In the game: Neither has a recipe yet. Real steel is iron with a little carbon.
-- Used by: planned: Embersteel, moonsteel
 
 ### beeswax
 
@@ -646,6 +564,7 @@ Directly supported, or plainly invented.
 
 - When and where: From at least the seventh millennium BC · Europe, Near East and North Africa
 - Source: [Roffet-Salque et al. 2015, Widespread exploitation of the honeybee by early Neolithic farmers, Nature (abstract read at Europe PMC)](https://doi.org/10.1038/nature15757) (abstract read). “bee products were exploited continuously, and probably extensively in some regions, at least from the seventh millennium cal BC”
+- Evidence check: **One source.** The full range and date come from one very large 2015 study. Later papers repeat it or cover one region.
 - In the game: The study finds wax, not honey itself. Leaving part of the comb for the bees is a modern-sounding courtesy.
 - Used by: goods: honey
 
@@ -654,7 +573,8 @@ Directly supported, or plainly invented.
 **historical** · Neolithic people used fine flax threads for fishing nets.
 
 - When and where: Neolithic, about 6,000 years ago · Lake Constance area
-- Source: [DITF 2022, Technical textiles in the Neolithic: lime bast and flax](https://www.ditf.de/en/index/current/press-releases/detail/technical-textiles-in-the-neolithic/) (passages read). “Its fine threads were used for fishing nets”
+- Source: [DITF 2022, Technical textiles in the Neolithic: lime bast and flax](https://www.ditf.de/en/index/current/press-releases/detail/technical-textiles-in-the-neolithic/), [archived copy](https://web.archive.org/web/20260514044054/https://www.ditf.de/en/index/current/press-releases/detail/technical-textiles-in-the-neolithic/) (passages read). “Its fine threads were used for fishing nets”
+- Evidence check: **One source.** Both sources found describe nets from the same lake settlement.
 - In the game: Retting, breaking and spinning are skipped.
 - Used by: goods: flax
 
@@ -664,44 +584,260 @@ Directly supported, or plainly invented.
 
 - When and where: Mid-Upper Paleolithic · Italy, Russia and Czech Republic
 - Source: [Revedin et al. 2010, Thirty thousand-year-old evidence of plant food processing, PNAS (abstract read at Europe PMC)](https://doi.org/10.1073/pnas.1006993107) (abstract read). “vegetal food processing, and possibly the production of flour, was a common practice”
+- Evidence check: **One source.** One study covers the three sites. Later work adds another Italian site but shares authors.
 - In the game: The game's flour is milled and bought at market, which implies later mills and trade.
 - Used by: goods: flour
 
 ### dyed-wool
 
-**historical** · People at the Timna copper smelting sites had wool textiles dyed red and blue with plant dyes.
+**historical** · Wool textiles dyed red and blue with plant dyes were found at a copper smelting site and a nearby temple at Timna.
 
 - When and where: 13th to 10th centuries BC · Southern Levant
-- Source: [Sukenik et al. 2017, Early evidence of plant-based dyeing of textiles from Timna, PLOS ONE](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0179014) (passages read). “The colored textiles are all made of wool”
-- Source: [Sukenik et al. 2017, Early evidence of plant-based dyeing of textiles from Timna, PLOS ONE](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0179014) (passages read). “19 colored textiles deliberately dyed with red and blue hues”
+- Source: [Sukenik et al. 2017, Early evidence of plant-based dyeing of textiles from Timna, PLOS ONE](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0179014), [archived copy](https://web.archive.org/web/20261222235522/https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0179014) (passages read). “The colored textiles are all made of wool”
+- Source: [Sukenik et al. 2017, Early evidence of plant-based dyeing of textiles from Timna, PLOS ONE](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0179014), [archived copy](https://web.archive.org/web/20261222235522/https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0179014) (passages read). “19 colored textiles deliberately dyed with red and blue hues”
+- Evidence check: **One source.** Reworded. The oldest textiles come from a temple, not a smelting site. One research group did all the work.
 - In the game: Cloth arrives finished from the market. Wool is a wild patch or a drop from goats, with no sheep keeping or spinning.
 - Used by: goods: cloth, wool
+
+### willow-bark-medicine
+
+**historical** · In 1763 the English clergyman Edward Stone published an early clinical account of willow bark reducing fever.
+
+- When and where: 1763 · England
+- Source: [Wood 2015, commentary on Stone (1763), Philosophical Transactions B (abstract read at Europe PMC)](https://doi.org/10.1098/rstb.2014.0317) (abstract read). “the first convincing demonstration of a potent anti-pyretic effect of willow bark”
+- Source: [The early clinical history of salicylates in rheumatology and pain (abstract at Europe PMC)](https://europepmc.org/article/MED/9586674) (abstract read). “were made by the English clergyman Edward Stone in 1763”
+- Evidence check: **One source.** Reworded. "First convincing" was one author's judgment. Several reviews agree on the 1763 account itself.
+- In the game: It lowered fever. It did not close wounds or cure poison, as the game's tonic does.
+- Used by: goods: bark; projects: tonic
+
+### glowing-fungi
+
+**historical** · Some wood-decaying fungi glow, and Olaus Magnus described Scandinavians using glowing bark in winter in 1555.
+
+- When and where: 1555 · Scandinavia
+- Source: [Cornell Mushroom Blog 2010, This bark glows in the dark!](https://blog.mycology.cornell.edu/2010/04/12/this-bark-glows-in-the-dark-bioluminescence-in-mushrooms/), [archived copy](https://web.archive.org/web/20261108083502/https://blog.mycology.cornell.edu/2010/04/12/this-bark-glows-in-the-dark-bioluminescence-in-mushrooms/) (passages read). “he also described the practical use of mycelia-infested bark (often called “Foxfire” or “Faerie fire”) by Scandinavians during long winter nights”
+- Source: [Olaus Magnus 1555, Historia de gentibus septentrionalibus, book 2 chapter 16 (Latin)](https://readruneberg.org/book/alvin-182450/p/164) (passages read). “cortices quercinos inquirunt putres”
+- Evidence check: **One source.** Glowing fungi are well documented. The 1555 account is the author's own text, and nothing found confirms the practice separately.
+- In the game: Real foxfire is faint.
+- Used by: goods: glowcap; projects: lantern
+
+### flint-supply
+
+**historical** · Flint forms as nodules or layers in chalk, and rivers that erode the chalk redeposit it in gravel.
+
+- When and where: North-west Essex, England
+- Source: [Saffron Walden Museum, Object of the Month, May 2023](https://www.saffronwaldenmuseum.org/2023/05/10/object-of-the-month-may-2023/), [archived copy](https://web.archive.org/web/20260813125331/https://www.saffronwaldenmuseum.org/2023/05/10/object-of-the-month-may-2023/) (page read). “erosion by rivers released the flint and redeposited it as thick layers of gravel”
+- Source: [Land of the Fanns, Rocks and Soil slides](https://www.landofthefannslearning.org/essex-wildlife-trust/rocks-and-soil-slides/) (passages read). “creating nodules of flint of odd shapes and sizes and sometimes in continuous layers”
+- Source: [Essex geology, Deep Time Story](https://erms.org/essex-geology/deep-time-story/), [archived copy](https://web.archive.org/web/20260807193624/https://erms.org/essex-geology/deep-time-story/) (passages read). “leaving a ‘staircase’ of flinty gravel and sand terraces”
+- Evidence check: **Supported.** A local museum and two Essex geology pages agree. The second basis for river gravel covers the county more widely, not only the north-west.
+- In the game: Loose flint returns to the same spot after 180 to 360 game days. Mining and long-distance trade, the documented large-scale supply, appear only as a small market lot.
+- Used by: materials: flintStone
+
+### flint-knapping
+
+**historical** · Flint workers break or flake a nodule and shape finer tools by percussion and pressure.
+
+- When and where: Bronze Age · Ireland
+- Source: [National Museum of Ireland, Bronze Age Handling Box: Flint](https://microsites.museum.ie/BronzeAgeHandlingBox/object-flint.html) (page read). “The flint workers use percussion and pressure techniques.”
+- Source: [Museum of Stone Tools, Barbed and Tanged Arrowhead, Clough, Ireland](https://stonetoolsmuseum.com/artefact/europe/barbed-and-tanged-arrowhead/5711/), [archived copy](https://web.archive.org/web/20240528174000/https://stonetoolsmuseum.com/artefact/europe/barbed-and-tanged-arrowhead/5711/) (passages read). “non-invasive pressure flaking used to shape a small, thin percussion flake”
+- Evidence check: **Supported.** The National Museum of Ireland states it, and a separately described Irish arrowhead shows both techniques.
+- In the game: One flint always gives one usable flake in two seconds, with no waste, breakage or hammerstone.
+- Used by: materials: flake; components: flake
+
+### ground-stone-axes
+
+**historical** · Neolithic stone axes left Langdale as rough-outs to be ground and polished elsewhere.
+
+- When and where: Neolithic · Cumbria, England
+- Source: [English Heritage, Prehistory: Commerce](https://www.english-heritage.org.uk/learn/story-of-england/prehistory/commerce/), [archived copy](https://web.archive.org/web/20260904135003/https://www.english-heritage.org.uk/learn/story-of-england/prehistory/commerce/) (passages read). “stone tools left the site as ‘rough-outs’ that would be polished elsewhere”
+- Source: [The Great Langdale stone-axe factory, Millom history archive](https://millomhistory.org.uk/docs/langdale.pdf) (passages read). “The stone implements must have left the factory in an unfinished state”
+- Evidence check: **Supported.** Reworded. Langdale has two separate sources. Grime's Graves was dropped, because the specialist report on its flint found no evidence of polishing.
+- In the game: Honing a stone axe head takes three seconds. Rock type and long grinding are ignored. An hour figure for polishing was seen in a search result, but its page could not be opened, so none is cited.
+- Used by: materials: stoneEdge; industry: stoneEdge, stoneAxe
+
+### antler-picks
+
+**historical** · Neolithic miners at Grime's Graves prised flint out with picks made from antler.
+
+- When and where: Late Neolithic, from about 2600 BC · Norfolk, England
+- Source: [English Heritage, History of Grime's Graves](https://www.english-heritage.org.uk/visit/places/grimes-graves-prehistoric-flint-mine/history/), [archived copy](https://web.archive.org/web/20261014140043/https://www.english-heritage.org.uk/visit/places/grimes-graves-prehistoric-flint-mine/history/) (passages read). “prising out the flint using picks made from antlers”
+- Source: [Mercer, Grimes Graves, Norfolk: Excavations 1971-72, Volume I, Archaeology Data Service](https://archaeologydataservice.ac.uk/catalogue/adsdata/arch-1416-1/dissemination/pdf/9781848021839_ALL.pdf), [archived copy](https://web.archive.org/web/20141201235820/http://archaeologydataservice.ac.uk/catalogue/adsdata/arch-1416-1/dissemination/pdf/9781848021839_ALL.pdf) (passages read). “jamming the tine of an antler pick beneath the flint”
+- Evidence check: **Supported.** English Heritage and the published 1971-72 excavation report both describe it.
+- In the game: Antler is collected in the game but has no pick recipe.
+- Used by: materials: antler; industry: stonePickaxe; assembly: pickaxe
+
+### hammerstones
+
+**historical** · Sarsen and flint hammerstones of several sizes were used to shape and smooth the stones at Stonehenge.
+
+- When and where: Late Neolithic · Wiltshire, England
+- Source: [English Heritage, Building Stonehenge](https://www.english-heritage.org.uk/visit/places/stonehenge/history-and-stories/building-stonehenge/), [archived copy](https://web.archive.org/web/20261220192828/https://www.english-heritage.org.uk/visit/places/stonehenge/history-and-stories/building-stonehenge) (passages read). “Sarsen and flint hammerstones in various sizes have been found at Stonehenge.”
+- Source: [Stonehenge for the Ancestors, Part 1, Sidestone Press](https://www.sidestone.com/openaccess/9789088907029.pdf) (passages read). “a few examples of flint hammerstones in Trench 44”
+- Evidence check: **Supported.** Two separate excavations found both kinds. Sarsen was by far the more common in the recent one.
+- In the game: The source does not show these stones hafted on a handle, as the game's hammer is, or used for carpentry.
+- Used by: materials: stone, hammerHead, pebble; industry: hammerHead, stoneHammer; components: hammerHead; assembly: hammer
+
+### pine-resin
+
+**historical** · Peoples of the American Southwest used pine resin as one of several organic adhesives.
+
+- When and where: American Southwest
+- Source: [Bisulca, Pool and Odegaard 2016, Resin and lac adhesives in Southwest archaeology](https://resources.culturalheritage.org/osg-postprints/v23/bisulca/), [archived copy](https://web.archive.org/web/20251222083557/https://resources.culturalheritage.org/osg-postprints/v23/bisulca/) (abstract read). “The peoples of the Southwest used a variety of organic adhesives including pine resin and insect lac (shellac).”
+- Source: [Obsolete Fill Materials Found on Ceramics, Journal of the American Institute for Conservation 37(1)](https://cool.culturalheritage.org/jaic/articles/jaic37-01-005.html), [archived copy](https://web.archive.org/web/20260717081050/https://cool.culturalheritage.org/jaic/articles/jaic37-01-005.html) (passages read). “Thickened pine resins were commonly used to repair South American and Southwest Native American pottery.”
+- Source: [Desert Archaeology, Historic Native American Arrow Points in Southern Arizona](https://desert.com/historic-points), [archived copy](https://web.archive.org/web/20260511174431/https://desert.com/historic-points/) (passages read). “This stem was dipped into heated pine pitch”
+- Evidence check: **Supported.** A survey of resin on artifacts, a review of pottery repairs and a study of arrow fragments agree.
+- In the game: The source does not limit the resin to spears. The game skips heating it or mixing in a filler, and spears are the only recipe that needs it.
+- Used by: materials: treeResin; industry: stoneSpear, copperSpear, bronzeSpear; assembly: spear
+
+### tin-ore
+
+**historical** · Tin ore, cassiterite, occurs in veins near granite and weathers out into stream gravels.
+
+- Source: [Reed, Descriptive Model of Sn Veins, USGS Bulletin 1693](https://pubs.usgs.gov/bul/b1693/html/bull89rn.htm), [archived copy](https://web.archive.org/web/20250521184451/https://pubs.usgs.gov/bul/b1693/html/bull89rn.htm) (page read). “Cassiterite in stream gravels, placer tin deposits.”
+- Source: [Föll, Iron, Steel and Swords: Early Metal Technology, Tin and Zinc, Kiel University](https://www.tf.uni-kiel.de/matwis/amat/iss/kap_a/illustr/sa_1_1c.html), [archived copy](https://web.archive.org/web/20260817074819/https://www.tf.uni-kiel.de/matwis/amat/iss/kap_a/illustr/sa_1_1c.html) (passages read). “They are far rarer than copper ores.”
+- Source: [Universiti Malaya Geology Museum, Tin Mineralization in Malaysia](https://umgeologymuseum.omeka.net/collections/show/28), [archived copy](https://web.archive.org/web/20260103064055/https://umgeologymuseum.omeka.net/collections/show/28) (passages read). “cassiterite grains are freed from the tin lodes by weathering processes and transported downslope into streams”
+- Evidence check: **Supported.** The USGS and a Malaysian geology museum agree independently.
+- In the game: The game mines tin with a pickaxe from banks in a fen. Gathering dark, heavy pebbles from a stream would be closer. Tin has three banks to copper's five, so it is only a little rarer.
+- Used by: materials: tinOre; industry: tin
+
+### copper-tin-together
+
+**historical** · The main copper and tin deposits in Cornwall and Devon are both tied to the same granite intrusions.
+
+- When and where: South-west England
+- Source: [USGS, U-Pb geochronology of tin deposits associated with the Cornubian Batholith](https://pubs.usgs.gov/publication/70203177), [archived copy](https://web.archive.org/web/20260514185552/https://pubs.usgs.gov/publication/70203177) (abstract read). “vein- and greisen-type copper and tin deposits of southwest England are spatially and genetically related to shallow-seated granitic intrusions”
+- Source: [British Geological Survey, The metalliferous mining region of south-west England](https://webapps.bgs.ac.uk/memoirs/docs/B01793.html), [archived copy](https://web.archive.org/web/20260426000504/https://webapps.bgs.ac.uk/memoirs/docs/B01793.html) (passages read). “emanations from the magma resulted in the deposition of lode minerals, chiefly of tin and copper ores”
+- Evidence check: **Supported.** Reworded to say the main deposits. The USGS and the British Geological Survey agree. Native copper on the Lizard is a small exception.
+- In the game: The two ores side by side are plausible, but in granite country, not because of the fen. No source for ore veins in a fen was found. The real fen metal is bog iron.
+- Options: (1) Leave the ore where saved games expect it. (2) Describe the dry banks as granite outcrops with a gravel stream. (3) Place future tin deposits on Moonstone Ridge or in stream gravel.
+- Used by: materials: copperOre, tinOre
+
+### bronze-casting
+
+**historical** · Bronze Age metalworkers in Ireland cast axes and spearheads in two-part stone moulds.
+
+- When and where: Middle Bronze Age · Ireland
+- Source: [National Museum of Ireland, Bronze Age Handling Box: Axehead](https://microsites.museum.ie/BronzeAgeHandlingBox/object-axehead.html) (page read). “This allowed for sophisticated objects like axes and spearheads to be produced.”
+- Source: [Coffey, The Bronze Age in Ireland (Project Gutenberg)](https://www.gutenberg.org/files/26880/26880-h/26880-h.htm), [archived copy](https://web.archive.org/web/20251124143649/https://www.gutenberg.org/files/26880/26880-h/26880-h.htm) (passages read). “two complete moulds and a half mould for casting looped socketed spear-heads”
+- Source: [Wakeman's Handbook of Irish Antiquities (Project Gutenberg)](https://www.gutenberg.org/files/70000/70000-h/70000-h.htm) (passages read). “a double mould consisting of two parts fitted together”
+- Evidence check: **Supported.** The National Museum of Ireland, a find of complete spearhead moulds and an older handbook on axe moulds agree.
+- In the game: The game goes from ingot to head in one hot step, without a mould. Cast heads often had sockets, but the game lashes them like stone.
+- Options: (1) Keep one step. (2) Show a mould in the workshop art. (3) Add a reusable stone mould as a one-time part.
+- Used by: materials: bronzeAxeHead, bronzePoint; industry: bronzeAxeHead, bronzePoint, bronzeAxe, bronzeSpear
+
+### bronze-club
+
+**historical** · Bronze mace heads were made in the Near East in the Bronze Age.
+
+- When and where: About 2350 to 2000 BC · Central Anatolia and western Iran
+- Source: [Metropolitan Museum of Art, Mace head, Central Anatolia, about 2300 to 2000 BC](https://www.metmuseum.org/art/collection/search/324450), [archived copy](https://web.archive.org/web/20260307160114/https://www.metmuseum.org/art/collection/search/324450) (passages read). “Culture: Hattian Medium: Bronze”
+- Source: [Los Angeles County Museum of Art, Macehead, Luristan, cast bronze](https://collections.lacma.org/object/4666) (passages read). “Macehead, circa 2350-2100 B.C.”
+- Evidence check: **Supported.** Our old note said no bronze example was found, which was wrong. Two museums hold separate pieces, though neither page gives an excavation record.
+- In the game: A 2025 study says maces had by then become signs of power in the Near East rather than fighting weapons. The game treats its bronze club as an ordinary weapon.
+- Used by: materials: bronzeWeight; industry: bronzeWeight, bronzeClub
+
+### threshing-flails
+
+**historical** · Fighters in the Hussite Wars used weapons adapted from threshing flails.
+
+- When and where: 1419 to 1434 · Bohemia
+- Source: [Fantastic Flails and Where to Find Them, Histories 4(1), 2024](https://www.mdpi.com/2409-9252/4/1/9), [archived copy](https://web.archive.org/web/20261008231430/https://www.mdpi.com/2409-9252/4/1/9) (passages read). “even predating the use of weaponised-type threshing flails during the Hussite Wars (1419–1434)”
+- Source: [Military History Institute Prague, War flail, Bohemia, 15th century](https://www.vhu.cz/en/exhibit/06-bojovy-cep-cechy-15-stoleti), [archived copy](https://web.archive.org/web/20260906122023/https://www.vhu.cz/en/exhibit/06-bojovy-cep-cechy-15-stoleti/) (passages read). “It is an agricultural tool for threshing grain, adapted for combat use”
+- Source: [Radio Prague International, Tábor Museum shows secrets behind Hussite victories](https://english.radio.cz/wagons-handguns-and-flails-tabor-museum-shows-secrets-behind-hussite-victories-8719426), [archived copy](https://web.archive.org/web/20261025131837/https://english.radio.cz/wagons-handguns-and-flails-tabor-museum-shows-secrets-behind-hussite-victories-8719426) (passages read). “The flail became the characteristic weapon for Hussite peasant warriors”
+- Evidence check: **Supported.** The Prague military museum and a historian at the Hussite Museum in Tábor agree.
+- In the game: This is thousands of years after the game's stone and bronze tiers.
+- Used by: industry: stoneFlail, copperFlail, bronzeFlail
+
+### fitting
+
+**historical** · Metal rivets, including copper-alloy ones, fastened blades to handles on Bronze Age weapons such as daggers.
+
+- When and where: Bronze Age · Europe and the Near East
+- Source: [Childe 1930, The Bronze Age, chapter 3](https://www.marxists.org/archive/childe/1930/bronzeage/ch03.htm), [archived copy](https://web.archive.org/web/20251125234550/https://www.marxists.org/archive/childe/1930/bronzeage/ch03.htm) (passages read). “the hilts were affixed to the blades by rivets”
+- Source: [Metropolitan Museum of Art, Bronze dagger, Minoan, about 1750 to 1450 BC](https://www.metmuseum.org/art/collection/search/252405) (passages read). “The three rivets would have been used to attach a handle of another material, such as wood.”
+- Evidence check: **Supported.** Upgraded from a simplification. Childe's survey and a museum dagger agree on rivets. No source was found for metal pins joining parts.
+- In the game: The game's single part of copper and wood stands in for rivets, pins and every other kind of small hardware.
+- Used by: materials: fitting; industry: fitting
+
+### stone-hoe
+
+**historical** · Mississippian farmers used chipped chert hoe blades attached to handles.
+
+- When and where: AD 900 to 1400 · Central Mississippi and Ohio valleys
+- Source: [Illinois State Museum, Native American hand tools](https://www.museum.state.il.us/OHIA/htmls/technology/hand_tools/tech_hand_na.html) (passages read). “Stone hoes probably were hafted to wooden handles using rawhide or bark thongs.”
+- Source: [Chert hoes as digging tools, Antiquity](https://www.cambridge.org/core/journals/antiquity/article/chert-hoes-as-digging-tools/6588FD1B87A6A6774EBDE923C15A88D4), [archived copy](https://web.archive.org/web/20200809032716/https://www.cambridge.org/core/journals/antiquity/article/chert-hoes-as-digging-tools/6588FD1B87A6A6774EBDE923C15A88D4) (passages read). “formed from a chert blade strapped to a handle”
+- Source: [Arkansas Archeological Survey, Mill Creek Chert Hoe Re-Sharpening Flake](https://archeology.uark.edu/artifacts/millcreekchert-hoe-flake/), [archived copy](https://web.archive.org/web/20260511213041/https://archeology.uark.edu/artifacts/millcreekchert-hoe-flake/) (passages read). “After shaping it can be attached to a handle and a hoe is made.”
+- Evidence check: **Supported.** Reworded. Three separate sources show hafted chert hoes. Only one museum page says the handles were wooden, and it gives the dates and region.
+- In the game: The real blades were large worked bifaces of tough chert. A single flint flake would be far too small.
+- Used by: kit: hoe
+
+### flint-sickle
+
+**historical** · Natufian people harvested with sickles made of flint blades set in handles, some of them bone.
+
+- When and where: About 15,500 to 11,600 years ago · Near East
+- Source: [Groman-Yaroslavski et al. 2016, Composite Sickles at 23,000-Years-Old Ohalo II, PLOS ONE](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0167151) (passages read). “These sickles were composed of a handle made of bone or wood, and flint blade(s) or bladelet(s) inserted in it”
+- Source: [Between Novelty and Variability: the earliest sickles, Proceedings of the Prehistoric Society](https://www.cambridge.org/core/journals/proceedings-of-the-prehistoric-society/article/between-novelty-and-variability-natufian-huntergatherers-c-15117-kyr-protoagrotechnology-and-the-question-of-morphometric-variations-of-the-earliest-sickles/669F79F1D0A608B630035620E9511CE1) (abstract read). “They consisted of a haft into which a groove was cut and flint inserts affixed.”
+- Source: [Natufian sickle blades reveal cereal cultivation (Europe PMC full text)](https://pmc.ncbi.nlm.nih.gov/articles/PMC13470271/) (passages read). “rare examples of Natufian sickle blades still attached to bone-made hafts”
+- Evidence check: **Supported.** Reworded to the part with two bases. Handles of bone survive, while wooden ones are stated in one paper only.
+- In the game: The game uses one flake tied on with cord rather than blades set into a groove.
+- Used by: kit: sickle
+
+### bloomery-iron
+
+**historical** · Early smelters normally reduced iron ore to a solid bloom amid liquid slag, though bloomery furnaces sometimes made some cast iron.
+
+- Source: [Föll, Iron, Steel and Swords: Smelting Iron, Kiel University](https://www.tf.uni-kiel.de/matwis/amat/iss/kap_a/backbone/ra_2_2.html), [archived copy](https://web.archive.org/web/20260813125909/https://www.tf.uni-kiel.de/matwis/amat/iss/kap_a/backbone/ra_2_2.html) (passages read). “Solid iron is only produced as a bloom if liquid slag envelops the iron particles”
+- Source: [Wealden Iron Research Group, Experimental Bloomery: The smelt](https://www.wealdeniron.org.uk/experimental-bloomery-ironmaking/exp-smelt/), [archived copy](https://web.archive.org/web/20260516170701/https://www.wealdeniron.org.uk/experimental-bloomery-ironmaking/exp-smelt/) (passages read). “agglomerate to form a lump of iron called the bloom”
+- Source: [Questioning Diversity (of Iron) in the Workplace, Internet Archaeology 69](https://www.intarch.ac.uk/journal/issue69/14/full-text.html), [archived copy](https://web.archive.org/web/20260604041536/https://intarch.ac.uk/journal/issue69/14/full-text.html) (passages read). “there is increasing evidence that bloomery furnaces can produce cast iron”
+- Evidence check: **Supported.** Reworded. "Never" was wrong, because bloomery furnaces could also make some cast iron.
+- In the game: The game has iron ore as a regional good but no bloomery yet.
+- Used by: materials: ore, ironPoint; industry: ironPoint; kit: ironSpear; goods: iron
+
+### bog-iron
+
+**historical** · Some Iron Age smelters in Sweden placed their sites near wetlands or lakes that supplied iron ore, while others used red earth.
+
+- When and where: Iron Age · Sweden
+- Source: [Iron production in Sweden, Journal of Archaeology and Ancient History 21, Uppsala University](https://journals.uu.se/jaah/article/download/86/77/68) (passages read). “the bog iron in the adjacent wetland”
+- Source: [Bennerhag et al. 2021, Hunter-gatherer metallurgy in Northern Fennoscandia, Antiquity](https://www.cambridge.org/core/journals/antiquity/article/huntergatherer-metallurgy-in-the-early-iron-age-of-northern-fennoscandia/0BD3D4FF8DF8A6A65F74526242A98C66), [archived copy](https://web.archive.org/web/20261031031519/https://www.cambridge.org/core/journals/antiquity/article/huntergatherer-metallurgy-in-the-early-iron-age-of-northern-fennoscandia/0BD3D4FF8DF8A6A65F74526242A98C66) (passages read). “fuel and limonite ore”
+- Source: [Bennerhag et al. 2021, Hunter-gatherer metallurgy in Northern Fennoscandia, Antiquity](https://www.cambridge.org/core/journals/antiquity/article/huntergatherer-metallurgy-in-the-early-iron-age-of-northern-fennoscandia/0BD3D4FF8DF8A6A65F74526242A98C66), [archived copy](https://web.archive.org/web/20261031031519/https://www.cambridge.org/core/journals/antiquity/article/huntergatherer-metallurgy-in-the-early-iron-age-of-northern-fennoscandia/0BD3D4FF8DF8A6A65F74526242A98C66) (passages read). “the lake and bog iron ores found next to the furnaces”
+- Source: [Iron production in Sweden, Journal of Archaeology and Ancient History 21, Uppsala University](https://journals.uu.se/jaah/article/download/86/77/68) (passages read). “Ore smelted in these furnaces largely came from red earth”
+- Evidence check: **Supported.** Reworded to "some". Two groups of sites were placed by such ore, but the same study names others that used red earth.
+- In the game: Bog iron in Willowfen is the best-placed metal in the game, but it is only a good for regional projects.
+- Used by: goods: bogiron
+
+### brass
+
+**historical** · Brass, an alloy of copper and zinc, was made centuries before zinc was identified as an element.
+
+- Source: [Föll, Iron, Steel and Swords: Early Metal Technology, Tin and Zinc, Kiel University](https://www.tf.uni-kiel.de/matwis/amat/iss/kap_a/illustr/sa_1_1c.html), [archived copy](https://web.archive.org/web/20260817074819/https://www.tf.uni-kiel.de/matwis/amat/iss/kap_a/illustr/sa_1_1c.html) (passages read). “a copper - zinc alloy was by then more than 2000 years old”
+- Source: [USGS Fact Sheet 2011-3016, Zinc: The Key to Preventing Corrosion](https://pubs.usgs.gov/fs/2011/3016), [archived copy](https://web.archive.org/web/20250420173718/https://pubs.usgs.gov/fs/2011/3016/) (passages read). “Centuries before it was identified as an element, zinc was used to make brass”
+- Evidence check: **Supported.** Reworded. Sources disagree on how long before, because it depends on when zinc counts as known.
+- In the game: Traded brass fittings are later than the rest of the game's metalwork. Zinc metal was made in India centuries before Europe identified it.
+- Used by: goods: brass
 
 ### willow-bark-tanning
 
 **historical** · Tanners used willow bark, among others, as a source of tannin for leather.
 
 - When and where: 17th century and earlier · Europe and colonial America
-- Source: [US National Park Service, Tanning in the Seventeenth Century, Historic Jamestowne](https://www.nps.gov/jame/learn/historyculture/tanning-in-the-seventeenth-century.htm) (page read). “the hides were combined with oak, beech or willow bark”
-- Source: [US Forest Service, Ethnobotany: Tannins](https://www.fs.usda.gov/wildflowers/ethnobotany/tannins.shtml) (passages read). “Other cultures from antiquity obtained tannins from willows”
+- Source: [US National Park Service, Tanning in the Seventeenth Century, Historic Jamestowne](https://www.nps.gov/jame/learn/historyculture/tanning-in-the-seventeenth-century.htm), [archived copy](https://web.archive.org/web/20261128000048/https://www.nps.gov/jame/learn/historyculture/tanning-in-the-seventeenth-century.htm) (page read). “the hides were combined with oak, beech or willow bark”
+- Source: [US Forest Service, Ethnobotany: Tannins](https://www.fs.usda.gov/wildflowers/ethnobotany/tannins.shtml), [archived copy](https://web.archive.org/web/20260619150305/https://www.fs.usda.gov/wildflowers/ethnobotany/tannins.shtml) (passages read). “Other cultures from antiquity obtained tannins from willows”
+- Source: [Vegetable Tannins Used in the Manufacture of Historic Leathers, Molecules 23(5), 2018](https://www.mdpi.com/1420-3049/23/5/1081), [archived copy](https://web.archive.org/web/20261103013815/https://www.mdpi.com/1420-3049/23/5/1081) (passages read). “obtained by tanning the hides or skins with birch or willow barks”
+- Source: [Leatherworking and Shoemaking in Novgorod the Great](https://rezansky.com/leatherworking-and-shoemaking-in-novgorod-the-great/), [archived copy](https://web.archive.org/web/20260817044839/https://rezansky.com/leatherworking-and-shoemaking-in-novgorod-the-great/) (passages read). “the tannins in the bark of willow and oak trees”
+- Evidence check: **Supported.** A review of historic leathers, a study of Novgorod leather and the Virginia account agree. Colonial America rests on the last alone.
 - In the game: The game never uses bark for tanning. It goes into a tonic and waterproof soles.
 - Used by: goods: bark
-
-### willow-bark-medicine
-
-**historical** · Edward Stone gave the first convincing account of willow bark reducing fever, in the 18th century.
-
-- When and where: 1763 · England
-- Source: [Wood 2015, commentary on Stone (1763), Philosophical Transactions B (abstract read at Europe PMC)](https://doi.org/10.1098/rstb.2014.0317) (abstract read). “the first convincing demonstration of a potent anti-pyretic effect of willow bark”
-- In the game: It lowered fever. It did not close wounds or cure poison, as the game's tonic does.
-- Used by: goods: bark; projects: tonic
 
 ### silver-cupellation
 
 **historical** · Silver appeared across the Near East in the fourth millennium BC along with evidence that it was refined from lead by cupellation.
 
 - When and where: Fourth millennium BC · Mesopotamia, Iran, Anatolia and the Levant
-- Source: [Wood, Hsu and Bell 2021, Sending Laurion Back to the Future, Internet Archaeology 56](https://intarch.ac.uk/journal/issue56/9/full-text.html) (passages read). “during the fourth millennium BCE silver appeared quite suddenly over a wide area”
+- Source: [Wood, Hsu and Bell 2021, Sending Laurion Back to the Future, Internet Archaeology 56](https://intarch.ac.uk/journal/issue56/9/full-text.html), [archived copy](https://web.archive.org/web/20260308004909/https://intarch.ac.uk/journal/issue56/9/full-text.html) (passages read). “during the fourth millennium BCE silver appeared quite suddenly over a wide area”
+- Source: [Tappeh Shoghali: an early silver production site in Iran, Periodico di Mineralogia](https://rosa.uniroma1.it/rosa04/periodico_di_mineralogia/article/view/15897), [archived copy](https://web.archive.org/web/20250415062305/https://rosa.uniroma1.it/rosa04/periodico_di_mineralogia/article/view/15897) (abstract read). “litharge cakes and fragments, a silver-rich lead ingot, and several crucibles and furnaces”
+- Evidence check: **Supported.** A review and a separate Iranian excavation agree. The Levant rests on the review alone.
 - In the game: The game puts silver ore straight into a lantern, with no smelting or refining.
 - Used by: goods: silver
 
@@ -709,18 +845,33 @@ Directly supported, or plainly invented.
 
 **historical** · Moonstone is a real gem, a feldspar with a Mohs hardness of 6 to 6.5.
 
-- Source: [Gemological Institute of America, Moonstone](https://www.gia.edu/moonstone) (page read). “Mohs Hardness: 6.0 to 6.5”
+- Source: [Gemological Institute of America, Moonstone](https://www.gia.edu/moonstone), [archived copy](https://web.archive.org/web/20261212003644/https://www.gia.edu/moonstone) (page read). “Mohs Hardness: 6.0 to 6.5”
+- Source: [American Gem Trade Association, Moonstone](https://agta.org/moonstone/), [archived copy](https://web.archive.org/web/20260128054944/https://agta.org/moonstone/) (passages read). “Moonstone has a hardness of 6 to 6.5”
+- Evidence check: **Supported.** Two gem trade and research bodies agree.
 - In the game: The game's glowing ore from a geode monster shares only the name.
 - Used by: goods: moonstone
 
-### glowing-fungi
+### workshop-ladder
 
-**historical** · Some wood-decaying fungi glow, and Olaus Magnus described Scandinavians using glowing bark in winter in 1555.
+**abstraction** · Benches that upgrade through stone, copper and bronze tiers are a game structure.
 
-- When and where: 1555 · Scandinavia
-- Source: [Cornell Mushroom Blog 2010, This bark glows in the dark!](https://blog.mycology.cornell.edu/2010/04/12/this-bark-glows-in-the-dark-bioluminescence-in-mushrooms/) (passages read). “he also described the practical use of mycelia-infested bark (often called “Foxfire” or “Faerie fire”) by Scandinavians during long winter nights”
-- In the game: Real foxfire is faint.
-- Used by: goods: glowcap; projects: lantern
+- In the game: Real workshops changed gradually, and stone tools stayed in use long after metal arrived. The names Bladesmith's Hearth and Armorer's Workshop suggest later trades.
+- Used by: works: haft 1, haft 2, haft 3, leatherworks 1, leatherworks 2, leatherworks 3
+
+### blue-ore
+
+**fiction** · Blue ore that a smith works straight into iron points and armor is invented.
+
+- In the game: Real iron ore must first be smelted. Ember's forge skips the smelting, the bloom and the hammering out of slag, and the recipe names no fuel.
+- Options: (1) Keep blue ore as Whisperwood's own magic metal and avoid calling its products iron. (2) Add a bloomery step, as DESIGN.md already plans for bog iron. (3) Rename the iron spear and point to match the ore.
+- Used by: materials: ore, ironPoint, bowPlate; industry: mail, gauntlets, greaves, sabatons, ironPoint, bowPlate; kit: ironSpear
+
+### planned-metals
+
+**fiction** · Embersteel and moonsteel, named in the design for later tiers, are invented metals.
+
+- In the game: Neither has a recipe yet. Real steel is iron with a little carbon.
+- Used by: planned: Embersteel, moonsteel
 
 ### invented-goods
 

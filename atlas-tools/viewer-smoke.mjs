@@ -215,6 +215,20 @@ try {
     await tab("Sources");
     await page.getByText("1 earlier mark was dropped").waitFor();
     await page.getByText("1 claim marked").waitFor();
+    // Only claims the evidence supports can be approved together.
+    const batch = page.locator('[data-claim-action="batch"]');
+    for (const doubtful of ["", "disputed", "single-source"]) {
+      await page.selectOption("#claim-check", doubtful);
+      assert.equal(await batch.count(), 0);
+    }
+    await page.selectOption("#claim-check", "supported");
+    const size = Number((await batch.innerText()).match(/\d+/)[0]);
+    assert.ok(size > 1);
+    await check();
+    await shot("claim-group");
+    await batch.click();
+    await page.getByText(size + 1 + " claims marked").waitFor();
+    assert.equal(await batch.count(), 0);
     await claim("mode").click();
     await page.getByRole("button", { name: "Review claims" }).waitFor();
     await shot("sources");
