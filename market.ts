@@ -16,11 +16,21 @@ export const lots = {
   tinOre: { amount: 3, buy: 9, sell: 4 },
   charcoal: { amount: 4, buy: 7, sell: 3 },
   ore: { amount: 5, buy: 14, sell: 7 },
+  // Quarried far away and restocked at dawn.
+  flintStone: { amount: 3, buy: 12, sell: 4 },
   reed: { amount: 3, buy: 6, sell: 3 },
   fern: { amount: 2, buy: 4, sell: 2 },
 };
 export type Staple = keyof typeof lots;
 export const staples = Object.keys(lots) as Staple[];
+// The day's imports and purchasing purse are shared by every visitor.
+export function newSupplier(day:number) {
+ return {day,gold:400,lots:Object.fromEntries(staples.map(k=>[k,32])) as Record<Staple,number>};
+}
+export function supplierAt(w:World) {
+ const day=Math.floor(w.t/dayTicks);
+ return w.commerce.supplier.day===day ? w.commerce.supplier : newSupplier(day);
+}
 export type Freight = Partial<Record<Staple, number>>;
 export const freightLimit = 100;
 export const freightWeight = (p: Player) =>
@@ -118,11 +128,15 @@ export function marketCommand(w: World, p: Player, op: string, key: string) {
     );
   }
   if (p.zone !== "Crossroads") return note(w, p, "Visit King’s Crossing");
+  const supplier=w.commerce.supplier=supplierAt(w);
   const lot = lots[k],
     price = priceFor(p, k);
   if (op === "fieldSell") {
     if (p[k] < lot.amount)
       return note(w, p, "Bring a full trade bundle in your pack");
+    if(supplier.gold < lot.sell)return note(w,p,"Supplier out of gold · Returns at dawn");
+    supplier.gold-=lot.sell;
+    supplier.lots[k]++;
     p[k] -= lot.amount;
     p.gold += lot.sell;
     return note(
@@ -138,6 +152,7 @@ export function marketCommand(w: World, p: Player, op: string, key: string) {
     );
   }
   if (op !== "fieldImport" && op !== "fieldImportCart") return;
+  if (!supplier.lots[k])return note(w,p,"Sold out · Returns at dawn");
   if (p.gold < price) return note(w, p, "Not enough gold");
   if (op === "fieldImportCart") {
     if (!canUseFreight(p) || freightWeight(p) + lot.amount > freightLimit)
@@ -147,6 +162,8 @@ export function marketCommand(w: World, p: Player, op: string, key: string) {
     if (roomFor(p, k) < lot.amount) return note(w, p, "Free a pack slot");
     p[k] += lot.amount;
   }
+  supplier.lots[k]--;
+  supplier.gold+=price;
   p.gold -= price;
   note(
     w,

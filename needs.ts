@@ -47,12 +47,12 @@ function advance(
   feed(person, town, player);
 }
 function feed(person: Player | Resident, town: Player, player: boolean) {
-  const traveller = "companion" in person && person.companion && person.escort?.zone !== town.name ? person : undefined;
+  const traveller = ("assignment" in person && person.assignment || "companion" in person && person.companion) && person.escort?.zone !== town.name ? person : undefined;
   const meal = traveller?.personal?.findIndex(slot=>slot?.id==="food") ?? -1;
   if (traveller && meal>=0) {
     const slots = traveller.personal!;
     if (!--slots[meal]!.amount) slots[meal]=null;
-    const ledger=traveller.companion!.gathered;
+    const ledger=traveller.companion?.gathered;
     if (ledger?.food && !--ledger.food)delete ledger.food;
   }
   else if (traveller && !town.dead && traveller.escort?.zone===town.zone && dist(town,traveller)<interactionReach && town.food>0) town.food--;
@@ -109,7 +109,7 @@ export function trackSpending(p: Player, amount: number) {
 
 export function foodForecast(p: Player) {
   const home = atHome(p);
-  const mouths=workCrew(p).filter(r=>!r.fallen && (!r.companion || r.escort?.zone===p.name));
+  const mouths=workCrew(p).filter(r=>!r.fallen && !r.assignment && (!r.companion || r.escort?.zone===p.name));
   const extra = mouths.reduce(
     (total, r) => total + (r.exertion ?? 0),
     home ? (p.exertion ?? 0) : 0,

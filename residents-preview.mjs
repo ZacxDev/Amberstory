@@ -1,3 +1,4 @@
+import { beginPart } from "./component-preview-helper.mjs";
 import { chromePath } from "./scripts/browser.mjs";
 import { withTools } from "./tool-fixture.ts";
 // Run with node --import tsx residents-preview.mjs against a running game.
@@ -147,10 +148,11 @@ try {
   await page.locator('header [data-op="inventory"]').click();
   await click("crafting");
   await click("openAxe");
-  await click("craftTool:axe");
-  await click("close");
+  const finishAssembly = await beginPart(page,"craftTool:axe");
   await page.locator(".craft-status").waitFor();
   await page.locator(".craft-status").waitFor({ state: "hidden" });
+  await finishAssembly();
+  await click("close");
   await page.locator('header [data-op="inventory"]').click();
   await click("chest");
   await page.locator('.cell[data-item="axe"]').click();

@@ -283,7 +283,7 @@ dialog.gear-inspect {
     font-size: 12px;
   }
   .gear-tooltip {
-    display: none;
+    width: min(94vw, 370px);
   }
 }
 

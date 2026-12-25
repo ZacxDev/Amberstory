@@ -71,13 +71,16 @@ test("clear land, hunt, tan leather, raise a tent, build a cottage and employ a 
     p.buildings.length + p.wood + p.gold + p.food + p.stone + p.workers,
     0,
   );
+  const pickHarvest = () => {
+    for (const d of [...w.drops]) command(w, p, { op:"pickup", i:d.id });
+  };
   go("tree", -177, 112);
   assert.equal(p.wood, 0);
-  command(w, p, { op: "pickup" });
+  pickHarvest();
   go("tree", -305, -20);
-  command(w, p, { op: "pickup" });
+  pickHarvest();
   go("rock", -383, 185);
-  command(w, p, { op: "pickup" });
+  pickHarvest();
   assert.equal(p.wood, 12);
   assert.equal(p.stone, 6);
   assert.equal(objective(p, w.t).title, "Build a tanning rack");
@@ -92,6 +95,8 @@ test("clear land, hunt, tan leather, raise a tent, build a cottage and employ a 
     run(1);
   }
   command(w, p, { op: "pickup" });
+  command(w,p,{op:"processCarcass",key:"hide",i:p.activeCarcass});
+  run(84);
   assert.equal(p.hide, 2);
   run(15);
   go("rack", 0, -80);
@@ -383,12 +388,16 @@ test("strikes award player and skill XP, with a finishing bonus and one drop", (
     Object.assign(p, { x: n.x, y: n.y, zone: n.zone });
     const count = resources[n.kind].hits;
     for (let i = 1; i <= count; i++) {
+      const previousDrop = w.drops.length;
       command(w, p, { op: "use" });
       command(w, p, { op: "use" });
       assert.equal(n.hits, i);
       assert.deepEqual(drain(w), [
         {
           type: "harvest",
+          node: 0,
+          ...(i === count || w.drops.length > previousDrop ? {drop:w.drops.at(-1)!.id} : {}),
+          swing: {player:p.id, start:w.t, end:p.anim, direction:1},
           x: n.x,
           y: n.y,
           zone: n.zone,
@@ -397,7 +406,7 @@ test("strikes award player and skill XP, with a finishing bonus and one drop", (
         },
       ]);
       assert.equal(p.wood + p.food + p.ore + p.stone, 0);
-      if (i === count) assert.equal(w.drops.length, 1);
+      if (i === count) assert.equal(w.drops.length, n.loose ? 2 : 1);
       else if (w.drops.length) {
         assert.ok(kind === "tree" || kind === "rock");
         assert.equal(w.drops.length, 1);
@@ -544,8 +553,13 @@ test("drops survive reload and scene changes, and distant clicks require walking
   a.x = 400;
   command(saved, a, { op: "pickup", i: d.id });
   assert.equal(a.wood, 0);
-  command(saved, a, { op: "go", key: "loot-" + d.id, x: d.x, y: d.y });
-  for (let i = 0; i < 100; i++) tick(saved);
+  for (const stack of [...saved.drops]) {
+    const before: number = a.wood;
+    const amount = stack.amount;
+    command(saved, a, { op: "go", key: "loot-" + stack.id, x: stack.x, y: stack.y });
+    for (let i = 0; i < 100; i++) tick(saved);
+    assert.equal(a.wood, before + amount);
+  }
   assert.equal(a.wood, 6);
   assert.equal(a.xp, 10);
   assert.equal(saved.drops.length, 0);
@@ -904,7 +918,7 @@ test("gear drops persist and can be collected by just one nearby player without 
   assert.equal(other.xp + other.skills.carrying, 0);
   assert.equal(owner.equipped.hat, undefined);
 });
-test("outfitter requires a town, supplies armor only after the forge, and reduces incoming damage", () => {
+test("retired outfitter cannot spend gold and owned armor still reduces damage", () => {
   const { w, p, run } = game();
   command(w, p, { op: "look", key: "0000000" });
   p.gold = 50;
@@ -915,7 +929,9 @@ test("outfitter requires a town, supplies armor only after the forge, and reduce
   assert.equal(p.gold, 50);
   p.buildings.push(site("forge", 0, 130));
   command(w, p, { op: "outfit", key: "mail" });
-  assert.equal(p.gold, 50 - catalog.mail.gold);
+  assert.equal(p.gold, 50);
+  assert.equal(load(p), 0);
+  p.bag[0] = { id: "mail", amount: 1 };
   command(w, p, { op: "equip", key: "mail", i: 0 });
   assert.equal(armor(p.equipped), 2);
   assert.deepEqual(p.bag[0], { id: "scout", amount: 1 });

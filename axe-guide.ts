@@ -2,13 +2,14 @@ import type { Tool } from "./equipment.ts";
 import { toolNames } from "./axe-model.ts";
 import { available, materialName, type Material } from "./inventory.ts";
 import { nextExit } from "./geography.ts";
-import { flintDirection, questTargets } from "./journal.ts";
+import { flintDirection, looseDirection, questTargets } from "./journal.ts";
 import type { RecipeTarget } from "./craft-guide.ts";
 import type { Goal } from "./field-book.ts";
 import type { Player, World } from "./world.ts";
 
 const sources = {
   stone: "head",
+  treeResin: "head",
   wood: "handle",
   flintStone: "head",
   fiber: "cord",
@@ -66,16 +67,29 @@ export function axeGuideGoal(p: Player, target: RecipeTarget, w?: World): Goal {
     plan: undefined,
   });
   if (current === total)
-    return result("Ready · Open Inventory to return to assembly.", "inventory");
+    return result("Ready · Open Character to return to assembly.", "inventory");
   const home = () =>
     result(
       "Return home for supplies.",
-      nextExit(p.zone, "town") as Goal["hint"],
+      nextExit(p.zone, "town",w) as Goal["hint"],
     );
   if (p.zone.includes("/")) return home();
 
+  if (key === "treeResin") {
+    if (p.equipped.axe!=="axe" || !p.toolCondition.axe?.hp)
+      return result("Equip a working axe to gather tree resin.", "inventory");
+    if (w && !questTargets(w,p,[key],true).size) {
+      if(p.zone!==p.name)return home();
+      return result("No resin here. Look for pines in the Maplewilds or return after seven days.", "Outskirts");
+    }
+    return result("Inspect the amber beads on a standing pine. Loosen them with your axe, then gather them onto a leaf.", undefined, [key]);
+  }
   if (key === "flintStone" && w) {
     const find = flintDirection(w, p);
+    return result(find.tip, find.hint, find.gather);
+  }
+  if (key === "fiber" && w && !questTargets(w, p, [key], true).size) {
+    const find = looseDirection(w, p, "fiber");
     return result(find.tip, find.hint, find.gather);
   }
   if (key === "driedSinew") {

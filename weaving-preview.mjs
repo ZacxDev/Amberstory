@@ -1,3 +1,4 @@
+import { beginPart, holdPart } from "./component-preview-helper.mjs";
 // PORT=5174 node --import tsx weaving-preview.mjs
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
@@ -13,7 +14,7 @@ page.on("pageerror", (e) => errors.push(e.message));
 page.on("response", (r) => {
   if (r.status() >= 400 && r.url().includes("/art/")) errors.push(r.url());
 });
-page.setDefaultTimeout(17500);
+page.setDefaultTimeout(35000);
 const advance = (ticks) =>
   page.evaluate(
     ({ ticks, key }) => {
@@ -50,6 +51,24 @@ try {
   await button("Gather reeds").waitFor();
   await button("Gather fern").waitFor();
   await shot("clearing");
+  const loom = (p) => p.buildings.find((b) => b.kind === "weaver");
+  const elapsed = (p) => loom(p).industry.queue[0].elapsed;
+  await page.locator("header [data-op=inventory]").click();
+  await page.locator(".bag-tabs [data-op='bagView:weaver']").click();
+  const make = page.locator('[data-op="craftBasket"]:visible');
+  assert.equal(await make.innerText(), "Queue basket");
+  await make.click();
+  assert.equal(elapsed(await advance(3)), 0);
+  assert.equal(
+    await page
+      .locator('[data-op^="industryDelegate:"],[data-op=handoffCraft]')
+      .count(),
+    0,
+  );
+  assert.equal(await page.locator("[data-op=industryPause]").innerText(), "");
+  await shot("queued");
+  await button("Close").click();
+  await advance(1);
   for (const [kind, label, count] of [
     ["reed", "Gather reeds", 3],
     ["fern", "Gather fern", 2],
@@ -70,11 +89,15 @@ try {
   assert.ok(await weave.isEnabled());
   await shot("recipe");
   await page.evaluate(() => window.handwork.clear());
-  await weave.click();
-  await page.keyboard.down("Space");
+  assert.equal(elapsed(await advance(100)), 0, "coming home must not weave");
+  const before = await weave.boundingBox();
+  const stop = await beginPart(page, "craftBasket");
   await page.locator(".work-meter").waitFor();
+  assert.equal(elapsed(await advance(30)), 30);
+  assert.deepEqual(await weave.boundingBox(), before);
+  await stop();
+  assert.equal(elapsed(await advance(12)), 30);
   await page.locator('dialog [data-op="close"]').click();
-  await advance(30);
   await page.locator('.craft-status img[src$="basket.webp"]').waitFor();
   await page.waitForFunction(
     () =>
@@ -96,12 +119,12 @@ try {
     assert.equal(await badge.locator("svg").count(), 2);
     assert.equal(await badge.locator('img[src$="basket.webp"]').count(), 1);
   };
-  await checkBadge("In progress");
+  await checkBadge("Paused");
   await page.keyboard.down("d");
   await advance(26);
   await page.keyboard.up("d");
   const away = await advance(12);
-  assert.equal(away.craft.elapsed, 30);
+  assert.equal(elapsed(away), 30);
   assert.ok(
     Math.abs(away.x - away.buildings.find((b) => b.kind === "weaver").x) > 113,
   );
@@ -122,9 +145,13 @@ try {
   await advance(26);
   await page.keyboard.up("a");
   await advance(12);
-  await checkBadge("In progress");
-  const made = await advance(60);
-  await page.keyboard.up("Space");
+  await checkBadge("Paused");
+  assert.equal(elapsed(await advance(15)), 30);
+  await button("Open weaving station").click();
+  await advance(20);
+  const made = await holdPart(page, "craftBasket", () => advance(60));
+  await button("Close").click();
+  await advance(1);
   await checkBadge("Done");
   assert.equal(
     await badge.locator("progress").evaluate((el) => el.position),
@@ -140,14 +167,13 @@ try {
   const output = page.locator('[data-side="other"][data-item="basket"]');
   await output.waitFor();
   await shot("collect");
-  await output.dragTo(
-    page.locator('.pack-pane [data-cell="5"]'),
-  );
+  await output.dragTo(page.locator('.pack-pane [data-cell="5"]'));
   assert.equal((await advance(1)).bag[5].id, "basket");
   await button("Close").click();
   await advance(1);
-  const fern = page
-    .locator('#places .resident.quest-target[aria-label*="Give basket"]:visible');
+  const fern = page.locator(
+    '#places .resident.quest-target[aria-label*="Give basket"]:visible',
+  );
   await fern.waitFor();
   await shot("ready");
   await fern.click();

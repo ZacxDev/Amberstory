@@ -1,3 +1,8 @@
+import {arrowKeys} from "./workshop-parts.ts";
+import {tickRegionalStaff} from "./regional-staff.ts";
+import { inheritParts } from "./axe-model.ts";
+import { gems } from "./gear.ts";
+import { supplyTrip, fetchSupply } from "./craft-supply.ts";
 import { founderField } from "./founder.ts";
 import { rescueDuty } from "./rescue-control.ts";
 import { defaultPaths, pathBonus } from "./paths.ts";
@@ -5,7 +10,7 @@ import { pollinationBonus } from "./colonies.ts";
 import { cuttingRate, plankYield, woodworkingBench } from "./woodworking.ts";
 import { worksName } from "./works.ts";
 import {flintAssigned, flintWorkplace} from "./mining.ts";
-import {industrySite, industryWork, workIndustry, residentOrder, residentCraft, needsCraftHammer, industryRecipes} from "./industry.ts";
+import {orderCost, industrySite, industryWork, workIndustry, residentOrder, residentCraft, needsCraftHammer, industryRecipes} from "./industry.ts";
 import {lampDestination,lampWork,refill,lampPlans,nightFuel} from "./lighting.ts";
 import {rates,timeAt} from "./clock.ts";
 import {maturityTicks} from "./resource-calendar.ts";
@@ -106,6 +111,7 @@ type Gather = "wood" | "stone" | "food" | "fiber";
 export type Resident = Point &
   ReturnType<typeof kitState> & {
     controlled?: boolean;
+    assignment?: import("./regional-staff.ts").Assignment;
     fallen?: boolean;
     rescue?: boolean;
     rescueBusy?: boolean;
@@ -812,7 +818,7 @@ export function recommendations(p: Player): Recommendation[] {
       suggest("fiber", "Gather grass for arrow production.");
     if (!s.wood && !count("wood"))
       suggest("wood", "Supply the workbench with timber for arrows.");
-    if (s.fiber && s.wood && !count("fletcher"))
+    if (arrowKeys.every(k=>s[k]>0) && !count("fletcher"))
       suggest("fletcher", "Restock arrows for the archers.");
   }
   if (!count("wood") && s.wood < 6)
@@ -851,6 +857,13 @@ export function loseResident(p: Player, r: Resident, t: number) {
   unload(p, r);
   releaseKit(p, r);
   recoverItems(p, r.personal);
+  // Someone the player has led leaves everything earned while leading.
+  if (r.body) {
+    recoverItems(p, [...r.body.reserve, ...Object.values(r.body.gear)]);
+    p.gold += r.body.gold;
+    for (const gem of gems) p.gems[gem] += r.body.gems[gem];
+    inheritParts(p, r.body);
+  }
   p.residents.splice(i, 1);
   if (r.specialty) {
     p.specialists = p.specialists.filter((k) => k !== r.specialty);
@@ -897,8 +910,8 @@ export function approach(p: Player, r: Resident, target: Point, stop: number) {
 
 const center = { x: 0, y: 0 };
 export const forageRadius = 500;
-function safeRoute(w: World, p: Player, r: Resident, n: Point) {
-  if (dist(center, n) > forageRadius) return false;
+export function safeRoute(w: World, p: Player, r: Resident, n: Point, fromStation=false) {
+  if (!fromStation && dist(center, n) > forageRadius) return false;
   const dx = n.x - r.x,
     dy = (n.y - r.y) * 1.45;
   const length = dx * dx + dy * dy || 1;
@@ -1078,7 +1091,8 @@ export function hammerHandoff(w: World, p: Player, r: Resident, item: KitItem) {
 
 // Prefer a batch that is already under way. A worker without a hammer
 // can still weave, twist bindings or stitch hide while another job waits.
-function craftWork(p: Player, r: Resident, t: number) {
+function craftWork(p: Player, r: Resident, w?: World, reserved?:Set<number>) {
+  const t=w?.t??0;
   let best: Site | undefined;
   let distance = Infinity;
   for (const b of p.buildings) {
@@ -1087,7 +1101,9 @@ function craftWork(p: Player, r: Resident, t: number) {
     if(recipe.id==="plank" && !b.bronzeSaw && !readyAxe(p,r))continue;
     const d = dist(r,b);
     if (d > 65 && !waypoint(p,r,b,p.paths,60)) continue;
-    const rank = d + (b.industry!.queue[0].elapsed ? 0 : 3000);
+    const order=b.industry!.queue[0];
+    if(w && !supplyTrip(w,p,b,r,order,orderCost(p,order.key),reserved)) continue;
+    const rank = d + (order.load ? -3000 : order.elapsed ? 0 : 3000);
     if (rank < distance) { best = b; distance = rank; }
   }
   return best;
@@ -1142,7 +1158,7 @@ function hasWork(
     case "build": {
       return !!builderProject(p, r) || !!repairTarget(p,r);
     }
-    case "craft":return !!craftWork(p,r,w?.t??0);
+    case "craft":return !!craftWork(p,r,w,reserved);
     case "lamp":return !!lampWork(p,r,w?.t??0);
     case "plank": {
       const bench = woodworkingBench(p);
@@ -1161,8 +1177,7 @@ function hasWork(
     case "fletcher":
       return (
         p.arrows < p.arrowTarget &&
-        p.storage.wood > 0 &&
-        p.storage.fiber > 0 &&
+        arrowKeys.every(k=>p.storage[k]>0) &&
         p.buildings.some((b) => b.kind === "bench") &&
         room("arrow") >= 10
       );
@@ -1303,6 +1318,7 @@ function gather(
   if (w.players.some((a) => !a.bot && a.zone === p.name))
     emit(w, {
       type: "harvest",
+      node: r.node,
       x: n.x,
       y: n.y,
       zone: n.zone,
@@ -1555,6 +1571,7 @@ export function tickResidents(w: World, p: Player, online = true) {
   for (const r of crew) {
     r.moving = false;
     if (r.fallen) continue;
+    if(r.assignment){tickRegionalStaff(w,p,r);continue;}
     if (r.rescue && r.hp && rescueDuty(w, p, r)) {
       r.rescueBusy = true;
       continue;
@@ -1567,7 +1584,7 @@ export function tickResidents(w: World, p: Player, online = true) {
       continue;
     }
     if (r.escort) {
-      walkHome(p, r);
+      walkHome(p,r,w);
       continue;
     }
     if (
@@ -1706,7 +1723,7 @@ export function tickResidents(w: World, p: Player, online = true) {
       continue;
     }
     if (r.job === "craft") {
-      const bench = craftWork(p,r,w.t);
+      const bench = craftWork(p,r,w,reserved);
       if (!bench) {
         r.status = p.buildings.some(b => {
           const recipe = residentOrder(p,b,w.t);
@@ -1723,7 +1740,10 @@ export function tickResidents(w: World, p: Player, online = true) {
         r.status = "Needs hammer";
         continue;
       }
-      r.status="To workbench";
+      const order=bench.industry!.queue[0];
+      const source=supplyTrip(w,p,bench,r,order,orderCost(p,order.key),reserved);
+      if(!source || !fetchSupply(w,p,r,order,source))continue;
+      r.status="Delivering materials";
       if (approach(p,r,bench,60) && residentCraft(w,p,bench,r)) {
         learn(r);
         r.status="Crafting";
@@ -1733,7 +1753,7 @@ export function tickResidents(w: World, p: Player, online = true) {
     if (r.job === "lamp") {
       const fixture=lampWork(p,r,w.t);
       if(!fixture){
-        r.status=p.lighting.fixtures.some(f=>lampPlans[f.kind].fuel&&f.fuel<nightFuel)?"Needs light fuel":"Lighting ready";
+        r.status=p.lighting.fixtures.some(f=>!f.zone&&lampPlans[f.kind].fuel&&f.fuel<nightFuel)?"Needs light fuel":"Lighting ready";
         continue;
       }
       const goal=lampDestination(p,fixture);

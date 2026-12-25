@@ -10,6 +10,14 @@ export const dryTicks = 60 * 20;
 export type Batch = { ready: number; worker: boolean; sinew?: true };
 export const rackTicks = (batch: Batch) => (batch.sinew ? dryTicks : tanTicks);
 
+// A lost rack gives back what hangs on it, finished or not.
+export function returnBatch(p: Player, b: Site, t: number) {
+  if (!b.batch) return;
+  const ready = t >= b.batch.ready;
+  p.storage[b.batch.sinew ? (ready ? "driedSinew" : "rawSinew") : ready ? "leather" : "hide"]++;
+  delete b.batch;
+}
+
 // Each physical rack has one slot. A finished batch occupies it until collected.
 export function nearbyRack(p: Player, uid: number) {
   return p.zone === p.name && !p.dead

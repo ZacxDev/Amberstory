@@ -88,6 +88,7 @@ function pattern(
         ...(level === 1 ? { wood: 2 } : { plank: 1 }),
         binding: 1,
         ...(slot === "flail" ? { plantCord: 1 } : {}),
+        ...(slot === "spear" ? { treeResin: 1 } : {}),
       };
     }
     const prefix =

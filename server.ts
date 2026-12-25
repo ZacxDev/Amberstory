@@ -58,7 +58,7 @@ const server = createServer((req, res) => {
     void recordEvents(req, res);
     return;
   }
-  if (vite) return vite.middlewares(req, res);
+  if (vite && !req.url?.startsWith("/campaign/")) return vite.middlewares(req, res);
   if (req.method !== "GET" && req.method !== "HEAD") {
     res.writeHead(405);
     res.end();
@@ -87,8 +87,10 @@ const server = createServer((req, res) => {
       {
         ".html": "text/html",
         ".js": "text/javascript",
+        ".json": "application/json",
         ".css": "text/css",
         ".webp": "image/webp",
+        ".wav": "audio/wav",
         ".woff2": "font/woff2",
       } as Record<string, string>
     )[extname(file)] || "application/octet-stream",

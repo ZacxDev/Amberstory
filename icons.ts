@@ -35,7 +35,7 @@ const needArt: Record<string, string> = {
   "Needs workplace": "bench",
   "Needs bench": "bench",
   "Needs bench & wood": "logs",
-  "Needs wood and fiber": "fiber",
+  "Needs arrow parts": "kit-arrows",
   "Needs rack & hides": "hide",
   "Needs spear": "kit-woodenSpear",
   "Needs bow": "kit-bow",

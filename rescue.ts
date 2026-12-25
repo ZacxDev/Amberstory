@@ -1,3 +1,4 @@
+import { bounds, onLand } from "./terrain.ts";
 import { fight } from "./combat.ts";
 import { emit } from "./feedback.ts";
 import { rescueVictory } from "./tutorial.ts";
@@ -6,12 +7,70 @@ import { dist, mob, note, type Mob, type Player, type World } from "./world.ts";
 
 export const mossSpot = { x: -330, y: -140 };
 export const mossSprite = "npc8";
+const waves = {
+  1: [
+    ["wolf", bounds.west, -220],
+    ["wolf", -45, bounds.north],
+  ],
+  2: [
+    ["wolf", -455, bounds.north],
+    ["wolf", bounds.east, -70],
+    ["slime", bounds.west, -410],
+  ],
+} as const;
+export const warningTicks = 40,
+  regroupTicks = 100,
+  staggerTicks = 24;
 export function rescueState() {
   return {
     phase: "waiting" as "waiting" | "fighting" | "saved",
     enemies: [] as Mob[],
     shotAt: -1,
+    wave: 1 as 1 | 2,
+    arrived: 0,
+    nextAt: -1,
   };
+}
+
+// Existing personal encounters have one wolf and one slime or survivors
+// of that pair. Keep their health and telegraphs as the last wave.
+export function restoreRescue(p: Player) {
+  p.rescue ??= rescueState();
+  const state = p.rescue;
+  if (
+    state.wave === undefined &&
+    state.arrived === undefined &&
+    state.nextAt === undefined
+  ) {
+    const active = state.phase === "fighting";
+    state.wave = active ? 2 : 1;
+    state.arrived = active ? 3 : 0;
+    state.nextAt = -1;
+  }
+}
+
+export function rescueProgress(p: Player) {
+  const { wave, arrived, enemies, phase } = p.rescue;
+  return phase === "saved"
+    ? 5
+    : phase === "waiting"
+      ? 0
+      : (wave === 2 ? 2 : 0) + arrived - enemies.length;
+}
+
+// Spawn at a real clearing boundary, never in the river or next to a
+// player who reached that edge while the warning was showing.
+function arrive(w: World, p: Player) {
+  const state = p.rescue;
+  const wave = waves[state.wave];
+  const [kind, x, y] = wave[state.arrived++];
+  let edge = onLand(x, y);
+  if (dist(edge, p) < 350)
+    edge = onLand(p.x < 0 ? bounds.east : bounds.west, -235);
+  const enemy = mob("Outskirts", kind, edge.x, edge.y, 2);
+  state.enemies.push(enemy);
+  state.nextAt = state.arrived < wave.length ? w.t + staggerTicks : -1;
+  return enemy;
 }
 
 // Scene hit-testing and server commands must address the same ordered list.
@@ -42,20 +101,25 @@ export function tickRescue(w: World, p: Player) {
       p.target = null;
       p.focus = "";
     }
-    encounter.enemies.push(
-      mob("Outskirts", "wolf", -222, -156, 2),
-      mob("Outskirts", "slime", -450, -130, 2),
-    );
-    encounter.shotAt = -1;
-    note(w, p, "Moss is covering you · Defeat the wolf and slime");
-  }
-  if (p.dead || p.zone !== "Outskirts" || dist(p, mossSpot) > 385) {
-    p.rescue = rescueState();
-    if (!p.dead && p.zone === "Outskirts")
-      note(w, p, "Regroup near Moss to try again");
+    encounter.nextAt = w.t + warningTicks;
+    note(w, p, "Moss · “Wolves on the trail! I’ll cover you from here.”");
     return;
   }
+  if (p.dead || p.zone !== "Outskirts") {
+    p.rescue = rescueState();
+    return;
+  }
+  const spawned =
+    encounter.nextAt >= 0 && w.t >= encounter.nextAt ? arrive(w, p) : undefined;
   if (!encounter.enemies.length) {
+    if (encounter.nextAt >= 0) return;
+    if (encounter.wave === 1) {
+      encounter.wave = 2;
+      encounter.arrived = 0;
+      encounter.nextAt = w.t + regroupTicks;
+      note(w, p, "Moss · “Catch your breath. Two more wolves and a slime!”");
+      return;
+    }
     encounter.phase = "saved";
     rescueVictory(w, p);
     return;
@@ -91,6 +155,7 @@ export function tickRescue(w: World, p: Player) {
     }
   }
   for (const enemy of encounter.enemies) {
+    if (enemy === spawned) continue;
     fight(w, enemy, p, p.id);
     if (p.dead) {
       p.rescue = rescueState();
@@ -99,7 +164,7 @@ export function tickRescue(w: World, p: Player) {
   }
 }
 
-export function validRescue(p: Player) {
+export function validRescue(p: Player, tick?: number) {
   const state = p.rescue;
   if (
     !state ||
@@ -107,16 +172,29 @@ export function validRescue(p: Player) {
     !Number.isSafeInteger(state.shotAt) ||
     state.shotAt < -1 ||
     !Array.isArray(state.enemies) ||
-    state.enemies.length > 2 ||
-    (state.phase !== "fighting" && state.enemies.length)
+    (state.wave !== 1 && state.wave !== 2) ||
+    !Number.isSafeInteger(state.arrived) ||
+    state.arrived < 0 ||
+    state.arrived > waves[state.wave].length ||
+    !Number.isSafeInteger(state.nextAt) ||
+    state.nextAt < -1 ||
+    (tick !== undefined &&
+      (state.shotAt > tick || state.nextAt > tick + regroupTicks)) ||
+    state.enemies.length > state.arrived ||
+    (state.phase !== "fighting" &&
+      (state.enemies.length || state.nextAt !== -1)) ||
+    (state.phase === "fighting" &&
+      (state.nextAt === -1) !== (state.arrived === waves[state.wave].length))
   )
     return false;
-  const seen = new Set<string>();
+  const available: string[] = waves[state.wave]
+    .slice(0, state.arrived)
+    .map(([kind]) => kind);
   for (const m of state.enemies) {
     if (
       !m ||
       !["wolf", "slime"].includes(m.kind) ||
-      seen.has(m.kind) ||
+      !available.includes(m.kind) ||
       m.zone !== "Outskirts" ||
       m.level !== 2 ||
       !Number.isFinite(m.x) ||
@@ -128,7 +206,7 @@ export function validRescue(p: Player) {
       m.cd < 0
     )
       return false;
-    seen.add(m.kind);
+    available.splice(available.indexOf(m.kind), 1);
     const a = m.threat;
     if (
       a &&

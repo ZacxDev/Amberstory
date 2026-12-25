@@ -5,7 +5,7 @@ import {
   safetyReport,
   lightSources,
   townSamples,
-  protectedBy,
+  spawnPressure, surveyCoverage,
 } from "./lighting";
 import { brokenEquipment, defenseWeapon, kitName } from "./armory";
 import { buildingMaxHP } from "./raids";
@@ -79,13 +79,7 @@ export function nightWatch(w: World, p: Player) {
     { night, deep } = timeAt(w.t);
   const { coverage, unlitHomes } = safetyReport(w, p);
   const lights = lightSources(w, p.name, !night);
-  const pressure =
-    risk.day === 1
-      ? 0
-      : Math.ceil(
-          (100 * townSamples.filter((s) => !protectedBy(lights, s)).length) /
-            townSamples.length,
-        );
+  const pressure = risk.day===1 ? 0 : spawnPressure(surveyCoverage(lights,townSamples));
   const home = local(p);
   const sentries = home.filter(
     (r) => !r.escort && (r.job === "guard" || r.job === "archer"),
@@ -132,7 +126,7 @@ export function nightWatch(w: World, p: Player) {
  <div class="watch-readiness"><div>${art("lamppost")} <b>${coverage}%</b> lit</div><div>${art("status-guard")} <b>${active.length}/${sentries.length}</b> ready</div><div>${art("kit-woodenSpear")} <b>${militia.length}</b> militia</div></div>
  <strong>${cap}</strong>
  <small>${risk.day === 1 ? "First night protected" : night ? (deep ? "Deep night" : "Night") + " · Threat fixed at dusk" : "Forecast · Threat updates at dusk"} · Deep night 02:00–05:00</small>
- <small>${coverage === 100 ? "Light prevents new spawns, but existing attackers remain." : pressure + "% spawn pressure · " + unlitHomes + " unlit " + (unlitHomes === 1 ? "home" : "homes")}</small>
+ <small>${coverage === 100 && pressure ? "5% pressure · Visitors can still walk in from dark edges." : pressure + "% spawn pressure · " + unlitHomes + " unlit " + (unlitHomes === 1 ? "home" : "homes")}</small>
  ${status ? `<b class="watch-danger">${status}</b>` : ""}
  <div class="watch-links"><button data-op="lighting">View lighting</button><button data-op="townPage:defense">Manage defenders</button></div>
  ${alerts.join("")}</div>${report(p)}`;

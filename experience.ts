@@ -20,6 +20,8 @@ const labels: Record<Skill, string> = {
   logging: "Logging",
   combat: "Combat",
   archery: "Archery",
+  throwing: "Throwing",
+  hunting: "Hunting", processing: "Processing",
   looting: "Looting",
   carrying: "Carrying",
   fitness: "Fitness",
@@ -69,7 +71,7 @@ function skillFlash(skill: Skill, total: number, quest: boolean) {
     const start = previous[skill];
     const meter = new Meter(
       el,
-      skillProgress,
+      total=>skillProgress(total,skill),
       "#baff82",
       ({ level, current, required }, value) => {
         el.querySelector("b")!.textContent = labels[skill] + " · Lv " + level;
@@ -177,8 +179,8 @@ export function paintExperience(
   for (const k of skillNames) {
     if (p.skills[k] > previous[k]) {
       skillFlash(k, p.skills[k], quest);
-      const level = skillProgress(p.skills[k]).level;
-      if (level > skillProgress(previous[k]).level)
+      const level = skillProgress(p.skills[k],k).level;
+      if (level > skillProgress(previous[k],k).level)
         celebrate({ kind: "skill", skill: k, name: labels[k], level });
     } else if (p.skills[k] < previous[k]) clearSkill(k);
     previous[k] = p.skills[k];

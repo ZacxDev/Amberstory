@@ -1,12 +1,34 @@
 // Standalone working ends are made at the tier where they will be fitted.
 // Existing hand tools and the practice spear share their physical parts.
+// A unit of each part represents a set for one batch, not one arrow.
+export const arrowParts = {
+  arrowShaft: { wood: 1 },
+  arrowPoint: { flake: 1 },
+  fletching: { flightFeather: 1 },
+} as const;
+export const arrowCost = {
+  arrowShaft: 1,
+  arrowPoint: 1,
+  fletching: 1,
+  fiber: 1,
+  treeResin: 1,
+} as const;
+export const arrowKeys = Object.keys(arrowCost) as (keyof typeof arrowCost)[];
 export const benchParts = {
+  ...arrowParts,
   bowStave: { wood: 3 },
   bowstring: { fiber: 3 },
   spearShaft: { wood: 2 },
+};
+// Blue ore is only worked hot, so its parts belong at Ember's forge.
+export const forgeParts = {
   ironPoint: { ore: 2 },
   bowPlate: { ore: 1, plank: 1 },
 };
+export const isForgePart = (id: string): id is keyof typeof forgeParts =>
+  Object.hasOwn(forgeParts, id);
+export const partStation = (id: string) =>
+  isForgePart(id) ? "forge" : "bench";
 export const headMaterials = {
   stone: {
     axe: "stoneEdge",
@@ -46,6 +68,9 @@ export const partNames = {
   bronzeHammerHead: "Bronze hammer head",
   bronzePoint: "Bronze spear point",
   bronzeWeight: "Bronze weight",
+  arrowShaft: "Arrow shafts",
+  arrowPoint: "Flint arrowheads",
+  fletching: "Feather fletching",
   bowStave: "Bow stave",
   bowstring: "Bowstring",
   spearShaft: "Pointed shaft",
@@ -62,6 +87,20 @@ export const emptyParts = () =>
     number
   >;
 export const partArt = Object.fromEntries(
-  workshopParts.map((k) => [k, k === "stoneEdge" ? "axeHead" : k]),
-) as Record<WorkshopPart, WorkshopPart | "axeHead">;
+  workshopParts.map((k) => [
+    k,
+    k === "arrowShaft"
+      ? "branch"
+      : k === "arrowPoint"
+        ? "spearPoint"
+        : k === "fletching"
+          ? "feather"
+          : k === "stoneEdge"
+            ? "axeHead"
+            : k,
+  ]),
+) as Record<
+  WorkshopPart,
+  WorkshopPart | "axeHead" | "branch" | "spearPoint" | "feather"
+>;
 export const bowCost = { bowStave: 1, bowstring: 1, leather: 1 };

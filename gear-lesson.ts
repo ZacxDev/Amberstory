@@ -41,6 +41,7 @@ export function lessonShop(p: Player, shops: Site[], tier: number) {
 
 type Advice = { tip: string; hint?: QuestHint; gather?: Material[] };
 function ingredient(p: Player, k: Material, short: number): Advice {
+  if (k === "treeResin") return {gather:[k],tip:"Inspect the amber patch on a standing pine for raw resin."};
   const head=workingEnds[k];
   if(head) {
     if(awaitingPickup(p,k))return {hint:"haft",tip:"Collect the "+head.name+" from the tray."};
@@ -70,7 +71,7 @@ function ingredient(p: Player, k: Material, short: number): Advice {
             gather: ["binding"],
             tip: "Twist 2 fiber into a binding at the Carpenter’s Bench, then collect it.",
           };
-    case "plantCord": return {hint:"inventory",tip:"Twist two plant fibers into cord in Inventory → Craft."};
+    case "plantCord": return {hint:"inventory",tip:"Twist two plant fibers into cord in Character → Craft."};
     case "spearhead":
       return {
         hint: "bench",

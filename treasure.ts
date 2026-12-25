@@ -1,3 +1,4 @@
+import { leaveCarcass } from "./carcass.ts";
 import {dayTicks} from "./clock.ts";
 import { beasts, type Species, provinces } from "./field-data.ts";
 import { region } from "./geography.ts";
@@ -684,12 +685,12 @@ function reward(
   } = rollFind(p, kind, source, level);
   p.gold += gold;
   const summary = ["+" + gold + " gold"];
-  w.drops.push({
+  if(kind==="boar") leaveCarcass(w,p,at,"boar");
+  else w.drops.push({
     id: w.nextDrop++,
     owner: p.id,
     zone: p.zone,
     kind: mat,
-    ...(kind === "boar" ? { carcass: true as const } : {}),
     source: materialArt[mat],
     amount: base,
     x: at.x,

@@ -121,6 +121,7 @@ test("combat and gathering distinguish weapon hits from ordinary tool swings", (
     ["hammer", "Building"],
     ["pickaxe", "Mining"],
     ["bow", "Archery"],
+    ["throw", "Throwing"],
   ] as const) {
     p.action = action;
     p.anim = w.t + 6;

@@ -60,14 +60,22 @@ export function serviceEquipment(p: Player, b: Site) {
     )}</div></details><strong class="service-pack-label">Backpack</strong>`;
 }
 
+const workInputs = {
+  bench: ["axe", "Hand tools and low-level weapons or armor"],
+  forge: ["mail", "Weapons and armor"],
+  jeweler: ["sprout", "Accessories, unique gear and socketed items"],
+  haft: ["spear", "Workshop tools and weapons"],
+  leatherworks: ["scout", "Crafted leather armor"],
+} as const;
 export function serviceTray(p: Player, b: Site, actions: string) {
   const item = b.workItem;
+  const [sample, accepts] = workInputs[isStation(b.kind) ? b.kind : "bench"];
   const header =
     '<div class="work-tray gear-management" data-site="' + (b.uid ?? 0) + '">';
   if (!item || isMaterial(item.id))
     return (
       header +
-      `<div class="service-drop" data-service-drop><div class="service-socket">${art("avatar-hammer")}</div><div><b>Work slot</b><small>${matchMedia("(any-pointer: coarse)").matches ? "Tap equipment, then tap this slot." : "Drag equipment here or Shift-click it."}</small></div></div></div>`
+      `<div class="service-drop" data-service-drop><div class="service-socket">${thumb(sample)}</div><div><b>Work slot</b><small class="service-accepts">${accepts}</small><small>${matchMedia("(any-pointer: coarse)").matches ? "Tap equipment, then tap this slot." : "Drag equipment here or Shift-click it."}</small></div></div></div>`
     );
   const { gear, tool, id } = item;
   const hp = tool?.hp ?? gear?.durability;

@@ -69,12 +69,12 @@ try {
   await page.screenshot({ path: "/tmp/emp-delivery-icons.png" });
   await delivery.click();
   await page.locator(".worksite.hammer:visible").waitFor();
-  await page.keyboard.down("Space");
+  await page.keyboard.down("e");
   await page
     .locator("aside")
     .getByText("Hunt a boar", { exact: true })
     .waitFor();
-  await page.keyboard.up("Space");
+  await page.keyboard.up("e");
   await page.reload();
   await page.locator('aside button[data-op="questlog"]').waitFor();
   assert.equal(

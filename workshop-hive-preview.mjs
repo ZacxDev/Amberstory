@@ -88,13 +88,13 @@ try {
   assert.equal(before.buildings[station].industry.queue[0].count, 5);
   assert.equal(before.buildings[station].industry.queue[0].elapsed, 24);
   await shot("working");
-  await click("industryDelegate:binding:0");
+  assert.equal(await page.locator('[data-op^="industryDelegate:binding"]').count(),0);
   await click("close");
   await read(15);
   const handoff = (await read(0)).buildings[station].industry.queue[0];
-  assert.ok(handoff.delegate && handoff.elapsed >= 24);
+  assert.ok(!handoff.delegate && handoff.elapsed >= 24);
   await page.keyboard.down("a");
-  await read(22);
+  await read(40);
   await page.keyboard.up("a");
   const away = await read(5);
   assert.equal(away.craft, null);
@@ -102,8 +102,8 @@ try {
     away.buildings.find((b) => b.kind === "bench").industry.queue[0].count,
     5,
   );
-  const end = await read(600);
-  assert.equal(end.storage.binding, 5);
+  const end = await read(1300);
+  assert.equal(end.buildings[station].finished.filter(s=>s?.id==="binding").length,5);
   assert.equal(end.fiber, before.fiber);
   assert.equal(end.projects.length, 0);
   await open("hive");

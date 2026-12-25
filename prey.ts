@@ -1,3 +1,5 @@
+import { damageGame, type Hunted } from "./hunting-skill.ts";
+import { huntingStealth } from "./progression.ts";
 import { dayTicks } from "./clock.ts";
 import { isSettled } from "./ecology.ts";
 import { emit } from "./feedback.ts";
@@ -5,11 +7,11 @@ import { onLand } from "./terrain.ts";
 import { names, dist, type Player, type Point, type World } from "./world.ts";
 
 type Species = "rabbit" | "deer";
-const health = { rabbit: 16, deer: 24 };
-type Prey = Point & {
+const health = { rabbit: 12, deer: 24 };
+export type Prey = Point & Hunted & {
   zone: string;
   kind: Species;
-  hp: number;
+  buck?: boolean;
   left: boolean;
   stride: number;
   until: number;
@@ -34,6 +36,7 @@ export function spawnPrey(towns: string[]): Prey[] {
       return {
         zone,
         kind,
+        ...(kind === "deer" ? { buck: i === 2 } : {}),
         x,
         y,
         hp: health[kind],
@@ -48,14 +51,38 @@ export function spawnPrey(towns: string[]): Prey[] {
   );
 }
 
-export function startle(w: World, p: Player, a?: Prey) {
+export function startle(w: World, p: Player, a?: Prey, audible = true) {
   if (!a?.hp || a.zone !== p.zone || a.fleeUntil > w.t) return;
   a.fleeUntil = w.t + 13;
   a.goal = null;
-  emit(w, { type: "wildlife", source: a.kind, zone: a.zone, x: a.x, y: a.y });
+  if (audible) emit(w, { type: "wildlife", source: a.kind, zone: a.zone, x: a.x, y: a.y });
 }
 
-// For future weapon impacts. No input command supplies damage or awards loot.
+// Old worlds did not store sex. The two deer in each region have stable
+// opposite index parity, so visiting, saving and switching never reroll it.
+export const isBuck = (a: Prey, i: number) =>
+  a.kind === "deer" && (a.buck ?? i % 2 === 0);
+
+export function awareness(p: Player, t: number, base: number) {
+  if (p.motion.rollUntil > t || p.motion.jumpUntil > t || p.anim > t)
+    return base + 55;
+  return (base + (p.target ? 28 : 0)) * (1-huntingStealth(p.skills.hunting));
+}
+
+// The nearest hunter may be much quieter than a second player.
+export function detected(players:Player[],at:Point,t:number,radius:number) {
+  let seen:Player|undefined;
+  let nearest=Infinity;
+  for(const p of players){
+    const gap=dist(p,at);
+    if(gap<nearest && gap<awareness(p,t,radius)){
+      nearest=gap;
+      seen=p;
+    }
+  }
+  return seen;
+}
+
 export function hitPrey(w: World, p: Player, a: Prey, damage: number) {
   if (
     !a.hp ||
@@ -65,7 +92,7 @@ export function hitPrey(w: World, p: Player, a: Prey, damage: number) {
     damage <= 0
   )
     return;
-  a.hp = Math.max(0, a.hp - damage);
+  damageGame(w,p,a,a.kind,damage);
   if (!a.hp) {
     a.until = w.t + dayTicks / 2;
     return;
@@ -114,9 +141,10 @@ export function tickPrey(w: World, connected?: Set<number>) {
     const closest = local.reduce((near, p) =>
       dist(p, a) < dist(near, a) ? p : near,
     );
-    if (dist(closest, a) < 35) startle(w, closest, a);
+    const noticed=detected(local,a,w.t,a.kind === "rabbit" ? 116 : 135);
+    if (noticed) startle(w, noticed, a, false);
     const pursued = hunter && dist(hunter, a) < 310;
-    const threat = pursued ? hunter : closest;
+    const threat = pursued ? hunter : (noticed ?? closest);
     if (w.t < a.fleeUntil || pursued) {
       const angle = Math.atan2((a.y - threat.y) * 1.45, a.x - threat.x);
       if (!step(a, angle, a.kind === "rabbit" ? 14 : 16, obstacles))

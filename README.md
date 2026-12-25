@@ -14,6 +14,10 @@ You take over where the character is standing. They use their own inventory, equ
 
 When your character falls, control passes to the nearest able member in that area. If necessary it passes to a member in another region. The fallen character loses half their carried gold and ordinary ore and 35% of other carried materials, rounded up. Equipment stays with them. Bring **one food** and use **Rescue** nearby. Recovery restores 50 HP and gives three seconds of protection. You keep control of the rescuer.
 
+A fall shows who fell, where they are, what was lost and who you now control. Only automatic transfers grant the new leader three seconds of protection. **Track rescue** guides you across regions while preserving the existing quest. The map marks the casualty. Use **Approach** or **Revive** when you get there. After a rescue, choose **Return** or keep playing as the rescuer.
+
+Practice [a nearby fall](http://127.0.0.1:5174/?playtest=fall-near), [a fall away from home](http://127.0.0.1:5174/?playtest=fall-away) or [emergency recovery](http://127.0.0.1:5174/?playtest=fall-all) under F8 → Stress tests.
+
 After someone falls at home, idle residents without cargo can fight off night visitors at close range. They do not patrol or chase enemies.
 
 Enable **Rescue first** on a background character to let them fetch food and reach a casualty along outdoor trails. They avoid casualties guarded by nearby enemies. To rescue someone indoors, enter the same room and help them directly. When everyone falls, including before the first recruit, choose **Emergency recovery at home**. The founder returns with 70 HP and six seconds of protection. There is no second charge. Other members still need rescue.
@@ -50,25 +54,33 @@ Run `npm run atlas` and open `atlas-output/index.html`. Choose System, Light or 
 
 Original code and documentation are [MIT licensed](LICENSE). The [project art](ART-LICENSE.md) is licensed separately under CC BY 4.0.
 
+## Settings and solo pause
+
+Open the gear or press **O** to pause your campaign. **Esc** opens Settings during play. It first cancels a plan or an active hold, or backs out of an open menu. Settings stays paused when you open Controls, the field guide or another panel from it. Return to Settings and choose **Resume** or **Save and resume**. Closing Settings also resumes play.
+
+Switching to another browser tab pauses your campaign until you return and choose **Resume**. Ordinary menus opened directly keep time moving. Multiplayer stays live. Solo playtests also pause in Settings and retain their previous pause and speed controls.
+
+Adjust music and effects separately in Settings. The speaker buttons mute each channel without losing its level. Display lets you zoom, reset the percentage or switch to fullscreen in supported browsers. Sound and zoom preferences stay on this device.
+
 ## Controls and shortcuts
 
-Open the gear button → **Controls**, or press **O** and choose Controls. Select a primary or alternate binding, then press a key or mouse button 2–5. Delete clears the binding. If a binding is taken, choose Swap or Cancel. Each row has a reset button. Keyboard, controller and touch preferences stay in this browser across worlds and checkpoints.
+Open the gear button → **Controls**, or press **O** and choose Controls. Select a primary or alternate binding, then press a key or mouse button 2–5. Delete clears the binding. If a binding is taken, choose Swap or Cancel. Search by action or category. Right-click a secondary action to rebind it directly. Choose which buttons to show and reorder them. Classic restores Space for interaction, J for jumping and E for switching weapons. Each row has a reset button. Keyboard, controller and touch preferences stay in this browser across worlds and checkpoints.
 
 | Default | Action |
 | --- | --- |
 | WASD or arrows | Move |
-| Space, F, Shift, J | Interact or hold to work, pick up, roll, jump |
+| E, F, Shift, Space | Interact or hold to work, pick up, roll, jump |
 | M, K, Q | World map, skills, quest journal |
-| I, C, X | Inventory, character equipment, hand crafting |
+| I, C, X | Character, equipment, hand crafting |
 | T, P, V | Town, companions, building plans |
 | U, [ and ] | Open character roster, previous character, next character |
 | B, L, Y, H | Field book, lighting, diplomacy, defense |
-| R, G | Flip plans, toggle the furnishing grid |
+| R, G | Switch weapons or flip plans, toggle the furnishing grid |
 | O, Esc, F8 | Settings, back, solo playtests |
 
 Use a standard gamepad's left stick to move and right stick to aim or move the building preview. A interacts, B rolls or cancels, X picks up, Y opens inventory and R3 jumps. LT locks a target, LB and RB cycle targets, RT attacks. Select opens the map and Start opens settings. The D-pad opens the journal, skills, companions or town. In menus use the stick or D-pad to navigate, A to choose, B to go back and the bumpers for tabs.
 
-Tap the ground to move or select **Controls → Touch** to enable a movement circle and four action buttons. Adjust size, opacity, side inset, height and left-handed layout there. Tap-to-move remains available.
+Tap the ground to move or select **Controls → Touch** to enable a movement circle and five action buttons. Adjust size, opacity, side inset, height and left-handed layout there. Tap-to-move remains available.
 
 Monster and boar nameplates appear for eight seconds after you or a companion deal damage. Other players have their own timers. Watch for attack warnings even before you hit back.
 
@@ -120,7 +132,7 @@ Click the clock to see the calendar, time until the next change of light and you
 
 Walk up to your bed at home. Take one two-hour nap per day by 20:00 or sleep from 22:00 until dawn. Everyone online must agree to the same kind of sleep. Hunger, production, growth and patrols continue during sleep. Nearby danger or a raid warning can wake you early. Missing a night slows work and movement. A second missed night also makes fighting harder. Hover over Rest to check current effects.
 
-Press **L** to check light coverage before sunset. Protect homes and approaches with overlapping pools of light. Keep wood and lamp oil in storage for a Lamplighter. Your first night at home is protected. Later, dark ground can attract a few monsters even in a settled area. Lighting prevents new arrivals in its radius. Guards can deal with creatures already there. Expect stronger enemies in the wild, especially from 02:00 to 05:00.
+Press **L** to check light coverage before sunset. Protect homes and approaches with overlapping pools of light. Keep wood and lamp oil in storage for a Lamplighter. Your first night at home is protected. Later, dark ground can attract a few monsters even in a settled area. Lighting prevents new arrivals in its radius. Even fully lit areas can draw attackers from dark edges on 5% of nights. Outside town, place lights with carried supplies. Their light helps everyone traveling nearby. Guards can deal with creatures already there. Expect stronger enemies in the wild, especially from 02:00 to 05:00.
 
 Hover or focus a resident’s painted badge to read their name and activity. Tap it to inspect the resident. Sleeping residents share a badge at home.
 
@@ -142,7 +154,15 @@ Try [sleeping](http://127.0.0.1:5174/?playtest=sleeping), [night hunting](http:/
 
 Choose **F8 → HUD** to inspect nearby worksites in **Busy building sites**, collect four piles of logs in **Rapid XP gains**, or compare six settlement pictures at the same XP. Selecting a preset replaces the active playtest. Named checkpoints and the campaign stay separate.
 
-Open **Field guide → Playtest** or press **F8** in solo play. Use the category filter to find a preset. Choose [Before Fern](http://127.0.0.1:5174/?playtest=before-fern). Click the hammer once to finish the tent. Fern arrives four seconds later. Gather 1 wood and 2 fiber, enter the tent and furnish a second bedroll. Bring 3 food to invite Fern.
+### Play from a campaign milestone
+
+Press **F8 → Campaign** for the Traditional route on seed 5174. Each chapter opens a list of quests. **Before** starts at the preceding earned milestone and **After** starts when the reward is recorded. Some steps share a starting point. The world includes your actual supplies, buildings, people, wear, discoveries, XP and both neighbors at that moment. Choose any direction from there.
+
+Try [Replace a binding](http://127.0.0.1:5174/?playtest=worn-binding). Open the warning above Character, select the axe and hold to install the spare plant cord. The journal returns to **Tools of the trade** in the same settlement. [Preventative maintenance](http://127.0.0.1:5174/?playtest=preventive-binding) starts with five uses left. Starting a new playtest replaces the active test, so save a named checkpoint first if you want to keep the current one.
+
+**Feature tests** has prepared scenarios, including [Binding practice](http://127.0.0.1:5174/?playtest=binding-practice) with a spare sinew cord. **Stress tests** has unusual settlements, hazards and shortages. **Continue story** dismisses a practice prompt in the current world. The campaign and your named checkpoints are separate.
+
+Use the category filter under **Feature tests** to find a preset. Choose [Before Fern](http://127.0.0.1:5174/?playtest=before-fern). Click the hammer once to finish the tent. Fern arrives four seconds later. Gather 1 wood and 2 fiber, enter the tent and furnish a second bedroll. Bring 3 food to invite Fern.
 
 - Open the green **PLAYTEST** control to restart, switch scenarios, or return to the main game. Choosing a preset replaces the active test. [Resume playtest](http://127.0.0.1:5174/?playtest) continues the last test instead.
 - The menu holds time. Use **1 tick** to advance 50 ms, or choose a speed and resume. Loaded checkpoints start paused. Click **Paused** on the green bar to run again.
@@ -161,19 +181,19 @@ Run `PORT=5174 node --import tsx playtest-preview.mjs` to exercise the menu, Fer
 
 ## Character and movement
 
-Choose your hair, eyes, skin, starting clothes, hat and pin in the opening preview. Starter outfits are clothing only. Choose a cream beanie, forest beret, sun hat, sailor cap or no hat. You can change hair, eyes and skin later through **Field guide → Customize character**. Manage worn items through **Inventory**. Existing saves keep their outfits, including previously worn knight gear.
+Choose your hair, eyes, skin, starting clothes, hat and pin in the opening preview. Starter outfits are clothing only. Choose a cream beanie, forest beret, sun hat, sailor cap or no hat. You can change hair, eyes and skin later through **Field guide → Customize character**. Manage worn items through **Character**. Existing saves keep their outfits, including previously worn knight gear.
 
 - Hover over an icon or use **Tab** to see its label. The arrow changes to a pointing glove over interactive targets. When placing a building, aim with the center of the gold sight.
 - Click a target or its label to walk over and act once. Hold to keep chopping, mining, hammering or attacking the same target. Release to stop. A door, chest or conversation opens once per press. Start a drag on empty ground to steer. WASD and arrow keys also move.
 - **Shift** performs a combat roll in the direction of movement or the last facing direction. It dodges enemy attacks briefly and has a 3.5 second cooldown.
-- **J** jumps in place or while moving. Its starting cooldown is 1.5 seconds. Rolls and jumps also have buttons with recovery timers.
+- **Space** jumps in place or while moving. Its starting cooldown is 1.5 seconds. Rolls and jumps also have buttons with recovery timers.
 - Both moves cancel harvesting and earn 1 Fitness XP on successful use. The first ten Fitness level-ups each reduce roll recovery by 0.1 seconds and jump recovery by 0.05 seconds, and raise the jump arc. Movement stays within room and river boundaries.
 
 ## Music and impact effects
 
 Click or press a key to start “Lantern Brook”, an original 32-bar instrumental loop synthesized in the browser. Open the Field guide to mute music or sound effects independently. The browser remembers both choices across solo play and online rooms.
 
-Harvesting, combat and pickups produce sound and animation on successful actions. The server sends these events with room updates. Only players in the same zone see and hear them. Rabbits and deer roam in the shared simulation and flee when tapped or approached. Only boars can currently be hunted. Reduced motion settings limit particle travel and suppress the extra wildlife hops, monster recoil and loot flight.
+Harvesting, combat and pickups produce sound and animation on successful actions. The server sends these events with room updates. Only players in the same zone see and hear them. Rabbits and deer roam in the shared simulation and flee when tapped or approached. Hunt boars or use a spear for regional game marked as huntable in the field guide. Reduced motion settings limit particle travel and suppress the extra wildlife hops, monster recoil and loot flight.
 
 ## Founding a settlement
 
@@ -181,56 +201,93 @@ The equipment update starts a fresh solo town in `maple.world.7` and a fresh act
 
 The quest tracker shows the active objective, progress for each step and a short tip. Follow the gold item badge from the toolbar to the relevant menu action. It stays still when reduced motion is enabled. Click it to open the full journal. Quest prompts like **Hunt boar** appear only for the relevant step. You can still click a boar or workstation directly at other times.
 
-Build shows unlocked plans. Each plan shows supplies available in your pack and accessible storage against the required amount. In-progress counts show only materials delivered for the current stage. Green checks mean you have enough. You can place a plan early and deliver the rest later. Hover over a disabled action to see what it requires.
+Build shows unlocked plans first. Once six plans are available, filter by Housing & storage, Workshops or Town. Find Paths and Lighting under Landscaping. Each plan shows supplies available in your pack and accessible storage against the required amount. In-progress counts show only materials delivered for the current stage. Green checks mean you have enough. You can place a plan early and deliver the rest later. Hover over a disabled action to see what it requires.
 
 Gold markers show the nearest available source of each material needed for gathering. Click a marker to walk over and harvest. After harvesting, click the pickup marker or press **F** nearby.
 
-Open **Inventory** from the bottom menu between Town and Skills, the backpack in the header, or **I**. Start empty-handed. Gather a branch, a flint nodule from exposed river gravel and two handfuls of long grass. Open **Inventory → Craft → Flint axe**. The card counts the parts you already have.
+Open **Character** from the bottom bar, the backpack in the header, or **I**. Use the arrow beside Character to jump straight to a tab. Your gold appears beside the title. Start empty-handed. Gather a branch, a flint nodule from exposed river gravel and two handfuls of long grass. Open **Character → Craft → Flint axe**. The card counts the parts you already have.
 
-1. Choose **Head**. Click **Knap** to make a flake, then **Shape** to turn the flake into a head.
-2. Choose **Binding**. Pick **Plant** and click **Twist**. The **Handle** slot accepts your branch as it is.
-3. Click **Assemble**. When the parts come together, click **Equip**.
+1. Choose **Head**. Hold **Knap** to make a flake, then hold **Shape** to turn the flake into a head.
+2. Select **Binding** to view its recipe. Use the arrow beside it to compare materials, choose **Plant cord** and hold **Twist**. The **Handle** slot accepts your branch as it is.
+3. Hold **Assemble** until the tool is complete. When the parts come together, click **Equip**.
 
 Missing something? Select the part and choose **Find flint**, **Find grass** or **Find branch**. Follow the gold marker, gather the material and choose **Return to axe**. The guide is separate from your quest. On a phone, tap **Backpack** to show matching materials.
 
-Each click starts work. Moving or taking another action pauses it. Stand idle to resume. Use **Pause** to keep a job stopped even after reloading. Spend materials only when each item finishes. Use the quantity controls to make spare parts.
+Only slots with alternatives have an arrow. Hover over a material or use the arrow keys to preview it. Each tool remembers your last choice on this device.
 
-| Flint axe binding | Uses when new | Plank work rate |
+Hold through each part and final assembly. Release to pause, then hold the same button to continue. Loading a save also pauses hand assembly. Spend materials only when each item finishes. Use the quantity controls to make spare parts.
+
+| Flint axe binding | Durability when new | Plank work rate |
 | --- | ---: | ---: |
 | Plant cord | 100 | 100% |
 | Sinew cord | 130 | 110% |
 | Woven binding | 140 | 115% |
 
+A warning above **Character** turns amber at 20% and red when an equipped tool stops working. Open it and select the marked item. Each assembled tool shows three bars for its head, binding and handle. Pick a worn part, make a replacement or use a spare, then hold **Replace** for two seconds. Release to pause. The preview shows which part limits the next service interval. A replacement binding consumes the old cord. Usable heads and handles retain their wear for your next assembly. Inspect resident equipment in Town and move close to fit a new part.
+
 Inspect your axe to see the wear on its head, handle and cord. The first part to fail stops the tool. Replace that part or take the axe apart. Disassembly consumes the cord. Fresh usable parts go back to your pack. Your next axe automatically reuses any salvaged worn head and handle with their remaining condition. Reinforcing a flint axe at the bench doubles its handle lifetime.
 
-Harvest a hunted boar by clicking its carcass or pressing **F** nearby. Put raw sinew on the tanning rack, collect it after 60 seconds, then twist it into sinew cord. After Reed’s patrol you can make woven bindings and order spare plant-bound axes at the Carpenter’s Bench. Hand an order off to a resident with **Crafting** to use town supplies.
+### Hunting and throwing
 
-Try **F8 → First steps → Flint workshop** for a supply of flint, stone, branches, fiber, dried sinew and a woven binding. Selecting a preset replaces the active playtest. Your solo campaign and named checkpoints stay separate.
+Press **R**, tap the weapon button beside Roll and Jump, or use **LT + Y** on a standard controller. Change the binding in Controls. **Character** lets you choose melee and ranged weapons independently. An equipped bow takes priority when switching to ranged. With an empty ranged slot, switch to throw your spear. Loose sticks and pebbles work in either slot and still count toward wood and stone recipes.
 
-Every hand tool needs its own prepared head, a branch and a binding. Open the finished tool in **Inventory → Craft**. Shape its head, twist two plant fibers into cord, then choose **Assemble**. You can also use a spare head or cord you already made.
+Approach slowly enough to keep your distance. Small animals scatter when you move nearby. Hover to see your chance of a hit, then click the animal to attack. Successful throws train **Throwing**. Bow hits train **Archery**. Both skills improve accuracy, speed and damage. A miss still spends ammunition. Follow the recovery label or press **F** nearby to retrieve a thrown item. A spear may travel with a wounded animal.
 
-| Tool | Make the head from | Uses with plant cord |
+After each throw, the strongest usable throwable you carry becomes ready for the next press. This includes spare spears, pebbles and sticks. Recover the original weapon to use it again. Choosing another weapon manually clears the automatic return. Only an explicitly preferred bow can take over when you run out of throwables. Try [Throwing practice](http://127.0.0.1:5174/?playtest=throw-chain).
+
+Try [First throw](http://127.0.0.1:5174/?playtest=spear-hunt), [Small game](http://127.0.0.1:5174/?playtest=small-game) or [Buck and doe](http://127.0.0.1:5174/?playtest=deer-hunt). A preset replaces the active playtest. Save a named checkpoint first if you want to keep it.
+
+Open **Skills** with **K** to see two personal skills. Both cost 50 XP for the first level and 10 more XP for each subsequent level. Each level adds a smaller bonus than the last.
+
+- **Hunting** grants 2 XP for a hit that reduces an animal below its previous lowest health. A kill awards participating hunters 5, 10 or 15 XP by animal size. At level 10, deal 25% more damage to wildlife and approach 20% closer. Rolls, jumps and swings still startle animals.
+- **Processing** grants 2–6 XP per portion based on animal size. At level 10, process 40% faster and have a 17.5% chance of one extra unit per eligible portion. The hunting knife doubles that speed. Each portion keeps its own chance from the first attempt. Antlers stay at one per buck.
+
+### Field dressing and cooking
+
+Click a carcass or its knife icon, tap the nearby prompt, or press **F**. Hold an action to collect a part. You can release to pause, choose another part or come back later. Each player who contributed to a boar hunt gets their own carcass. It stays until all its parts are collected. Boars give two hides, raw sinew and three to five pieces of raw meat. Huntable foxes, muskrats and hares give fur and meat. Mountain goats give wool and meat. Collect one bone from smaller animals, two from boars and goats, and three from deer. Birds give feathers. Both deer yield hide, sinew and meat. Only bucks yield an antler. These new materials can be stored for future recipes.
+
+Use **Character → Craft → Fieldcraft** to make a hunting knife from one flint nodule, one wood and one fiber. Keeping it in your pack halves processing time. Each part costs 0.25 to 2 of its 20 durability points depending on animal size. The knife is optional.
+
+| Animal size | Base meat | Dressing time per portion | Knife wear per portion | Processing XP |
+|---|---:|---:|---:|---:|
+| Tiny | 1 | 40% | 0.25 | 2 |
+| Small | 1–2 | 65% | 0.5 | 3 |
+| Medium | 2–3 | 100% | 1 | 4 |
+| Large | 3–5 | 140% | 1.5 | 5 |
+| Very large | 5–8 | 180% | 2 | 6 |
+
+Compare [small game](http://127.0.0.1:5174/?playtest=dressing-small) and [large game](http://127.0.0.1:5174/?playtest=dressing-large) in F8.
+
+Place and fuel a campfire at home using **Build → Landscaping → Lighting**. Stand beside it and hold **Roast** under Fieldcraft. One piece of raw meat becomes two food in four seconds.
+
+Dry raw sinew on the tanning rack, collect it after 60 seconds, then twist it into sinew cord. After Reed’s patrol you can make woven bindings and order spare plant-bound axes at the Carpenter’s Bench. Residents with **Crafting** can pick up unattended orders using town supplies.
+
+Most prepared feature tests start with all four tools assembled and equipped. The flail tests keep the spear in the pack. Choose **F8 → Feature tests → First steps → Component workshop** to make all four tools from raw materials, **Resin and cord** to practice the spear recipe, or **Binding practice** to repair a worn axe. Restart a preset to use its new kit. Selecting a preset replaces the active playtest. Your solo campaign and named checkpoints stay separate.
+
+Every hand tool needs its own prepared head, a branch and a binding. A spear also needs one **tree resin** as natural glue. Look for amber beads low on the trunk of a standing pine. Click the beads or use **Find resin** in the spear recipe. Hold **Loosen** to scrape the hardened resin with your axe, then hold **Collect** to lift it onto a leaf. The axe loses one durability. A full pack leaves the resin on the tree. Come back for more after seven game days. Chopping down a tree gives wood only. Resin is consumed on assembly and cannot be recovered by disassembling the spear. Open the finished tool in **Character → Craft**. Shape its head, twist two plant fibers into cord, then choose **Assemble**. You can also use a spare head or cord you already made.
+
+| Tool | Make the head from | Durability with plant cord |
 | --- | --- | ---: |
 | Flint axe | One knapped flint flake | 100 |
 | Stone pickaxe | Two stone | 100 |
 | Stone hammer | One stone | 150 |
-| Hunting spear | One knapped flint flake | 80 |
+| Flint hunting spear | One knapped flint flake | 80 |
 
 Select the tool to replace worn parts. Reinforcing the handle at the Carpenter’s Bench costs two planks, three stone and one fiber. It leaves the head and cord untouched. Older tools retain their original repair rules. The town workshop uses stored flint flakes, plant cord and wood for hoes, sickles and fletcher’s knives.
 
 Put spare tools in town storage for residents. Each woodcutter needs an axe, each miner a pickaxe and each builder a hammer. Check **Equipment** if someone stops working.
 
-1. Chop two trees and break a rock in total. Collect the bundles. Click **Build** on the bottom bar, then **Place plan** beside **Tanning rack**. Press **R** or click **Flip** to mirror the preview. Click open ground when the preview turns green, then click the plan to deliver supplies and hold the site or hammer icon to build. Red means the spot is blocked. Try another spot or press **Esc** to cancel. The rack uses 6 wood and 2 stone. Craft the hunting spear and drag it into the **Weapon** slot. Click **Hunt boar**, hold **Space** to fight and harvest the carcass for two hides and raw sinew. Click **Open rack**, drag one hide into the slot and click **Collect leather** after 15 seconds. Repeat for the second hide.
+1. Chop two trees and break a rock in total. Collect the bundles. Click **Build** on the bottom bar, then **Place plan** beside **Tanning rack**. Press **R** or click **Flip** to mirror the preview. Click open ground when the preview turns green, then click the plan to deliver supplies and hold the site or hammer icon to build. Red means the spot is blocked. Try another spot or press **Esc** to cancel. The rack uses 6 wood and 2 stone. Craft the hunting spear and drag it into the **Weapon** slot. Click **Hunt boar**, hold **E** to fight and harvest the carcass for two hides and raw sinew. Click **Open rack**, drag one hide into the slot and click **Collect leather** after 15 seconds. Repeat for the second hide.
 2. Place a tent. Its poles cost 6 wood and the cover costs 2 leather. Your tent comes with a hide-and-fern bedroll and a small pouch. Walk inside, choose **Furnish → Bedroll** and place a second bedroll for Fern using 1 wood and 2 fiber. Gather herbs or mushrooms and pick up at least 3 food. Meet Fern at the east gate, check her requirements and invite her to settle. Assign Fern as a **Forager** from her status label or **Town** to start filling storage. Keep food in town storage for daily meals.
 3. While Fern gathers, build a **Weaving station** for 4 wood and 2 fiber. Pick 3 reeds beside the river and 2 ferns at the forest edge. At the station, choose **Weave basket** and stay still for four seconds. Click the finished basket above the station. Drag it into your pack or **Shift-click** it. Meet Fern and open **Inventory**. Transfer the basket to her side to equip it. After her first food delivery, follow the marked dirt path east to the Maplewilds. Open the Trail chest and talk to Reed. Provide another bed at home and bring 10 food in your pack and 15 gold to Reed in the Maplewilds. Choose **Spearman** and wait for Reed to reach the patrol point with the spear. Build a workbench with 8 wood and 4 stone.
-4. Return to the northwest Maplewilds. Help Moss defeat the wolf and slime. Equip the spare bow in **Ranged** and keep your spear in **Weapon**. Click a distant enemy to fire from your pack of 20 arrows. A close click uses melee. Dodge or step back and land a finishing shot from range. If the rescue fails, return to try again. Claim any gifts that did not fit from **Inventory**.
-5. Invite Moss at the camp near the east gate with one free bed. Open **Inventory → Craft** at home and use 1 wood and 1 fiber to make 10 arrows. Collect the arrows from the workbench. Click a pouch or outdoor crate and deliver 10 arrows. Provide a bed and another 10 food and 15 gold for the next settler. Assign **Fletcher** and keep wood and fiber in storage. **Fiber** workers gather grass by hand or double the yield with a sickle.
+4. Return to the northwest Maplewilds. Two wolves arrive first. Regroup for five seconds, then watch for two more wolves and a slime. Follow the edge arrows and stay near Moss for covering fire. Hold Interact to fight at close range. Leaving the Maplewilds or falling resets the fight. Equip the spare bow in **Ranged** and keep your spear in **Weapon**. Click a distant enemy to fire from your pack of 20 arrows. In Auto mode, a close click uses melee. Dodge or step back and land a finishing shot from range. If the rescue fails, return to try again. Claim any gifts that did not fit from **Character**.
+5. Invite Moss at the camp near the east gate with one free bed. Open **Character → Craft** at home and use 1 wood and 1 fiber to make 10 arrows. Collect the arrows from the workbench. Click a pouch or outdoor crate and deliver 10 arrows. Provide a bed and another 10 food and 15 gold for the next settler. Assign **Fletcher** and keep wood and fiber in storage. **Fiber** workers gather grass by hand or double the yield with a sickle.
 6. Once the fletcher is assigned, build a storehouse with 8 stone, 14 wood and 6 planks. Enter to use the first shelf. Equip a working axe and choose **Split** at the Carpenter’s Bench. Collect 2 planks per 4 wood from its tray. A cottage takes 6 stone for its foundation, 12 wood for its frame and 4 planks for its roof. Make a bed with 2 more planks and 1 leather.
 7. After Reed’s first patrol, find Pip on the east side of King’s Crossing. Build a farm, leave a bed free and bring Pip 6 food to invite him. Furnish the farm with Produce and assign Pip in Town. After the first delivery, prepare a spare bed in a cottage with a hearth, take 6 food to Ember in the Maplewilds and staff the forge. Talk to Ember to start the blade quest and gather three blue ore in Whisperwood. Saffron waits at King’s Crossing and Rowan in Whisperwood.
 8. Use Defense to fortify the eastern approach, upgrade walls through level three and repair damage. Build watchtowers within range of the gate. The first automatic warning comes one game day after you have both housing and a working wall or tower. A tent or a cottage with a bed provides housing. Only rival settlements send soldiers.
-9. Hold Space near enemies. Eat from Skills to restore health. Successful defenses pay 20 gold. When you fall, the next able member takes control. Bring food to rescue fallen characters.
+9. Hold E near enemies. Eat from Skills to restore health. Successful defenses pay 20 gold. When you fall, the next able member takes control. Bring food to rescue fallen characters.
 
-WASD, arrows or click to move. Space interacts at close range. Esc closes menus and cancels placement. World shows routes and standings. The first character setup pauses solo play. The simulation continues in other menus and during the death screen.
+WASD, arrows or click to move. E interacts at close range. Esc closes menus and cancels placement. World shows routes and standings. The first character setup pauses solo play. The simulation continues in other menus and during the death screen.
 
 ## River gravel and travel
 
@@ -244,17 +301,19 @@ Under **F8 → Exploration**, try **River gravel** to gather at the bank or **Be
 
 ## Workshop assembly
 
-Use **Heads and weights** at the Hafting Bench to shape stone, copper or bronze. Pick up the finished part, then choose a matching tool or weapon under **Assembly**. Clubs and flails share a weight of the same material. A flail also uses plant cord. Stone spears use the spearhead from the Carpenter’s Bench. A standard hunting spear uses a knapped flint point.
+Use **Heads and weights** at the Hafting Bench to shape stone, copper or bronze. Pick up the finished part, then choose a matching tool or weapon under **Assembly**. Clubs and flails share a weight of the same material. A flail also uses plant cord. Stone spears use the spearhead from the Carpenter’s Bench. A flint hunting spear uses a knapped flint point. Spear assembly at the Hafting Bench also consumes one tree resin alongside the binding.
 
 For a replacement bow, make a stave and a bowstring at the Carpenter’s Bench, then assemble them with leather. Put parts in town storage for Armory orders. To make a reinforced bow, also prepare a bow plate. Iron spear orders use a shaft, an iron point and a binding.
 
 ## Guided crafting
 
-Hover a recipe’s item picture, focus it with Tab or tap it to compare the result against your equipped item. Random gear shows possible outcomes. Choose a recipe once. Work continues while idle, even with a menu open. Moving or taking another action interrupts it. Stop moving to resume, or choose **Pause** to stop until you select **Resume**. Heating a loaded furnace or kiln and tanning a loaded hide continue unattended.
+Hover a recipe’s item picture, focus it with Tab or tap it to compare the result against your equipped item. Random gear shows possible outcomes. Hold to make hand tools, components, fieldcraft recipes and baskets. Other station recipes continue while idle, even with a menu open. Moving or taking another action interrupts it. Stop moving to resume, or choose **Pause** to stop until you select **Resume**. Heating a loaded furnace or kiln and tanning a loaded hide continue unattended.
 
 At a workstation, click **Make** to add one batch. Repeated clicks add to the last matching order. Select the arrow beside Make to type a quantity, pick a shortcut or choose **Max**. Check total output, ingredient counts and work time before queuing. You can request more than you have supplies for. Production waits when ingredients are missing or the tray fills up.
 
-Leaving a station interrupts personal work. Return to continue or choose **Hand off** at the station to let a resident finish it. Use the queue controls to adjust remaining quantities, move orders, pause, hand off or cancel. Use **Take over** to work on an eligible resident order yourself. Residents with **Crafting** walk to eligible stations, respect their other priorities and use town supplies. They deliver ordinary output to storage. Collect wagon parts locally. Flint handles metal orders.
+At the weaving station, **Queue basket** saves an order even before you have supplies. Use the arrow for a batch. When supplies are ready, **Hold to weave** starts or continues the order. Release to pause your work. Returning with ingredients never starts weaving by itself.
+
+Give a resident **Crafting** in Town to cover unattended workshop orders. Residents bring supplies from town storage, collect loose items and gather safe nearby materials by hand in the same clearing. They leave your pack alone. If the job is blocked, they move to the next priority. Completed personal orders stay in the workstation tray. Resident stock orders use town storage. The pause icon stops the whole queue, including resident work. Flint handles metal orders.
 
 Choose the **compass icon** beside a recipe. The separate **Crafting guide** shows what you have, how much you still need and where to gather it. Your Quest Journal stays in place. Click the gold markers to walk over and gather. Hover over an ingredient or focus it with Tab to read its name and shortage. Choose **View recipe** to return, or click the **×** in the Crafting guide header to cancel guidance and restore your quest markers. This does not cancel a craft in progress. The guide is temporary and never spends supplies on your behalf. Missing repair and reinforcement materials can also be tracked from an item’s details.
 
@@ -264,13 +323,13 @@ Residents show a warning triangle over the item that blocks a priority. Open the
 
 In **Build**, choose **Place plan** even if you have none of the listed supplies. Deliver them in stages as you gather them. Use **Flip (R)** to mirror the preview, then click a green location. Depleted deposits can be built over. Placing a plan costs nothing. The orientation persists through construction and reload.
 
-A bundle marks a site awaiting supplies. Its ring shows how much of the current stage you’ve supplied. Once the hammer appears, the ring tracks construction. Hover or focus the marker to see material counts and progress. Clicking or tapping shows the same details briefly while you act. Click the worksite or use **Deliver** to walk there and contribute what you carry for the current stage. Extra materials stay in your pack. Open the container that holds the supplies and transfer them to your pack, then return to the plan. Once supplied, click to hammer once or hold the site or its hammer icon to keep building. Release to stop. Holding **Space** nearby also works. Each strike makes a wooden knock and scatters chips. Gold sparks and a chime mark the completed building. Each stage needs hammering or an assigned builder. Builders deliver from storage and work on supplied plans. Removing a plan refunds its current stage only. Upgrades preserve the room layout.
+A bundle marks a site awaiting supplies. Its ring shows how much of the current stage you’ve supplied. Once the hammer appears, the ring tracks construction. Hover or focus the marker to see material counts and progress. Clicking or tapping shows the same details briefly while you act. Click the worksite or use **Deliver** to walk there and contribute what you carry for the current stage. Extra materials stay in your pack. Open the container that holds the supplies and transfer them to your pack, then return to the plan. Once supplied, click to hammer once or hold the site or its hammer icon to keep building. Release to stop. Holding **E** nearby also works. Each strike makes a wooden knock and scatters chips. Gold sparks and a chime mark the completed building. Each stage needs hammering or an assigned builder. Builders deliver from storage and work on supplied plans. Removing a plan refunds its current stage only. Upgrades preserve the room layout.
 
-You and each assigned builder need a working hammer. A basic hammer does 10 work points per strike. A level 10 hammer has triple the base power before bonuses. Reinforcing a basic hammer or upgrading a found hammer increases its power. Compare the total work on plans and the remaining stage progress in **Build**.
+You and each assigned builder need a working hammer. A basic hammer does 10 work points per strike. A level 10 hammer has triple the base power before bonuses. Reinforcing a basic hammer or upgrading a found hammer increases its power. Check the current stage and its progress in **Build**.
 
-Production badges stay visible in your clearing even during unrelated quests. Amber shows the item being produced, progress and any countdown in seconds. Click a tanning timer to check the rack. A green check on an item icon means it is ready. Click the leather icon to open the finished batch. Blue indicates a delivery or a batch waiting for a worker. Automatic payouts briefly show what was stored or earned. When indoor goods restock, click the ready indicator to enter the building and use the indicated station. Reduced motion keeps the progress labels and disables the animated effects.
+Production badges stay visible in your clearing even during unrelated quests. Amber shows the item being produced, progress and any countdown in seconds. A working rack shows just the output icon and a progress bar. Open it for the remaining time. A green check on an item icon means it is ready. Click the leather icon to open the finished batch. Blue indicates a delivery or a batch waiting for a worker. Automatic payouts briefly show what was stored or earned. When indoor goods restock, click the ready indicator to enter the building and use the indicated station. Reduced motion keeps the progress labels and disables the animated effects.
 
-Each tanning rack has one slot. Click the rack and drag a hide from the pack section into the slot or choose **Load hide**. It takes 15 seconds of game time, even if the window is closed. Finished leather stays on the rack until you collect it. Assigned tanners use the same slot for stored hides and deposit their finished batches into storage.
+Each tanning rack has one slot. Drag a hide or raw sinew onto the slot, or Shift-click it in your pack. On touch, select the item and tap the slot. A hide takes 15 seconds of game time at base speed. Work continues after you walk away. Finished leather stays on the rack until you collect it. Assigned tanners use the same slot for stored hides and deposit their finished batches into storage.
 
 Outdoor plans show the finished building at its actual size. You can tuck a weaving station beside a tanning rack. Leave a narrow gap between their painted edges and keep the eastern approach clear. A red preview means the spot is blocked.
 
@@ -323,17 +382,17 @@ Pack food for the journey. Pulling a cart slows you down and uses twice as much 
 
 At the Hafting Bench choose a club for stagger or a flail for a slower swing that improves rapidly with practice. Copper and bronze upgrades keep your training. Open Equipment to select the Weapon slot or a working axe, pickaxe or hammer for melee. Select a tool here without moving it off the belt. Skills shows proficiency for each weapon family. At flail level 1, 5 and 10 the trained portion of damage is 35%, 100% and 122% of base power.
 
-Follow the painted signposts. Hover, focus with Tab or walk near a sign to see the destination. Click or tap the sign to walk there and travel, or press Space nearby. A short fade announces the destination and time. Reduced motion skips the fade. The sign can name a destination before the atlas reveals it. Walking past a path while approaching something else keeps your original target. Use **F8 → Field tests** to try the two flail encounters, recipe comparisons, held work, resident crafting, a demanding workday and crossing exits.
+Follow the painted signposts. Hover, focus with Tab or walk near a sign to see the destination. Click or tap the sign to walk there and travel, or press E nearby. A short fade announces the destination and time. Reduced motion skips the fade. The sign can name a destination before the atlas reveals it. Walking past a path while approaching something else keeps your original target. Use **F8 → Field tests** to try the two flail encounters, recipe comparisons, held work, resident crafting, a demanding workday and crossing exits.
 
 ## Raids and recovery
 
-An equipped spear pushes enemies farther than the iron sword or ember blade and costs durability. If the spear wears out, you fall back to your blade against monsters. Boar hunting requires a working melee weapon or tool.
+An equipped spear pushes enemies farther than the iron sword or ember blade and costs durability. If the spear wears out, you fall back to your blade against monsters. A boar can be engaged with a working melee weapon, a tool or a ranged attack.
 
 Watch the red ground markers. Wolves circle for a pounce, slimes leap and slam, mushroom caps retreat and aim spores, and guards sidestep before a bash. A provoked boar charges your marked position. Move outside the ring or roll through the impact.
 
 Defense shows when a town is ready for a raid. You can call monsters early after meeting the housing and defense requirements. A 20-second warning names the attacker and their first approach. Click the warning to return home. The banner tracks the current wave, total enemies remaining, wall or town health and the next arrival. Monsters enter in three waves, guards in two. Waves begin 12 seconds apart, with 3 seconds between each arrival in a wave. The eastern approaches run from the northeast woods to the riverbank.
 
-Hold Space near attackers. They attack separate sections of the outer wall, then target nearby defenders or the nearest structure. Hits on buildings also reduce town health. Use **Defense** beside a damaged structure with a working hammer. Each repair restores up to 40 HP and uses 1 wood per 10 missing HP, rounded up. A destroyed building and its furniture must be rebuilt.
+Hold E near attackers. They attack separate sections of the outer wall, then target nearby defenders or the nearest structure. Hits on buildings also reduce town health. Use **Defense** beside a damaged structure with a working hammer. Each repair restores up to 40 HP and uses 1 wood per 10 missing HP, rounded up. A destroyed building and its furniture must be rebuilt.
 
 Clear the last wave to earn 20 gold and 15 XP. Losing every building or all town health costs one resident if available, 35% of carried gold and 35% of each stored supply, rounded up. Banked gold and carried materials are safe from raiders. The town recovers half health and gets two minutes of protection. Repair or rebuild housing and defenses before new raids can start. The last battle report appears in **Defense**.
 
@@ -392,13 +451,13 @@ See the [game design contract](DESIGN.md#recruitment-and-settlement) for the ful
 
 ## Inventory and storage
 
-Press **I** to open your pack. The shirt icon shows six clothing slots around your character and a belt for four tools and a ranged weapon. The hammer opens personal crafting and the shop icon opens the Outfitter. Hover or focus an icon for its name. The pack remembers your sort order.
+Press **I** to open your pack. The shirt icon shows six clothing slots around your character and a belt for four tools and a ranged weapon. The hammer opens personal crafting and the book opens Skills (**K**). Hover or focus an icon for its name. The pack remembers your sort order.
 
 Opening a shelf, chest, rack or workstation adds a tab alongside those icons. Switch back to the tab while still in reach. Drag a material to a compatible recipe to highlight it or drag gear to a workbench to inspect it before committing supplies. Drop a hide on the rack to start tanning. The **Fill matching stacks** icon tops up partial stacks in the open container. **Store all materials** also fills empty slots.
 
  Change hats, pins, outfits, gloves, pants and boots individually. Worn pieces take no pack space. Drag a worn piece to an empty slot to unequip it. Equipping a replacement swaps the old piece into the same space. The character keeps a basic linen layer underneath. Drop gear from the equipped list or pack. Anyone nearby can collect the item with F or by clicking it. Solo saves preserve gear on the ground, in the pack and on the character.
 
-**Inventory → Outfitter** sells clothes and hats for gold at home after the first container. Building a forge unlocks armor purchases. Each armor point absorbs one point of enemy damage per hit. Purchases go to your pack. Drag a piece onto the character to wear it.
+Drag a piece of equipment onto the character to wear it. Each armor point absorbs one point of enemy damage per hit.
 
 **Moving items** — Open a workstation to collect finished items, or a resident’s **Inventory** to see their six personal slots alongside your pack. The Town roster lets you inspect from a distance. Choose **Walk to** to get close enough to trade. Drag to a slot or **Shift-click** for a quick transfer. On a touchscreen, tap a stack. A forager equips a usable basket automatically. Personal items stay separate from hauling cargo, equipped gear and arrows.
 
@@ -424,7 +483,7 @@ Your field pouch starts with 24 slots. Each newly collected unit grants one Carr
 
 ## From stone to bronze
 
-After Reed’s first patrol, build the **Carpenter’s Bench**. Split four wood into two planks or twist two fiber into one binding. A stone axe takes four seconds per batch. Copper and bronze axes halve that time. Collect the output from the bench tray. Choose the **Hafting Bench** for honed stone tools and spears or the **Leatherworker’s Frame** for Wildwood armor. You can build both. Craft one piece to unlock the furnace and kiln. Rescue Moss, learn from Reed’s spare spear or continue into metalworking. Choose the objective to track in the journal.
+After Reed’s first patrol, build the **Carpenter’s Bench**. Split four wood into two planks or twist two fiber into one binding. A flint axe with plant cord takes four seconds per batch. Copper and bronze axes halve that time. Collect the output from the bench tray. Choose the **Hafting Bench** for honed stone tools and spears or the **Leatherworker’s Frame** for Wildwood armor. You can build both. Craft one piece to unlock the furnace and kiln. Rescue Moss, learn from Reed’s spare spear or continue into metalworking. Choose the objective to track in the journal.
 
 1. Take a working pickaxe into Willowfen. Reddish seams near the home trail yield copper ore. The richer seams and silvery tin deposits lie farther east. Mine until the deposit breaks and pick up the bundle. King’s Crossing sells replacement ore and charcoal.
 2. Queue a copper ingot with **+** at a Smelting Furnace. Select wood or charcoal. **Light** spends one fuel. **Auto** refills while work is pending. One log gives 30 seconds of heat and one charcoal gives 120. A cold batch waits for more fuel. A hot batch can finish while you explore.
@@ -494,7 +553,7 @@ Rabbits, deer and boars each have four painted poses. Farm adults and piglets us
 
 ## Gathering
 
-Click a deposit once to approach and strike once. Hold the deposit or its marker to repeat every 0.6 seconds. You can also hold Space while nearby. Clicking within reach keeps your character in place. Start a drag on open ground to steer. Release, move or press Esc to stop gathering. Partial hits stay on the resource and other players can help or finish it. Every successful strike gives the contributor 1 skill XP and 1 player XP. Sometimes a swing knocks loose one or two wood or stone early. Press **F** to collect them as you work, or leave them to join the final pile. The final strike grants 3 more of each XP and drops the remaining yield. Click the stack to walk to it, or press **F** within reach. The first successful pickup awards 1 player XP per finished stack. Any remainder is still available to nearby players. Uncollected stacks survive travel and solo saves.
+Scenery fades when it covers a drop. Click or tap the item or its nearby pickup prompt to collect it. Click a deposit once to approach and strike once. Hold the deposit or its marker to repeat every 0.6 seconds. You can also hold E while nearby. Clicking within reach keeps your character in place. Start a drag on open ground to steer. Release, move or press Esc to stop gathering. Partial hits stay on the resource and other players can help or finish it. Every successful strike gives the contributor 1 skill XP and 1 player XP. Sometimes a swing knocks loose one or two wood or stone early. Collect this small stack as you work or return for it later. It stays separate from the final pile. Press **F** once per stack or click each pile. The final strike grants 3 more of each XP and drops the remaining yield. Click the stack to walk to it, or press **F** within reach. The first successful pickup awards 1 player XP per finished stack. Any remainder is still available to nearby players. Uncollected stacks survive travel and solo saves.
 
 | Resource | Hits | Return in game days |
 | --- | ---: | ---: |
@@ -518,7 +577,7 @@ In **B → Trade**, use a nearby or hitched cart to load and unload supplies in 
 
 Click the **Quest Journal** heading to open the book. Use its chevron to collapse the tracker. **Active** shows live objectives, **Quest lines** groups all 65 quest records into eight chapters, **Completed** lets you search earlier quests, and **Recruitment** keeps the invitations together. Select a recorded step to see its story, reward and neighboring steps. **Track quest** puts one active objective in charge of guidance. **Show on map** opens the relevant region. Each quest and contact has its own chevron in the HUD and full journal. Click the checklist or tip to open that entry in the journal. The game remembers each setting on this device. Unpin a side quest to restore the main guidance. Each invitation clears when that person joins. Open **Quest Journal** to see the next reward and your completion history. Each distinct quest, including the tutorial, pays its fixed bonus once. The game grants XP automatically and sends reward materials straight to town storage. For example, welcoming Fern earns 25 quest XP and stocks five food for your residents. Older saves keep their progress. The journal marks inferred prior completions without paying them again.
 
-Recruit Ember to learn **Ore repair**. In **Inventory → Craft**, select a damaged basic tool and choose **Ore repair** to restore it for one ore. Defending your town after forging the Ember Blade earns **Warden’s plume**, a unique pin with one armor. If your pack is full, free a slot and open Inventory at home to take it from storage.
+Recruit Ember to learn **Ore repair**. In **Character → Craft**, select a damaged basic tool and choose **Ore repair** to restore it for one ore. Defending your town after forging the Ember Blade earns **Warden’s plume**, a unique pin with one armor. If your pack is full, free a slot and open Inventory at home to take it from storage.
 
 Try [Combined rewards](http://127.0.0.1:5174/?playtest=combo) and press **F**. You can move throughout the quest banner, player fanfare and skill celebration. Use **Field guide** to mute effects. Reduced motion keeps the announcements without moving particles.
 

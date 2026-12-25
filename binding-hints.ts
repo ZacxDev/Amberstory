@@ -16,7 +16,7 @@ const labels: Record<string, Action> = {
   Shift: "roll",
 };
 const touch: Partial<Record<Action, string>> = {
-  inventory: "Inventory",
+  inventory: "Character",
   pickup: "Pick up",
   flip: "Flip",
   jump: "Jump",
@@ -45,7 +45,7 @@ export function paintHints(root: HTMLElement) {
     const node = walker.currentNode as Text;
     if (
       node.parentElement?.closest(
-        ".binding-panel,input,textarea,select,[contenteditable]",
+        ".binding-panel,.game-settings,input,textarea,select,[contenteditable]",
       )
     )
       continue;
@@ -55,7 +55,7 @@ export function paintHints(root: HTMLElement) {
   for (const el of root.querySelectorAll<HTMLElement>(
     "[data-tip],[aria-label]",
   )) {
-    if (el.closest(".binding-panel")) continue;
+    if (el.closest(".binding-panel,.game-settings")) continue;
     for (const attr of ["aria-label", "data-tip"]) {
       const value = el.getAttribute(attr);
       if (value && value !== hintText(value))

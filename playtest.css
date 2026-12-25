@@ -236,3 +236,38 @@
     serif;
   color: #285d4e;
 }
+
+#playtest-menu [hidden] {display:none}
+#playtest-menu .test-tabs {
+  display:flex;gap:4px;margin:12px 0 6px;padding:4px;background:#60381f;border-radius:12px;
+}
+#playtest-menu .test-tabs button {
+  flex:1;min-width:0;padding:8px 3px;font-size:13px;line-height:1.2;
+  background:transparent;color:#ffe7b5;box-shadow:none;border:0;
+}
+#playtest-menu .test-tabs button[aria-pressed=true] {
+  background:var(--parchment);color:#512b16;text-shadow:none;
+  box-shadow:inset 0 0 0 2px #efc36a;
+}
+#playtest-menu .campaign-list p{font-size:13px;margin:8px 2px}
+.campaign-list details{
+  margin:6px 0;border:1px solid #ac7545;border-radius:10px;background:#fff2d3;overflow:hidden;
+}
+.campaign-list summary{
+  cursor:pointer;padding:10px 12px;font:700 15px Lora,Georgia,serif;
+  color:#593218;background:linear-gradient(#ffeabd,#edc88e);
+}
+.campaign-list details[open] summary{background:var(--pine);color:#fff5d8}
+.campaign-step{display:flex;align-items:center;gap:5px;padding:9px 10px;border-top:1px solid #c2996666}
+.campaign-step > div {flex:1;min-width:0}
+.campaign-step b,.campaign-step small{display:block;overflow-wrap:anywhere}
+.campaign-step small{font-size:12px;line-height:1.35;margin-top:3px;color:#724825}
+#playtest-menu .campaign-step button {min-height:36px;padding:6px 10px;font-size:13px}
+#playtest-menu .campaign-step button:first-of-type{background:var(--pine)}
+#playtest-bar button:first-child span{max-width:min(30vw,242px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:480px) {
+  #playtest-menu .test-tabs button {font-size:12px}
+  .campaign-step {flex-wrap:wrap}
+  .campaign-step > div {flex-basis:100%}
+  #playtest-menu .campaign-step button {flex:1}
+}

@@ -1,3 +1,4 @@
+import { nearResident } from "./exchanges.ts";
 import {
   type ComponentKey,
   type Cord,
@@ -25,9 +26,10 @@ import {
   axeTicks,
   wovenAxeCost,
 } from "./axe-craft.ts";
+import { isCampCraft, campReason, finishCampCraft, campRecipes, type CampCraft } from "./camp-cooking.ts";
 import { stationSite } from "./stations.ts";
 import { working } from "./activity.ts";
-import { craftInterruption } from "./active-craft.ts";
+import { craftInterruption, componentHeld, holdComponent, requiresHold } from "./active-craft.ts";
 import { awardStation, stationStep } from "./station-xp.ts";
 import {
   cuttingRate,
@@ -108,6 +110,7 @@ type Craft = {
   batches?: number;
   station?: number;
   id:
+    | CampCraft
     | "plank"
     | ComponentKey
     | Tool
@@ -121,6 +124,7 @@ type Craft = {
   resumeAt: number;
 };
 export function craftDuration(job: Pick<Craft, "id" | "cord">) {
+  if (isCampCraft(job.id)) return campRecipes[job.id].ticks;
   return isComponent(job.id)
     ? componentRecipes[job.id].ticks
     : job.cord
@@ -143,7 +147,8 @@ export function validCraft(job: Craft | null, tick: number) {
         job.batches <= 99 &&
         !isTool(id) &&
         id !== "bow")) &&
-    (isTool(id) ||
+    ((isCampCraft(id) && job.station === undefined && job.batches === undefined) ||
+      isTool(id) ||
       isComponent(id) ||
       isPart(id) ||
       forgeItems.some((item) => item === id) ||
@@ -216,6 +221,10 @@ export function validCondition(id: Tool, state?: Condition, generated = false) {
   return (
     !!state &&
     typeof state.reinforced === "boolean" &&
+    (state.service === undefined || (!!state.service && !!state.parts &&
+      Number.isSafeInteger(state.service.elapsed) && state.service.elapsed >= 0 &&
+      state.service.elapsed < serviceTicks &&
+      (state.service.key === "wood" || state.service.key === toolHeads[id] || isCord(state.service.key)))) &&
     (state.parts === undefined || (!generated && validFlintAxe(state, id))) &&
     (state.woven === undefined ||
       (state.woven === true && id === "axe" && !generated)) &&
@@ -234,7 +243,7 @@ export function availableToolIndex(p: Player, id: Tool) {
 }
 export function toolError(p: Player, id: Tool) {
   if (p.bot) return "";
-  const name = catalog[id].name.toLowerCase();
+  const name = (p.wornGear[id]?.name ?? toolNames[id]).toLowerCase();
   if (p.equipped[id] !== id)
     return (
       "Press I to " +
@@ -245,7 +254,7 @@ export function toolError(p: Player, id: Tool) {
   if (!p.toolCondition[id]?.hp) {
     if (p.wornGear[id])
       return Object.hasOwn(p.questHistory, "patrol")
-        ? "Worn out · Select the item in Inventory for service"
+        ? "Worn out · Select the item in Character for service"
         : "Worn out · Press I to equip or craft a spare";
     return "Worn out · Press I to repair your " + name;
   }
@@ -265,7 +274,7 @@ export function wearTool(w: World, p: Player, id: Tool) {
       p.wornGear[id]
         ? toolError(p, id)
         : (state.parts ? toolNames[id] : catalog[id].name) +
-            " worn out · Repair in Inventory",
+            " worn out · Repair in Character",
     );
   } else if (state.hp === maxUses(id, state) / 5)
     note(
@@ -378,6 +387,7 @@ export function craftTool(
       resumeAt: w.t,
       cord: "plantCord",
     };
+    holdComponent(p, true);
     return;
   }
   if (!spend(p, recipe(op, key))) return;
@@ -427,8 +437,11 @@ export function tickCraft(w: World, p: Player, order?: object) {
   if (!job) return;
   const key = job.id;
   job.paused =
+    (!order && requiresHold(job) && !componentHeld(job) && "Hold to continue") ||
     craftInterruption(p, w.t, order ?? job) ||
-    (key === "plank"
+    (isCampCraft(key)
+      ? campReason(p, key)
+      : key === "plank"
       ? plankReason(p)
       : isComponent(key)
         ? componentReason(p, key)
@@ -474,7 +487,8 @@ export function tickCraft(w: World, p: Player, order?: object) {
   job.elapsed = Math.min(duration, before + step);
   const final = job.elapsed === duration;
   if (final && !isTool(key)) {
-    if (isComponent(key)) {
+    if (isCampCraft(key)) finishCampCraft(w,p,key);
+    else if (isComponent(key)) {
       const recipe = componentRecipes[key];
       spend(p, recipe.cost);
       addStack(p, key, 1);
@@ -534,6 +548,7 @@ export function tickCraft(w: World, p: Player, order?: object) {
 }
 
 function materialLock(p: Player, cost: Cost, output?: ComponentKey) {
+  if (cost.treeResin && !available(p,"treeResin")) return "Gather resin from a standing pine";
   for (const [k, amount] of Object.entries(cost))
     if (available(p, k as Material) < amount)
       return "Gather the missing materials";
@@ -554,7 +569,20 @@ export function assemblyLock(p: Player, cord: Cord, tool: Tool = "axe") {
   return busy(p) || materialLock(p, assemblyCost(cord, p, tool));
 }
 
-function selectedAxe(p: Player, i: number, tool: Tool) {
+export const serviceTicks = 40;
+
+export function residentServiceTool(p: Player, i: number, tool: Tool, slot: string) {
+  const r = p.residents.find((r) => r.id === i);
+  if (!r || r.controlled) return;
+  const item = slot === "priority" ? r.priorityTool
+    : slot === "personal" ? r.body?.gear[tool]
+    : slot === "tool" || slot === "weapon" || slot === "backup" ? r.kit[slot]
+    : undefined;
+  if (item && "amount" in item && !item.gear && item.id === tool) return item.tool;
+}
+
+function selectedAxe(p: Player, i: number, tool: Tool, slot?: string) {
+  if (slot !== undefined) return residentServiceTool(p, i, tool, slot);
   if (i === -1)
     return p.equipped[tool] === tool && !p.wornGear[tool]
       ? p.toolCondition[tool]
@@ -568,8 +596,14 @@ export function axeServiceLock(
   key: string,
   index = -1,
   tool: Tool = "axe",
+  slot?: string,
 ) {
-  const state = selectedAxe(p, index, tool);
+  const state = selectedAxe(p, index, tool, slot);
+  if (slot !== undefined) {
+    if (key === "disassemble") return "Take the tool first";
+    const r = p.residents.find((r) => r.id === index);
+    if (!r || !nearResident(p, r)) return "Move closer to replace a component";
+  }
   if (!state?.parts) return "Select the assembled tool";
   const { head, handle, cord } = state.parts;
   if (key === "disassemble") {
@@ -593,6 +627,11 @@ export function axeServiceLock(
     return "Choose a matching component";
   const old = key === "wood" ? handle : isHead(key) ? head : cord;
   if (old.id === key && old.hp === old.max) return "Already at full durability";
+  if (old.hp && !isCord(key)) {
+    const piece = isHead(key) ? "head" : "handle";
+    if (recovered(p, tool)?.[piece]) return "Use the recovered " + piece + " first";
+    if (p.craft?.cord && p.craft.id === tool) return "Finish or cancel assembly first";
+  }
   return available(p, key) ? "" : "Missing replacement";
 }
 export function axeCommand(
@@ -602,6 +641,7 @@ export function axeCommand(
   key: string,
   i: number,
   tool: Tool = "axe",
+  slot?: string,
 ) {
   if (!p.customized) return;
   if (op === "makeComponent" && isComponent(key)) {
@@ -615,16 +655,18 @@ export function axeCommand(
       resumeAt: w.t,
       batches: Math.max(1, i),
     };
+    holdComponent(p, true);
   } else if (op === "assembleAxe" && isCord(key)) {
     const reason = assemblyLock(p, key, tool);
     if (reason) return note(w, p, reason);
     p.craft = { id: tool, cord: key, elapsed: 0, paused: "", resumeAt: w.t };
+    holdComponent(p, true);
   } else if (op === "axeService") {
-    const reason = axeServiceLock(p, key, i, tool);
+    stopService(p);
+    const reason = axeServiceLock(p, key, i, tool, slot);
     if (reason) return note(w, p, reason);
-    const state = selectedAxe(p, i, tool)!;
+    const state = selectedAxe(p, i, tool, slot)!;
     const parts = state.parts!;
-    const head = parts.head;
     if (key === "disassemble") {
       if (i === -1) {
         delete p.equipped[tool];
@@ -640,14 +682,51 @@ export function axeCommand(
       if (salvaged.head || salvaged.handle) setRecovered(p, tool, salvaged);
       return note(w, p, toolNames[tool] + " dismantled · Cord consumed");
     }
-    if (key !== "wood" && key !== head.id && !isCord(key)) return;
-    if (!spend(p, { [key]: 1 })) return;
-    if (key === "wood") {
-      parts.handle = freshPiece(key);
-      state.reinforced = false;
-    } else if (isHead(key)) parts.head = freshPiece(key);
-    else parts.cord = freshPiece(key, false, tool);
-    state.hp = weakest(parts);
-    note(w, p, toolNames[tool] + " component replaced");
+    if (state.service?.key !== key) state.service = { key, elapsed: 0 };
+    serviceHolds.set(p, { state, tool, i, slot });
   }
+}
+
+// Progress follows the physical item. The button press and slot reference
+// belong to this session only, so reloading never starts work on its own.
+const serviceHolds = new WeakMap<Player, { state: Condition; tool: Tool; i: number; slot?: string }>();
+export function stopService(p: Player) {
+  serviceHolds.delete(p);
+}
+export function tickService(w: World, p: Player) {
+  const held = serviceHolds.get(p);
+  if (!held) return;
+  const { state, tool, i, slot } = held;
+  const job = state.service;
+  const parts = state.parts;
+  if (!parts || !job || selectedAxe(p, i, tool, slot) !== state ||
+      p.dead || p.offline || p.sleepUntil || p.target || p.harvest >= 0)
+    return stopService(p);
+  const { key } = job;
+  const reason = axeServiceLock(p, key, i, tool, slot);
+  if (reason) {
+    stopService(p);
+    return note(w, p, reason);
+  }
+  if (craftInterruption(p, w.t)) return;
+  working(p, w.t, "Crafting");
+  p.cool = w.t + 1;
+  if (job.elapsed + 1 < serviceTicks) {
+    job.elapsed++;
+    return;
+  }
+  stopService(p);
+  if (key !== "wood" && key !== parts.head.id && !isCord(key)) return;
+  if (!spend(p, { [key]: 1 })) return;
+  if (key === "wood") {
+    if (parts.handle.hp) setRecovered(p, tool, { ...recovered(p, tool), handle: parts.handle });
+    parts.handle = freshPiece(key);
+    state.reinforced = false;
+  } else if (isHead(key)) {
+    if (parts.head.hp) setRecovered(p, tool, { ...recovered(p, tool), head: parts.head });
+    parts.head = freshPiece(key);
+  } else parts.cord = freshPiece(key, false, tool);
+  delete state.service;
+  state.hp = weakest(parts);
+  note(w, p, toolNames[tool] + " component replaced");
 }

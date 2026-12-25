@@ -60,7 +60,7 @@ try {
   await page.keyboard.press("Shift");
   await until((p) => p.skills.fitness === 1 && p.x < end.x - 150);
   await page.locator('[data-op="jump"]:enabled').waitFor();
-  await page.keyboard.press("j");
+  await page.keyboard.press("Space");
   await until((p) => p.skills.fitness === 2);
   await page.reload();
   await page.locator("footer button").first().waitFor();

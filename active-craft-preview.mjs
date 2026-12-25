@@ -1,3 +1,4 @@
+import { beginPart } from "./component-preview-helper.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { chromePath } from "./scripts/browser.mjs";
@@ -75,23 +76,23 @@ try {
     assert.equal(done.craft, null);
     assert.equal(done.buildings.find((b) => b.kind === "bench").workXP, 100);
     await op("craftPart:binding").click();
-    await op("industryDelegate:binding:0").click();
+    assert.equal(await op("industryDelegate:binding:0").count(),0);
     await page.locator(".station-recipe .order-row").waitFor();
     await page.locator(".station-recipe .order-row").scrollIntoViewIfNeeded();
     await page.screenshot({
       path: "/tmp/resident-order-" + (mobile ? "phone" : "desktop") + ".png",
     });
-    assert.equal(
-      (await advance(100)).buildings.find((b) => b.kind === "bench").industry
-        .queue[0].elapsed,
-      0,
-    );
     await op("close").click();
+    await page.keyboard.down("a");
+    await advance(36);
+    await page.keyboard.up("a");
+    const away = await advance(10);
+    assert.equal(head(away).elapsed,0);
     await op("town").click();
     await op("findResident:0").click();
     await op("job:craft").click();
-    const tasked = await advance(300);
-    assert.equal(tasked.storage.binding, 1);
+    const tasked = await advance(600);
+    assert.equal(tasked.buildings.find(b=>b.kind==="bench").finished.filter(s=>s?.id==="binding").length,2);
     assert.equal(tasked.buildings.find((b) => b.kind === "bench").workXP, 104);
     if (!mobile) {
       await page.goto(url + "craft-priority");
@@ -118,9 +119,10 @@ try {
       await op("inventory").click();
       if (!(await op("openAxe").count())) await op("crafting").click();
       await op("openAxe").click();
-      await op("craftTool:axe").click();
+      const finishAssembly = await beginPart(page,"craftTool:axe",mobile);
       assert.equal((await advance(30)).craft.elapsed, 30);
       assert.ok((await advance(30)).crafted.axe);
+      await finishAssembly();
     }
     await page.goto(url + "batch-handoff");
     await page.locator("#playtest-bar").waitFor();
@@ -133,15 +135,16 @@ try {
     await op("industryQueue:fieldAxe").click();
     const started = await advance(32);
     assert.equal(head(started).elapsed, 32);
-    await op("industryDelegate:fieldAxe:0").click();
-    assert.ok(head(await advance(1)).delegate);
-    const supplied = await advance(300);
+    await op("close").click();
+    await page.keyboard.down("a");
+    await advance(38);
+    await page.keyboard.up("a");
+    const supplied = await advance(600);
     assert.equal(head(supplied), undefined);
     for (const material of ["wood", "axeHead", "plantCord"])
       assert.equal(supplied.storage[material], before.storage[material] - 1);
-    assert.equal(supplied.gearChest.length, before.gearChest.length + 1);
-    assert.equal(supplied.gearChest.at(-1).id, "axe");
-    assert.equal(supplied.gearChest.at(-1).tool.hp, 100);
+    const finished = supplied.buildings.find(b=>b.kind==="bench").finished.find(s=>s?.id==="axe");
+    assert.equal(finished.tool.hp,100);
     assert.deepEqual(errors, []);
     await page.close();
   }

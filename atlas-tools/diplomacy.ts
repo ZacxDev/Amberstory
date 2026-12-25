@@ -1,4 +1,5 @@
-import { command, type World } from "../world.ts";
+import { command } from "./route-input.ts";
+import { type World } from "../world.ts";
 
 // Two separate outcomes in the same world, using the player's actual stock.
 // Re-entering this step cannot spend twice once a relationship is established.

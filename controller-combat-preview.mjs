@@ -54,7 +54,7 @@ try {
   await page.mouse.click(460, 330, { button: "middle" });
   await page.keyboard.press("Escape");
   await page.mouse.click(700, 540, { button: "middle" });
-  await page.locator("dialog[open][data-panel=skills]").waitFor();
+  await page.locator("dialog[open] [data-view=skills]").waitFor();
   console.log("Mouse 3 rebound to Skills.");
   assert.deepEqual(errors, []);
 } finally {

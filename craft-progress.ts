@@ -1,7 +1,8 @@
+import { icon } from "./icons";
+import { Pause, Play } from "lucide";
 import {isTool} from "./equipment";
-import { toolNames,toolHeads } from "./axe-model";
+import { toolNames,toolHeads,isComponent } from "./axe-model";
 import { activeTool } from "./armory";
-import {isPart} from "./gear";
 import { axeCaption } from "./axe-craft-ui";
 import { art } from "./icons";
 import { craftSite, outputSite } from "./craft-site";
@@ -17,7 +18,17 @@ import { itemName } from "./pack-controls";
 import { beep } from "./audio";
 import type { Player, Site, World } from "./world";
 
+const arrowMotion=`<svg viewBox="0 0 60 44" class="arrow-motion" aria-hidden="true">
+  <g transform="rotate(-26 30 22)" stroke-linejoin="round">
+    <path d="M6 22H48" stroke="#542b17" stroke-width="5"/>
+    <path d="M6 21.5H48" stroke="#efb954" stroke-width="2.5"/>
+    <path class="point" d="M43 22L42 16L57 22L42 28Z" fill="#988578" stroke="#482c24" stroke-width="1.6"/>
+    <path class="vanes" d="M9 21L4 14H16L22 21ZM9 23L4 30H16L22 23Z" fill="#ffe9b3" stroke="#864422" stroke-width="1.4"/>
+    <path class="ties" d="M39 19l1 6m1-6l1 6M20 19l1 6m1-6l1 6" stroke="#ab401f" stroke-width="1.7"/>
+  </g></svg>`;
 function motion(p: Player, b: Site | undefined, key: string) {
+  if (key === "food" && !b) return ["fire", "campfire", "rawMeat"];
+  if (key === "huntingKnife") return ["strike", "flint-knife", "pebble"];
   if (key === "plank") {
     const metal = p.wornGear.axe?.material;
     return b?.bronzeSaw
@@ -31,6 +42,10 @@ function motion(p: Player, b: Site | undefined, key: string) {
         ];
   }
   if (key === "sinewCord") return ["spin", "driedSinew", "craft-spindle"];
+  if(key==="arrow")return ["fletch","branch","feather"];
+  if(key==="arrowShaft")return ["saw","branch","flint-knife"];
+  if(key==="arrowPoint")return ["strike","flake","pebble"];
+  if(key==="fletching")return ["stitch","feather","flint-knife"];
   if (key === "flake") return ["strike", "flintStone", "pebble"];
   if(key==="pickHead"||key==="hammerHead")return ["strike","pebble","hammerstone"];
   if (key === "axeHead" || key==="spearPoint") return ["strike", "flake", "pebble"];
@@ -38,8 +53,9 @@ function motion(p: Player, b: Site | undefined, key: string) {
   if (key === "fieldAxe" || (key === "axe" && p.craft?.cord)) return ["spin", "axeHead", p.craft?.cord ?? "plantCord"];
   if (key === "binding" || key === "basket" || key === "plantCord")
     return ["spin", key === "basket" ? "reed" : "fiber", "craft-spindle"];
-  if (key === "driedSinew") return ["stitch", "rawSinew", "rack"];
-  if (key === "leather" || key.startsWith("wildwood"))
+  if (key === "driedSinew") return ["dry", "rack", "rawSinew"];
+  if (key === "leather") return ["tan", "rack", "hide"];
+  if (key.startsWith("wildwood"))
     return ["stitch", "hide", "craft-needle"];
   if (b?.kind === "furnace" || b?.kind === "kiln")
     return ["fire", "furnace-fire", "craft-bellows"];
@@ -65,13 +81,13 @@ export function workMeter(
 ) {
   const [action, base, tool] = motion(p, b, key);
   return `<div class="work-meter" data-clock="${mode}" data-motion="${action}">
-    <span class="work-mini" aria-hidden="true">${art(base)}${art(tool)}<i></i></span>
+    <span class="work-mini" aria-hidden="true">${action==="fletch"?arrowMotion:art(base)+art(tool)+"<i></i>"}</span>
     <div><div class="work-readout"><strong>${label}</strong><span></span></div>
     <progress aria-label="${label} progress" max="100" value="0"></progress>
-    <small></small>${mode === "craft" || mode === "cart"
-      ? `<button data-op="pauseCraft">${(mode === "cart" ? p.cart : p.craft)?.manualPause ? "Resume" : "Pause"}</button>
-        ${b && (isPart(key) || ["basket", "plank", "wheel"].includes(key))
-          ? '<button data-op="handoffCraft" aria-label="Hand off to resident crafting using town supplies">Hand off</button>' : ""}`
+    <small></small>${mode === "craft" && (key === "basket" || isComponent(key) || key === "food" || key === "huntingKnife" || p.craft?.cord)
+      ? `<button data-op="holdComponent:${key}">${p.craft?.paused ? "Hold to continue" : "Keep holding"}</button>`
+      : mode === "craft" || mode === "cart"
+      ? `<button data-op="pauseCraft" aria-label="${(mode === "cart" ? p.cart : p.craft)?.manualPause ? "Resume" : "Pause"}">${icon((mode === "cart" ? p.cart : p.craft)?.manualPause ? Play : Pause)}</button>`
       : ""}</div></div>`;
 }
 export function craftMeter(p: Player) {
@@ -122,6 +138,7 @@ function updateMeter(
     status = "Crafting";
   const mode = el.dataset.clock;
   if (mode === "industry") {
+    if (!b && el.closest(".basket-recipe")) b = craftSite(p,"basket");
     const order = b?.industry?.queue[0];
     if (!order || !b) return;
     total = industryRecipes[order.key].ticks;
@@ -138,7 +155,8 @@ function updateMeter(
     )
       reason = status;
     if (order.key === "fieldAxe" && !reason && !order.delegate) status = "Assembling";
-    pace = orderPace(p, order.key, order.delegate,b);
+    if (order.load && status.endsWith(" · Crafting")) reason="";
+    pace = orderPace(p, order.key, order.delegate || !!order.load,b);
   } else if (mode === "cart") {
     total = p.cart.job === "wheel" ? wheelTicks : cartTicks;
     elapsed = total - p.cart.remaining;
@@ -161,6 +179,14 @@ function updateMeter(
   }
   const speed = mode === "tan" ? 1 : stationRate(b);
   const fraction = Math.max(0, Math.min(1, elapsed / total));
+  if(el.dataset.motion==="fletch"){
+    const phase=Math.min(2,Math.floor(fraction*3));
+    status=["Fitting points","Adding feathers","Binding the batch"][phase];
+    el.dataset.stage=String(phase);
+    el.style.setProperty("--approach",String(Math.max(0,1-3*fraction)));
+    el.style.setProperty("--plume",String(Math.min(1,Math.max(0,2-3*fraction))));
+  }
+  if (mode === "tan") el.style.setProperty("--cured", String(fraction));
   const stop = paused || !!reason;
   el.classList.toggle("halted", stop);
   const text = (selector: string, value: string) => {
@@ -198,6 +224,15 @@ export function paintWork(
 ) {
   for (const el of modal.querySelectorAll<HTMLElement>(".work-meter"))
     updateMeter(el, w, p, b, paused);
+  const part = modal.querySelector<HTMLElement>(".part-progress");
+  if (part && p.craft) {
+    const gauge = part.querySelector("progress")!;
+    gauge.value = p.craft.elapsed;
+    const label = paused ? "Paused" : Math.floor(gauge.position * 100) + "%";
+    const output = part.querySelector("output")!;
+    if (output.value !== label) output.value = label;
+    part.title = p.craft.paused;
+  }
   const heat = modal.querySelector<HTMLElement>(".heat-box");
   if (heat && b?.industry) {
     const left = Math.ceil(b.industry.heat / 20);

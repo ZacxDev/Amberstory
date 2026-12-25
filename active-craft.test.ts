@@ -44,7 +44,7 @@ test("a click starts work, explicit pause persists, reconnect and load resume id
   assert.equal(stock, hero.fiber + hero.storage.fiber + 2);
 });
 
-test("hand tools, loom and wagon jobs advance automatically, pause and cannot overlap", () => {
+test("hand assembly, loom and wagon jobs pause and cannot overlap", () => {
   for (const [id, op, key] of [
     ["craft", "craftTool", "axe"],
     ["weaving", "craftBasket", ""],

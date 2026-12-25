@@ -21,13 +21,15 @@ export function pickupSprite(source: Drop["source"] | "honeycomb") {
     case "stoneEdge":return "axeHead";
     case "bow":
       return "kit-bow";
-    case "branch":
+    case "branch": return "branch";
     case "tree":
       return materialSprite.wood;
     case "grass":
       return materialSprite.fiber;
+    case "flightFeather": return materialSprite.flightFeather;
+    case "antler": return materialSprite.antler;
     case "pebble":
-      return materialSprite.stone;
+      return materialSprite.pebble;
     default:
       return source;
   }

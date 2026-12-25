@@ -13,6 +13,8 @@ Open **Playstyles** in the offline HTML. Pick a row or use the two dropdowns. St
 | Traditional and Careful trader | Can the player reach bronze on friendly terms? | Trade replaces a gift and an attack. Both trigger raid challenges. |
 | Careful trader and Spend first | Does early buying compete with recruitment? | The careful trader reserves gold for Reed after planned timber sales. Spend first tries both offers. |
 
+Explorer rescues Moss before gathering stone for the tower. Traditional builds the tower first and restores health from available food before the rescue. Both face two waves, equip the awarded bow and return home for metallurgy. Other profiles can take different routes.
+
 All routes share the opening through Fern’s basket and much of the subsequent crafting and recruitment logic. A shared quest can come from the script itself. Shared steps are candidates for testing alternative routes, not evidence of a mandatory game rule. Neutral routes still hunt, equip guards and face environmental threats.
 
 Timing compares newly earned quests in simulation ticks at 20 ticks per second. A dash means that route never earned the quest. Gold, food, relationships, skills and raid counts describe each script’s stopping point. They are not measurements at equal elapsed time. The Traditional result is captured before its seven-day endurance test. Other routes stop at bronze or after the final challenge. Only the Traditional route supplies evidence for the full campaign checks.

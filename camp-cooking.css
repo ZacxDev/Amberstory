@@ -1,0 +1,132 @@
+.camp-recipes {
+  container-type: inline-size;
+  display: grid;
+  gap: 8px;
+}
+dialog.inventory-shell .camp-recipe {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 6px 10px;
+  background: linear-gradient(140deg, #fff9e5, #f5d596);
+  border: 1px solid #c89658;
+  padding: 9px;
+  border-radius: 12px;
+  font-size: 13px;
+}
+.camp-desc small {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+}
+.camp-art {
+  position: relative;
+}
+dialog.inventory-shell .camp-art img {
+  width: 46px;
+  height: 44px;
+  object-fit: contain;
+}
+dialog.inventory-shell .camp-art img + img {
+  position: absolute;
+  top: 0;
+  left: 10px;
+  width: 26px;
+  height: 22px;
+}
+.camp-controls {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 124px;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+}
+.camp-controls .requirements {
+  flex-wrap: nowrap;
+  margin: 0;
+  gap: 2px;
+}
+.camp-controls .part-progress {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.camp-controls .part-progress output {
+  float: none;
+}
+dialog .camp-controls > button {
+  height: 38px;
+  justify-content: center;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  padding: 3px 5px;
+}
+dialog .camp-controls > button:enabled {
+  background: #416632;
+  color: #fff9d9;
+}
+dialog .camp-controls .part-progress button {
+  background: #f5e6c6;
+  color: #604321;
+  border: 1px solid #b99768;
+  box-shadow: none;
+  text-shadow: none;
+}
+dialog .camp-lighting-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0;
+}
+.camp-lighting-link img {
+  height: 22px;
+  width: 24px;
+  object-fit: contain;
+}
+@container (max-width: 335px) {
+  .camp-controls {
+    grid-template-columns: minmax(0, 1fr) 106px;
+  }
+  .camp-controls .ingredient {
+    font-size: 11px;
+    padding: 2px;
+  }
+  .camp-controls .ingredient img {
+    width: 16px;
+    height: 16px;
+  }
+  .camp-controls .ingredient i:not(.resource-icon) {
+    display: none;
+  }
+}
+@container (max-width: 300px) {
+  .camp-controls .ingredient {
+    font-size: 10px;
+    padding: 2px 1px;
+    gap: 1px;
+  }
+  .camp-controls .ingredient .resource-icon {
+    width: 14px;
+    height: 14px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .camp-recipe[data-working="true"] .camp-art img + img {
+    animation: roasting 1.2s infinite ease-in-out;
+  }
+  .camp-recipe[data-working="true"] .camp-art img:only-child {
+    animation: knife-work 0.6s infinite ease-in-out;
+  }
+  @keyframes roasting {
+    50% {
+      transform: translateY(-5px) rotate(20deg);
+      filter: brightness(0.79) saturate(1.3);
+    }
+  }
+  @keyframes knife-work {
+    50% {
+      transform: translateY(4px) rotate(-16deg);
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import { holdComponent } from "./active-craft.ts";
 import { craftSite, finishAt, outputReason } from "./craft-site.ts";
 import { basketCost } from "./weaving-data.ts";
 import { nearResident } from "./exchanges.ts";
@@ -49,7 +50,7 @@ export function weavingCommand(w: World, p: Player, { op, i }: Command) {
       ? "Finish or cancel the current craft"
       : weaveReason(p);
     if (reason) note(w, p, reason);
-    else
+    else {
       p.craft = {
         id: "basket",
         station: craftSite(p, "basket")?.uid,
@@ -57,6 +58,8 @@ export function weavingCommand(w: World, p: Player, { op, i }: Command) {
         paused: "",
         resumeAt: w.t,
       };
+      holdComponent(p,true);
+    }
     return true;
   }
   if (op !== "giveBasket") return false;

@@ -1,3 +1,7 @@
+/* Keep the work surface anchored through each held step. */
+dialog.inventory-shell:has(.axe-plan) {
+  margin-block-start: max(3dvh, calc(50dvh - 360px));
+}
 .axe-plan {
   container-type: inline-size;
   margin: 0 0 6px;
@@ -20,7 +24,7 @@ dialog .axe-plan .tool-recipe button {
   font-size: 13px;
   line-height: 1.15;
 }
-.axe-title,.axe-result,.part-chain,.part-buttons,.axe-plan .tool-action,.cord-select {
+.axe-title,.axe-result,.part-chain,.part-buttons,.axe-plan .tool-action {
   display: flex;
   align-items: center;
   gap: 5px;
@@ -32,16 +36,16 @@ dialog .axe-plan .tool-recipe button {
 .axe-board {
   position:relative;
   display:grid;
-  grid-template-columns:minmax(0,1fr) 48%;
-  min-height:184px;
+  grid-template-columns:minmax(0,1fr) 44%;
+  height:184px;
   border-radius:12px;
   background:var(--grain),radial-gradient(ellipse at 72% 40%, #a36a3c, #693c21 68%,#4c2c1d);
   border:2px solid #643818;
   box-shadow:inset 0 0 0 1px #c48b46,inset 0 0 12px #30160699,0 2px 0 #ffe3a4;
 }
-.axe-slots {display:grid; gap:6px; padding:10px 0 10px 10px;grid-template-rows:repeat(3,1fr)}
+.axe-slots {display:grid; gap:6px; padding:10px 0 10px 10px;grid-template-rows:repeat(3,minmax(0,1fr))}
 .axe-drawing {position:relative; display:grid;place-items:center;min-width:0}
-dialog .axe-plan .tool-recipe :is(.axe-slot,.cord-select button,[data-part]) {
+dialog .axe-plan .tool-recipe :is(button.axe-slot,[data-part]) {
   position: relative;
   display: flex;
   align-items: center;
@@ -54,24 +58,24 @@ dialog .axe-plan .tool-recipe :is(.axe-slot,.cord-select button,[data-part]) {
   padding:4px 6px;
   text-align:left;
 }
-dialog .axe-plan .tool-recipe :is(.axe-slot,.cord-select button,[data-part])[aria-pressed=true] {
+dialog .axe-plan .tool-recipe :is(button.axe-slot,[data-part])[aria-pressed=true] {
   border-color:#674017;
   outline:2px solid #f4bd4b;
   background:linear-gradient(#fff6c6,#ffda88);
   box-shadow:inset 0 0 0 1px #fff7cc,0 0 9px #f4b139;
 }
-dialog .axe-plan .tool-recipe :is(.axe-slot,.cord-select button,[data-part]):is(:hover,:focus-visible) {
+dialog .axe-plan .tool-recipe :is(button.axe-slot,[data-part]):is(:hover,:focus-visible) {
   background:#ffedb7;outline:2px solid #905318;
 }
-.axe-plan .axe-slot:after {
+.axe-plan .part-slot:after {
   content:"";position:absolute;left:102%;width:20%;top:50%;
   border-top:2px dotted #efce9a;
 }
-.axe-plan .axe-slot:first-child:after {width:48%;transform-origin:left;rotate:3deg}
-.axe-plan .axe-slot:nth-child(2):after {width:9%;transform-origin:left;rotate:-16deg}
-.axe-plan .axe-slot:last-child:after {width:32%;transform-origin:left;rotate:-6deg}
-.axe-plan .axe-slot[aria-pressed=true]:after {border-color:#ffee76}
-dialog .axe-plan :is(.axe-slot,.cord-select button,[data-part]) > img {
+.axe-plan .part-slot:first-child:after {width:48%;transform-origin:left;rotate:3deg}
+.axe-plan .part-slot:nth-child(2):after {width:9%;transform-origin:left;rotate:-16deg}
+.axe-plan .part-slot:last-child:after {width:32%;transform-origin:left;rotate:-6deg}
+.axe-plan .part-slot:has([aria-pressed=true]):after {border-color:#ffee76}
+dialog .axe-plan :is(.axe-slot,[data-part]) > img {
   width:30px;height:31px;object-fit:contain;
 }
 dialog .axe-plan .axe-slot[data-ready=false] > img {opacity:.65;filter:sepia(.65)}
@@ -95,33 +99,74 @@ dialog .axe-plan .tool-recipe button[data-part] {background:#fff1ce;border-color
 .axe-plan [data-owned=true] small,.axe-plan .gain {color:#315d2b}
 .axe-plan [data-short=true],.axe-plan .loss {color:#8d301c}
 .axe-plan .part-arrow {font-size:18px;font-weight:bold;color:#96552e}
-.part-buttons {margin-top:7px;flex-wrap:wrap}
+.part-buttons {margin-top:7px;display:grid;grid-template-columns:minmax(0,1fr) 120px}
+.part-quantity,.part-progress {display:flex;align-items:center;gap:4px;min-width:0}
+.part-progress > div {flex:1;min-width:0;font-size:11px;font-variant-numeric:tabular-nums}
+.part-progress output {float:right}
+.part-progress progress {display:block;width:100%;height:8px;accent-color:#42652b}
+dialog .axe-plan .part-buttons > button {width:100%;height:34px;padding:3px;justify-content:center}
+dialog .axe-plan .tool-recipe .part-progress button {background:#f5e6c6;color:#604321;border:1px solid #b99768;box-shadow:none;text-shadow:none}
+@container (max-width: 305px) {
+  .part-buttons {grid-template-columns:minmax(0,1fr) 104px}
+  .part-price img,.part-progress span {display:none}
+  .part-quantity {gap:2px}
+}
 dialog .axe-plan .tool-recipe .part-buttons button[data-op^="partCount:"] {width:32px;height:32px;padding:0}
 .part-buttons b {min-width:15px;text-align:center}
 .part-price {display:inline-flex; align-items:center;gap:3px;font-size:12px}
 dialog .axe-plan .part-price img {width:21px;height:21px;object-fit:contain}
-.part-buttons button:last-child {margin-left:auto}
 .axe-plan .part-note {font-size:12px;max-width:48%;transform-origin:left;rotate:3deg}
-.cord-select {margin:0 0 6px;gap:6px}
-dialog .axe-plan .tool-recipe .cord-select button {
-  flex:1;
-  font-size:12px;display:block;text-align:center;
-  padding:4px 2px;
+.axe-plan .part-slot {position:relative; display:flex;min-width:0}
+dialog .axe-plan .part-slot .axe-slot {flex:1;min-width:0}
+dialog .axe-plan .part-slot:has(.part-arrow-button) .axe-slot {
+  border-radius:9px 0 0 9px;
 }
-dialog .axe-plan .tool-recipe .cord-select button > img {
-  width:20px;height:20px;vertical-align:middle;margin-right:3px
+dialog .axe-plan .part-slot button.part-arrow-button {
+  position:relative;
+  display:grid;
+  place-items:center;
+  padding:0;
+  width:34px;
+  border:1px solid #86562a;
+  border-radius:0 9px 9px 0;
+  background:linear-gradient(#ffebbc,#e6b569);
+  box-shadow:inset 0 1px #fff7cc,0 2px #53250644;
+  color:#603819;
 }
-.cord-select .delta {font-weight:800}
+dialog .axe-plan .part-slot button.part-arrow-button:enabled:is(:hover,:focus-visible) {
+  background:#fff4c0;
+  outline:2px solid #f5bd47;
+}
+.part-arrow-button svg {width:18px;height:18px;stroke-width:3}
+.axe-plan .axe-motion [data-piece] img.preview-part {
+  content:var(--preview-layer);
+  opacity:1;
+  filter:none;
+}
+.axe-plan .part-chain {min-height:40px}
+.axe-plan .axe-process-card {min-height:97px}
 .axe-plan .tool-action {justify-content:flex-start;padding:1px 0}
 .axe-plan .tool-action > span {margin-right:auto;font-size:12px}
 dialog .axe-plan :is(.axe-result,.tool-action) > img {width:38px;height:38px;object-fit:contain}
 .axe-plan .tool-action:has(button:disabled) > img {filter:grayscale(1);opacity:.75}
 .axe-plan .quest-cue {--diameter:23px}
-@media (hover:hover) {
-  .axe-plan:has([data-op="axeCord:plantCord"]:hover) [data-piece="cord"] img {content:url("/art/lash-plant.webp")}
-  .axe-plan:has([data-op="axeCord:sinewCord"]:hover) [data-piece="cord"] img {content:url("/art/lash-sinew.webp")}
-  .axe-plan:has([data-op="axeCord:binding"]:hover) [data-piece="cord"] img {content:url("/art/lash-woven.webp")}
-  .axe-plan:has(.cord-select button:hover) [data-piece="cord"] img {opacity:1;filter:none}
+/* A guided slot must not widen or wrap when its quest badge appears. */
+.axe-plan .part-slot .quest-cue {
+  position:absolute;
+  left:-9px;
+  top:-7px;
+  z-index:1;
+  margin:0;
+}
+.axe-plan .part-slot .axe-slot > span:not(.quest-cue) {min-width:0}
+.axe-plan .part-slot .axe-slot small {
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+@container (max-width:310px) {
+  .axe-board {grid-template-columns:minmax(0,1fr) 41%}
+  .axe-plan .part-slot .axe-slot strong {position:absolute;right:5px;top:1px}
 }
 @container (max-width:335px) {
   dialog .axe-plan .tool-recipe button {font-size:12px;padding:4px 6px}
@@ -132,7 +177,45 @@ dialog .axe-plan :is(.axe-result,.tool-action) > img {width:38px;height:38px;obj
   .axe-plan .part-price {font-size:11px}
   .axe-plan .axe-title b {font-size:15px}
   .axe-slots {padding-left:7px}
+  dialog .axe-plan .tool-recipe .axe-slot > img {width:24px;height:26px}
+  dialog .axe-plan .tool-recipe .axe-slot {gap:3px}
+  dialog .axe-plan .part-slot button.part-arrow-button {width:30px}
   dialog .axe-plan .tool-recipe .axe-slot {padding:3px}
 }
 
 dialog .axe-plan .tool-recipe .part-ready {text-align:center;color:#33572c;font-weight:800;margin-top:5px}
+
+dialog .axe-plan .tool-recipe .part-buttons button[data-op^="partCount:"] {
+  color:#604321;background:#f5e6c6;border:1px solid #b99768;
+  box-shadow:inset 0 1px #fff8e6;text-shadow:none;
+}
+dialog .axe-plan .tool-recipe .part-buttons button[data-op^="partCount:"]:enabled:hover {background:#fff5db}
+dialog button:is([data-op^="makeComponent:"],[data-op^="holdComponent:"]) {
+  touch-action:none;user-select:none;-webkit-touch-callout:none;
+}
+
+/* Assembly owns the same slot while working and paused. */
+.axe-plan .tool-action {display:grid;grid-template-columns:auto minmax(0,1fr) 136px auto;min-height:46px}
+dialog .axe-plan .tool-action button:is([data-op^="craftTool:"],[data-op^="holdComponent:"]) {
+  width:100%;height:40px;justify-content:center;padding:3px;touch-action:none;
+  user-select:none;-webkit-touch-callout:none;
+}
+.axe-plan .tool-action .part-progress output {float:none}
+@container (max-width:365px) {
+  .axe-plan .tool-action {grid-template-columns:30px minmax(0,1fr) 116px auto}
+  dialog .axe-plan .tool-action > img {width:30px;height:32px}
+  .axe-plan .tool-action > span {font-size:11px}
+}
+@container (max-width:295px) {
+  .axe-plan .tool-action {grid-template-columns:26px minmax(0,1fr) 96px auto;min-height:56px}
+  dialog .axe-plan .tool-action > img {width:26px}
+  dialog .axe-plan .tool-action .part-progress button {padding-inline:3px}
+}
+
+.resin-input {
+  display:flex; align-items:center; gap:8px; padding:5px 8px;
+  margin-top:7px; background:#fff3d1; border:1px solid #be8c46; border-radius:9px;
+}
+dialog .axe-plan .resin-input > img {width:28px;height:32px;object-fit:contain}
+.resin-input span {flex:1}
+.resin-input strong {color:#315d2b;white-space:nowrap}

@@ -53,6 +53,7 @@ test("all playtest presets restart reproducibly and round-trip without campaign 
     "flint-trail": "Gather your bearings",
     craft: "Craft your axe",
     "flint-axe": "Knap a flake",
+    "spear-resin": "Gather for your spear",
     build: "Build a tanning rack",
   };
   for (const key of Object.keys(scenarios) as Scenario[]) {

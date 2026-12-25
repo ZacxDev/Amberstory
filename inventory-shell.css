@@ -325,22 +325,9 @@ dialog.inventory-shell[data-panel] > h2 {
     max-height: 54dvh;
   }
 }
-.inventory-shell .outfit-filters {
-  display: flex;
-  gap: 5px;
-  flex-wrap: wrap;
-}
-.inventory-shell .outfit-filters button {
-  display: grid;
-  place-items: center;
-  padding: 4px;
-  background: #e3b576;
-}
-.inventory-shell .outfit-filters button[aria-pressed="true"] {
-  background: #416139;
-}
-.inventory-shell .outfit-filters img {
-  width: 34px;
-  height: 34px;
-  object-fit: contain;
+@media (max-width: 620px) {
+  .inventory-shell [data-view="skills"] .pack-pane {display:none}
+  .inventory-shell [data-view="skills"] .context-scroll {
+    max-height:calc(94dvh - 156px);
+  }
 }

@@ -83,8 +83,8 @@ await Promise.all(["copper","bronze"].flatMap(material=>toolSlots.map(async tool
   implementsArt.set(key,img);
 })));
 // The empty basket and cattails are the same painted pieces shown in the recipe.
-const [basket, reeds] = await Promise.all(
-  ["basket", "reed"].map(async (name) => {
+const [basket, reeds, branch, pebble] = await Promise.all(
+  ["basket", "reed", "branch", "pebble"].map(async (name) => {
     const img = new Image();
     img.src = "/art/" + name + ".webp";
     await img.decode();
@@ -502,6 +502,7 @@ export function renderAvatar(
     crafting = action === "craft",
     weaving = action === "weave",
     tool =
+      action === "branch" || action === "pebble" ||
       !!carried ||
       weaving ||
       crafting ||
@@ -601,7 +602,10 @@ export function renderAvatar(
     // strike and fold it on recovery, keeping both painted arm pieces joined.
     const punch = action === "punch";
     const reach = punch && sign > 0 ? [0,0.15,0.64,1,0.95,0.59,0.23,0][phase] : 0;
-    const angle = punch ? (sign > 0 ? -0.58 - reach * 1.04 : -1.14) : weaving
+    // Follow the release through the shoulder, then bring the empty hand back.
+    const angle = action === "throw" ?
+      (sign > 0 ? [-2.55,-2.03,-1.6,-1.18,-.87,-.54,-.34,-.21][phase] :
+       [-.75,-.5,-.21,.1,.36,.44,.35,.25][phase]) : punch ? (sign > 0 ? -0.58 - reach * 1.04 : -1.14) : weaving
       ? active
         ? [-1.36, -1.17, -0.91, -1.08, -1.35, -1.22, -0.95, -1.12][phase]
         : -0.88
@@ -678,6 +682,13 @@ export function renderAvatar(
                 width,
                 h,
               );
+              return;
+            }
+            if(action==="branch" || action==="pebble"){
+              const sprite=action==="branch" ? branch : pebble;
+              const h=action==="branch" ? 57 : 19;
+              const width=(h*sprite.width)/sprite.height;
+              c.drawImage(sprite,-width/2,-h*(action==="branch" ? .81 : .5),width,h);
               return;
             }
             if (crafting) {

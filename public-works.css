@@ -1,0 +1,67 @@
+.public-catalog h3 {
+  margin: 12px 0 6px;
+}
+.regional-plans {
+  display: grid;
+  gap: 7px;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+}
+.public-catalog .regional-plans button {
+  margin: 0;
+  display: grid;
+  gap: 3px 9px;
+  grid-template-columns: 52px 1fr;
+  text-align: left;
+  align-items: center;
+  white-space: normal;
+  padding: 8px;
+}
+.regional-plans button > img {
+  grid-row: 1/4;
+  width: 52px;
+  height: 56px;
+  object-fit: contain;
+}
+.regional-plans small {
+  font-size: 12px;
+  line-height: 1.2;
+}
+.public-cost,
+.public-cost span,
+.public-heading,
+.public-supply {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.public-cost span {
+  font-size: 13px;
+  gap: 3px;
+}
+.public-cost img,
+.public-supply img {
+  width: 23px;
+  height: 23px;
+  object-fit: contain;
+}
+.public-heading > img {
+  width: 64px;
+  height: 72px;
+  object-fit: contain;
+}
+.public-heading h3 {
+  margin: 0 0 6px;
+}
+.public-supply {
+  padding: 5px;
+  border-bottom: 1px solid #82511c44;
+}
+.public-supply b {
+  flex: 1;
+}
+.public-supply button {
+  font-size: 13px;
+  margin: 0;
+  padding: 6px;
+}

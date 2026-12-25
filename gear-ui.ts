@@ -1,7 +1,8 @@
+import {positionPreview} from "./preview-placement";
 import {headTool,toolNames} from "./axe-model";
-import { cords, freshPiece } from "./axe-model";
+import { maintenance, conditionName } from "./maintenance";
 import { materialName } from "./inventory";
-import { axeServiceLock } from "./tools";
+
 import { cuttingRate } from "./woodworking";
 import { axeIcon } from "./axe-art";
 import { serviceTray, serviceSite } from "./work-slot-ui";
@@ -173,7 +174,7 @@ function requirements(p: Player, g: Gear) {
     check("Player", playerProgress(p.xp).level, g.requiredLevel) +
     Object.entries(g.requiredSkills)
       .map(([key, min]) =>
-        check(cap(key), skillProgress(p.skills[key as Skill]).level, min),
+        check(cap(key), skillProgress(p.skills[key as Skill],key as Skill).level, min),
       )
       .join("")
   );
@@ -205,7 +206,7 @@ function details(p: Player, piece: Piece, heading: string, thumb: Thumb) {
   const { id, gear: g, tool } = piece;
   const item = catalog[id];
   const durability =
-    tool && isTool(id)
+    tool?.parts ? "" : tool && isTool(id)
       ? tool.hp +
         "/" +
         maxUses(id, tool) +
@@ -223,6 +224,7 @@ function details(p: Player, piece: Piece, heading: string, thumb: Thumb) {
     ${tool?.parts ? `<small>${materialName(tool.parts.head.id)} · Branch · ${materialName(tool.parts.cord.id)}${id==="axe" ? " · "+Math.round(100 * cuttingRate(undefined,tool))+"% plank speed":""}</small>` : id === "axe" && tool && !g ? `<small>Stone head · Wooden handle · ${tool.woven ? "Woven binding" : "Fiber cord"}</small>` : ""}
     ${id === "hammer" ? `<small>Hammer power · ${Number(hammerFactor(g, tool).toFixed(2))}× before equipment bonuses</small>` : ""}
     ${isTool(id) || isHaftWeapon(id) || id === "bow" ? `<small>${weaponSummary(p, id)}</small>` : ""}
+    ${tool?.parts ? `<small>${conditionName(tool.parts)}</small>` : ""}
     ${durability ? `<small>Durability · ${durability}</small>` : ""}
     ${item.armor ? `<div>+${item.armor} base armor</div>` : ""}
     ${
@@ -321,6 +323,7 @@ export function gearControls(
   visitStation: (kind: GearStation, level: number, upgrade: boolean) => void,
   endGuide: () => void,
 ) {
+  const repair = maintenance(modal,player,send,startGuide);
   const sortKey = "maple.inventory.sort";
   let filter: keyof typeof filters = "all",
     sort = 0;
@@ -335,7 +338,7 @@ export function gearControls(
         ref: Location;
         uid: string;
         dialog: HTMLDialogElement;
-        confirmParts?: boolean;
+
         html: string;
       }
     | undefined;
@@ -352,6 +355,7 @@ export function gearControls(
     selected = undefined;
   }
   function reset() {
+    repair.close();
     currentWork = undefined;
     close();
     filter = "all";
@@ -510,9 +514,9 @@ export function gearControls(
           ? `<button class="guide-recipe" data-op="guideService:${op}" aria-label="Guide me · ${escape(label)}">${icon(Compass)}</button>`
           : "") +
         (op === "bindAxe"
-          ? `<small>Fit a stone head with a woven binding · ${maxUses("axe", { ...item.tool!, woven: true })} uses</small>`
+          ? `<small>Fit a stone head with a woven binding · Durability ${maxUses("axe", { ...item.tool!, woven: true })}</small>`
           : op === "repairTool" && id === "axe"
-          ? `<small>Keep the handle. Fit a stone head and fiber cord · ${maxUses("axe", { ...item.tool!, woven: undefined })} uses${item.tool?.woven ? " · Removes woven binding" : ""}</small>`
+          ? `<small>Keep the handle. Fit a stone head and fiber cord · Durability ${maxUses("axe", { ...item.tool!, woven: undefined })}${item.tool?.woven ? " · Removes woven binding" : ""}</small>`
           : op === "upgradeTool"
           ? item.tool?.parts ? "<small>Double the handle’s lifetime. The head and cord keep their wear.</small>" : "<small>At a Carpenter’s Bench, double maximum durability and fully restore this tool." +
             (id === "hammer" ? " Adds one level of hammer power." : "") +
@@ -522,29 +526,8 @@ export function gearControls(
       );
     };
     if (item.tool.parts) {
-      const {head, handle, cord} = item.tool.parts;
-      const row = (part: typeof head | typeof handle | typeof cord) => {
-        const name = part.id === "wood" ? "Handle" : materialName(part.id);
-        const swap = (key: typeof part.id, label: string) =>
-          button("axeService:" + key, label, axeServiceLock(p,key,i,id));
-        const replace = part.id === "wood" || part.id === head.id
-          ? part.hp === part.max ? "" : swap(part.id, "Replace")
-          : cords.filter(k => k === part.id || available(p,k)).map(k =>
-            k === part.id && part.hp === part.max ? "" :
-            swap(k, (k === part.id ? "Retie" : materialName(k)) + " · " + freshPiece(k,false,id).max)
-          ).join("");
-        return `<div class="tool-service">${symbolFor(part.id)}<b>${name}</b>
-          <span>${part.hp}/${part.max}</span>${replace}
-          ${part.id==="wood" && item.tool?.reinforced && replace ? "<small>Replacing the handle removes reinforcement.</small>" : ""}</div>`;
-      };
-      const disassemble = ref.kind === "work" ?
-        (item.tool.reinforced ? "" : option("upgradeTool","Reinforce handle")) :
-        selected?.confirmParts
-          ? '<small>Lose the cord and broken parts. Usable worn pieces go into your next tool of this type.</small>' +
-            button("axeService:disassemble","Confirm disassembly",axeServiceLock(p,"disassemble",i,id)) +
-            button("keepParts","Cancel")
-          : button("askParts","Disassemble",axeServiceLock(p,"disassemble",i,id));
-      return row(head)+row(handle)+row(cord)+disassemble;
+      return button("inspectParts","Inspect components") +
+        (ref.kind === "work" && !item.tool.reinforced ? option("upgradeTool","Reinforce handle") : "");
     }
     const worn = item.tool.hp < maxUses(id, item.tool);
     return (
@@ -589,7 +572,7 @@ export function gearControls(
     }
     return `${reason ? `<div class="gear-issue">${escape(reason)}</div>` : ""}
       <div class="gear-actions">${equip}</div>
-      ${(piece.tool?.parts || piece.id === "axe") && !g ? service(p, ref, piece) : ""}`;
+      ${piece.tool && isTool(piece.id) && !g ? service(p, ref, piece) : ""}`;
   }
   const identity = (piece: Piece) => piece.gear?.uid ?? piece.id;
   let currentWork:
@@ -675,7 +658,7 @@ export function gearControls(
       return;
     const [op, k, , recipeIndex] = target.dataset.op!.split(":");
     const key = currentWork.key;
-    if (op === "axeService" && item.tool?.parts) send("serviceTool",item.id+":"+k,-2);
+    if (op === "inspectParts" && item.tool?.parts && isTool(item.id)) repair.open({tool:item.id,index:-2});
     else if (op === "selectMod")
       currentWork.mod = currentWork.mod === Number(k) ? -1 : Number(k);
     else if (op === "salvageGear" || op === "keepGear")
@@ -729,6 +712,7 @@ export function gearControls(
     requestAnimationFrame(refreshPanel);
   });
   function refresh() {
+    repair.refresh();
     if (!selected) return;
     const { ref, uid, dialog } = selected;
     const p = player();
@@ -769,6 +753,11 @@ export function gearControls(
       item = resolve(player(), ref);
     if (!item) return;
     close();
+    if(item.tool?.parts && !item.gear && isTool(item.id) && ref.kind!=="chest" &&
+       (modal.dataset.panel==="inventory" || ref.kind==="work")){
+      repair.open({tool:item.id,index:ref.kind==="worn"?-1:ref.index});
+      return;
+    }
     const dialog = document.createElement("dialog");
     dialog.className = "gear-inspect";
     selected = {
@@ -802,18 +791,6 @@ export function gearControls(
         current = resolve(p, ref);
       if (!current || identity(current) !== selected.uid) return close();
       const i = ref.kind === "worn" ? -1 : ref.index;
-      if (current.tool?.parts && ref.kind !== "chest" && ref.kind !== "work") {
-        if (op === "askParts" || op === "keepParts") {
-          selected.confirmParts = op === "askParts";
-          return refresh();
-        }
-        if (op === "axeService") {
-          if (key === "disassemble" && !selected.confirmParts) return;
-          selected.confirmParts = false;
-          send("serviceTool",current.id+":"+key,i);
-          return refresh();
-        }
-      }
       if (op === "putWork" && ref.kind !== "work" && ref.kind !== "chest") {
         send("putWork", selected.uid, i, stationSite(p)?.uid ?? 0);
         close();
@@ -918,20 +895,12 @@ export function gearControls(
     tip.className = "gear-tooltip";
     tip.innerHTML = comparison(player(), piece, ref, thumb);
     modal.append(tip);
-    const r = source.getBoundingClientRect();
-    const left =
-      r.left > tip.offsetWidth + 12
-        ? r.left - tip.offsetWidth - 10
-        : r.right + 10;
-    tip.style.left =
-      Math.max(6, Math.min(innerWidth - tip.offsetWidth - 6, left)) + "px";
-    tip.style.top =
-      Math.max(6, Math.min(innerHeight - tip.offsetHeight - 6, r.top - 12)) +
-      "px";
+    positionPreview(tip, source);
   });
   modal.addEventListener("pointerout", (e) => {
     if (!sourceAt(e)?.contains(e.relatedTarget as Node | null)) hideTip();
   });
+  window.addEventListener("resize",hideTip);
   modal.addEventListener("pointerdown", hideTip, true);
   modal.addEventListener("scroll", hideTip, true);
   modal.addEventListener("click", (e) => {
@@ -967,7 +936,8 @@ export function gearControls(
     renderBag,
     chestPanel,
     toolbar,
-    active: () => !!selected,
+    repair,
+    active: () => !!selected || repair.active(),
   };
 }
 

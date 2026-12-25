@@ -85,7 +85,7 @@ try {
   solo.on("pageerror", (e) => errors.push(e.message));
   await solo.goto(origin);
   await solo.locator("header .switch-face").click();
-  await solo.locator('[data-op="helpMember:1000000"]').first().click();
+  await solo.locator('dialog[data-panel="roster"] [data-op="helpMember:1000000"]').click();
   await solo.locator(".founder-return").waitFor();
   const { t, players: [result] } = await solo.evaluate(() => {
     window.dispatchEvent(new Event("pagehide"));

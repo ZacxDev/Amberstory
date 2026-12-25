@@ -52,6 +52,7 @@ test("bow and spear parts are real tray outputs and only a finished stave and st
     x: b.x,
     y: b.y + 40,
     wood: 10,
+    flake:1,flightFeather:1,
     fiber: 8,
     ore: 5,
     leather: 1,

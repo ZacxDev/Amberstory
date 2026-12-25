@@ -2,6 +2,7 @@
 // Preserve the original painted files while routing every view to the same era.
 const painted = new Map(
   Object.entries({
+    arrow:"kit-arrows",arrowShaft:"branch",arrowPoint:"spearPoint",fletching:"feather",
     stoneEdge:"axeHead",
     honey: "honeycomb",
     tent: "hide-tent",

@@ -1,18 +1,16 @@
+import { command, tick, collect, continueHarvest } from "./route-input.ts";
 import { daylightTicks, dayTicks } from "../clock.ts";
 import { containers, currentContainer } from "../storage.ts";
 import {
-  command,
-  tick,
   dist,
+  resources,
   isBuildable,
   type World,
   type Kind,
 } from "../world.ts";
 import { type Material, maxStack } from "../inventory.ts";
 import { region, route, trails } from "../geography.ts";
-import { stages } from "../construction.ts";
-import { continueHarvest } from "../tool-fixture.ts";
-import { collect } from "../exchange-fixture.ts";
+import { needed, stages } from "../construction.ts";
 
 export function pioneer(w: World, built: Set<Kind>) {
   const p = w.players[0];
@@ -25,7 +23,7 @@ export function pioneer(w: World, built: Set<Kind>) {
   }
   function travel(zone: string) {
     if (zone === "town" && p.zone !== p.name) command(w, p, { op: "home" });
-    for (const next of route(p.zone, zone).slice(1)) {
+    for (const next of route(p.zone, zone,undefined,w).slice(1)) {
       const exit = trails[region(p.zone)].find((t) => region(t.kind) === next);
       if (!exit) throw Error("Missing exit " + next);
       go(exit.kind, exit);
@@ -50,11 +48,11 @@ export function pioneer(w: World, built: Set<Kind>) {
       if (s?.id === key) command(w, p, { op: "store", key, i });
     });
   }
-  function repair(tool: "hammer" | "axe" | "pickaxe") {
+  function repair(tool: "hammer" | "axe" | "pickaxe", needed = 1) {
     const parts = p.toolCondition[tool]?.parts;
-    if (!parts || p.toolCondition[tool]!.hp > 0) return;
+    if (!parts || p.toolCondition[tool]!.hp >= needed) return;
     for (const piece of Object.values(parts)) {
-      if (piece.hp > 0) continue;
+      if (piece.hp >= needed) continue;
       const id = piece.id;
       if (id === "wood") ensure("wood", 1);
       else {
@@ -65,6 +63,7 @@ export function pioneer(w: World, built: Set<Kind>) {
         wait(150, () => !p.craft);
       }
       command(w, p, { op: "serviceTool", key: tool + ":" + id });
+      wait(100, () => !p.toolCondition[tool]?.service);
     }
     if (!p.toolCondition[tool]!.hp)
       throw Error("Repair " + tool + " " + p.notice);
@@ -130,7 +129,8 @@ export function pioneer(w: World, built: Set<Kind>) {
               : key === "fiber"
                 ? "grass"
                 : key;
-        if (kind === "tree") repair("axe");
+        // A resin scrape can leave too little cord life for a full tree.
+        if (kind === "tree") repair("axe", resources.tree.hits);
         if (["rock", "copperOre", "tinOre", "ore"].includes(kind))
           repair("pickaxe");
         const sites = w.nodes
@@ -149,7 +149,7 @@ export function pioneer(w: World, built: Set<Kind>) {
           )
           .sort(
             (a, b) =>
-              route(p.zone, a.zone).length - route(p.zone, b.zone).length ||
+              route(p.zone, a.zone,undefined,w).length - route(p.zone, b.zone,undefined,w).length ||
               dist(p, a) - dist(p, b),
           );
         for (const site of sites) {
@@ -160,6 +160,7 @@ export function pioneer(w: World, built: Set<Kind>) {
             tick(w);
           }
           if (site.ready) {
+            if (site.loose) command(w,p,{op:"pickup",i:site.loose.id});
             const drop = w.drops
               .filter((d) => d.zone === p.zone && d.kind === key)
               .sort((a, b) => dist(p, a) - dist(p, b))[0];
@@ -220,6 +221,14 @@ export function pioneer(w: World, built: Set<Kind>) {
     if (!j) throw Error("Place " + key + " " + p.notice);
     for (let t = 0; t < 3200 && p.projects.includes(j); t++) {
       repair("hammer");
+      // Repairs and supply trips can use up materials for a later stage.
+      // Recheck the live bill before walking back to the project.
+      if (!p.target) {
+        for (const k of Object.keys(stages(j.kind,j.fromLevel)[j.stage].cost) as Material[]) {
+          const outstanding = needed(j,k);
+          if (p[k] < outstanding) ensure(k,outstanding);
+        }
+      }
       if (!p.target)
         command(w, p, { op: "go", key: "work-" + j.uid, x: j.x, y: j.y });
       tick(w);

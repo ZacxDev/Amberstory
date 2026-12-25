@@ -1,4 +1,5 @@
 import type { Player } from "./world.ts";
+import { isForgePart } from "./workshop-parts.ts";
 const built = (p: Player, kind: string) =>
   p.buildings.some((b) => b.kind === kind);
 export const rescueUnlocked = (p: Player) =>
@@ -68,6 +69,8 @@ export function kitUnlocked(p: Player, id: string): boolean {
 export function knowsRecipe(p: Player, id: string) {
   if (id === "basket") return !!p.workers;
   if (id === "arrow") return "rescue" in p.questHistory || p.tutorial.legacy;
+  // Ember and the forge itself are the gate for these.
+  if (isForgePart(id)) return true;
   if (id === "oreRepair") return "ember" in p.questHistory;
   return (
     ["axe", "pickaxe", "hammer", "spear", "beret"].includes(id) ||

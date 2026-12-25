@@ -63,7 +63,24 @@ export function workshopEffects(layer: Container) {
       return;
     }
     if (status.state === "working" && b.kind === "rack") {
+      // Drying strands hang from the sloping top rail and tighten as they cure.
+      const done = status.fraction ?? 0;
+      if (b.batch?.sinew) {
+        for (let strand = -2; strand <= 2; strand++) {
+          const x = strand * h * .077;
+          const y = -.735 * h - .25*x;
+          const sway = (1 - done*.8)*Math.sin(t*2.6+strand*.45)*h*.045;
+          const bottom = y + (.36 - done*.065)*h;
+          g.moveTo(x,y).quadraticCurveTo(x+sway*.25,y+.2*h,x+sway,bottom)
+            .stroke({width:4.5,color:0x773f2a,alpha:sprite.alpha});
+          g.moveTo(x,y).quadraticCurveTo(x+sway*.25,y+.2*h,x+sway,bottom)
+            .stroke({width:2.4,color:done>.6 ? 0xffe6ac : 0xffb190,alpha:sprite.alpha});
+        }
+        return;
+      }
       // A moving glint across the stretched hide and warm rising wisps.
+      g.poly([-.18*h,-.66*h,.13*h,-.74*h,.17*h,-.43*h,-.13*h,-.36*h])
+        .fill({color:0x8c3d15,alpha:done*.3*sprite.alpha});
       const sweep = (t * 0.65) % 1;
       const x = -23 + sweep * 46,
         y = -h * 0.55 - x * 0.25;

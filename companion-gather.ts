@@ -160,6 +160,7 @@ function collect(w: World, p: Player, r: Resident) {
       d.roomId ||
       !isMaterial(d.kind) ||
       wagonItem(d.kind) ||
+      ("carcass" in d && d.carcass) ||
       ("returned" in d && d.returned) ||
       (d.owner !== undefined && d.owner !== p.id) ||
       dist(p, d) > 300 ||
@@ -249,6 +250,7 @@ function harvest(w: World, p: Player, r: Resident, n: Node, i: number) {
     wearKit(r, "tool");
   emit(w, {
     type: "harvest",
+    node: w.nodes.indexOf(n),
     zone: n.zone,
     x: n.x,
     y: n.y,

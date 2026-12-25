@@ -99,6 +99,11 @@ export function compare(before, after) {
       after.health?.checks ?? [],
     ),
     changedPlaystyles: changes(before.playstyles ?? [], after.playstyles ?? []),
+    // Snapshots from before the ledger have nothing to compare.
+    changedClaims:
+      before.claims && after.claims
+        ? changes(before.claims, after.claims)
+        : [],
     changedCurves: changes(before.curves, after.curves),
     changedSimulations: changes(before.simulations, after.simulations),
   };
@@ -166,6 +171,22 @@ export function validate(s) {
   }
   for (const f of s.findings)
     assert.ok(ids.has(f.node), "Unknown finding target " + f.node);
+  if (s.claims) {
+    const claims = index(s.claims);
+    assert.equal(claims.size, s.claims.length, "Duplicate claim");
+    for (const c of s.claims) {
+      assert.match(c.digest, /^[a-f0-9]{16}$/);
+      assert.ok(c.records.length + c.planned.length, "Unused claim " + c.id);
+      assert.ok(
+        c.records.every((id) => ids.has(id)),
+        "Unknown record in claim " + c.id,
+      );
+      assert.equal(c.kind === "historical", c.cites.length > 0, c.id);
+      for (const cite of c.cites) assert.match(cite.url, /^https:\/\//);
+    }
+    for (const [id, list] of Object.entries(s.claimsByRecord))
+      assert.ok(ids.has(id) && list.every((k) => claims.has(k)), id);
+  }
   for (const item of [...s.nodes, ...s.edges, ...s.curves, ...s.simulations]) {
     assert.ok(
       item.source &&

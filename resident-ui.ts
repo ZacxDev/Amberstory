@@ -35,7 +35,7 @@ import {
   workNotes,
 } from "./civic-ui";
 import type { Item } from "./equipment";
-import { accessible } from "./inventory";
+import { accessible, isMaterial, materialName } from "./inventory";
 import { symbolFor } from "./material-ui";
 import { storageOverview } from "./storage-ui";
 import { dayTicks, foodForecast } from "./needs";
@@ -161,7 +161,7 @@ export function assignmentGuide(
       return {
         id: p.tutorial.fletcherId,
         job: "fletcher",
-        tip: "Make arrows from wood and fiber.",
+        tip: "Stock arrow parts, fiber and resin for the fletcher.",
       };
   }
 }
@@ -241,7 +241,7 @@ export function invitationPanel(p: Player, t: number, btn: Button) {
     return `<div class="invitation">
       <div class="visitor-intro">${residentPortrait("npc8")}
       <div><small>Rescued traveler</small><strong>Moss</strong>
-      <p>“Thank you for coming to my aid. If you have a place for me, I’d like to stay.”</p></div></div>
+      <p>“I thought we were safe after the first pair. You held the trail through both waves. Is there room for an archer here?”</p></div></div>
       <h3>To move in</h3>
       ${invitationChecks(checks)}
       <p>No welcome gift needed. Equip the bow in Ranged and carry arrows to shoot a monster from a distance.</p>
@@ -510,7 +510,10 @@ function activityPanel(
     (militia ? `<div class="duty-foot kit-actions">${militia}</div>` : "")
   );
 }
-function carried(r: Resident) {
+function carried(p:Player, r: Resident) {
+  const load=p.buildings.map(b=>b.industry?.queue[0]?.load).find(load=>load?.worker===r.id);
+  const supplies=Object.entries(load?.items??{}).map(([id,n])=>isMaterial(id)?
+    `<div>${symbolFor(id)}<b>${n}</b><span>${materialName(id)} · Crafting</span></div>`:"").join("");
   const cargo = r.cargo
     ? `<div>${symbolFor(r.cargo.kind)}<b>${r.cargo.amount}</b><span>${r.cargo.kind} · ${r.deliveryBlocked ? "Delivery paused" : "Hauling"}</span></div>`
     : "";
@@ -518,8 +521,8 @@ function carried(r: Resident) {
     r.job === "archer" || r.quiver > 0
       ? `<div>${symbolFor("arrow")}<b>${r.quiver} / ${quiverSize}</b><span>Quiver</span></div>`
       : "";
-  return cargo || arrows
-    ? `<div class="personal-bag">${cargo + arrows}</div>`
+  return cargo || arrows || supplies
+    ? `<div class="personal-bag">${cargo + supplies + arrows}</div>`
     : "";
 }
 function skills(p: Player, r: Resident) {
@@ -653,7 +656,7 @@ export function residentPanel(
       tab === "equipment"
         ? residentKit(p, r, btn, thumb, guidingBasket)
         : tab === "inventory"
-          ? residentInventory(p, r) + carried(r)
+          ? residentInventory(p, r) + carried(p,r)
           : tab === "skills"
             ? skills(p, r)
             : activityPanel(p, r, btn, guide);
@@ -704,6 +707,7 @@ export function residentPanel(
             Math.ceil((dayTicks - (t % dayTicks)) / 20) +
             "s.</small>"
           : "") +
+      (r.assignment ? btn("regionalRecall::"+r.id, r.assignment.returning ? "Returning home" : "Recall "+r.assignment.role,undefined,r.assignment.returning?"On the way":"") : "")+
       residentVitals(p, r, btn, tab, guidingBasket) +
       '<nav class="person-tabs" aria-label="Resident details">' +
       tabs +

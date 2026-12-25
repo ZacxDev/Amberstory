@@ -83,3 +83,21 @@
     min-height: 40px;
   }
 }
+.binding-panel .binding-filter { position:static; background:none; padding:0 }
+.binding-panel .binding-filter :is(input,select) {
+  min-width:0; width:40%; padding:7px; margin:0; font-size:14px;
+  background:#fff4d5; color:#452918; border:1px solid #ae7c46; border-radius:8px;
+}
+.binding-panel .binding-filter input { flex:1 }
+.binding-panel [data-binding-row]:not([hidden]) {display:contents}
+.binding-panel [hidden] {display:none!important}
+.secondary-layout {
+  margin:10px 0; padding:5px 8px; border:1px solid #b48a55; border-radius:10px;
+  font-size:13px; min-width:0;
+}
+.secondary-layout legend {font-weight:800}
+.secondary-layout > div {display:flex;align-items:center;gap:6px}
+.secondary-layout label {flex:1;display:flex;align-items:center;gap:5px}
+.binding-panel .secondary-layout button {min-width:36px;min-height:32px;padding:3px 7px;font-size:13px;margin:2px 0}
+.binding-panel .secondary-layout [data-reset-actions] {margin-top:4px}
+.binding-panel .secondary-layout input[type=checkbox]{width:18px;height:18px;accent-color:#456534;flex:none;margin:0}

@@ -30,6 +30,9 @@ test("atlas studies reproduce byte for byte without wall time or ambient randomn
   }
   const curve = (id: string) =>
     first.curves.find((c) => c.id === "curve:" + id)!.series[0].points;
+  const food=first.simulations.find(s=>s.id==="sim:food-sources")!;
+  assert.deepEqual(food.rows.map(r=>r["Knife wear"]),[0,0,0.25,0.5,1,1.5,2]);
+  assert.ok(food.rows.every(r=>Number(r["Food/min"])>0));
   assert.equal(curve("leadership").find(([x]) => x === 8)?.[1], 3);
   assert.equal(curve("night").find(([x]) => x === 45)?.[1], 3);
   const rows = (id: string) =>

@@ -33,23 +33,21 @@
       </div>
       <div id="alarm" role="alert"></div>
       <footer></footer>
+      <div id="character-tabs" popover="auto" role="group" aria-label="Character tabs"></div>
       <div id="toast"></div>
       <div id="places">
         <button
           id="inventory-key"
           hidden
           data-op="inventory"
-          aria-label="Open Inventory"
+          aria-label="Open Character"
           aria-keyshortcuts="I"
         >
           Press <kbd>I</kbd>
         </button>
       </div>
       <div id="tools"></div>
-      <div id="moves">
-        <button data-op="roll" data-tip="Combat roll (Shift)">Roll<small>Shift</small></button
-        ><button data-op="jump" data-tip="Jump (J)">Jump<small>J</small></button>
-      </div>
+      <div id="moves"></div>
     </div>
     <dialog></dialog>
     <script type="module" src="/main.ts"></script>

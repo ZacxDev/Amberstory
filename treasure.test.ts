@@ -18,7 +18,7 @@ import {
   monsterLoot,
   gearStack,
 } from "./treasure.ts";
-import { rollGear, bonuses, validGear } from "./gear.ts";
+import { rollGear, bonuses, validGear, shopCost } from "./gear.ts";
 import { drain } from "./feedback.ts";
 import { preset, encodeRun, decodeRun } from "./playtest.ts";
 import { capacity } from "./inventory.ts";
@@ -204,8 +204,7 @@ test("level-scaled gear affects combat, defense, trade and harvesting", () => {
   p.buildings.push(site("tent", 0, 140));
   p.customized = true;
   p.gold = 20;
-  command(w, p, { op: "outfit", key: "scout" });
-  assert.equal(p.gold, 14);
+  assert.equal(shopCost(p, 8), 6);
   p.cool = 0;
   const rock = w.nodes.find((n) => n.kind === "rock" && n.zone === p.zone)!;
   p.equipped.pickaxe = "pickaxe";

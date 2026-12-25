@@ -21,7 +21,6 @@ export type SiteMarker = {
 
 const obstacles = [
   "header .profile",
-  "header .stock",
   "header button",
   "#experience",
   "aside",

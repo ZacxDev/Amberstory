@@ -78,7 +78,6 @@ export function daylightView(app:Application,root:Container){
    bloom.addColorStop(.25,l.kind==="moonlamp"?"#36afff66":"#ff8c3266");bloom.addColorStop(1,"#00000000");
    lights.fillStyle=bloom;lights.globalAlpha=.67+flicker;lights.fillRect(l.x-l.radius,l.y-offset-l.radius,l.radius*2,l.radius*2);
   }
-  if(p.zone==="Crossroads")for(const [x,y] of [[-114,-60],[-214,-250],[218,-18]])pool(x,y,175,darkness*.8);
   if(forest||marsh||p.zone==="Ridge")for(const n of w.nodes){
    if(n.zone!==p.zone||n.ready||!["mushroom","ore","reed"].includes(n.kind))continue;
    pool(n.x,n.y-15,n.kind==="ore"?59:38,darkness*.6,true)

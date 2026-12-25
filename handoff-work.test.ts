@@ -137,7 +137,8 @@ test("a queued weapon passes to Crafting after departure, retaining the complete
   advance(w, 1);
   assert.ok(order.delegate);
   assert.equal(order.elapsed, 27);
-  advance(w, 500);
+  // Both batches require a trip to the two physical supply bins.
+  advance(w, 650);
   assert.equal(b.industry!.queue.length, 0);
   assert.equal(
     p.gearChest.filter((s) => s.id === "axe" && s.gear?.material === "stone")

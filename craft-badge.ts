@@ -57,7 +57,7 @@ export function craftBadge(p: Player, job: CraftBadge) {
         : id === "arrow"
           ? "Arrows"
           : itemName(id);
-  const image = isTool(id) && p.craft?.cord ? axeIcon(p.craft.cord,toolHeads[id]) :
+  const image = id === "food" ? art("campfire") : isTool(id) && p.craft?.cord ? axeIcon(p.craft.cord,toolHeads[id]) :
     id === "cart"
       ? art("handcart")
       : id === "wheel"
@@ -71,7 +71,7 @@ export function craftBadge(p: Player, job: CraftBadge) {
   const [label, glyph] = states[state];
   return {
     site,
-    handheld: isTool(id) || isComponent(id),
+    handheld: isTool(id) || isComponent(id) || id === "food" || id === "huntingKnife",
     key: id === "wheel" || id === "cart" ? "cart-craft" : "craft",
     label: name + " · Crafting · " + label + (stage ? " · " + stage : ""),
     kind: "craft-status " + state,

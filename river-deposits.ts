@@ -3,6 +3,7 @@ import { defaultPaths, pathId } from "./paths.ts";
 import { region, trails } from "./geography.ts";
 import { coversNode } from "./footprints.ts";
 import type { Player, World } from "./world.ts";
+import { flintReturn } from "./resource-calendar.ts";
 
 type Nodes = World["nodes"];
 type Point = { x: number; y: number };
@@ -10,6 +11,9 @@ type Point = { x: number; y: number };
 // Try the nearest broad stretch first, then spread the remaining deposits
 // across the bend. Never consume the simulation's evolving loot RNG.
 const bars = [0, -285, 250, -540, -715];
+// The south landing is reserved even before anyone starts the bridge.
+const landing = (zone: string, x: number, y: number) =>
+  zone === "Crossroads" && Math.abs(x - 45) < 78 && y >= 304;
 function bankPoint(
   nodes: Nodes,
   index: number,
@@ -38,7 +42,7 @@ function bankPoint(
       for (let j = 0; j < 4; j++) {
         const y = edge - 5 - (((noise >>> 8) + j * 8) % 32);
         const cell = terrainAt(zone, x, y, state);
-        if (!cell.walkable || !cell.flint) continue;
+        if (!cell.walkable || !cell.flint || landing(zone, x, y)) continue;
         if (
           roads[pathId(x, y)] ||
           roads[pathId(x - 18, y)] ||
@@ -80,8 +84,10 @@ export function migrateRiverDeposits(w: World, layout: Nodes) {
     if (n.kind !== "flintStone" && n.kind !== "pebble") return;
     const base = layout[i];
     if (!base || base.kind !== n.kind || base.zone !== n.zone) return;
-    // A legacy positive cooldown denotes a nodule already taken. Leave
-    // that value and its hit count intact; the clock never renews flint.
+    // A cooldown already in the past denotes a nodule taken before flint
+    // could return. Start its wait now instead of restoring them all at once.
+    if (n.kind === "flintStone" && n.ready && n.ready <= w.t)
+      n.ready = flintReturn(w, i);
     const owner = w.players.find((p) => p.name === n.zone);
     const blocked = (p: Point) =>
       !!owner &&
@@ -95,6 +101,7 @@ export function migrateRiverDeposits(w: World, layout: Nodes) {
     )
       return;
     if (
+      !landing(n.zone, n.x, n.y) &&
       terrainAt(n.zone, n.x, n.y, w.terrain).flint &&
       (!blocked(n) || n.ready)
     )

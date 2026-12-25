@@ -1,3 +1,6 @@
+import {publicAsset,publicTitle,publicProgress,publicPlacement,bridgeSite,crossingBlocked,type PublicKind} from "./public-works";
+import {travelerAt} from "./commerce";
+import {signPosition} from "./paths";
 import {toolSlots} from "./equipment";
 import { terrainInspector } from "./terrain-inspector";
 import { axeSprite } from "./axe-art";
@@ -23,7 +26,7 @@ import {drawLights,drawCoverage} from "./lighting-view";
 import {depositFrame,growthSprites} from "./growth";
 import { visibleStatus } from "./resident-help";
 import {
-  animals,
+  animals, airborne,
   artFor,
   beasts,
   dens,
@@ -35,6 +38,8 @@ import {
 import { animalPoint, animalPresent, postSite, postLabels } from "./regional";
 import { region } from "./geography";
 import { place } from "./geography";
+import { cameraStep, collapsePose,transferBlocked } from "./succession-view";
+import {isPreferredThrow, recoveryLabel} from "./thrown";
 import { travelFade } from "./travel-fade";
 import "./trail-sign.css";
 import { enemyTarget, pinTarget } from "./held-target";
@@ -46,7 +51,9 @@ import { canPlaceChest } from "./cart";
 import { buildingHeight, buildingWidth } from "./footprints";
 import "./loot-hud.css";
 import "./home-locator.css";
-import { bowRange, canShoot } from "./archery";
+import { isBuck } from "./prey";
+import { accuracy, bowRange, canShoot, rangedWeapon } from "./archery";
+import { rescueHud } from "./rescue-hud";
 import { enemiesFor, mossSpot, mossSprite, mossVisible } from "./rescue";
 import { brokenKitIcon } from "./broken-kit-ui";
 import { fieldWeapon } from "./companion-combat";
@@ -101,6 +108,11 @@ import { isTool, itemsList, starter } from "./equipment";
 import { itemArt, wardrobe, type Frame } from "./avatar";
 import { fitness, rollTicks, jumpTicks } from "./movement";
 import { effects } from "./effects";
+import { rockFragment } from "./rock-fragments";
+import {resinPine, resinAvailable, resinPrompt} from "./pine-resin";
+import { gameBodies, isCarcass, nearbyCarcass } from "./carcass";
+import { carcassArt } from "./carcass-ui";
+import { harvestMotion } from "./harvest-motion";
 import type { Impact } from "./feedback";
 import { lootTextures } from "./loot";
 import { showEnemyHealth, warning, type Threat } from "./combat";
@@ -114,10 +126,11 @@ import {
   type Kind,
   covered,
   interactions,
+  canPickUp,
   type World,
   type Site,
   type Player,
-  type Point,
+  type Point, interactionReach,
   doors,
   zoneType,
   dist,
@@ -144,7 +157,7 @@ export async function scene(
   const creatureTexture = creatureFrames(textures, masks);
   for (const id of itemsList) textures[id] = Texture.from(itemArt(id));
   const names =
-    "flower-sprout clover dandelion daisy fireweed lavender honeycomb bronze-bench haft leatherworks furnace kiln haft-hot leatherworks-hot furnace-hot kiln-hot copperOre tinOre bronze copper tin charcoal furnace-fire tongs gold jeweler fitting binding spearhead wagonshop handcart trail-closed trail-ajar trail-open room-tent room-timber storehouse weaver reed fern basket kit-arrows kit-bow branch pebble grass boar-carcass flintStone flake axeHead pickHead hammerHead spearPoint plantCord rawSinew driedSinew sinewCord fiber logs rack bench tent crate foundation frame room-wood room-stone autumn-maple willow produce-stall ridge-mine vale-town vale-Deepwood vale-Outskirts vale-Willowfen vale-Ridge vale-Crossroads hide leather plank boar boar1 boar2 boar3 herb wall room-house room-farm room-hall room-market room-tower room-forge house farm market tower hall forge gate bush tree stump ore rock mushroom rabbit0 rabbit1 rabbit2 rabbit3 deer0 deer1 deer2 deer3 slime wolf cap"
+    "flower-sprout clover dandelion daisy fireweed lavender honeycomb bronze-bench haft leatherworks furnace kiln haft-hot leatherworks-hot furnace-hot kiln-hot copperOre tinOre bronze copper tin charcoal furnace-fire tongs gold jeweler fitting binding spearhead wagonshop handcart trail-closed trail-ajar trail-open room-tent room-timber storehouse weaver reed fern basket kit-arrows kit-bow branch pebble grass resin-pine resin-beads treeResin sap rabbit-rest doe0 doe1 doe2 doe3 bone raw-antler feather deer-rest buck-rest squirrel-rest chipmunk-rest bluebird-rest pigeon-rest duck-rest otter-rest frog-rest heron-rest turtle-rest owl-rest marmot-rest eagle-rest boar-carcass fox-rest goat-rest muskrat-rest hare-rest rawMeat flint-knife flintStone flake axeHead pickHead hammerHead spearPoint plantCord rawSinew driedSinew sinewCord fiber logs rack bench tent crate foundation frame room-wood room-stone autumn-maple willow produce-stall ridge-mine vale-town vale-Deepwood vale-Outskirts vale-Willowfen vale-Ridge vale-Crossroads hide leather plank boar boar1 boar2 boar3 herb wall room-house room-farm room-hall room-market room-tower room-forge house farm market tower hall forge gate bush tree stump ore rock mushroom rabbit0 rabbit1 rabbit2 rabbit3 deer0 deer1 deer2 deer3 slime wolf cap"
       .split(" ").concat(growthSprites).concat(lightArt)
       .concat(
         Object.entries(furnishings).flatMap(([k, choices]) =>
@@ -253,6 +266,7 @@ export async function scene(
   textures.shadow = Texture.from(dot);
   Object.assign(textures, await lootTextures());
   const fx = effects(root, textures);
+  const harvest = harvestMotion(fx.burst);
   const illuminate=daylightView(app,root);
   const workshops = workshopEffects(things);
   const statuses = new Map<Site, Activity>();
@@ -277,6 +291,7 @@ export async function scene(
     placing = "",
     flipPlan = false,
     mouse = { x: 0, y: 0 };
+  const poseMembers = new Map<number,number|undefined>();
   const poses = new Map<
     number,
     { x: number; y: number; stride: number; dir: Frame["view"]; flip: boolean }
@@ -322,6 +337,7 @@ export async function scene(
     width: number;
     sprite?: Sprite;
     mask?: string;
+    pickupDepth?: number;
   }[] = [];
   // Resolve against the current rendered targets. A network snapshot may
   // replace the objects or reorder the monsters between successive strikes.
@@ -349,7 +365,7 @@ export async function scene(
     if (locked && !cycle) return;
     const candidates: Pickable[] = [
       ...hits,
-      ...doors(p)
+      ...doors(p,w)
         .filter(
           (d) =>
             zoneType(d.kind) !== "town" ||
@@ -388,7 +404,7 @@ export async function scene(
     }
     if (attack && !selected) gamepadAim(0, 0, 0, true);
     if (!selected || controllerZone !== p.zone) return false;
-    if (attack && !/^(enemy|boar)-/.test(selected.k)) return false;
+    if (attack && !/^(?:(enemy|boar|wild)-|animal\d)/.test(selected.k)) return false;
     activate(selected.a, selected.k);
     return true;
   }
@@ -399,19 +415,19 @@ export async function scene(
     };
   }
   pathTool.attach(app.canvas,point);
+  function containsPoint(a: Point, target: (typeof hits)[number]) {
+    const { a: b, k, h, width, sprite, mask: art } = target;
+    const moving = sprite && /^(enemy|boar|animal|wild)-/.test(k);
+    const u = (a.x - (sprite?.x ?? b.x)) / (moving ? sprite.width : width) + 0.5,
+      v = (sprite?.anchor.y ?? 1) + (a.y - (sprite?.y ?? b.y)) / (moving ? sprite.height : h);
+    if (u < 0 || u >= 1 || v < 0 || v >= 1) return false;
+    const mask = masks.get(art ?? k);
+    if (!mask) return true;
+    const x = maskColumn(u, mask.width, sprite?.scale.x ?? 1);
+    return mask.data[4 * (Math.floor(v * mask.height) * mask.width + x) + 3] > 32;
+  }
   function hit(a: Point) {
-    return hits.findLast(({ a: b, k, h, width, sprite, mask: art }) => {
-      const moving = sprite && /^(enemy|boar|animal|wild)-/.test(k);
-      const u = (a.x - (sprite?.x ?? b.x)) / (moving ? sprite.width : width) + 0.5,
-        v = (sprite?.anchor.y ?? 1) + (a.y - (sprite?.y ?? b.y)) / (moving ? sprite.height : h);
-      if (u < 0 || u >= 1 || v < 0 || v >= 1) return false;
-      const mask = masks.get(art ?? k);
-      if (!mask) return true;
-      const x = maskColumn(u, mask.width, sprite?.scale.x ?? 1);
-      return (
-        mask.data[4 * (Math.floor(v * mask.height) * mask.width + x) + 3] > 32
-      );
-    });
+    return hits.findLast(target => containsPoint(a, target));
   }
   let press:
     | {
@@ -439,6 +455,7 @@ export async function scene(
     | undefined;
   const holdDelay = 250;
   function activate(at: Point, key: string) {
+    if(transferBlocked())return;
     if (key.startsWith("enemy-")) {
       const enemy = enemyTarget(w, p, at);
       if (enemy) move(enemy.at, enemy.key, enemy.networkId);
@@ -511,6 +528,7 @@ export async function scene(
     if (press.drag) return point(press);
   }
   app.canvas.onpointerdown = (e) => {
+    if(transferBlocked())return;
     if (e.button !== 0 || !e.isPrimary || mode || !p || p.dead) return;
     const start = point(e),
       picked = hit(start);
@@ -569,6 +587,7 @@ export async function scene(
     move(a, "");
   };
   const labels = document.querySelector<HTMLElement>("#places")!;
+  const showRescueHud=rescueHud();
   const worksites = worksiteView(labels, beginTarget, activate);
   let hoveringEnemy = false;
   app.canvas.onpointerleave = () => {
@@ -720,16 +739,6 @@ export async function scene(
         y -= 40;
       }
     }
-    if (el.classList.contains("hive-label") && y < 96 && y > -30) {
-      const stock = document.querySelector(".stock")?.getBoundingClientRect();
-      if (innerWidth <= 500 && stock) {
-        x = Math.min(innerWidth - 43, Math.max(Math.round(stock.right + 41),x));
-        y = Math.max(y,88);
-      } else if (stock && x > stock.left-85 && x < stock.right+85 && y < stock.bottom+30) {
-        if (stock.right+175 < innerWidth) x=Math.round(stock.right+92);
-        else y=Math.round(stock.bottom+32);
-      }
-    }
     const contact = el.classList.contains("contact-label");
     if (
       (contact ||
@@ -812,12 +821,13 @@ export async function scene(
     positionTag(el, at, 100);
   }
   function indicator(key: string, status: Activity, at: Point, offset: number) {
+    const rack = status.state === "working" && (status.item === "leather" || status.item === "driedSinew");
     const el = tag(
       key,
-      status.label,
+      rack ? (status.item === "leather" ? "Tanning leather" : "Drying sinew") : status.label,
       at,
       offset,
-      "production " + status.state,
+      "production " + status.state + (rack ? " rack-progress" : ""),
       (status.item === "arrows"
         ? art("kit-arrows")
         : status.item === "piglet"
@@ -825,7 +835,7 @@ export async function scene(
           : status.item === "smith"
             ? art("forge-0")
             : symbolFor(status.item)) +
-        (status.seconds === undefined ? "" : "<b>" + status.seconds + "</b>"),
+        (rack || status.seconds === undefined ? "" : "<b>" + status.seconds + "</b>"),
     );
     if (status.fraction !== undefined)
       el.style.setProperty(
@@ -856,6 +866,7 @@ export async function scene(
   const fade = travelFade(cancelAim);
   app.ticker.add(() => {
     if (!p || fade.hold(area, p.zone, w.t, fx.reduced.matches)) return;
+    harvest.frame(w.t);
     const zone = zoneType(p.zone),
       indoor = zone === "indoor",
       now = performance.now() / 1000;
@@ -916,8 +927,9 @@ export async function scene(
       ) * zoom,
     );
     const blend = 1 - Math.exp(-app.ticker.deltaMS / 63);
-    camX += (p.x - camX) * blend;
-    camY += (p.y - camY) * blend;
+    const pan = cameraStep(blend);
+    camX += (p.x - camX) * pan;
+    camY += (p.y - camY) * pan;
     const tentScale = Math.min(
       innerWidth / 448,
       innerHeight / tent.height,
@@ -1092,6 +1104,8 @@ export async function scene(
           width: s.width,
           sprite: s,
           mask:
+            click === "tree" || click === "waystation" ||
+            click.startsWith("public-") || click==="traveler" ||
             click.startsWith("work-") ||
             click.startsWith("patch-") ||
             click.startsWith("flower-") ||
@@ -1222,6 +1236,13 @@ export async function scene(
     }
     workshops.begin();
     const occupiedLabels: Point[] = [];
+    function huntLabel(name:string,at:Point,moving:boolean) {
+      if (canShoot(p) && (dist(p,at)>interactionReach || p.weaponMode==="ranged")) {
+        const chance = accuracy(p, {x:at.x,y:at.y}, moving);
+        return name + (chance ? " · " + chance + "% hit" : " · Out of range");
+      }
+      return "Hunt · " + name;
+    }
     function labelOffset(
       at: Point,
       offset: number,
@@ -1292,7 +1313,6 @@ export async function scene(
       for (const selector of [
         "#playtest-bar",
         "#escort-hud",
-        "header .stock",
         "#experience",
         "#tools",
         "#moves",
@@ -1707,11 +1727,12 @@ export async function scene(
           70,
           p === owner ? key : "",
           pose,
-          r.cargo ? 1 : 0,
+          r.cargo || (r.job==="craft" && r.status!=="Crafting" && owner.buildings.some(b=>{const load=b.industry?.queue[0]?.load;return load?.worker===r.id && Object.keys(load.items).length;})) ? 1 : 0,
           r,
         );
-        s.rotation=r.fallen?1.3:0;
-        s.anchor.y=r.fallen?0.64:1;
+        const fall=r.fallen?(owner===p?collapsePose(r.id):1):0;
+        s.rotation=fall*1.3;
+        s.anchor.y=1-.36*fall;
         if(r.fallen){
           s.tint=0xdf9680;
           if(owner===p&&!placing&&!mode){
@@ -1819,7 +1840,7 @@ export async function scene(
       if (town.offline) continue;
       for (const r of workCrew(town)) {
         if(p.zone.includes("/") && (r.body?.roomId??0)!==p.roomId)continue;
-        if (r.escort?.zone !== p.zone || (!r.companion && town !== p && town !== owner)) continue;
+        if (r.escort?.zone !== p.zone || (!r.assignment && !r.companion && town !== p && town !== owner)) continue;
         const self = town === p;
         const key = (r.hp ? "resident-" : "revive-") + r.id;
         const pose = residentPose(r, w.t);
@@ -1849,8 +1870,9 @@ export async function scene(
           0,
           r,
         );
-        s.rotation = r.hp ? 0 : 1.3;
-        s.anchor.y = r.hp ? 1 : 0.64;
+        const fall=r.hp?0:self?collapsePose(r.id):1;
+        s.rotation=fall*1.3;
+        s.anchor.y=1-.36*fall;
         if (!r.hp) s.tint = 0xdf9680;
         if (placing || mode) continue;
         const broken = r.hp && r.companion ? brokenEquipment(r) : undefined;
@@ -1877,10 +1899,10 @@ export async function scene(
           const guided = !r.companion && self && assignmentGuide(p, hint)?.id === r.id;
           tag(
             (self ? "act" : "traveller-"+town.id+"-") + key,
-            r.name + " · " + (r.companion ? r.status + " · " : "") + (guided ? "Assign job" : r.hp + " HP"),
+            r.name + " · " + (r.companion||r.assignment ? r.status + " · " : "") + (guided ? "Assign job" : r.hp + " HP"),
             r,
             offset,
-            guided ? "resident duty-icon quest-target" : "resident duty-icon",statusArt(r.companion?r.status:"Walking home",r.job),
+            guided ? "resident duty-icon quest-target" : "resident duty-icon",statusArt(r.companion||r.assignment?r.status:"Walking home",r.job),
           );
         }
       }
@@ -2048,9 +2070,10 @@ export async function scene(
       }
     }
     const enemies = enemiesFor(w, p);
+    showRescueHud(p,w.t,a=>({x:root.x+a.x*sx,y:root.y+a.y*sy}));
     const showMoss = mossVisible(p);
     if (showMoss) {
-      const { phase, shotAt } = p.rescue;
+      const { phase, shotAt, arrived, wave } = p.rescue;
       const waiting = phase === "waiting";
       const elapsed = shotAt < 0 ? Infinity : w.t - shotAt;
       const target = p.rescue.enemies.find((m) => m.hp > 1) ?? p;
@@ -2074,7 +2097,7 @@ export async function scene(
       if (!placing)
         tag(
           waiting ? "actrescue" : "moss-cover",
-          waiting ? "Moss · Help!" : "Moss · Covering fire",
+          waiting ? "Moss · Help!" : !arrived ? (wave===1 ? "Moss · Wolves incoming!" : "Moss · Regroup!") : "Moss · Covering fire",
           sprite,
           labelOffset(sprite, 81, 148),
           waiting && hint === "rescue" ? "resident quest-target" : "resident",
@@ -2088,13 +2111,24 @@ export async function scene(
             ["ore", 162, -245, 70],
             ["rock", -107, -217, 62],
           ]
-        : zone === "Crossroads"
-          ? [
-              ["produce-stall", -114, -32, 118],
-              ["market", -214, -217, 147],
-              ["produce-stall", 218, 16, 102],
-            ]
-          : [];
+        : [];
+    const heights:Record<PublicKind,number>={guard:145,camp:91,stall:108,lamp:91,bridge:46,workshop:70,storage:55};
+    for(const site of w.publicWorks.sites){
+      if(site.zone!==p.zone)continue;
+      const key="public-"+site.id, h=heights[site.kind], asset=publicAsset[site.kind];
+      const prop=draw(key,site.built?asset:site.rubble?"foundation":"frame",site,site.built?h:Math.min(h,72),key);
+      if(site.kind==="bridge"&&site.built)prop.visible=false;
+      if(hidesPlayer(prop,asset))prop.alpha=.42;
+      if(!placing){
+        const label=publicTitle[site.kind]+(site.built?" · "+site.hp+"/"+site.maxHP:" · "+Math.floor(100*publicProgress(site))+"%");
+        tag("act"+key,label,site,prop.height+4,"field-marker",art(site.built?asset:"avatar-hammer"));
+      }
+    }
+    const trader=travelerAt(w);
+    if(trader?.zone===p.zone){
+      draw("traveler","handcart",trader,58,"traveler");
+      if(!placing)tag("acttraveler","Traveling merchant",trader,62,"field-marker",art("gold"));
+    }
     for (const [i, [sprite, x, y, h]] of landscape.entries()) {
       const prop = draw("decor-region-" + i, sprite, { x, y }, h);
       if (hidesPlayer(prop, sprite)) prop.alpha = 0.35;
@@ -2116,8 +2150,8 @@ export async function scene(
         dist(p, postSite) < 190 &&
         p.residents.some((r) => !r.escort)
       ) {
-        draw("postmarker", "fieldbook", postSite, 28);
-        tag("actwaystation", "Waystation", postSite, 37, "door");
+        draw("postmarker", "fieldbook", postSite, 28, "waystation");
+        tag("actwaystation", "Waystation", postSite, 31, "field-marker waystation-marker", art("waystation"));
       }
 
       const colony = w.habitats.colonies[p.zone];
@@ -2166,14 +2200,19 @@ export async function scene(
         const pose=creaturePose(a.id,w.t,i,track.phase,track.moving,fx.reduced.matches);
         const animal=draw(key,creatureTexture(pose.texture,pose.frame),at,a.size,key,true);
         poseBody(animal,sprites.get("s"+key),pose,track.left);
-        if (!placing && (dist(p, at) < 85 || dist(mouse, at) < 35))
+        const flight = (w.habitats.game[p.zone+"-"+i]?.fleeUntil ?? 0) - w.t;
+        if (flight > 0 && airborne(a.id) && !fx.reduced.matches)
+          animal.y -= Math.sin(Math.PI * Math.min(1,flight/16))*18;
+        if (!placing && (dist(p, at) < 85 || dist(mouse, at) < 35 || selected?.k===key))
           tag(
             "act" + key,
-            (a.hunt ? "Hunt · " : "") + a.name,
+            a.hunt ? huntLabel(a.name,at,flight>0) : a.name,
             at,
             labelOffset(at, a.size + pose.lift + 6, 115),
             "door",
           );
+        else if (!placing && flight>0)
+          tag("alert"+key,"!",at,labelOffset(at,a.size+24),"hunt");
       });
       patchKeys.forEach((k, i) => {
         const [zone, x, y, sprite] = patches[k]!;
@@ -2194,7 +2233,7 @@ export async function scene(
       });
       const post = w.habitats.posts[p.zone];
       if (post) {
-        const building = draw("waystation", "waystation", postSite, 86);
+        const building = draw("waystation", "waystation", postSite, 86, "waystation");
         if (hidesPlayer(building, "waystation")) building.alpha = 0.35;
         if (post.stage >= 2) {
           const x = postSite.x + 190 * Math.cos(w.t / 92),
@@ -2202,7 +2241,8 @@ export async function scene(
           const guard = draw("fieldwatch", "npc3", { x, y }, 64, "", true);
           if (Math.sin(w.t / 92) < 0) guard.scale.x *= -1;
         }
-        tag("post", postLabels[post.stage], postSite, 92, "door");
+        tag("actwaystation", "Waystation · " + postLabels[post.stage], postSite, 89,
+          "field-marker waystation-marker", art(post.stage===2 ? "status-guard" : post.stage===3 ? "settlement-hamlet" : "waystation"));
       }
     }
     const grove = dens.find((d) => d.zone === zone && d.rank === "guardian");
@@ -2223,7 +2263,13 @@ export async function scene(
       ),
     ];
     for (const [node, prompt] of targets) {
-      if (!edgeGuide(node.kind) || !("hits" in node)) continue;
+      if (!("hits" in node)) continue;
+      if (prompt===resinPrompt) {
+        encounters.push(node);
+        expeditionMarker("actresin-"+w.nodes.indexOf(node),node,node,(node.height??146)+8,prompt);
+        continue;
+      }
+      if (!edgeGuide(node.kind)) continue;
       encounters.push(node);
       expeditionMarker(
         "act" + node.kind,
@@ -2237,6 +2283,10 @@ export async function scene(
         prompt,
       );
     }
+    const resourceSkin = (kind:string) => kind !== "tree" ? kind :
+      zone === "Outskirts" ? "autumn-maple" : zone === "Willowfen" ? "willow" : kind;
+    const treeHeight = (n:Point & {height?:number}) =>
+      grove && Math.abs(n.x-grove.x)<252 && Math.abs(n.y-grove.y)<115 ? 52 : n.height ?? 146;
     for (const [i, n] of w.nodes.entries()) {
       if (n.zone !== p.zone) continue;
       const X = n.x * sx + root.x,
@@ -2248,7 +2298,40 @@ export async function scene(
         Y > innerHeight + 220 * sy
       )
         continue;
-      if (n.ready) {
+      const pine = resinPine(w,i);
+      const reaction = harvest.reaction(i,w.t);
+      const waiting = n.ready && harvest.waiting(i);
+      if (n.ready && !waiting) {
+        if (reaction && !fx.reduced.matches) {
+          const {progress:t, direction:d} = reaction;
+          const key = "fall" + i;
+          if (n.kind === "tree") {
+            const tree = draw(key, pine ? "resin-pine" : resourceSkin(n.kind), n, treeHeight(n), "", false, false);
+            tree.zIndex = treeDepth(n.y);
+            tree.rotation = d * (1.49 * Math.min(1, (t/.8)**2) - .06*Math.sin(t*Math.PI*3));
+            tree.alpha = Math.min(1, (1-t)*4);
+            if (zone === "Deepwood") tree.tint = 0x99cdad;
+          } else if (n.kind === "rock" || n.kind === "ore" || isMineOre(n.kind)) {
+            // Separate painted fragments follow short, staggered ballistic arcs.
+            for (let j=0;j<5;j++) {
+              const side = [-1, .45, -.7, .15, 1][j];
+              const u = Math.min(1,t*(1+j*.04));
+              const texture = n.kind+"-shard-"+j;
+              textures[texture] ??= Texture.from(rockFragment(textures[n.kind].source.resource,j));
+              const fragment = draw(key+"-"+j,texture,{
+                x:n.x+side*u*45,
+                y:n.y-4*u*(1-u)*(17+(j%3)*9)+12*u
+              }, 54*(1-.42*u),"",false,false);
+              fragment.rotation = side*u*1.3;
+              fragment.alpha = Math.min(1, (1-u)*3);
+            }
+          } else {
+            const sprig = draw(key,n.kind,{x:n.x+d*14*t,y:n.y-74*t*(1-t)},
+              (n.kind==="reed"?52:handYield(n.kind)?30:39)*(1-.6*t),"",false,false);
+            sprig.rotation = d*t*.7;
+            sprig.alpha = 1-t;
+          }
+        }
         if (n.kind === "flintStone" || covered(w, n)) continue;
         const frame=depositFrame(n,w.t);
         if(n.kind==="reed"||n.kind==="fern"){
@@ -2259,22 +2342,13 @@ export async function scene(
         continue;
       }
       if (handYield(n.kind) && covered(w, n)) continue;
-      const skin =
-        n.kind === "tree" && zone === "Outskirts"
-          ? "autumn-maple"
-          : n.kind === "tree" && zone === "Willowfen"
-            ? "willow"
-            : n.kind;
+      const skin = pine ? "resin-pine" : resourceSkin(n.kind);
       const nodeSprite = draw(
         "n" + i,
         skin,
         n,
         n.kind === "tree"
-          ? grove &&
-            Math.abs(n.x - grove.x) < 252 &&
-            Math.abs(n.y - grove.y) < 115
-            ? 52
-            : (n.height ?? 146)
+          ? treeHeight(n)
           : n.kind === "reed"
             ? 52
             : n.kind === "fern"
@@ -2286,7 +2360,7 @@ export async function scene(
                 : n.kind === "mushroom" || n.kind === "herb"
                   ? 39
                   : 54,
-        n.kind,
+        waiting ? "" : n.kind,
       );
       // Keep depth anchored to the roots for the entire swing. Only opacity
       // changes when the player steps behind a resource, even before the click.
@@ -2320,7 +2394,7 @@ export async function scene(
         f => f.kind === "herb" && f.x === n.x && f.y === n.y && f.stage === "pollinated"
       );
       const prompt = targets.get(n) ?? (pollinated && dist(mouse,n)<39 ? "Pollinated herbs · +1 food" : "");
-      if (prompt && !edgeGuide(n.kind)) {
+      if (prompt && prompt!==resinPrompt && !edgeGuide(n.kind)) {
         // Keep the prompt above the player's head when mining from behind.
         const feet = poses.get(p.id) ?? p;
         let offset = nodeSprite.height + 10;
@@ -2338,9 +2412,29 @@ export async function scene(
         nodeSprite.tint = [0xf5e5af, 0xc5ecc6, 0xfff2c3, 0xe7f4cf][
           Math.abs(n.x) % 4
         ];
-      if (n.hits) {
-        const active = w.players.find((a) => !a.offline && a.harvest === i && a.anim > w.t);
-        if (active) nodeSprite.x += Math.sin((active.anim - w.t) * 1.6) * 2;
+      if (reaction && !fx.reduced.matches) {
+        const t = reaction.progress;
+        nodeSprite.x += reaction.direction * 4 * (1-t) * Math.cos(t*3*Math.PI);
+      }
+      if (pine && !waiting && !mode && !placing && !p.dead && resinAvailable(w,i) &&
+          (p.zone===p.name || !w.players.some(other=>other.name===p.zone))) {
+        // Paint at the trunk's depth, including its shake and fade. Only the
+        // inspection prompt belongs in the overlay above the canopy.
+        const key = "resin-" + i;
+        const lift = nodeSprite.height * 0.17;
+        const beads = draw(key, "resin-beads", {
+          x: nodeSprite.x, y: nodeSprite.y - lift,
+        }, nodeSprite.height * 0.15, "", false, false);
+        beads.anchor.set(0.5);
+        beads.zIndex = nodeSprite.zIndex + 0.01;
+        beads.alpha = nodeSprite.alpha;
+        const depth = pickDepth.get(nodeSprite);
+        if (depth !== undefined) pickDepth.set(beads, depth + 0.01);
+        // Preserve a finger-sized target, sorted with the other world hits.
+        hits.push({ a:n, k:key, sprite:beads, h:36/sy, width:36/sx });
+        const marker = tag("actcollect:"+key, resinPrompt, n, lift, "pine-beads", resinPrompt);
+        marker.style.pointerEvents = "none";
+        marker.dataset.tip = "Inspect resin · Leave the pine standing";
       }
     }
     w.prey.forEach((a, i) => {
@@ -2354,13 +2448,19 @@ export async function scene(
         (a.stride % cycle) / cycle,
         fx.reduced.matches,
       );
-      const animal = draw(key, pose.texture, a, rabbit ? 29 : 60, key, true);
+      const doe = !rabbit && !isBuck(a,i);
+      const texture = doe ? pose.texture.replace("deer","doe") : pose.texture;
+      const animal = draw(key, texture, a, rabbit ? 35 : 60, key, true);
+      if (!placing && (dist(mouse,a)<40 || selected?.k===key))
+        tag("act"+key,huntLabel(rabbit?"Rabbit":doe?"Doe":"Buck",a,a.stride>0 || a.fleeUntil>w.t),a,labelOffset(a,rabbit?48:70),"door");
+      else if(!placing && a.fleeUntil>w.t)
+        tag("alert"+key,"!",a,labelOffset(a,rabbit?48:70),"hunt");
       animal.scale.x *= pose.scaleX;
       // The body lifts while its shadow and depth stay at ground level.
       animal.anchor.y = 1 + pose.lift / animal.height;
     });
     const journalBounds = document.querySelector("aside")?.getBoundingClientRect();
-    doors(p).forEach((d, i) => {
+    doors(p,w).forEach((d, i) => {
       if (
         zone === "Crossroads" &&
         i >= 3 &&
@@ -2368,7 +2468,7 @@ export async function scene(
       )
         return;
       const key = "d" + i;
-      const name = place(d.kind);
+      const name = place(d.kind)+(crossingBlocked(w,p.zone,d.kind)?" · Bridge needed":"");
       const guided = exploring && d.kind === hint;
       if (indoor) {
         if (guided) return expeditionMarker(key, d, d, 7, name);
@@ -2380,13 +2480,13 @@ export async function scene(
         (hint === d.kind || (hint === "rescue" && d.kind === "Outskirts")));
       // Place the post on the shoulder. Keep the original simulation target
       // so travel, waypoints and returning companions use the same crossing.
-      const shoulder = gate ? 0 : 27;
-      const x = root.x + d.x * sx, y = root.y + (d.y - shoulder) * sy;
+      const post=gate?d:signPosition(w,p.zone,d);
+      const x=root.x+post.x*sx,y=root.y+post.y*sy;
       const size = Math.max(44, (gate ? 105 : 70) * sy);
       const near = dist(p, d) < 170 || p.focus === d.kind;
       const edge = x < 24 || x > innerWidth - 24 || y < 75 + size || y > innerHeight - 82;
       if (marked && edge) {
-        expeditionMarker(key, d, d, shoulder + 78, name);
+        expeditionMarker(key, d, d, 78, name);
         return;
       }
       if (marked) {
@@ -2396,10 +2496,12 @@ export async function scene(
         ring.width = 135 + 9 * glow;
         ring.zIndex = d.y - 1;
       }
-      const sign = tag(key + "-trail", name, d, shoulder,
+      const sign = tag(key + "-trail", name, d, 0,
         "door trail-sign " + (gate ? "walled" : zone) +
         (d.x < 0 ? " west" : "") + (marked ? " guided" : ""),
         (gate ? "" : art("trail-sign-" + zone)) + "<b>" + name + "</b>");
+      // Keep the travel hit target at the exit, but follow the fractional camera on the verge.
+      sign.style.transform = `translate(-50%,-100%) translate3d(${x}px,${y}px,0)`;
       liveSigns.add(sign);
       sign.style.setProperty("--post", Math.round(size) + "px");
       sign.style.setProperty("--light", String(1 - sun.darkness * 0.35));
@@ -2444,11 +2546,12 @@ export async function scene(
       if (placing) return;
       const engaged = showEnemyHealth(b, p, w.t);
       const hunt = hint === "hunt" && dist(b, p) < 235;
-      const volley = activeReward === "volley" && canShoot(p) && dist(b, p) <= bowRange;
-      if (!engaged && !hunt && !volley) return;
+      const volley = activeReward === "volley" && rangedWeapon(p)==="bow" && canShoot(p) && dist(b, p) <= bowRange;
+      const aiming = canShoot(p) && (dist(mouse,b)<38 || selected?.k===key);
+      if (!engaged && !hunt && !volley && !aiming) return;
       const label = tag(
         "act" + key,
-        engaged ? "Boar · Lv " + b.level + (b.threat ? " · " + b.threat.move : "")
+        aiming ? huntLabel("Boar",b,b.target>=0) : engaged ? "Boar · Lv " + b.level + (b.threat ? " · " + b.threat.move : "")
           : hunt ? "Hunt" : "Shoot",
         b,
         labelOffset(b, 56, 145),
@@ -2550,7 +2653,9 @@ export async function scene(
       if (owner?.underAttack) enemy.zIndex += 180;
       fx.recoil(enemy, m);
       if (m.threat) showThreat(m.threat, enemy);
-      if (!showEnemyHealth(m, p, w.t)) return;
+      const aiming = canShoot(p) && (dist(mouse,m)<38 || selected?.k===enemyKey);
+      const visible = showEnemyHealth(m,p,w.t);
+      if (!visible && !aiming) return;
       const name = m.species
         ? beasts[m.species][0]
         : m.kind === "npc3"
@@ -2562,14 +2667,14 @@ export async function scene(
               : "Slime";
       const label = tag(
         "act" + enemyKey,
-        name + " · Lv " + monsterLevel(m,w.t) + (m.threat ? " · " + m.threat.move : ""),
+        aiming ? huntLabel(name,m,false) : name + " · Lv " + monsterLevel(m,w.t) + (m.threat ? " · " + m.threat.move : ""),
         m,
         labelOffset(m, h + 10 + (enemy.anchor.y - 1) * enemy.height, 142),
         "enemy",
       );
       label.dataset.level = String(monsterLevel(m,w.t));
       label.dataset.enemy = enemyKey;
-      healthBar(label, m.hp, m.full ?? mobHealth(m.kind, m.level), m.visibleUntil![p.id]);
+      if (visible) healthBar(label, m.hp, m.full ?? mobHealth(m.kind, m.level), m.visibleUntil![p.id]);
     });
     for (const [key, start] of hinges)
       if (now - start > 0.45) hinges.delete(key);
@@ -2654,6 +2759,10 @@ export async function scene(
     }
     for (const a of w.players)
       if (!a.offline && a.zone === p.zone && a.roomId === p.roomId && !a.dead) {
+        // A new leader has a different body. Pan the camera, never slide the
+        // incoming avatar from the previous leader’s last position.
+        if (poseMembers.get(a.id)!==a.controlledCharacterId) poses.delete(a.id);
+        poseMembers.set(a.id,a.controlledCharacterId);
         const pose = poses.get(a.id) ?? {
           x: a.x,
           y: a.y,
@@ -2681,35 +2790,38 @@ export async function scene(
         const m = a.motion;
         const rolling = m.rollUntil > w.t,
           jumping = m.jumpUntil > w.t;
-        const working = a.craft && !a.craft.paused && !moving;
+        const dressing = a.activeCarcass ? nearbyCarcass(w,a) : undefined;
+        const portion = dressing?.portions.find(part => part.key === dressing.processing);
+        const weaving = a.craft ? undefined : a.buildings.find(b=>b.kind==="weaver" && b.industry?.manual && !b.industry.paused && b.industry.queue[0]?.key==="basket" && industryStatus(a,b)==="Working")?.industry?.queue[0];
+        const working = !moving && (portion || weaving || (a.craft && !a.craft.paused));
         const action = rolling
           ? "roll"
           : jumping
             ? "jump"
-            : a.anim > w.t
+            : a.resinStep ? "gather" : a.anim > w.t
               ? a.action
               : working
                 ? "craft"
                 : "";
         const step =
           moving && !action ? [1, 0, -1, 0][Math.floor(pose.stride) % 4] : 0;
-        const phase =
+        const phase = (!rolling && !jumping ? harvest.phase(a.id,a.anim,w.t) : undefined) ?? (
           action && a.anim > w.t && a.meleeUntil === a.anim && !rolling && !jumping
             ? fx.reduced.matches ? 4 : Math.max(0, Math.min(7, Math.floor((1-(a.anim-w.t)/meleeTicks(action))*8)))
             : action === "craft"
             ? fx.reduced.matches
               ? 3
-              : Math.floor(((a.craft!.elapsed % craftBeat) * 8) / craftBeat)
+              : Math.floor((((portion?.elapsed ?? weaving?.elapsed ?? a.craft!.elapsed) % craftBeat) * 8) / craftBeat)
             : action === "hammer"
               ? hammerPhase(w.t - a.cool + hammerTicks)
               : action === "axe" || action === "pickaxe"
                 ? Math.max(0, Math.floor((1 - (a.anim - w.t) / swingTicks) * 8))
-                : action
+                : a.resinStep ? (fx.reduced.matches ? 3 : Math.floor(w.t/2)%8) : action
                   ? Math.min(7, Math.max(0, 8 - (a.anim - w.t)))
-                  : 0;
+                  : 0);
         const frame: Frame = {
           action:
-            action === "craft" && a.craft?.id === "basket" ? "weave" : action,
+            action === "craft" && (portion || weaving || a.craft?.id === "basket") ? "weave" : action,
           step,
           phase,
           view: action && !jumping ? "side" : pose.dir,
@@ -2774,13 +2886,31 @@ export async function scene(
         }
       }
     let slot = 0;
+    for (const d of w.throws) {
+      if (d.zone!==p.zone || d.owner!==p.id || d.resident!==p.controlledCharacterId) continue;
+      const t = fx.reduced.matches ? 1 : Math.min(1, Math.max(0,(w.t-d.at)/6));
+      const at = {x:d.from.x+(d.x-d.from.x)*t, y:d.from.y+(d.y-d.from.y)*t-65*Math.sin(t*Math.PI)};
+      const key = "throw-"+d.id;
+      const s = draw(key,d.kind,at,d.kind==="spear"?43:22,"",false,false);
+      s.rotation = t===1 ? 0.42 : Math.atan2(d.y-d.from.y,d.x-d.from.x)+Math.PI/2;
+      if (w.t>=d.at+6) {
+        hits.push({a:d,k:key,h:36,width:34});
+        const label=recoveryLabel(d);
+        if (isPreferredThrow(p,d) && dist(p,d)<=540 && !placing && !mode)
+          expeditionMarker("act"+key,d,d,labelOffset(d,47,135),label);
+        else tag("act"+key,label,d,labelOffset(d,47,120),"quest-target");
+      }
+    }
+    // Only move the pickup's hit priority. Lowering the whole tree would also
+    // redirect clicks far from the drop, including clicks on its resin patch.
+    const scenery = w.drops.length ? hits.filter(h => h.sprite && (
+      Object.hasOwn(resources,h.k) || Object.hasOwn(plans,h.k) ||
+      h.k.startsWith("public-") || h.k==="traveler" || h.k.startsWith("work-") || h.k.startsWith("placed-") || h.k === "waystation"
+    )) : [];
     for (const d of w.drops) {
-      if (
-        d.zone !== p.zone ||
-        (d.roomId ?? 0) !== p.roomId ||
-        (d.owner !== undefined && d.owner !== p.id)
-      )
-        continue;
+      if (d.zone !== p.zone || (d.roomId ?? 0) !== p.roomId || !canPickUp(w,p,d)) continue;
+      const stage = harvest.dropStage(d.id);
+      if (stage === "pending") continue;
       const gear = d.kind === "gear" ? d.gear : undefined;
       if (gear) {
         const offset = labelOffset(d, 45, 200);
@@ -2791,11 +2921,36 @@ export async function scene(
           "Pick up " + gear.name + " · " + gear.rarity + " · Lv " + gear.level;
       }
       const small = "loose" in d && d.loose;
-      const carcass = d.kind === "hide" && d.carcass;
-      const prompt = targets.get(d) ?? (carcass ? "Harvest boar" : "");
+      const carcass = isCarcass(d);
+      if (carcass) {
+        // Keep the animal's footprint planted as it settles. Only ordinary
+        // loot gets a hovering icon and pulse.
+        const width = gameBodies[d.species][1];
+        const texture = carcassArt(d.species);
+        const height = width * textures[texture].height / textures[texture].width;
+        const remaining = fx.reduced.matches || d.fallenAt === undefined
+          ? 0 : Math.max(0, 1 - (w.t - d.fallenAt) / 7);
+        const shadow = draw("rest-shadow" + slot, "shadow",
+          {x:d.x, y:d.y + height * .08}, width * .19, "", false, false);
+        shadow.width = width * 1.03;
+        shadow.zIndex = -2000;
+        shadow.alpha = .7;
+        const body = draw("rest-body" + slot, texture, d, height, "", false, false);
+        body.zIndex = d.y + 1;
+        body.scale.y *= 1 + remaining * remaining * .42;
+        body.scale.x *= 1 - remaining * .12;
+        body.rotation = -.12 * remaining;
+        body.tint = d.species === "muskrat" ? 0xd5ced1 : d.species === "rabbit" ? 0xfff4ee : 0xffffff;
+        hits.push({a:d, k:"loot-" + d.id, h:Math.max(42, height + 7), width:Math.max(50, width + 6)});
+        tag("actloot-" + d.id, "Harvest " + d.species, d,
+          labelOffset(d, height + 4, 29 / sx, 29 / sy), "field-marker harvest-marker", art("flint-knife"));
+        slot++;
+        continue;
+      }
+      const prompt = targets.get(d);
       if (small && !prompt)
         tag("chip" + slot, "+" + d.amount + " " + d.kind, d, 31, "chip");
-      if (prompt) tag("actloot-" + d.id, prompt, d, 49, "quest-target");
+      if (prompt && (stage === "ready" || fx.reduced.matches)) tag("actloot-" + d.id, prompt, d, 49, "quest-target");
       const halo = draw(
         "halo" + slot,
         "halo",
@@ -2811,12 +2966,12 @@ export async function scene(
       halo.zIndex = d.y - 1;
       const icon = draw(
         "loot" + slot,
-        carcass ? "boar-carcass" : d.kind==="gear" && d.tool?.parts ? headTool[d.tool.parts.head.id]+"-"+d.tool.parts.cord.id : pickupSprite(d.source),
+        d.kind==="gear" && d.tool?.parts ? headTool[d.tool.parts.head.id]+"-"+d.tool.parts.cord.id : pickupSprite(d.source),
         {
           x: d.x,
           y: d.y - 4 + (fx.reduced.matches ? 0 : Math.sin(now * 3 + d.id) * 2),
         },
-        carcass ? 46 : small ? 23 : 32,
+        small ? 23 : 32,
         "",
         false,
         false,
@@ -2831,7 +2986,17 @@ export async function scene(
         }[d.gem];
       }
       icon.zIndex = d.y + (small ? 60 : 1);
-      hits.push({ a: d, k: "loot-" + d.id, h: 48, width: 56 });
+      // Use the actual painted silhouette, not the rectangular corners of
+      // the canopy. Fade every overlapping layer, including stacked trees.
+      const center = {x: d.x, y: d.y - 4 - icon.height / 2};
+      let pickupDepth = d.y;
+      for (const cover of scenery) {
+        const obstacle = cover.sprite!;
+        if (obstacle.zIndex <= d.y || !containsPoint(center,cover)) continue;
+        obstacle.alpha = Math.min(obstacle.alpha, 0.28);
+        pickupDepth = Math.max(pickupDepth, obstacle.zIndex + 0.1);
+      }
+      hits.push({ a: d, k: "loot-" + d.id, h: 48, width: 56, pickupDepth });
       slot++;
     }
     for (const player of w.players) {
@@ -2902,6 +3067,12 @@ export async function scene(
             .fill({color:tint,alpha:0.46}).stroke({color:bad?0xffb49e:0xfff5cc,width:1.7});
         }
       }
+    } else if(placing.startsWith("public-")){
+      const kind=placing.slice(7) as PublicKind;
+      const ghost=draw("ghost",publicAsset[kind],kind==="bridge"?bridgeSite:mouse,heights[kind]);
+      ghost.alpha=.8;
+      ghost.tint=publicPlacement(w,p,kind,mouse)?0xff6358:0xccffb0;
+      ghost.zIndex=1000;
     } else if (placing&&!placing.startsWith("light-")) {
       const [id, flip, move, free] = placing.split(":");
       const pt = indoor ? placement(mouse, free === "1") : mouse;
@@ -2943,9 +3114,13 @@ export async function scene(
       if (!live.has(k)) s.visible = false;
     });
     const priority = (h: (typeof hits)[number]) =>
-      h.sprite ? (pickDepth.get(h.sprite) ?? h.sprite.zIndex) : h.a.y;
+      h.sprite ? (pickDepth.get(h.sprite) ?? h.sprite.zIndex) : h.pickupDepth ?? h.a.y;
     hits.sort((a, b) => priority(a) - priority(b));
     const hover = hoveringEnemy && !placing && !mode ? hit(mouse) : undefined;
+    if (hover?.sprite && hover.k.startsWith("resin-")) {
+      hover.sprite.scale.set(hover.sprite.scale.x * 1.25);
+      tag("pine-tip", resinPrompt, hover.a, hover.a.y - hover.sprite.y + 20/sy, "pine-tip");
+    }
     if (hover?.sprite && /^(enemy|boar)-/.test(hover.k)) {
       const s = hover.sprite;
       warnings.ellipse(s.x, s.y, s.width * 0.52, s.width * 0.19)
@@ -2973,7 +3148,7 @@ export async function scene(
                   (!pick.k.startsWith("enemy-") && dist(o.a, pick.a) < 18)),
             );
         if (match) selected = match;
-        else if (!doors(p).some((d) => d.kind === pick.k)) resetTarget();
+        else if (!doors(p,w).some((d) => d.kind === pick.k)) resetTarget();
         if (selected)
           warnings
             .ellipse(selected.a.x, selected.a.y, 33, 14)
@@ -3034,13 +3209,14 @@ export async function scene(
     targets =
       build || tab || hero.dead
         ? new Map()
-        : questTargets(state, hero, quest.gather, !!quest.tool);
+        : questTargets(state, hero, quest.gather, !!quest.tool || quest.picture==="branch");
     w = state;
     p = hero;
     mode = tab;
     placing = build;
     flipPlan = flipped;
     zoom = z;
+    harvest.reset(hero.zone, state.t);
     for (const e of impacts)
       if (
         e.zone === hero.zone &&
@@ -3057,7 +3233,9 @@ export async function scene(
           };
         if (e.type === "latch")
           hinges.set(e.zone + "/" + e.x + "/" + e.y, performance.now() / 1000);
-        fx.burst(e);
+        if ((e.type === "harvest" || e.type === "pickup") && e.node !== undefined)
+          harvest.add({...e,node:e.node},state.t);
+        else fx.burst(e);
         if (e.type === "combat" || e.type === "hurt") showDamage(e);
       }
     const jobs = activeBadges(hero);
@@ -3065,6 +3243,13 @@ export async function scene(
     if (finished) jobs.push(finished);
     badges = jobs.map((job) => craftBadge(hero, job));
     for (const [i, b] of hero.buildings.entries()) {
+      const order=b.industry?.queue[0];
+      if(b.kind==="weaver" && order && !b.finished?.some(Boolean) && !badges.some(job=>job.site===b)){
+        const status=industryStatus(hero,b);
+        const badge=craftBadge(hero,{id:"basket",station:b.uid,progress:order.elapsed/industryRecipes.basket.ticks,
+          state:status==="Working"||status.endsWith(" · Crafting")?"working":"paused"});
+        badges.push({...badge,site:b,key:"weave-"+i});
+      }
       const ready = b.finished?.find((s) => s);
       if (!ready || badges.some((job) => job.site === b)) continue;
       const id = ready.id === "handcart" ? "cart" : ready.id;

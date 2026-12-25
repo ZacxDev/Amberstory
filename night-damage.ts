@@ -1,10 +1,12 @@
 import { dayTicks, daylightTicks } from "./clock.ts";
-import { hammerTicks, structureUid } from "./construction.ts";
+import { cancelUpgrades, hammerTicks, structureUid } from "./construction.ts";
 import { emit } from "./feedback.ts";
 import { recoverIndustry } from "./industry.ts";
+import { returnLoad } from "./craft-supply.ts";
+import { dropStationCraft } from "./craft-site.ts";
+import { returnBatch } from "./tanning.ts";
 import {
   available,
-  materials,
   roomFor,
   space,
   spend,
@@ -153,10 +155,7 @@ export function rubbleCommand(
     if (b.workItem) recoverItems(p, [b.workItem]);
     recoverItems(p, b.finished);
     recoverIndustry(p, b);
-    if (b.batch) {
-      const ready = w.t >= b.batch.ready;
-      p.storage[b.batch.sinew ? (ready ? "driedSinew" : "rawSinew") : (ready ? "leather" : "hide")]++;
-    }
+    returnBatch(p, b, w.t);
   }
   p.rubble.splice(i, 1);
   syncStorage(p);
@@ -169,13 +168,12 @@ export function rubbleCommand(
 function ruin(w: World, p: Player, b: Site) {
   p.buildings.splice(p.buildings.indexOf(b), 1);
   p.rubble.push(b);
+  // Nobody can deliver to rubble. Keep the order and hand back its materials.
+  if (b.industry?.queue[0]) returnLoad(p, b.industry.queue[0]);
   // Refund the current delivery of interrupted upgrades once.
   if (b.uid) {
-    for (const j of p.projects.filter((j) => j.upgrade === b.uid)) {
-      for (const k of materials) p.storage[k] += j.paid[k] ?? 0;
-      p.projects.splice(p.projects.indexOf(j), 1);
-    }
-    if (p.craft?.station === b.uid) p.craft = null;
+    cancelUpgrades(p, b.uid);
+    dropStationCraft(p, b.uid);
     if (p.cart.station === b.uid) {
       p.cart.job = "";
       p.cart.station = undefined;
@@ -272,7 +270,6 @@ export function repairTarget(p: Player, r: Point) {
 export function attackStructure(w: World, p: Player, m: Mob): boolean {
   if (
     p.offline ||
-    p.bot ||
     m.zone !== p.name ||
     m.hp <= 0 ||
     !nocturnal(m) ||

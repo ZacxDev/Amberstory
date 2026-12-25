@@ -1,4 +1,5 @@
 // A rescue is a detour, not a new assignment. Leave priorities and cargo intact.
+import { dayTicks,daylightTicks } from "./clock.ts";
 import { chargeResident } from "./character-control.ts";
 import { removeGathered } from "./companion-gather.ts";
 import { personalSlots } from "./exchanges.ts";
@@ -55,9 +56,9 @@ export function reviveMember(w: World, p: Player, id: number) {
   revive(w, p, r);
 }
 
-function cross(p: Player, r: Resident, to: string) {
+export function cross(w: World,p: Player, r: Resident, to: string) {
   const from = region(zoneOf(p, r));
-  const next = route(from, to)[1];
+  const next = route(from, to,undefined,w)[1];
   if (!next) return false;
   const door = trails[from].find((d) => region(d.kind) === next);
   const arrival = trails[next].find((d) => region(d.kind) === from);
@@ -74,7 +75,8 @@ function outdoors(p: Player, z: string) {
   return z === p.name || regions.some((k) => k !== "town" && k === z);
 }
 export function rescueDuty(w: World, p: Player, r: Resident): boolean {
-  if (!r.rescue || r.controlled || r.wounded || !r.hp || p.bot || p.offline)
+  if (p.bot && (w.t%dayTicks>=daylightTicks || p.underAttack)) return false;
+  if (!r.rescue || r.controlled || r.wounded || !r.hp || p.offline)
     return false;
   const from = zoneOf(p, r);
   if (!outdoors(p, from)) return false;
@@ -82,13 +84,13 @@ export function rescueDuty(w: World, p: Player, r: Resident): boolean {
   let target: Resident | undefined,
     best = Infinity;
   for (const other of crew) {
-    if (other.hp || other.controlled || other === r) continue;
+    if (other.hp || other.controlled || other === r || (p.bot && !other.assignment)) continue;
     const zone = zoneOf(p, other);
     if (!outdoors(p, zone)) continue;
     // Do not send an unescorted medic into a fight at the casualty.
     if (w.mobs.some((m) => m.hp > 0 && m.zone === zone && dist(m, other) < 180))
       continue;
-    const path = route(from, zone);
+    const path = route(from, zone,undefined,w);
     if (!path.length) continue;
     const cost = from === zone ? dist(r, other) : path.length * 10000;
     if (cost < best || (cost === best && target && other.id < target.id)) {
@@ -106,7 +108,7 @@ export function rescueDuty(w: World, p: Player, r: Resident): boolean {
     const free = bag.findIndex((s) => !s);
     if (free < 0) return false;
     r.status = "Fetching rescue food";
-    if (from !== p.name) return cross(p, r, p.name);
+    if (from !== p.name) return cross(w,p, r, p.name);
     syncStorage(p);
     const store = containers(p).find(
       (c) => c.uid && c.slots.some((s) => s?.id === "food"),
@@ -125,7 +127,7 @@ export function rescueDuty(w: World, p: Player, r: Resident): boolean {
   }
   r.status = "Rescuing " + target.name;
   const to = zoneOf(p, target);
-  if (from !== to) return cross(p, r, to);
+  if (from !== to) return cross(w,p, r, to);
   if (approach(p, r, target, interactionReach - 1)) {
     const i = slots.findIndex((s) => s?.id === "food" && s.amount > 0);
     if (!--slots[i]!.amount) slots[i] = null;

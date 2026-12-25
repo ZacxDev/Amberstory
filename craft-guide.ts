@@ -1,11 +1,12 @@
-import { bowCost } from "./workshop-parts.ts";
+import {arrowCost,arrowParts,partNames} from "./workshop-parts.ts";
+import { bowCost, partStation } from "./workshop-parts.ts";
 import { axeGuideGoal, type AxeSlot } from "./axe-guide.ts";
 import { assemblyCost, cords,toolNames } from "./axe-model.ts";
 import {Compass} from "lucide";
 import {icon} from "./icons";
 import { awaitingPickup } from "./craft-site.ts";
 import type { Cost } from "./construction.ts";
-import { flintDirection, plankGuidance } from "./journal.ts";
+import { looseDirection, plankGuidance } from "./journal.ts";
 import type { Goal } from "./field-book.ts";
 import { materialName, materials, available, atHome, type Material } from "./inventory.ts";
 import { isTool, catalog } from "./equipment.ts";
@@ -24,6 +25,7 @@ import { works, isWorks, type WorksKind } from "./works.ts";
 import { nextExit } from "./geography.ts";
 import type { Player } from "./world.ts";
 export type RecipeTarget = {
+  repair?:import("./maintenance").RepairTarget;
   assemblyTool?:import("./equipment.ts").Tool;
   axeSlot?: AxeSlot;
   name: string;
@@ -58,7 +60,8 @@ export function recipeTarget(
   if (key === "arrow")
     return {
       name: "Arrows",
-      cost: { wood: 1, fiber: 1 },
+      cost: arrowCost,
+      station:"bench",
       action: "craftArrows",
     };
   if (key === "bow")
@@ -79,7 +82,7 @@ export function recipeTarget(
       name: key === "spearhead" ? "Stone spearhead" : materialName(key),
       cost: p ? partCost(p, key) : partRecipes[key],
       action: "craftPart:" + key,
-      station: "bench",
+      station: partStation(key),
     };
   const id = forgeItems.find((k) => k === key);
   if (id)
@@ -163,6 +166,20 @@ export function recipeGoal(p: Player, target: RecipeTarget, w?: import("./world.
       tip=hint==="haft"?"Shape the "+head.name+" at the Hafting Bench, then collect it.":sub.tip;
       seekingOre=hint==="Willowfen" || sub.gather.some(k=>k==="tinOre"||k==="copperOre");
     }
+  } else if(missing.some(k=>Object.hasOwn(arrowParts,k))){
+    const k=missing.find(k=>Object.hasOwn(arrowParts,k)) as keyof typeof arrowParts;
+    const sub=recipeGoal(p,recipeTarget(k,p)!,w);
+    if(awaitingPickup(p,k)){hint="bench";tip="Collect "+partNames[k]+" from the bench tray.";}
+    else{hint=sub.hint;gather.push(...sub.gather);tip=hint==="bench"?"Make "+partNames[k]+" at the Carpenter’s Bench.":sub.tip;}
+  } else if(missing.includes("flightFeather")){
+    tip=p.tutorial.featherPending?"Collect Moss’s gift from Character.":"Collect feathers from a hunted bird. Moss also gives a feather with the bow.";
+    hint=p.tutorial.featherPending?"inventory":undefined;
+  } else if(missing.includes("flake")){
+    if(available(p,"flintStone")){hint="inventory";tip="Knap a flint flake in Character → Craft.";}
+    else {gather.push("flintStone");tip="Find a flint nodule on river gravel.";}
+  } else if (missing.includes("treeResin") && !missing.includes("spearhead") && !missing.includes("spearPoint")) {
+    if (toolError(p,"axe")) {hint = "inventory";tip="Equip a working axe to gather tree resin.";}
+    else {gather.push("treeResin");tip="Inspect amber beads on a pine, then loosen and collect the resin.";}
   } else if (missing.includes("pickHead") || missing.includes("hammerHead")) {
     const required=missing.includes("pickHead") ? 2 : 1;
     if(available(p,"stone") < required) gather.push("stone");
@@ -220,7 +237,7 @@ export function recipeGoal(p: Player, target: RecipeTarget, w?: import("./world.
       hint =
         p.zone === "Willowfen"
           ? undefined
-          : (nextExit(p.zone, "Willowfen") as Goal["hint"]);
+          : (nextExit(p.zone, "Willowfen",w) as Goal["hint"]);
       tip =
         ore === "tinOre"
           ? "Mine tin in eastern Willowfen with a pickaxe."
@@ -247,14 +264,16 @@ export function recipeGoal(p: Player, target: RecipeTarget, w?: import("./world.
       (k==="plank" || isPart(k)),
     )!;
     const partName=part === "spearhead" ? part : materialName(part).toLowerCase();
+    const at = partStation(part);
+    const place = at === "forge" ? "forge" : "Carpenter’s Bench";
     const inputs = recipeTarget(part, p)!.cost;
     const needed = materials.filter((k) => available(p, k) < (inputs[k] ?? 0));
     component = part;
     if (awaitingPickup(p, part)) {
-      hint = "bench";
-      tip = "Collect the " + partName + " from the Carpenter’s Bench tray.";
+      hint = at;
+      tip = "Collect the " + partName + " from the " + place + " tray.";
     } else if (p.craft?.id === part) {
-      hint = "bench";
+      hint = at;
       tip = "Stay idle until the " + partName + " is ready, then collect it.";
     } else if (part === "plank") {
       ({ hint, tip } = plankGuidance(p));
@@ -266,16 +285,16 @@ export function recipeGoal(p: Player, target: RecipeTarget, w?: import("./world.
         needed.join(" and ") +
         " to make " +
         partName +
-        " at the Carpenter’s Bench.";
+        " at the " + place + ".";
     } else {
-      hint = "bench";
-      tip = "Make and collect " + partName + " at the Carpenter’s Bench.";
+      hint = at;
+      tip = "Make and collect " + partName + " at the " + place + ".";
     }
   } else if (missing.includes("ore")) {
     if (toolError(p, "pickaxe"))
       tip = "Equip a working pickaxe to mine blue ore.";
     else if (!["Deepwood", "Ridge"].includes(p.zone)) {
-      hint = nextExit(p.zone, "Deepwood") as Goal["hint"];
+      hint = nextExit(p.zone, "Deepwood",w) as Goal["hint"];
       tip = "Follow the trail to the blue ore in Whisperwood.";
     }
   } else if (missing.includes("hide")) {
@@ -290,7 +309,7 @@ export function recipeGoal(p: Player, target: RecipeTarget, w?: import("./world.
       !seekingOre &&
       (!target.inspect || missing.length))
   ) {
-    hint = nextExit(p.zone, "town") as Goal["hint"];
+    hint = nextExit(p.zone, "town",w) as Goal["hint"];
     tip = "Follow the trail home for supplies.";
   }
   if (
@@ -301,12 +320,16 @@ export function recipeGoal(p: Player, target: RecipeTarget, w?: import("./world.
   )
     tip =
       "Pick grass for fiber and pebbles for stone. Follow the gold markers.";
-  if (w && gather.includes("flintStone")) {
-    const find = flintDirection(w,p);
+  const picked = (["flintStone", "fiber"] as const).find((k) => gather.includes(k));
+  if (w && picked) {
+    const find = looseDirection(w,p,picked);
+    // Several things can be gathered at home. Keep that tip while fiber is here.
+    if (picked === "flintStone" || p.zone !== p.name || !find.gather.length) {
     tip = find.tip;
     hint = find.hint;
     if (!find.gather.length || p.zone !== p.name)
       gather.splice(0,gather.length,...find.gather);
+    }
   }
   return {
     title: name,

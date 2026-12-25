@@ -1,7 +1,8 @@
 import { inspectionButton } from "./terrain-inspector";
 import { paintedName } from "./material-art";
 import {timeText,dayTicks,hourTicks} from "./clock";
-import {tick} from "./world";
+import {tick, note} from "./world";
+import {campaignList,campaignRun} from "./campaign-playtest";
 import {drain} from "./feedback";
 import { provinces } from "./field-data";
 import { roomArt } from "./rooms";
@@ -10,7 +11,7 @@ import { rarities, setNames, rollGear, type Rarity } from "./gear";
 import { firstFree, space } from "./inventory";
 import { gearStack, spawnTestChest } from "./treasure";
 import {
-  activeKey,
+  activeKey, exercise, finishedExercise,
   automaticPrefix,
   decodeRun,
   encodeRun,
@@ -37,11 +38,17 @@ function readActive() {
     }
 }
 
-export function startPlaytest(params: URLSearchParams) {
+let loadError="";
+export async function startPlaytest(params: URLSearchParams) {
   if (!params.has("playtest") || params.has("room")) return;
   const key = params.get("playtest")!;
   // A preset link starts a new test. A refresh resumes this slot.
   if (key) history.replaceState(null, "", "?playtest");
+  if (key==="worn-binding" || key==="preventive-binding" || key==="campaign") {
+    try { return await campaignRun(key==="campaign"?params.get("step")??"before-gather_axe":key); }
+    catch { loadError="Could not load that campaign checkpoint. The current test was kept."; }
+  }
+  if (key==="binding-practice")return preset("worn-binding");
   if (isScenario(key)) return preset(key);
   return readActive() ?? preset("fresh");
 }
@@ -68,9 +75,11 @@ export function playtestMenu(
     <p class="test-hint">Separate solo slot · Your campaign stays in its own save.</p>
     <div class="test-controls"></div>
     <details class="test-loot" hidden><summary>Loot controls</summary></details>
+    <div class="test-tabs" role="group" aria-label="Playtest type"></div>
+    <div class="campaign-list"></div>
     <div class="test-filter"><h3>Scenarios</h3><select aria-label="Scenario category"><option value="">All scenarios</option></select></div>
     <div class="test-presets"></div>
-    <h3>Checkpoints</h3>
+    <h3>Saved checkpoints</h3>
     <form><input aria-label="Checkpoint name" placeholder="Name this moment" required maxlength="48"><button>Save</button></form>
     <div class="test-files"></div>
     <div class="test-list"></div>
@@ -102,7 +111,7 @@ export function playtestMenu(
     if (run && !switching) write(activeKey, run);
   }
   function load(value: Run) {
-    if (!write(activeKey, value)) return;
+    if (switching || !write(activeKey, value)) return;
     switching = true;
     location.replace("?playtest");
   }
@@ -126,6 +135,7 @@ export function playtestMenu(
     );
     refreshControls();
     list();
+    selectCategory(category);
     document.body.append(box);
     box.showModal();
     box.scrollTop = 0;
@@ -156,12 +166,32 @@ export function playtestMenu(
     refreshControls();
     refreshBar();
   };
+  function runName(value:Run) {
+    if(!value.origin)return scenarios[value.scenario][0];
+    const {id,title}=value.origin;
+    if(id==="worn-binding")return "Replace a binding";
+    if(id==="preventive-binding")return "Preventative maintenance";
+    return (id.startsWith("after-")?"After · ":"Before · ")+title;
+  }
+  let loading = false;
+  async function launch(id:string,hash:string){
+    if(loading)return;
+    loading=true;
+    message("Loading checkpoint…");
+    try{
+      const next=await campaignRun(id,hash);
+      if(box.open)load(next);
+    }catch{message("Could not open this version of the checkpoint. Reload the game to refresh the campaign list.");}
+    finally{loading=false;}
+  }
   function refreshBar() {
     if (!run) return;
     const title = button("", open);
-    title.innerHTML =
-      icon(FlaskConical) + " PLAYTEST · " + scenarios[run.scenario][0];
-    title.dataset.tip = "Playtest menu (F8)";
+    title.innerHTML = icon(FlaskConical);
+    const label=document.createElement("span");
+    label.textContent="PLAYTEST · "+runName(run);
+    title.append(label);
+    title.dataset.tip = runName(run)+" · Playtest menu (F8)";
     const pause = button("", toggle);
     pause.innerHTML =
       icon(run.paused ? Play : Pause) +
@@ -178,7 +208,7 @@ export function playtestMenu(
       if (last)
         controls.append(
           button(
-            "Resume · " + scenarios[last.scenario][0],
+            "Resume · " + runName(last),
             () => load(last),
             "primary",
           ),
@@ -186,10 +216,14 @@ export function playtestMenu(
       return;
     }
     const summary = document.createElement("strong");
-    summary.textContent = scenarios[run.scenario][0] + " · "+timeText(run.world.t)+" · Tick " + run.world.t;
-    const restart = button("Restart", () => load(preset(run.scenario)));
+    summary.textContent = runName(run) + " · "+timeText(run.world.t)+" · Tick " + run.world.t;
+    const restart = button("Restart", () => run.origin ? launch(run.origin.id,run.origin.sourceHash) : load(preset(run.scenario)));
     restart.insertAdjacentHTML("afterbegin", icon(RotateCcw));
     controls.append(summary, restart, button("Return to main game", back));
+    if(exercise(run))controls.append(button("Continue story",()=>{
+      run.completed=true;
+      save(); box.close(); redraw();
+    }));
     const row = document.createElement("div");
     row.className = "test-clock";
     const advance = button("1 tick", () => {
@@ -315,28 +349,53 @@ export function playtestMenu(
   }
   const filter = box.querySelector<HTMLSelectElement>(".test-filter select")!;
   const groups = Object.entries(scenarioGroups);
+  const stress = new Set<string>(["fall-near","fall-away","fall-all","night-watch","last-stand","large","hunger","breach","raid","crowded-sites","exhaustion","busy-day"]);
+  const categories = ["Campaign","Feature tests","Stress tests"] as const;
+  type Category = typeof categories[number];
+  let category:Category = !run || run.origin || run.scenario==="fresh" ? "Campaign" : stress.has(run.scenario)?"Stress tests":"Feature tests";
+  const campaign = find(".campaign-list");
+  const tabs = find(".test-tabs");
+  for(const name of categories) tabs.append(button(name,()=>selectCategory(name)));
+  function selectCategory(next:Category) {
+    category=next;
+    for(const b of tabs.querySelectorAll("button")) b.setAttribute("aria-pressed",String(b.textContent===next));
+    const story=category==="Campaign";
+    campaign.hidden=!story;
+    find(".test-filter").hidden=story;
+    find(".test-presets").hidden=story;
+    if(story){
+      if(!campaign.querySelector("details"))void campaignList(campaign,launch);
+      return;
+    }
+    filter.replaceChildren(new Option("All scenarios",""));
+    for(const [name,keys] of groups){
+      const count=keys.filter(k=>stress.has(k)===(category==="Stress tests")).length;
+      if(count)filter.add(new Option(name+" ("+count+")",name));
+    }
+    listPresets();
+  }
   const listPresets = () => {
     const grid = find(".test-presets");
     grid.replaceChildren();
     for (const [group, keys] of groups) {
       if (filter.value && group !== filter.value) continue;
+      const entries=keys.filter(k=>stress.has(k)===(category==="Stress tests"));
+      if (!entries.length)continue;
       const heading = document.createElement("h4");
       heading.textContent = group;
       grid.append(heading);
-      for (const key of keys) {
+      for (const key of entries) {
         const [name, tip, sprite] = scenarios[key];
         const b = button("", () => load(preset(key)));
         b.dataset.scenario = key;
-        b.innerHTML = `<img alt="" src="/art/${paintedName(roomArt(sprite))}.webp"><span><b>${name}</b><small>${tip}</small></span>`;
+        b.innerHTML = `<img alt="" src="/art/${paintedName(roomArt(sprite))}.webp"><span><b>${key==="worn-binding"?"Binding practice":name}</b><small>${tip}</small></span>`;
         if (key === (run?.scenario ?? "fresh")) b.classList.add("featured");
         grid.append(b);
       }
     }
   };
-  for (const [group, keys] of groups)
-    filter.add(new Option(group + " (" + keys.length + ")", group));
   filter.onchange = listPresets;
-  listPresets();
+  if(loadError)setTimeout(()=>{ open(); message(loadError); },0);
   const form = box.querySelector("form")!;
   const input = form.querySelector("input")!;
   form.hidden = !run;
@@ -428,7 +487,7 @@ export function playtestMenu(
         list();
         message(
           "Imported " +
-            scenarios[saved.scenario][0] +
+            runName(saved) +
             " at tick " +
             saved.world.t +
             ". Select Load to play.",
@@ -445,6 +504,11 @@ export function playtestMenu(
   let previous = run && milestones(run.world);
   function observe() {
     if (!run || !previous || switching) return;
+    if(!run.completed && finishedExercise(run)){
+      run.completed=true;
+      note(run.world,run.world.players[0],"Playtest complete · Your adventure continues");
+      save();
+    }
     const next = milestones(run.world);
     for (const name of Object.keys(next) as (keyof typeof next)[]) {
       if (next[name] && !previous[name]) write(automaticPrefix + name, run);

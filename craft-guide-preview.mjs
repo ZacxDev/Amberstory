@@ -1,3 +1,4 @@
+import { beginPart, holdPart } from "./component-preview-helper.mjs";
 import { chromium } from "playwright";
 import { chromePath } from "./scripts/browser.mjs";
 import assert from "node:assert/strict";
@@ -65,19 +66,22 @@ try {
   }
   await click("viewRecipe");
   for(const key of ["hammerHead","plantCord"]){
-    await click("makeComponent:"+key+":1");
-    await page.locator('[data-op="pauseCraft"]').waitFor();
-    await page.locator('[data-op="pauseCraft"]').waitFor({state:"hidden"});
+    await holdPart(page,"makeComponent:"+key+":1",async () => {
+      const active = page.locator('[data-op="holdComponent:'+key+'"]').first();
+      await active.waitFor();
+      await active.waitFor({state:"hidden"});
+    });
   }
   await page
     .locator('.guided-recipe [data-op="craftTool:hammer"]:enabled')
     .waitFor();
-  await click("craftTool:hammer");
+  const release = await beginPart(page,"craftTool:hammer");
 
   await page.locator(".gathering-guide").waitFor({ state: "detached" });
   await page.locator(".craft-status").waitFor();
   for (let n = 0; n < 100 && (await state()).craft; n++)
     await page.waitForTimeout(120);
+  await release();
   assert.ok((await state()).bag.some((s) => s?.id === "hammer"));
 
   const run = preset("build"),

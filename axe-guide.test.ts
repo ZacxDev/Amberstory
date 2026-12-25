@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { axeGuide } from "./axe-guide.ts";
-import { recipeGoal } from "./craft-guide.ts";
+import { recipeGoal, recipeTarget } from "./craft-guide.ts";
 import { questTargets } from "./journal.ts";
-import { site, world } from "./world.ts";
+import { restoreWorld, site, world } from "./world.ts";
 
 test("axe guides point to hand supplies then reopen the requested slot without claiming rewards", () => {
   const w = world(),
@@ -41,7 +41,46 @@ test("batch counts include only accessible storage and local personal drops", ()
   assert.equal(goal().hint, "inventory");
   p.zone = "Outskirts";
   assert.equal(goal().steps[0].current, 2);
-  assert.equal(goal().hint, "Home");
+  // The Maplewilds have grass of their own. Willowfen does not.
+  assert.deepEqual([goal().hint, goal().gather], [undefined, ["fiber"]]);
+  p.zone = "Willowfen";
+  assert.deepEqual([goal().hint, goal().gather], ["Home", []]);
+});
+
+test("cut grass sends every fiber guide to the Maplewilds, then to the daily supplies", () => {
+  const w = world(5174),
+    p = w.players[0];
+  p.customized = true;
+  const cut = (zone: string) => {
+    for (const n of w.nodes)
+      if (n.zone === zone && n.kind === "grass") Object.assign(n, { ready: w.t + 72000, hits: 1 });
+  };
+  const goals = () => [axeGuide("fiber", 2)!, recipeTarget("binding", p)!].map((t) => recipeGoal(p, t, w));
+  for (const g of goals()) assert.notEqual(g.hint, "Outskirts");
+  cut(p.name);
+  for (const g of goals()) {
+    assert.equal(g.hint, "Outskirts");
+    assert.match(g.tip, /Maplewilds/);
+  }
+  p.zone = "Outskirts";
+  for (const g of goals()) assert.deepEqual(g.gather, ["fiber"]);
+  assert.equal(w.nodes.filter((n) => n.zone === "Outskirts" && n.kind === "grass").length, 10);
+  cut("Outskirts");
+  p.zone = p.name;
+  for (const g of goals()) {
+    assert.match(g.tip, /free supplies at home/);
+    assert.ok(!g.gather.includes("fiber"));
+  }
+});
+
+test("a save from before the Maplewilds grass gains it without moving a deposit", () => {
+  const w = world(5174);
+  const before = w.nodes.slice(0, -10);
+  assert.ok(w.nodes.slice(-10).every((n) => n.kind === "grass" && n.zone === "Outskirts"));
+  const old = JSON.parse(JSON.stringify({ ...w, nodes: before }));
+  const loaded = restoreWorld(old);
+  assert.deepEqual(loaded.nodes.slice(0, -10), JSON.parse(JSON.stringify(before)));
+  assert.deepEqual(loaded.nodes.slice(-10), w.nodes.slice(-10));
 });
 
 test("sinew guide follows the player's carcass, drying batch and collected output", () => {

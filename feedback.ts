@@ -1,7 +1,12 @@
 import type { World, Point, Drop, Resource } from "./world.ts";
 
+type HarvestTiming = {
+  node?: number;
+  drop?: number;
+  swing?: { player:number; start:number; end:number; direction:number };
+};
 export type Impact = Point & { zone: string; owner?: number } & (
-    | {
+    | HarvestTiming & {
         type: "harvest";
         source: Resource;
         final: boolean;
@@ -19,7 +24,7 @@ export type Impact = Point & { zone: string; owner?: number } & (
     | { type: "arrow"; to: Point }
     | { type: "latch"; player: number }
     | { type: "treasure"; player: number }
-    | { type: "pickup"; source: Drop["source"] | "honeycomb"; player: number }
+    | HarvestTiming & { type: "pickup"; source: Drop["source"] | "honeycomb"; player: number }
     | {
         type: "combat";
         source: string;

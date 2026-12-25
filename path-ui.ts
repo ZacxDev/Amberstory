@@ -1,7 +1,7 @@
 import { terrainAt } from "./terrain";
 import { Eraser, Undo2, Check, MoveHorizontal } from "lucide";
 import { art, icon } from "./icons";
-import { pathCenter, pathId, pathBonus, type Surface } from "./paths";
+import { pathsFor, pathCenter, pathId, pathBonus, type Surface } from "./paths";
 import { previewPath, cobbleUnlocked, type Brush } from "./path-build";
 import { strokeSegment } from "./path-stroke";
 import { keyHint } from "./controls";
@@ -10,7 +10,7 @@ import type { World, Player, Point } from "./world";
 import "./path-ui.css";
 
 export const pathLink = () =>
-  `<button class="lighting-link path-link" data-op="paths" aria-label="Paths">${art("trail-sign-town")}Paths <small>Dirt · Cobblestone</small></button>`;
+  `<button class="lighting-link path-link" data-op="paths" aria-label="Paths">${art("trail-sign-town")}Paths</button>`;
 
 type Session = {
   world: () => World;
@@ -88,6 +88,11 @@ function select(choice: string) {
     session.close();
     return;
   }
+  if (
+    session.player().zone !== session.player().name &&
+    (choice === "undo" || choice === "erase")
+  )
+    return;
   if (choice === "undo") {
     const { pathUndo: undo } = session.player();
     if (!undo) return;
@@ -139,14 +144,17 @@ function preview(w: World, p: Player) {
   for (const b of brushes)
     button(b).setAttribute("aria-pressed", String(brush === b));
   button("line").setAttribute("aria-pressed", String(line));
-  button("undo").disabled = !p.pathUndo;
+  const regional = p.zone !== p.name;
+  button("undo").disabled = regional || !p.pathUndo;
+  button("erase").disabled = regional;
   const unlocked = cobbleUnlocked(p);
   button("cobble").setAttribute("aria-disabled", String(!unlocked));
-  const surface = p.paths[cursor];
+  const map = pathsFor(w, p.zone);
+  const surface = map[cursor];
   const speed = (wheels: boolean) =>
-    Math.round(100 * (pathBonus(p.paths, pathCenter(cursor), wheels) - 1));
+    Math.round(100 * (pathBonus(map, pathCenter(cursor), wheels) - 1));
   const tile = pathCenter(cursor);
-  const ground = terrainAt(p.name, tile.x, tile.y, w.terrain);
+  const ground = terrainAt(p.zone, tile.x, tile.y, w.terrain);
   const label = surface
     ? `${names[surface]} · Walk +${speed(false)}% · Wheels +${speed(true)}%`
     : cursor < 0
@@ -169,7 +177,11 @@ function preview(w: World, p: Player) {
             ? "Cobblestone · Walk +15% · Wheels +60%"
             : "Drag to lay dirt. Paint beside a path to widen it.";
   const detail = stroke ? (line ? "Straight line" : "Freehand") : label;
-  const header = detail + " · " + (p.stone + p.storage.stone) + " stone";
+  const header =
+    detail +
+    " · " +
+    (p.stone + (regional ? 0 : p.storage.stone)) +
+    (regional ? " carried stone · Shared roads" : " stone");
   if (stats.textContent !== header) stats.textContent = header;
   const count = changes.length + " tile" + (changes.length === 1 ? "" : "s");
   const quote =
@@ -180,7 +192,7 @@ function preview(w: World, p: Player) {
     performance.now() < until
       ? message
       : cursor < 0
-        ? "Point at town ground."
+        ? "Point at dry ground."
         : reason ||
           (blocked.length
             ? quote + " · " + blocked.length + " blocked"
@@ -280,9 +292,11 @@ function press(action: Action, controller: boolean) {
   else if (action === "pickup") select("line");
   else if (action === "inventory") select("undo");
   else if (action === "previous" || action === "next") {
-    const list = cobbleUnlocked(session.player())
-      ? brushes
-      : brushes.filter((b) => b !== "cobble");
+    const list = brushes.filter(
+      (b) =>
+        !button(b).disabled &&
+        (b !== "cobble" || cobbleUnlocked(session!.player())),
+    );
     select(
       list[
         (list.indexOf(brush) + (action === "previous" ? -1 : 1) + list.length) %

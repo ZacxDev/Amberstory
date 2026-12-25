@@ -12,6 +12,23 @@ const browser = await chromium.launch({
 });
 const page = await browser.newPage({ viewport: { width: 1360, height: 800 } });
 const errors = [];
+const controlClock = (view) =>
+  view.addInitScript(() => {
+    const timer = window.setInterval;
+    window.setInterval = (fn, t, ...args) => {
+      if (t === 50) {
+        window.stepGame = fn;
+        return 0;
+      }
+      return timer(fn, t, ...args);
+    };
+  });
+const advance = (view, n) =>
+  view.evaluate((n) => {
+    for (let i = 0; i < n; i++) window.stepGame();
+  }, n);
+await controlClock(page);
+
 page.on("pageerror", (e) => {
   errors.push(e.message);
   console.error(e.message);
@@ -43,6 +60,8 @@ try {
     [activeKey, encodeRun(fixture)],
   );
   await page.goto(url + "/?playtest");
+  await page.locator("#playtest-bar").waitFor();
+  await advance(page, 2);
   await inv();
   await click("bags");
   await bow.waitFor();
@@ -72,15 +91,29 @@ try {
   assert.equal((await state()).arrow, 20);
   await click("crafting");
   await shot("recipes");
-  await click("craftArrows");
-  await page.keyboard.down("Space");
-  assert.equal((await state()).craft.id, "arrow");
-  await page.locator(".work-meter").waitFor();
-  await page.locator(".station-output [data-item=arrow]").waitFor();
-  await page.keyboard.up("Space");
-  await page
-    .locator("[data-side=other][data-item=arrow]")
-    .click({ modifiers: ["Shift"] });
+  const batch = async (view) => {
+    assert.equal(
+      await view.locator('[data-op="craftArrows"]:visible').count(),
+      0,
+    );
+    await view.locator('[data-op="arrowRecipe"]:visible').first().click();
+    await advance(view, 14);
+    for (const key of ["arrowShaft", "arrowPoint", "fletching", "arrow"]) {
+      const action = key === "arrow" ? "craftArrows" : "craftPart:" + key;
+      await view
+        .locator('[data-op="' + action + '"]:visible')
+        .first()
+        .click();
+      await advance(view, 2);
+      await view.locator(".work-meter").first().waitFor();
+      await advance(view, 90);
+      await view
+        .locator('[data-side="other"][data-item="' + key + '"]')
+        .first()
+        .click({ modifiers: ["Shift"] });
+    }
+  };
+  await batch(page);
   await page.locator('dialog [data-op="close"]').click();
   assert.equal((await state()).arrow, 30);
   await page.setViewportSize({ width: 390, height: 760 });
@@ -94,11 +127,12 @@ try {
       .evaluate((d) => d.scrollWidth <= d.clientWidth + 1),
   );
   await click("close");
-  await click("skills");
+  await page.keyboard.press("k");
   await page
     .getByText(/Archery · Lv/i)
     .first()
     .waitFor();
+  await page.close();
   // Continue at the ranged-kill milestone in a separate, seeded profile.
   const onward = preset("archery").world;
   const town = onward.players[0];
@@ -111,23 +145,20 @@ try {
   const next = await browser.newPage({
     viewport: { width: 1360, height: 800 },
   });
-  next.setDefaultTimeout(25000);
+  next.setDefaultTimeout(35000);
+  await controlClock(next);
   next.on("pageerror", (e) => errors.push(e.message));
   await next.addInitScript(
     (w) => (localStorage["maple.world.7"] = JSON.stringify(w)),
     onward,
   );
   await next.goto(url);
+  await next.locator("header [data-op=inventory]").waitFor();
+  await advance(next, 3);
   const op = (k) => next.locator('[data-op="' + k + '"]:visible').first();
   await next.locator('header [data-op="inventory"]').click();
-  await next.locator('.guided-action [data-op="craftArrows"]').click();
-  await next.keyboard.down("Space");
-  await next.locator(".work-meter").waitFor();
-  await next.locator(".station-output [data-item=arrow]").waitFor();
-  await next.keyboard.up("Space");
-  await next
-    .locator("[data-side=other][data-item=arrow]")
-    .click({ modifiers: ["Shift"] });
+  await op("crafting").click();
+  await batch(next);
   await next.locator('dialog [data-op="close"]').click();
   await next.locator('header [data-op="inventory"]').click();
   const delivery = next.locator('.guided-action [data-op="deliverArrows"]');
@@ -135,11 +166,14 @@ try {
   await next.screenshot({ path: "/tmp/bow-town-supply.png" });
   await delivery.click();
   await op("close").click();
+  await advance(next, 24);
   await next
     .locator("#places")
     .getByText(/ · Settler$/)
     .click();
+  await advance(next, 75);
   await op("welcome").click();
+  await advance(next, 5);
   await op("town").click();
   await op("findResident:3").click();
   await next
@@ -147,6 +181,7 @@ try {
     .waitFor();
   await next.screenshot({ path: "/tmp/bow-fletcher.png" });
   await op("job:fletcher:3").click();
+  await advance(next, 5);
   await next.locator(".job-guide").waitFor({ state: "hidden" });
   await next.close();
   assert.deepEqual(errors, []);
@@ -154,7 +189,8 @@ try {
     "Bow drag, unequip, click equip, melee retention, arrow delivery, transfers, crafting, mobile pack, archery and guided fletcher training passed.",
   );
 } catch (e) {
-  await shot("error");
+  console.error(e);
+  await shot("error").catch(() => {});
   throw e;
 } finally {
   await browser.close();

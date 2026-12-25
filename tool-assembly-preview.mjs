@@ -1,3 +1,4 @@
+import { holdPart } from "./component-preview-helper.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { chromePath } from "./scripts/browser.mjs";
@@ -22,6 +23,7 @@ try {
     Object.assign(run.world.players[0], {
       wood: 4,
       flintStone: 2,
+      treeResin:1,
       stone: 3,
       fiber: 8,
     });
@@ -70,19 +72,19 @@ try {
       const assemble = "craftTool:" + tool;
       assert.ok(await op(assemble).isDisabled());
       if (tool === "axe" || tool === "spear") {
-        await click("makeComponent:flake:1");
-        await advance(40);
+        await holdPart(page,"makeComponent:flake:1",()=>advance(40),phone);
       }
-      await click("makeComponent:" + head + ":1");
-      assert.equal((await advance(60))[head], 1);
+      assert.equal((await holdPart(page,"makeComponent:"+head+":1",()=>advance(60),phone))[head], 1);
       assert.ok(await op(assemble).isDisabled());
-      await click("makeComponent:plantCord:1");
-      await advance(60);
+      await holdPart(page,"makeComponent:plantCord:1",()=>advance(60),phone);
       await page.screenshot({
         path: "/tmp/assembled-" + tool + "-" + phone + ".png",
       });
-      await click(assemble);
-      const ready = await advance(60);
+      // Releasing a hold must not open the picker or select another binding.
+      assert.equal(await page.locator(".component-picker[open]").count(), 0);
+      assert.equal(await page.locator(".axe-plan").getAttribute("data-axe-cord"), "plantCord");
+      assert.ok(await op(assemble).isEnabled());
+      const ready = await holdPart(page,assemble,()=>advance(60),phone);
       assert.equal(ready[head] + ready.plantCord, 0);
       await press(page.locator('.axe-result [data-op^="equip:"]'));
       const p = await advance(1);

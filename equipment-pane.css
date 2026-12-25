@@ -274,7 +274,7 @@
   }
 }
 
-.melee-selector, .weapon-skill {
+:is(.melee-selector,.ranged-selector), .weapon-skill {
   display: flex;
   align-items: center;
   gap: 5px;
@@ -282,8 +282,8 @@
   margin: 7px 0;
   font-size: 12px;
 }
-.melee-selector b {margin-right: auto}
-.melee-selector button {
+:is(.melee-selector,.ranged-selector) b {margin-right: auto}
+:is(.melee-selector,.ranged-selector) button {
   display: inline-grid;
   place-items: center;
   margin: 0;
@@ -294,12 +294,12 @@
   border: 2px solid #92613c;
   border-radius: 9px;
 }
-.melee-selector button[aria-pressed=true] {
+:is(.melee-selector,.ranged-selector) button[aria-pressed=true] {
   background: #486539;
   border-color: #e9b653;
   outline: 1px solid #664222;
 }
-.melee-selector button img, .weapon-skill > img {
+:is(.melee-selector,.ranged-selector) button img, .weapon-skill > img {
   width: 26px;
   height: 26px;
   object-fit: contain;

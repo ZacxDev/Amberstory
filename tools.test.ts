@@ -224,7 +224,7 @@ test("a swing costs one use, cooldown costs none, and an unequipped axe cancels 
   assert.equal(p.crafted.axe, true);
 });
 
-test("three idle seconds craft once, with work beats, interruption and save recovery", () => {
+test("three held seconds assemble once, with work beats, interruption and save recovery", () => {
   let w = world(),
     p = w.players[0];
   Object.assign(p, { customized: true, wood: 1, axeHead: 1, plantCord: 1 });
@@ -255,6 +255,9 @@ test("three idle seconds craft once, with work beats, interruption and save reco
   w = restoreWorld(JSON.parse(JSON.stringify(w)));
   p = w.players[0];
   assert.equal(p.craft?.elapsed, 20);
+  advance(20);
+  assert.equal(p.craft?.elapsed, 20);
+  command(w,p,{op:"holdComponent",key:"axe"});
   for (let i = 0; i < 100 && p.craft && p.craft.elapsed < 59; i++) tick(w);
   assert.equal(p.craft?.elapsed, 59);
   assert.deepEqual(sounds(), [false, false, false]);
@@ -266,6 +269,7 @@ test("three idle seconds craft once, with work beats, interruption and save reco
   tick(w, new Set([1]));
   setPresence(w,new Set([0]));
   assert.equal(p.craft?.elapsed, 59);
+  command(w,p,{op:"holdComponent",key:"axe"});
   tick(w, new Set([0]));
   assert.equal(p.craft, null);
   assert.equal(p.wood + p.axeHead + p.plantCord, 0);

@@ -1,4 +1,4 @@
-import { bowCost } from "./workshop-parts.ts";
+import { arrowCost, bowCost } from "./workshop-parts.ts";
 import { startEscort } from "./escort.ts";
 import {
   craftSite,
@@ -35,6 +35,7 @@ export const tutorialState = (legacy = false) => ({
   fletcherId: -1,
   bowPending: false,
   arrowsPending: 0,
+  featherPending: false,
   delivered: 0,
 });
 export const mossCamp = { x: 260, y: 192 };
@@ -47,14 +48,16 @@ function claimGift(p: Player) {
   const n = Math.min(t.arrowsPending, roomFor(p, "arrow"));
   p.arrow += n;
   t.arrowsPending -= n;
+  if(t.featherPending && roomFor(p,"flightFeather")){ p.flightFeather++; t.featherPending=false; }
 }
 export function rescueVictory(w: World, p: Player) {
   if ("rescue" in p.questHistory) return;
   p.tutorial.bowPending = true;
   p.tutorial.arrowsPending = 20;
+  p.tutorial.featherPending=true;
   claimGift(p);
   completeQuest(w, p, "rescue");
-  note(w, p, "Moss shared a bow, 20 arrows and the arrow recipe · Press I");
+  note(w, p, "Moss shared a bow, 20 arrows, a feather and the arrow recipe · Press I");
 }
 export function mossReason(p: Player) {
   if (p.rescue.phase !== "saved" || p.tutorial.mossId >= 0)
@@ -62,7 +65,7 @@ export function mossReason(p: Player) {
   return housing(p) <= p.residents.length ? "Provide a free bed" : "";
 }
 const costs = {
-  arrow: { wood: 1, fiber: 1, leather: 0 },
+  arrow: arrowCost,
   bow: bowCost,
 };
 export function ownsBow(p: Player) {
@@ -83,6 +86,7 @@ export function arrowReason(p: Player, id: "arrow" | "bow" = "arrow") {
     return "Return home with a workbench";
   if (id === "bow" && ownsBow(p))
     return "You already own a bow";
+  if(id==="arrow" && outputReason(p,id))return outputReason(p,id);
   const c = costs[id];
   if (
     Object.entries(c).some(([k,n])=>available(p,k as import("./inventory.ts").Material)<n)

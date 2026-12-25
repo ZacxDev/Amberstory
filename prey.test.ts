@@ -43,7 +43,7 @@ test("rabbits and deer idle, move in both directions and face their stride", () 
   }
 });
 
-test("old saves gain wildlife, and clicking startles only local animals without attacking", () => {
+test("old saves gain wildlife, and unarmed clicks startle only local animals without attacking", () => {
   const saved = JSON.parse(JSON.stringify(world()));
   delete saved.prey;
   const w = restoreWorld(saved);

@@ -1,3 +1,4 @@
+import {publicAsset,publicTitle} from "./public-works";
 import { workCrew } from "./residents";
 import { settlementArt } from "./settlement";
 import { isMineOre, surveyedVeins } from "./mining";
@@ -7,7 +8,7 @@ import { dens, beasts } from "./field-data";
 import { postSite, postLabels, remembers } from "./regional";
 import { art, icon } from "./icons";
 import { MapPin, Flag, Navigation, ScrollText } from "lucide";
-import { valley, regions, region, route, type Region } from "./geography";
+import { bridgeOpen, valley, regions, region, route, type Region } from "./geography";
 import { residentPortrait } from "./resident-ui";
 import { locations, treasures } from "./treasure";
 import { contacts } from "./rooms";
@@ -26,7 +27,7 @@ export function atlasPanel(w: World, p: Player, quest: Quest, extras: string) {
     known = (id: Region) => visible.includes(id),
     to = known(atlas.selected) ? atlas.selected : here,
     area = valley[to];
-  const path = route(here, to, visible);
+  const path = route(here, to, visible,w);
   const at = (key: Region, pt?: Point) => {
     const { x, y } = valley[key];
     return (
@@ -109,6 +110,11 @@ export function atlasPanel(w: World, p: Player, quest: Quest, extras: string) {
       false,
     ),
   );
+  for(const site of w.publicWorks.sites){
+    if(site.owner!==p.id && (region(site.zone)==="town"||!["stall","bridge"].includes(site.kind)))continue;
+    landmark(region(site.zone), publicAsset[site.kind],
+      publicTitle[site.kind]+(site.rubble?" · Ruined":!site.built?" · In progress":" · "+site.hp+"/"+site.maxHP+" HP"),site);
+  }
   if (p.cart.built && !p.cart.hitched)
     landmark(
       region(p.cart.zone),
@@ -121,7 +127,7 @@ export function atlasPanel(w: World, p: Player, quest: Quest, extras: string) {
       landmark(
         region(r.escort?.zone??p.name),
         r.hp ? "kit-arrows" : "mushroom",
-        r.name + (r.hp ? " · Walking" : " · Downed"),
+        r.name + (r.hp ? " · "+(r.assignment?r.status:"Walking") : " · Downed"),
         r,
       );
   for (const c of w.chests)
@@ -256,6 +262,7 @@ export function atlasPanel(w: World, p: Player, quest: Quest, extras: string) {
     area.name +
     "</h3><p>" +
     area.text +
+    (to==="Crossroads"||to==="Willowfen"&&known("Crossroads") ? (bridgeOpen(w)?" · Southern bridge open":" · Southern bridge unfinished. Build it at King’s Crossing or travel via Home Vale."):"") +
     "</p>" +
     (to === quest.zone ? "<b>◆ " + quest.goal.title + "</b>" : "") +
     '<div class="map-actions">' +

@@ -84,7 +84,7 @@ try {
   await page.reload();
   await page.getByRole("button", { name: "Open rack", exact: true }).click();
   await step(10);
-  await op("loadHide").click();
+  await page.locator('.pack-pane [data-item="hide"]').first().click({modifiers:["Shift"]});
   await step(1);
   await page.locator(".tanning-tray progress").waitFor();
   await shot("tanning");

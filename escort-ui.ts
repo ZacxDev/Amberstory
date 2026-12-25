@@ -9,19 +9,19 @@ import { doors, type Player } from "./world";
 import { revivalFood } from "./escort";
 import "./escort.css";
 
-export function escortDestination(p: Player, r: Resident) {
+export function escortDestination(p: Player, r: Resident,w?:import("./world").World) {
   const zone = r.escort?.zone;
   if (!zone) return;
   if (zone === p.zone)
     return { at: r, key: (r.hp ? "escort-" : "revive-") + r.id };
-  const kind = nextExit(p.zone, zone);
-  const door = doors(p).find((d) => d.kind === kind);
+  const kind = nextExit(p.zone, zone,w);
+  const door = doors(p,w).find((d) => d.kind === kind);
   if (door) return { at: door, key: kind };
 }
 
 export function escortPanel(p: Player, map = false) {
   const rows = p.residents.flatMap((r) => {
-    if (!r.escort || (!map && r.companion)) return [];
+    if (!r.escort || (!map && (r.companion || (r.assignment && r.hp)))) return [];
     const zone = r.escort.zone;
     if (map && !explored(p, region(zone))) return [];
     const hp = r.hp + " / 100 HP";
@@ -34,7 +34,7 @@ export function escortPanel(p: Player, map = false) {
     const cost = r.hp ? "" : art("mushroom") + " × " + revivalFood;
     const location = zone === p.name ? "Home" : place(zone);
     const details = map
-      ? `<small>${r.hp ? (r.companion ? "Companion" : "Walking home") : "Downed · Bring food"} · ${Math.round(r.x)}, ${Math.round(r.y)}</small>`
+      ? `<small>${r.hp ? (r.assignment?r.status:r.companion ? "Companion" : "Walking home") : "Downed · Bring food"} · ${Math.round(r.x)}, ${Math.round(r.y)}</small>`
       : "";
     return [
       `<button data-op="escort:${r.id}" class="escort-row${r.hp ? "" : " downed"}" aria-label="${action} · ${location} · ${hp}">

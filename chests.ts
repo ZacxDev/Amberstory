@@ -1,7 +1,7 @@
 import { wagonItem } from "./inventory.ts";
 import { catalog, isTool, type Condition, type Item } from "./equipment.ts";
 import { gems, randomLoot, type Gem } from "./gear.ts";
-import { capacity, space, isMaterial, maxStack, type Stack } from "./inventory.ts";
+import { capacity, space, isMaterial, validAmount, maxStack, type Stack } from "./inventory.ts";
 import { gatheringQuests } from "./quest-rewards.ts";
 import { emit } from "./feedback.ts";
 import { skillProgress } from "./progression.ts";
@@ -223,7 +223,7 @@ export function chestCommand(w: World, p: Player, c: Command) {
     i < 0 ||
     !Number.isSafeInteger(x) ||
     x < -1 ||
-    !Number.isSafeInteger(y) ||
+    !validAmount((c.op === "putLoot" ? p.bag : chest.slots)[i]?.id ?? "", y) ||
     y < 0
   )
     return true;
@@ -300,7 +300,7 @@ export function validSlots(
 ) {
   return slots.every((s) => {
     if (s === null) return true;
-    if (!s || !Number.isSafeInteger(s.amount) || s.amount <= 0) return false;
+    if (!s || !validAmount(s.id,s.amount) || s.amount <= 0) return false;
     if (isSpecial(s)) return validSpecial(s);
     if (isMaterial(s.id))
       return !s.gear && !s.tool && s.amount <= maxStack(s.id);

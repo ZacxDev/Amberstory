@@ -133,10 +133,12 @@ function run(seed: number, scenario: Case, headBreak = false) {
       const key = toolHeads[scenario];
       craft(key);
       command(w, p, { op: "serviceTool", key: scenario + ":" + key });
+      wait("Fit component", () => !p.toolCondition[scenario]?.service);
       const handleBroken = tool.parts.handle.hp === 0;
       if (handleBroken) {
         gather("wood");
         command(w, p, { op: "serviceTool", key: scenario + ":wood" });
+        wait("Fit component", () => !p.toolCondition[scenario]?.service);
       }
       if (toolError(p, scenario) || p[key] || tool.parts.cord.hp !== cord)
         throw new Blocked("Tool still unusable or part wear lost");
@@ -158,6 +160,7 @@ function run(seed: number, scenario: Case, headBreak = false) {
     gather("fiber");
     craft("plantCord");
     command(w, p, { op: "serviceTool", key: scenario + ":plantCord" });
+    wait("Fit component", () => !p.toolCondition[scenario]?.service);
     if (
       toolError(p, scenario) ||
       p.plantCord ||

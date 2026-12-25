@@ -155,9 +155,9 @@ try {
     });
     await page.locator('.damage-number.incoming[data-damage="12"]').waitFor();
     assert.equal(await page.locator(".enemy-health:visible").count(), 0);
-    await page.keyboard.down("Space");
+    await page.keyboard.down("e");
     await page.evaluate(() => window.advance());
-    await page.keyboard.up("Space");
+    await page.keyboard.up("e");
     await page.locator('.enemy-health[data-level="3"]').waitFor();
     await page.locator('.damage-number.outgoing[data-damage="10"]').waitFor();
     await page.screenshot({

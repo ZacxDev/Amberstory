@@ -69,12 +69,12 @@ try {
     stopped.projects[0].progress,
   );
   await tier("tierHammer").focus();
-  await page.keyboard.down("Space");
+  await page.keyboard.down("e");
   await page
     .locator(".bench-summary")
     .getByText(/Tier 2/)
     .waitFor({ timeout: 60000 });
-  await page.keyboard.up("Space");
+  await page.keyboard.up("e");
   const completed = await snapshot();
   assert.equal(completed.projects.length, 0);
   const b = completed.buildings.find((b) => b.kind === "bench");

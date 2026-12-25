@@ -2,6 +2,7 @@ import { inTent, tentPoint } from "./tent.ts";
 import { emit } from "./feedback.ts";
 import type { Player, Point, World } from "./world.ts";
 import { skillStep } from "./progression.ts";
+import { bridgeOpen, bridgeSite } from "./geography.ts";
 import { onLand } from "./terrain.ts";
 export const rollTicks = 9,
   jumpTicks = 14;
@@ -21,11 +22,27 @@ export function fitness(p: Player) {
     height: 48 + training * 1.5,
   };
 }
-export function destination(p: Player, x: number, y: number) {
+export function crossingLand(w: World, p: Player, x: number, y: number) {
+  if (p.zone !== "Crossroads" || y < bridgeSite.y || !bridgeOpen(w))
+    return onLand(x, y);
+  // Keep steering and rolls on the timber deck, including the far bank.
+  if (
+    Math.abs(x - bridgeSite.x) <= 44 ||
+    (Math.abs(p.x - bridgeSite.x) <= 44 && p.y > onLand(p.x, p.y).y)
+  )
+    return {
+      x: Math.max(bridgeSite.x - 44, Math.min(x, bridgeSite.x + 44)),
+      y: Math.min(617, y),
+    };
+  return onLand(x, y);
+}
+export function destination(p: Player, x: number, y: number, w?: World) {
   if (inTent(p)) return tentPoint(x, y);
   return p.zone.includes("/")
     ? { x: Math.min(458, Math.max(-458, x)), y: Math.min(316, Math.max(30, y)) }
-    : onLand(x, y);
+    : w
+      ? crossingLand(w, p, x, y)
+      : onLand(x, y);
 }
 export function direction(x: number, y: number): Point {
   const length = Math.hypot(x, y * 1.45);
@@ -80,7 +97,7 @@ export function rollStep(w: World, p: Player) {
   const distance = 12 + 13 * Math.sin(Math.PI * t);
   Object.assign(
     p,
-    destination(p, p.x + roll.x * distance, p.y + roll.y * distance),
+    destination(p, p.x + roll.x * distance, p.y + roll.y * distance, w),
   );
   p.motion.dir = roll;
 }

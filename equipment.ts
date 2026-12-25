@@ -1,9 +1,10 @@
+import { toolNames } from "./axe-model.ts";
 import type { Look } from "./appearance.ts";
 export const toolSlots = ["axe", "pickaxe", "hammer", "spear"] as const;
 export type Tool = (typeof toolSlots)[number];
 export const isTool = (id: string): id is Tool =>
   toolSlots.some((tool) => tool === id);
-export type Condition = { hp: number; reinforced: boolean; woven?: true; parts?: import("./axe-model.ts").AxeParts };
+export type Condition = { hp: number; reinforced: boolean; woven?: true; parts?: import("./axe-model.ts").AxeParts; service?: { key: string; elapsed: number } };
 export const clothingSlots = [
   "hat",
   "accessory",
@@ -25,10 +26,10 @@ function piece(
 }
 export const catalog = {
   bow: piece("ranged", "Moss’s bow", 0, 0),
-  axe: piece("axe", "Stone axe", 0, 0),
-  pickaxe: piece("pickaxe", "Stone pickaxe", 0, 0),
-  hammer: piece("hammer", "Stone hammer", 0, 0),
-  spear: piece("spear", "Hunting spear", 0, 0),
+  axe: piece("axe", toolNames.axe, 0, 0),
+  pickaxe: piece("pickaxe", toolNames.pickaxe, 0, 0),
+  hammer: piece("hammer", toolNames.hammer, 0, 0),
+  spear: piece("spear", toolNames.spear, 0, 0),
   club: piece("spear", "Stone club", 0, 0),
   flail: piece("spear", "Stone flail", 0, 0),
   beanie: piece("hat", "Cream beanie", 0, 4),

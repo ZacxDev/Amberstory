@@ -76,7 +76,7 @@ export function editor() {
       preview.toDataURL() +
       '"></div><div>' +
       rows +
-      '</div></div><div class="finish"><small>Manage clothing and hats in Inventory (I).</small><button data-op="wear">Save look</button></div>';
+      '</div></div><div class="finish"><small>Manage clothing and hats in Character (I).</small><button data-op="wear">Save look</button></div>';
   }
   return {
     open(look: Look, current?: Equipped) {

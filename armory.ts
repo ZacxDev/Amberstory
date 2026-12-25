@@ -276,6 +276,8 @@ const training: Record<Skill, string[]> = {
   beekeeping: [], // No resident apiary job yet.
   combat: ["guard", "archer"],
   archery: ["archer"],
+  throwing: ["throwing"],
+  hunting: ["hunting"], processing: ["processing"],
   looting: ["food", "fiber"],
   carrying: ["wood", "stone", "food", "farm", "fiber", "build"],
   fitness: [

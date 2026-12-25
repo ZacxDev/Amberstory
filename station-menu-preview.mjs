@@ -69,7 +69,7 @@ try {
       await page.mouse.move(1, 1);
     }
     await op("craftPart:binding").click();
-    await page.keyboard.down("Space");
+    await page.keyboard.down("e");
     await step(22);
     const meter = page.locator(".work-meter");
     await meter.waitFor();
@@ -95,7 +95,7 @@ try {
         .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
     );
     await step(45);
-    await page.keyboard.up("Space");
+    await page.keyboard.up("e");
     await page.locator(".station-output [data-item=binding]").waitFor();
     assert.match(await head.innerText(), /Lv 2/);
     const perk = head.locator(".station-benefits");
@@ -104,12 +104,12 @@ try {
     else await perk.hover();
     await shot("level");
     await op("saw").click();
-    await page.keyboard.down("Space");
+    await page.keyboard.down("e");
     await step(32);
     await meter.scrollIntoViewIfNeeded();
     await shot("split");
     assert.ok(await meter.locator("img[src$='avatar-axe.webp']").count());
-    await page.keyboard.up("Space");
+    await page.keyboard.up("e");
     await page.locator('[data-op^="industryCancel:"]').first().click();
     await step(2);
     const state = await page.evaluate(

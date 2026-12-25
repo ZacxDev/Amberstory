@@ -1053,5 +1053,26 @@
       "size": "184x184",
       "top": 1786
     }
+  ],
+  "game-meat.png": [
+    { "names": ["rawMeat"], "size": "192x192" }
+  ],
+  "resting-game.png": [
+    { "names": ["fox-rest", "muskrat-rest"], "size": "240x240" },
+    { "names": ["hare-rest", "goat-rest"], "size": "240x240" }
+  ],
+  "pine-resin.png": [
+    { "names": ["resin-pine", "treeResin"], "size": "328x328" },
+    { "names": ["resin-bark", "resin-beads"], "size": "300x300" }
+  ],
+  "hunting.png": [
+    {"names":["doe0","doe1","doe2","doe3"],"size":"240x240","frame":"295x280"},
+    {"names":["bone","raw-antler","feather","squirrel-rest"],"size":"192x192","top":328},
+    {"names":["buck-rest","deer-rest","otter-rest","marmot-rest"],"size":"240x240","top":645},
+    {"names":["bluebird-rest","duck-rest","heron-rest","turtle-rest"],"size":"240x240","top":958}
+  ],
+  "hunting-small.png": [
+    {"names":["chipmunk-rest","pigeon-rest","frog-rest"],"size":"240x240"},
+    {"names":["owl-rest","eagle-rest","rabbit-rest"],"size":"240x240"}
   ]
 }

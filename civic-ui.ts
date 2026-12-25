@@ -1,3 +1,5 @@
+import {partBars,wearLevel} from "./maintenance";
+import { isTool } from "./equipment";
 import { axeIcon } from "./axe-art";
 import { recipePicture } from "./recipe-preview.ts";
 import { stationTicks } from "./station-xp";
@@ -165,7 +167,7 @@ export const workNotes: Record<Job, string> = {
   lamp:"Tends fixtures with stored wood and lamp oil · Rechecks before dusk",
   build: "Builds projects, then repairs damage",
   repair: "Requires a working hammer and stored wood",
-  craft: "Fills delegated workshop orders from town storage",
+  craft: "Fetches local supplies and works on unattended orders",
   plank: "Splits wood with an axe or uses an installed saw",
   leather: "Tans hides",
   guard: "Patrols with a spear",
@@ -381,7 +383,7 @@ function defense(p: Player, btn: Button) {
     <div class="civic-line">${art("kit-arrows")}<div><b>Stored · ${p.arrows}</b><small>Stock target · ${count(p, "fletcher")} fletchers</small></div>
     ${counter(btn, "arrow target", "arrowTarget:", p.arrowTarget, 0, 2000, 10)}
     </div>
-    <small>10 arrows per 1 wood + 1 fiber · Workbench</small>`
+    <small>10 arrows per set of shafts, points, fletching, fiber and resin · Carpenter’s Bench</small>`
         : ""
     }
 
@@ -504,6 +506,10 @@ export function residentKit(
   thumb: Thumb,
   guided = false,
 ) {
+  const upkeep = (item:StockItem, slot:string) => {
+    if (!("amount" in item) || !item.tool?.parts || !isTool(item.id))return "";
+    return `<button class="kit-maintain" data-wear="${wearLevel(item.id,item.tool)}" data-op="residentRepair:${item.id}:${r.id}:${slot}">${partBars(item.tool.parts)}${item.tool.hp?"Components":"Worn out"}</button>`;
+  };
   const backup = backupInUse(r);
   const stats = kitStats(r, backup);
   const away = r.companion && r.escort?.zone !== p.name ? "Bring your companion home to change equipment" : atHome(p) ? "" : "Return home to manage equipment";
@@ -515,7 +521,7 @@ export function residentKit(
       ${metric("Range", stats.range)}
       ${metric("Work", Math.round(100 * stats.work) + "%")}
     </div>
-    ${r.priorityTool ? `<div class="priority-tool">${itemLabel(r.priorityTool, thumb)}<b>In use · ${r.companion?"Companion":workerJobs[r.job]}</b></div>` : ""}
+    ${r.priorityTool ? `<div class="priority-tool">${itemLabel(r.priorityTool, thumb)}${upkeep(r.priorityTool,"priority")}<b>In use · ${r.companion?"Companion":workerJobs[r.job]}</b></div>` : ""}
     <div class="kit-slots">
     ${kitSlots
       .map((slot) => {
@@ -542,7 +548,7 @@ export function residentKit(
         return `<div class="kit-slot${item || basket ? " equipped" : ""}" data-kit-slot="${slot}">
         <div class="kit-side">
           <b>${label}</b>
-          ${item ? itemLabel(item, thumb) : basket ? "" : "<small>Empty</small>"}
+          ${item ? itemLabel(item, thumb)+upkeep(item,slot) : basket ? "" : "<small>Empty</small>"}
         </div>
         ${basket}
         <div class="kit-ops">${lock}${release}</div>

@@ -47,9 +47,9 @@ export const profiles: Profile[] = [
     id: "explorer",
     title: "Explorer",
     scope: "alternative",
-    policy: { tour: true, diplomacy: "neutral", challenge: false },
+    policy: { tour: true, diplomacy: "neutral", challenge: false, rescue:"beforeTower" },
     intent:
-      "Visit every region before fortifying. Keep both neighbors neutral and avoid voluntary raids.",
+      "Visit every region before fortifying. Help Moss before the quarry trip. Keep both neighbors neutral and avoid voluntary raids.",
     question:
       "What does early exploration change compared with the settlement builder?",
   },

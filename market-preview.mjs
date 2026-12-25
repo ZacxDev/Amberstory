@@ -49,6 +49,10 @@ try {
   let hero = await read();
   assert.equal(hero.cart.freight.stone, 10);
   assert.equal(hero.gold, p.gold - 10);
+  await button("fieldImport:flintStone").click();
+  hero = await read();
+  assert.equal(hero.flintStone, p.flintStone + 3);
+  assert.equal(hero.gold, p.gold - 22);
   await shot("loaded");
   await button("close").click();
   await page.reload();
@@ -61,7 +65,7 @@ try {
   await button("fieldSell:stone").click();
   hero = await read();
   assert.equal(hero.stone, p.stone);
-  assert.equal(hero.gold, p.gold - 5);
+  assert.equal(hero.gold, p.gold - 17);
   await shot("phone");
   assert.deepEqual(errors, []);
   console.log(

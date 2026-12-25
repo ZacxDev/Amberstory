@@ -17,11 +17,11 @@ test("split timber needs a working axe throughout and spends once at the origina
     p = w.players[0];
   const bench = woodworkingBench(p)!;
   const initial = p.wood + p.storage.wood;
-  p.toolCondition.axe!.hp = 0;
+  p.toolCondition.axe!.hp = p.toolCondition.axe!.parts!.cord.hp = 0;
   command(w, p, { op: "saw" });
   command(w, p, { op: "craftHeld", i: 1 });
   assert.equal(Boolean(p.craft), false);
-  p.toolCondition.axe!.hp = 1;
+  p.toolCondition.axe!.hp = p.toolCondition.axe!.parts!.cord.hp = 1;
   command(w, p, { op: "saw" });
   command(w, p, { op: "craftHeld", i: 1 });
   advance(w, 20);
@@ -54,6 +54,7 @@ test("copper axes split the same batch twice as quickly", () => {
   const w = preset("splitting").world,
     p = w.players[0];
   p.wornGear.axe = craftedGear(p, "axe", "copper");
+  p.toolCondition.axe = {hp:100,reinforced:false};
   command(w, p, { op: "saw" });
   command(w, p, { op: "craftHeld", i: 1 });
   advance(w, craftTicks / 2 - 1);
@@ -76,9 +77,9 @@ test("installing a bronze saw requires bronze knowledge, working hammer and loca
   delete p.questHistory.firstBronze;
   install();
   p.questHistory.firstBronze = w.t;
-  p.toolCondition.hammer!.hp = 0;
+  p.toolCondition.hammer!.hp = p.toolCondition.hammer!.parts!.cord.hp = 0;
   install();
-  p.toolCondition.hammer!.hp = 2;
+  p.toolCondition.hammer!.hp = p.toolCondition.hammer!.parts!.cord.hp = 2;
   assert.deepEqual(stock(), [wood, bronze]);
   assert.equal(workerTool("plank", p), "axe");
   install();
@@ -89,7 +90,7 @@ test("installing a bronze saw requires bronze knowledge, working hammer and loca
   assert.equal(woodworkingBench(p), bench);
   assert.equal(workerTool("plank", p), undefined);
   assert.ok("bronzeSaw" in p.questHistory);
-  p.toolCondition.axe!.hp = 0;
+  p.toolCondition.axe!.hp = p.toolCondition.axe!.parts!.cord.hp = 0;
   p.activeWorkshop = other.uid;
   command(w, p, { op: "saw" });
   command(w, p, { op: "craftHeld", i: 1 });

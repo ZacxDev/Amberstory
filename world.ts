@@ -1,3 +1,10 @@
+import {newPublicWorks,publicCommand,tickPublicWorks,publicBlocked,publicAction,publicFootprint,crossingStep,crossingLand,crossingBlocked,crossingExit,restorePublicWorks} from "./public-works.ts";
+import {travelerAt,newCommerce,commerceCommand,tickCommerce,restoreCommerce} from "./commerce.ts";
+import {staffCommand,restoreStaff} from "./regional-staff.ts";
+import { followSpears, nearestRecovery } from "./thrown.ts";
+import { inspectPine, closePine, startResin, tickResin, restoreResin, type ResinSpot } from "./pine-resin.ts";
+import { isCarcass, openCarcass, processCarcass, restoreCarcasses, stopProcessing, tickProcessing, type Portion, type Species as CarcassSpecies } from "./carcass.ts";
+import {startCampCraft} from "./camp-cooking.ts";
 import { characterCommand,succession,founderId } from "./character-control.ts";
 import { reviveMember } from "./rescue-control.ts";
 import { emptyParts,type WorkshopPart } from "./workshop-parts.ts";
@@ -12,21 +19,21 @@ import {pathId,defaultPaths, pathBonus, pathsFor, type PathMap, type PathUndo} f
 import { freezeTowns, setPresence, tradeCommand, visiting } from "./multiplayer.ts";
 import { working } from "./activity.ts";
 import {wearIssuedSpear,equippedMelee, isHaftWeapon, restoreWeapons, weaponState, weaponDamage, swingProfile, meleeImpact} from "./weapons.ts";
-import { pauseCraft } from "./active-craft.ts";
+import { pauseCraft, holdComponent, releaseLoom } from "./active-craft.ts";
 import { awardStation } from "./station-xp.ts";
 import { woodwork } from "./woodworking.ts";
 import {miningNodes,isMineOre,flintWorkplace} from "./mining.ts";
-import {handoffWork,industryCommand,tickIndustry,type IndustryState} from "./industry.ts";
+import {handoffWork,industryCommand,retireBenchForging,tickIndustry,type IndustryState} from "./industry.ts";
 import {beforeSleepTick,afterSleepTick,restState,restoreRest,tickRest,sleepCommand} from "./sleep.ts";
 import {rates,dayTicks,daylightTicks} from "./clock.ts";
 import {aidResident,finishWatch,type Watch} from "./night-report.ts";
 import {killXP} from "./night.ts";
 import {newLighting,restoreLighting,lightingCommand,tickLighting,conflictsWithLight} from "./lighting.ts";
-import { resources, maturityTicks, expeditionYield } from "./resource-calendar.ts";
+import { resources, maturityTicks, expeditionYield, flintReturn, harvestReady } from "./resource-calendar.ts";
 import { dens, type Species } from "./field-data.ts";
 import {
   rememberSets,
-  newHabitats,
+  huntAnimal, newHabitats,
   newField,
   makeDen,
   restoreField,
@@ -40,7 +47,7 @@ import {
   encounterDamage,
   fieldPace,
 } from "./regional.ts";
-import { names, trails, regions } from "./geography.ts";
+import { names, trails, regions, settlementTrails } from "./geography.ts";
 import { partyCommand } from "./party.ts";
 import { awardDefense } from "./companion-combat.ts";
 import { attackEscort, interceptCompanion, reviveEscort } from "./escort.ts";
@@ -61,7 +68,7 @@ import {
   cartPace,
 } from "./cart.ts";
 import { coversNode, overlaps, buildingWidth } from "./footprints.ts";
-import { outskirtsNodes, weavingNodes } from "./weaving-data.ts";
+import { outskirtsGrass, outskirtsNodes, weavingNodes } from "./weaving-data.ts";
 import { weavingCommand } from "./weaving.ts";
 import {
   dismantleCamp,
@@ -77,9 +84,9 @@ import {
   tutorialCommand,
   mossCamp,
 } from "./tutorial.ts";
-import { rescueState, tickRescue, enemiesFor } from "./rescue.ts";
+import { rescueState, restoreRescue, tickRescue, enemiesFor } from "./rescue.ts";
 import { attack as attackBoar } from "./wildlife.ts";
-import { hasBow, canShoot, bowRange, rangedHit } from "./archery.ts";
+import { canShoot, rangedRange, rangedHit, toggleWeapon, readyWeapon, recoverThrow, improvisedHit, improvisedMelee, validThrows, type Thrown } from "./archery.ts";
 import { recordDelivery } from "./inventory.ts";
 import {
   townState,
@@ -137,7 +144,7 @@ import {
 import { enemyLevel, revealEnemy, fight, pushAway, type Threat } from "./combat.ts";
 import { type Output, restockTicks } from "./production.ts";
 import { useRack, type Batch } from "./tanning.ts";
-import { spawnPrey, startle, tickPrey } from "./prey.ts";
+import { spawnPrey, tickPrey } from "./prey.ts";
 import {
   counterBoar,
   encounter,
@@ -185,7 +192,7 @@ import {
 } from "./raids.ts";
 export { schedule };
 import {
-  craftTool, axeCommand,
+  craftTool, axeCommand, tickService, stopService,
   tickCraft,
   toolError,
   wearTool,
@@ -217,7 +224,7 @@ import {
   roomFor,
   subtract,
   maxStack,
-  isMaterial,
+  isMaterial, validAmount,
   type Stack,
   capacity,
   emptyStock,
@@ -231,7 +238,7 @@ import {
   hasStorage,
   type Material,
 } from "./inventory.ts";
-import { emit } from "./feedback.ts";
+import { emit, type Impact } from "./feedback.ts";
 import {
   contacts,
   specialists,
@@ -265,6 +272,7 @@ export type Site = Point & {
   raidDamage?: number;
 };
 export type Mob = Point & {
+  stolen?:{owner:number;stack:import("./inventory.ts").Stack};
   // Supplied by the room server so a press can follow a mob across snapshots.
   networkId?: number;
   species?: Species;
@@ -327,7 +335,7 @@ export const exits: Record<string, Site[]> = {
   ...trails,
   Crossroads: [
     ...trails.Crossroads,
-    ...names.map((n, i) => site(n, i % 2 ? 320 : -320, i < 2 ? -125 : 130)),
+    ...settlementTrails,
   ],
   tent: [site("Outside", 0, tent.exit)],
   indoor: [site("Outside", 0, 296)],
@@ -380,6 +388,7 @@ export function player(
     gold: bot ? 45 : 0,
     loss: "",
     invulnerable: 0,
+    handoverUntil: 0,
     poisonTicks: 0,
     dead: false,
     wall: 0,
@@ -389,7 +398,11 @@ export function player(
     attacker: "",
     nextRaid: 0,
     specialists: bot ? specialists.filter(a=>a.kind!=="flint").map((a) => a.kind) : ([] as string[]),
+    activePublic: 0,
     interaction: "",
+    activeCarcass: 0,
+    activePine: undefined as number | undefined,
+    resinStep: undefined as "loosen"|"collect"|undefined,
     interacted: 0,
     restock: {} as Record<string, number>,
     savings: 0,
@@ -409,6 +422,10 @@ export function player(
     axeHead: 0, pickHead:0,hammerHead:0,spearPoint:0,
     plantCord: 0,
     rawSinew: 0,
+    bone: 0, antler: 0, flightFeather: 0, branch: 0, pebble: 0,
+    rawMeat: 0,
+    huntingKnife: 0,
+    treeResin: 0,
     driedSinew: 0,
     sinewCord: 0,
     ...emptyParts(),
@@ -461,6 +478,8 @@ export function player(
     customized: bot,
     skills: {
       fitness: 0,
+      throwing: 0,
+      hunting: 0, processing: 0,
       archery: 0,
       looting: 0,
       logging: 0,
@@ -526,6 +545,7 @@ export type Drop = Point & {
           | "flake"
           | "pickHead" | "hammerHead" | "spearPoint" | "axeHead"
           | "plantCord"
+          | "bone" | "antler" | "raw-antler" | "flightFeather" | "feather" | "rawMeat" | "flint-knife" | "sap" | "treeResin"
           | "rawSinew"
           | "driedSinew"
           | "sinewCord"
@@ -540,6 +560,10 @@ export type Drop = Point & {
           | "leather"
           | "plank";
         carcass?: true;
+        fallenAt?: number;
+        species?: CarcassSpecies;
+        portions?: Portion[];
+        processing?: Portion["key"];
         returned?: boolean;
         credited?: boolean;
         loose?: boolean;
@@ -710,6 +734,8 @@ export function world(seed?: number, campaign = false, geography?: TerrainState)
   for (const zone of names)
     for(const [x,y] of [[-238,128],[-160,-158],[204,-184],[230,-54]])
       nodes.push({zone,x,y,kind:"grass",level:1,ready:0,hits:0});
+  for (const [x, y] of outskirtsGrass)
+    nodes.push({ zone: "Outskirts", x, y, kind: "grass", level: 1, ready: 0, hits: 0 });
   placeRiverDeposits(nodes,terrain);
   const players = [player(0, false, seed, campaign), player(1, true, seed)];
   linkTerrain(players, terrain);
@@ -717,13 +743,16 @@ export function world(seed?: number, campaign = false, geography?: TerrainState)
   const state = {
     terrain,
     seed,
+    publicWorks:newPublicWorks(), commerce:newCommerce(),
     t: 0,
     chests: createChests(players),
     camps: {} as Record<string, Camp>,
     boars: wildlife(names),
     prey: spawnPrey(names),
+    throws: [] as Thrown[],
     drops: [] as Drop[],
     nextDrop: 1,
+    resin: {} as Record<number,ResinSpot>,
     players,
     nodes,
     habitats: newHabitats(players[0].name),
@@ -838,7 +867,7 @@ export function note(w: World, p: Player, msg: string) {
 }
 // Intentional pack drops can be handed to a visitor. Ordinary bundles on
 // another town's ground still belong to that town.
-function canPickUp(w: World, p: Player, d: Drop) {
+export function canPickUp(w: World, p: Player, d: Drop) {
   if (d.owner !== undefined) return d.owner === p.id;
   return !visiting(w,p) || d.kind === "gear" || ("returned" in d && d.returned);
 }
@@ -878,6 +907,7 @@ function collect(w: World, p: Player, id: number) {
     dist(p, drop) > 130
   )
     return note(w, p, "No supplies within reach");
+  if (isCarcass(drop)) return openCarcass(w,p,drop);
   if (drop.kind === "gold" || drop.kind === "gem" || drop.kind === "recipe") {
     const ok = claimSpecial(
       p,
@@ -902,7 +932,7 @@ function collect(w: World, p: Player, id: number) {
   }
   const idToAdd = drop.kind === "gear" ? drop.source : drop.kind;
   const amount = Math.min(drop.amount, roomFor(p, idToAdd));
-  if (!amount) return note(w, p, "Pack full · Open Inventory to make room");
+  if (!amount) return note(w, p, "Pack full · Open Character to make room");
   if (drop.kind === "gear" && drop.gear)
     p.bag[firstFree(p)] = {
       id: drop.source,
@@ -912,19 +942,6 @@ function collect(w: World, p: Player, id: number) {
     };
   else
     addStack(p, idToAdd, amount, drop.kind === "gear" ? drop.tool : undefined);
-  // Harvest once, even when the pack only accommodates part of the hide stack.
-  let harvest = "";
-  if (drop.kind === "hide" && drop.carcass) {
-    delete drop.carcass;
-    if (roomFor(p, "rawSinew")) {
-      p.rawSinew++;
-      harvest = " · 1 raw sinew";
-    } else {
-      w.drops.push({id: w.nextDrop++, owner: p.id, zone: p.zone, x: drop.x, y: drop.y,
-        amount: 1, kind: "rawSinew", source: "rawSinew"});
-      harvest = " · Raw sinew on ground";
-    }
-  }
   drop.amount -= amount;
   if (!drop.amount) w.drops.splice(w.drops.indexOf(drop), 1);
   emit(w, {
@@ -962,11 +979,12 @@ function collect(w: World, p: Player, id: number) {
     "Picked up " +
       amount +
       " " +
-      (drop.kind === "rawSinew" ? "raw sinew" : drop.kind) + harvest +
+      (drop.kind === "rawSinew" ? "raw sinew" : drop.kind === "rawMeat" ? "raw meat" : drop.kind === "treeResin" ? "tree resin" : drop.kind === "huntingKnife" ? "knife durability" : drop.kind) +
       (drop.amount ? " · " + drop.amount + " left" : ""),
   );
 }
 export function travel(p: Player, zone: string, x = 0, y = 60) {
+  if (p.rescue.phase === "fighting" && zone !== "Outskirts") p.rescue = rescueState();
   if (!p.discoveries.includes(zone)) {
     p.discoveries.push(zone);
     p.xp += 3;
@@ -983,6 +1001,7 @@ export function travel(p: Player, zone: string, x = 0, y = 60) {
     y,
     target: null,
     focus: "",
+    activePublic: 0,
     interaction: "",
     harvest: -1,
     anim: 0,
@@ -1200,11 +1219,21 @@ function interact(w: World, p: Player, key: string, hone = false) {
   note(w, p, msg);
   if (item !== "Weapon rack" && item !== "Chest") p.xp += 2;
 }
-export function doors(p: Player) {
+export function doors(p: Player,w?:World) {
+  if(w && p.zone==="Crossroads") return exits.Crossroads.map(e=>crossingExit(w,p.zone,e));
   return inTent(p) ? exits.tent : exits[zoneType(p.zone)] || [];
 }
 function enter(w: World, p: Player, d: Site) {
   const z = d.kind;
+  if(crossingBlocked(w,p.zone,z)){
+    if(p.zone==="Crossroads"){
+      const site=w.publicWorks.sites.find(s=>s.kind==="bridge");
+      p.activePublic=site?.id??0;
+      p.interaction=site?"public":"bridgePlans";
+      p.interacted=w.t;
+    }
+    return note(w,p,"Bridge unfinished · Go via Home and Maplewilds");
+  }
   const from = p.zone;
   if (z === "Outside") {
     travel(p, p.zone.split("/")[0], p.entrance.x, p.entrance.y);
@@ -1230,13 +1259,14 @@ function enter(w: World, p: Player, d: Site) {
     const back = exits[z].find(
       (e) => e.kind === (names.includes(p.zone) ? "Home" : p.zone),
     );
-    if (back)
+    if(z==="Crossroads" && p.zone==="Willowfen") travel(p,z,45,554);
+    else if (back)
       travel(p, z, Math.round(back.x * 0.75), Math.round(back.y * 0.75));
     else travel(p, z);
   } else travel(p, z);
   // Face down the arrival road without moving the interaction point.
   const previous = names.includes(from) ? "Home" : from;
-  const entrance = doors(p).find(exit => exit.kind === previous);
+  const entrance = doors(p,w).find(exit => exit.kind === previous);
   if (entrance) p.motion.dir = direction(p.x - entrance.x, p.y - entrance.y);
 }
 // Only playtest worlds opt in. Keep the generator position inside snapshots.
@@ -1246,20 +1276,18 @@ function harvestRoll(w: World) {
   return w.seed / 4294967296;
 }
 
-// A chip is part of the shared yield. Uncollected chips join the final pile.
+// A chip is part of the shared yield but remains a separate pickup.
 function strike(w: World, p: Player, n: Node) {
   if (n.ready || w.t < p.cool) return;
-  const hand = handYield(n.kind);
+  const hand = n.kind==="branch" || n.kind==="pebble" ? n.kind : handYield(n.kind);
   const tool = requiredTool(n.kind);
   if (hand) {
     p.harvest = -1;
     if (covered(w, n)) return;
-    if (!roomFor(p, hand)) return note(w, p, "Pack full · Open Inventory");
+    if (!roomFor(p, hand)) return note(w, p, "Pack full · Open Character");
     p[hand]++;
     n.hits = 1;
-    // Flint has no maturity date. A nonzero ready value marks a spent node
-    // for older clients and the sparse multiplayer node snapshot.
-    n.ready = hand === "flintStone" ? 1 : w.t + maturityTicks(n);
+    n.ready = harvestReady(w, n);
     p.action = "gather";
     p.anim = w.t + 8;
     p.cool = w.t + 6;
@@ -1272,6 +1300,8 @@ function strike(w: World, p: Player, n: Node) {
     emit(w, {
       type: "pickup",
       zone: n.zone,
+      node: w.nodes.indexOf(n),
+      swing: {player:p.id, start:w.t, end:p.anim, direction:n.x < p.x ? -1 : 1},
       x: n.x,
       y: n.y,
       source: n.kind,
@@ -1307,14 +1337,17 @@ function strike(w: World, p: Player, n: Node) {
   p.cool = w.t + swing;
   n.hits++;
   if (tool) wearTool(w, p, tool);
-  emit(w, {
+  const impact: Impact = {
     type: "harvest",
     zone: n.zone,
+    node: w.nodes.indexOf(n),
+    swing: {player:p.id, start:w.t, end:p.anim, direction:n.x < p.x ? -1 : 1},
     x: n.x,
     y: n.y,
     source: n.kind,
     final: n.hits === spec.hits,
-  });
+  };
+  emit(w, impact);
   const bonus =
     Math.floor(p.skills[skill] / skillStep) +
     (n.hits === spec.hits &&
@@ -1345,6 +1378,7 @@ function strike(w: World, p: Player, n: Node) {
   let at = onLand(n.x + side * 39, n.y + 14);
   if (dist(p, at) > 125) at = onLand(n.x - side * 33, n.y - 4);
   if (early) {
+    impact.drop = w.nextDrop;
     n.loose = { id: w.nextDrop++, amount };
     w.drops.push({
       ...at,
@@ -1358,28 +1392,24 @@ function strike(w: World, p: Player, n: Node) {
   }
   if (n.zone === p.name && (n.kind === "tree" || n.kind === "rock"))
     p.cleared[n.kind]++;
-  if (k === "wood" || k === "stone") gatheringQuests(w, p);
-  const loose = n.loose;
-  const chip = loose && w.drops.find((d) => d.id === loose.id);
-  const existing =
-    chip ??
-    w.drops.find(
-      (d) =>
-        d.zone === n.zone &&
-        d.kind === k &&
-        d.source === n.kind &&
-        d.owner === undefined &&
-        !d.returned &&
-        !d.loose &&
-        !d.credited &&
-        dist(d, at) < 20,
-    );
+  if (k === "stone") gatheringQuests(w, p);
+  const chip = n.loose && w.drops.find(d => d.id === n.loose!.id);
+  if (chip && dist(chip, at) < 64) {
+    // Keep the two click targets apart even against a shoreline or map edge.
+    const spots = [-1, 1].flatMap(sign => [
+      onLand(n.x + sign * 44, n.y + 12),
+      onLand(n.x, n.y + sign * 58),
+    ]);
+    at = spots.filter(s => dist(s,p) <= 125)
+      .sort((a,b) => dist(b,chip) - dist(a,chip))[0] ?? at;
+  }
+  const existing = !chip ? w.drops.find(
+    d => d.zone === n.zone && d.kind === k && d.source === n.kind &&
+      d.owner === undefined && !d.returned && !d.loose && !d.credited && dist(d,at) < 20,
+  ) : undefined;
+  impact.drop = existing?.id ?? w.nextDrop;
   if (existing) {
     existing.amount += amount;
-    if (chip && "loose" in chip) {
-      Object.assign(chip, at);
-      delete chip.loose;
-    }
   } else
     w.drops.push({
       ...at,
@@ -1389,6 +1419,7 @@ function strike(w: World, p: Player, n: Node) {
       amount,
       zone: n.zone,
     });
+  if (k === "wood") gatheringQuests(w,p);
   n.ready = w.t + maturityTicks(n);
   p.harvest = -1;
   if (!tool || p.toolCondition[tool]?.hp)
@@ -1425,14 +1456,18 @@ export function restoreWorld(saved: World) {
   saved.boars ??= wildlife(names);
   restoreEnemyLevels(saved);
   saved.prey ??= spawnPrey(names);
+  saved.throws ??= [];
   saved.drops ??= [];
   saved.nextDrop ??= 1;
+  restoreCarcasses(saved);
+  restoreResin(saved);
   // Work gloves used the key "leather" before tanning was introduced.
   for (const d of saved.drops) {
     if (d.kind === "gear" && String(d.source) === "leather")
       d.source = "workGloves";
   }
   for (const p of saved.players) {
+    stopService(p);
     p.watchNotice ??= 0;
     p.cart ??= cartState();
     p.activeWorkshop ??= 0;
@@ -1441,7 +1476,9 @@ export function restoreWorld(saved: World) {
     p.rubble ??= [];
     for (const b of p.rubble) p.nextSite = Math.max(p.nextSite ?? 1,(b.uid ?? 0)+1);
     p.toolCondition ??= {};
+    p.handoverUntil ??= 0;
     restoreWeapons(p);
+    for (const r of [...(p.residents ?? []),p.founder]) if (r?.body) restoreWeapons(r.body);
     p.craft ??= null;
     p.crafted ??= toolState(p.bot).crafted;
     p.nextSite = Math.max(
@@ -1469,7 +1506,10 @@ export function restoreWorld(saved: World) {
     p.cleared ??= { tree: 0, rock: 0 };
     p.farmDelivery ??= p.specialists.includes("farm");
     p.tutorial ??= tutorialState(true);
-    p.rescue ??= rescueState();
+    p.tutorial.featherPending??=false;
+    restoreRescue(p);
+    p.skills.throwing ??= 0;
+    p.skills.hunting ??= 0; p.skills.processing ??= 0;
     p.skills.archery ??= 0;
     p.skills.beekeeping ??= 0;
     p.skills.leadership ??= 0;
@@ -1528,6 +1568,7 @@ export function restoreWorld(saved: World) {
     discoverSets(p);
     restoreTown(p);
     restoreStorage(p);
+    retireBenchForging(p);
     ensureResidents(p);
     migrateQuests(p);
     if (p.xp === undefined) {
@@ -1540,15 +1581,20 @@ export function restoreWorld(saved: World) {
       p.discoveries = [p.name, p.zone];
     }
   }
+  if (!validThrows(saved)) throw Error("Invalid projectile");
   restoreChests(saved);
   restoreCamps(saved);
   restoreTents(saved);
+  restorePublicWorks(saved);
+  restoreCommerce(saved);
+  restoreStaff(saved);
   restorePaths(saved,layout);
   return saved;
 }
 function regrow(w:World,frozen?:Set<string>){
       for(const n of w.nodes){
-        if (n.kind === "flintStone") continue;
+        // Spent flint used to be marked with a bare 1. Give it a real date.
+        if (n.kind === "flintStone" && n.ready === 1) n.ready = flintReturn(w, w.nodes.indexOf(n));
         if (n.ready && frozen?.has(n.zone)) { if (n.ready>=w.t)n.ready++; continue; }
         if(!n.ready||n.ready>w.t||covered(w,n))continue;
         n.ready=n.hits=0;
@@ -1576,8 +1622,8 @@ function regrow(w:World,frozen?:Set<string>){
     h.interaction = "";
     const lost = [];
     for (const k of ["gold", ...materials] as const) {
-      if (wagonItem(k)) continue;
-      const toll = Math.ceil(h[k] * (k === "gold" || k === "ore" ? 0.5 : 0.35));
+      if (wagonItem(k) || k==="branch" || k==="pebble") continue;
+      const toll = Math.min(h[k], Math.ceil(h[k] * (k === "gold" || k === "ore" ? 0.5 : 0.35)));
       h[k] -= toll;
       if (toll) lost.push(toll + " " + k);
     }
@@ -1586,6 +1632,7 @@ function regrow(w:World,frozen?:Set<string>){
   return loss;
 }
 export function swingWeapon(w: World, p: Player, m: Point & { kind: string; species?: Species }) {
+  if (improvisedMelee(p)) return improvisedHit(w,p,m);
   const buffs = bonuses(p);
   const weapon=equippedMelee(p);
   let damage =
@@ -1638,8 +1685,8 @@ function attackMob(w: World, p: Player, m: Mob, ranged = false) {
   else if (!privateFight) {
     p.victories++;
     p.xp += killXP(w.t,m);
-    if (ranged) completeQuest(w, p, "volley");
-    else p.skills.combat += 4;
+    if (ranged && p.action==="bow") completeQuest(w, p, "volley");
+    if (!ranged) p.skills.combat += 4;
   }
 }
 // A moving enemy can change array position when another one dies. Never
@@ -1666,8 +1713,8 @@ function trackEnemy(w: World, p: Player) {
     return;
   }
   const gap = dist(p, enemy);
-  const ranged = gap > interactionReach && canShoot(p);
-  if (gap > (ranged ? bowRange : interactionReach)) {
+  const ranged = (gap > interactionReach || p.weaponMode==="ranged") && canShoot(p);
+  if (gap > (ranged ? rangedRange(p) : interactionReach)) {
     p.target = { x: enemy.x, y: enemy.y };
     return;
   }
@@ -1680,14 +1727,29 @@ function trackEnemy(w: World, p: Player) {
   else if (m) attackMob(w, p, m, ranged);
 }
 function use(w: World, p: Player, focus = "", dest?: Point & {siteUid?:number}) {
+  if(focus.startsWith("inspect-")){
+    const site=w.publicWorks.sites.find(s=>s.zone===p.zone&&s.id===Number(focus.slice(8)));
+    if(site&&dist(site,p)<=interactionReach){
+      p.activePublic=site.id;p.interaction="public";p.interacted=w.t;
+    }
+    return;
+  }
+  if(focus==="traveler"){
+    const trader=travelerAt(w);
+    if(trader?.zone===p.zone&&dist(trader,p)<interactionReach){p.interaction="traveler";p.interacted=w.t;}
+    return;
+  }
+  if(focus.startsWith("public-"))return publicAction(w,p,Number(focus.slice(7)));
+  if (focus.startsWith("throw-")) { recoverThrow(w,p,Number(focus.slice(6))); return; }
   if (focus.startsWith("revive-"))return reviveMember(w,p,Number(focus.slice(7)));
   if (visiting(w,p)) {
     if (focus.startsWith("loot-")) return collect(w,p,Number(focus.slice(5)));
-    const exit=doors(p).find(d=>(!focus || focus===d.kind) && dist(d,p)<interactionReach);
+    const exit=doors(p,w).find(d=>(!focus || focus===d.kind) && dist(d,p)<interactionReach);
     if (exit) enter(w,p,exit);
     else note(w,p,"Visiting · Only the owner can use town supplies");
     return;
   }
+  if (focus.startsWith("resin-")) return inspectPine(w,p,Number(focus.slice(6)));
   if (focus.startsWith("wild-") || focus.startsWith("patch-") || /^(comb|swat)-/.test(focus))
     return fieldAction(w, p, focus);
   if (focus.startsWith("escort-")) return;
@@ -1739,7 +1801,7 @@ function use(w: World, p: Player, focus = "", dest?: Point & {siteUid?:number}) 
   // Defenders can hold Space through a gap in the wave without walking out
   // of town or activating the settler prompt. Clicking the gate still works.
   if (p.guardingGate && focus === "Outskirts") {
-    const gate = doors(p).find(near);
+    const gate = doors(p,w).find(near);
     if (gate) return enter(w, p, gate);
   }
   if (p.guardingGate && !focus) {
@@ -1748,8 +1810,11 @@ function use(w: World, p: Player, focus = "", dest?: Point & {siteUid?:number}) 
     focus = enemy.kind;
   }
   if (!focus && p.rescue.phase === "fighting") {
-    const target = p.rescue.enemies.find(near);
-    if (target) return attackMob(w, p, target);
+    // Holding Interact through a wave gap must not harvest or take an exit.
+    // Explicit clicks still let the player leave or use nearby resources.
+    const target = p.rescue.enemies.find(near) ?? w.mobs.find(m=>m.zone===p.zone && near(m));
+    if (target) attackMob(w, p, target);
+    return;
   }
   const action = interactions(w, p)
     .filter((a) => near(a) && (!focus || a.key === focus))
@@ -1766,7 +1831,7 @@ function use(w: World, p: Player, focus = "", dest?: Point & {siteUid?:number}) 
     !p.cart.hitched &&
     enemiesFor(w, p).find((m) => near(m) && (!focus || focus === m.kind));
   if (m) return attackMob(w, p, m);
-  const d = doors(p).find((a) => near(a) && (!focus || focus === a.kind));
+  const d = doors(p,w).find((a) => near(a) && (!focus || focus === a.kind));
   if (d) {
     enter(w, p, d);
     return;
@@ -1835,6 +1900,7 @@ export type Command = {
   i?: number;
 };
 export function covered(w: World, n: Node) {
+  if(publicBlocked(w,n))return true;
   const owner = w.players.find((p) => p.name === n.zone);
   return (
     !!owner &&
@@ -1856,6 +1922,7 @@ export function isBuildable(
     !Object.hasOwn(plans, kind)
   )
     return false;
+  if(publicFootprint(w,p.zone,point,kind))return false;
   // Check the foundation across the bottom edge, not the projected roof.
   const half = buildingWidth(kind) / 2;
   const samples = Math.ceil(half / terrainWidth);
@@ -1868,7 +1935,7 @@ export function isBuildable(
   // Leave the road and the waiting place for new settlers clear.
   if (
     dist({ x: 344, y: 180 }, point) < 120 ||
-    doors(p).some((d) => dist(d, point) < 120)
+    doors(p,w).some((d) => dist(d, point) < 120)
   )
     return false;
   if (
@@ -1888,8 +1955,15 @@ export function isBuildable(
 export function command(w: World, p: Player, c: Command) {
   if (p.offline || (c.member !== undefined && c.member !== (p.controlledCharacterId??founderId))) return;
   if (visiting(w,p) && c.op === "go" && typeof c.key === "string" && c.key &&
-      !c.key.startsWith("loot-") && !c.key.startsWith("revive-") && !doors(p).some(d=>d.kind === c.key)) {
+      !c.key.startsWith("public-") && !c.key.startsWith("loot-") && !c.key.startsWith("revive-") && !doors(p,w).some(d=>d.kind === c.key)) {
     return note(w,p,"Visiting · Only the owner can use town supplies");
+  }
+  if (["go","use","attack","jump","roll","home","pickup"].includes(c.op)) {
+    stopService(p);
+    stopProcessing(p);
+    closePine(p);
+    releaseLoom(p);
+    if(p.craft?.id==="basket")holdComponent(p,false);
   }
   syncStorage(p);
   const before = p.craft, priorCart=p.cart.job;
@@ -1914,7 +1988,17 @@ function execute(w: World, p: Player, c: Command) {
   )
     return;
   const fail = (s = "Need more resources") => note(w, p, s);
-  if(characterCommand(w,p,c)){chosenMob.delete(p);return;}
+  if (op === "releaseLoom") return releaseLoom(p);
+  if (op === "stopResin") { delete p.resinStep; return; }
+  if (op === "leavePine") return closePine(p);
+  if (op === "stopService") return stopService(p);
+  if (op === "stopCarcass") return stopProcessing(p);
+  if (op === "releaseComponent") return holdComponent(p, false, key);
+  if (characterCommand(w,p,c)) {
+    chosenMob.delete(p);
+    if (p.zone !== "Outskirts" && p.rescue.phase === "fighting") p.rescue=rescueState();
+    return;
+  }
   if (p.dead) {
     if (op === "respawn") {
       p.dead = false;
@@ -1925,14 +2009,20 @@ function execute(w: World, p: Player, c: Command) {
     }
     return;
   }
+  if(publicCommand(w,p,c)||commerceCommand(w,p,c)||staffCommand(w,p,c))return;
+  if (op === "gatherResin") return startResin(w,p,i,key);
+  if (op === "processCarcass") return processCarcass(w,p,i,key);
+  if (op === "campCraft") return startCampCraft(w,p,key);
   if (op === "assembleTool" || op === "serviceTool") {
-    const [tool,part]=key.split(":");
-    if(isTool(tool)) return axeCommand(w,p,op==="assembleTool"?"assembleAxe":"axeService",part,i,tool);
+    const [tool, part, target, slot, ...extra] = key.split(":");
+    if (target !== undefined && (op !== "serviceTool" || target !== "resident" || !slot || extra.length)) return;
+    if(isTool(tool)) return axeCommand(w,p,op==="assembleTool"?"assembleAxe":"axeService",part,i,tool,slot);
     return;
   }
   if (op === "makeComponent" || op === "assembleAxe" || op === "axeService") return axeCommand(w,p,op,key,i);
   if(op==="path")return pathCommand(w,p,c);
   if (op === "craftHeld") return; // Ignore legacy client button events.
+  if (op === "holdComponent") return holdComponent(p, true, key);
   if (op === "pauseCraft") return pauseCraft(p);
   if (op === "handoffCraft") return handoffWork(w,p);
   if (p.cart.job && ["craftTool","saw","craftBasket","craftGear","craftPart","craftArrows","replaceBow"].includes(op))
@@ -2015,12 +2105,17 @@ function execute(w: World, p: Player, c: Command) {
     op === "upgradeTool"
   )
     return craftTool(w, p, op, key, i);
+  if (op === "toggleWeapon") return toggleWeapon(w,p);
+  if (op === "readyWeapon") return readyWeapon(w,p,key);
+  if (op === "recoverThrow") { recoverThrow(w,p,i); return; }
   if (op === "selectMelee") {
+
     if (!isTool(key) || !equippedMelee(p,key)) return fail("Equip a working melee weapon or tool first");
+    p.preferredDrop=0; p.readyMelee=null; p.weaponMode="melee";
     p.meleeSlot=key;
     return;
   }
-  if (op === "outfit" || op === "unequip" || op === "equip") {
+  if (op === "unequip" || op === "equip") {
     if (!p.customized || !Object.hasOwn(catalog, key)) return;
     const item = key as Item,
       spec = catalog[item],
@@ -2028,18 +2123,6 @@ function execute(w: World, p: Player, c: Command) {
       worn = p.equipped[slot];
     const tool = worn && isTool(worn) ? p.toolCondition[worn] : undefined;
     const previous = p.wornGear[slot];
-    if (op === "outfit") {
-      if (isTool(item) || isHaftWeapon(item) || item === "wardenPin" || item === "bow") return;
-      if (!accessible(p)) return fail("Visit your town to buy clothing");
-      if (spec.armor && !levels(p, "forge"))
-        return fail("Build a forge to unlock armor");
-      if (!space(p)) return fail("Make room in your pack");
-      const price = shopCost(p, spec.gold);
-      if (p.gold < price) return fail("Need " + price + " gold");
-      p.gold -= price;
-      addStack(p, item, 1);
-      return note(w, p, spec.name + " added to pack");
-    }
     if (op === "unequip") {
       if (worn !== item) return;
       if (!validSlot(x) || p.bag[x] || !space(p))
@@ -2054,6 +2137,7 @@ function execute(w: World, p: Player, c: Command) {
       if (isTool(item)) delete p.toolCondition[item];
       delete p.equipped[slot];
       if (slot===p.meleeSlot) p.meleeSlot="spear";
+      if(slot==="spear"||slot==="ranged"){p.preferredDrop=0; if(slot==="ranged")p.preferBow=false;}
     } else {
       if (p.bag[i]?.id !== item) return;
       const gear = p.bag[i]?.gear;
@@ -2078,6 +2162,7 @@ function execute(w: World, p: Player, c: Command) {
         : null;
       if (worn && isTool(worn) && worn!==item) delete p.toolCondition[worn];
       if (slot==="spear") p.meleeSlot="spear";
+      if (slot==="spear" || slot==="ranged") { p.preferredDrop=0;p.readyThrow=null; p.readyMelee=null; p.weaponMode="auto"; }
       p.equipped[slot] = item;
       if (item === "bow") completeQuest(w, p, "equip_bow");
       if (gear) p.wornGear[slot] = gear;
@@ -2099,7 +2184,7 @@ function execute(w: World, p: Player, c: Command) {
       maxStack(key) - (target?.amount ?? 0),
     );
     const n = y || limit;
-    if (!Number.isSafeInteger(n) || n < 1 || n > limit)
+    if (!validAmount(key,n) || n <= 0 || n > limit)
       return fail("Check storage and stack size");
     p.storage[key] -= n;
     p.bag[dest] = { id: key, amount: n + (target?.amount ?? 0) };
@@ -2142,7 +2227,7 @@ function execute(w: World, p: Player, c: Command) {
       }
       return;
     }
-    if (!Number.isSafeInteger(y) || y < 1 || y > amount) return;
+    if (!validAmount(id,y) || y <= 0 || y > amount) return;
     if (op === "split") {
       if (y === amount) return;
       if (!space(p)) return fail("Splitting needs an empty slot");
@@ -2249,10 +2334,12 @@ function execute(w: World, p: Player, c: Command) {
         return;
       chosenMob.set(p, enemy);
     } else chosenMob.delete(p);
-    if (key.startsWith("animal"))
-      return startle(w, p, w.prey[Number(key.slice(6))]);
+    if (key.startsWith("animal") || key.startsWith("wild-")) {
+      if (p.cart.hitched) return fail("Unhitch the cart to hunt");
+      return huntAnimal(w,p,key);
+    }
     if (
-      (key.startsWith("work-") ||
+      (key.startsWith("inspect-") || key.startsWith("public-") || key==="traveler" || key.startsWith("resin-") || key.startsWith("work-") ||
         key.startsWith("demolish-") ||
         [
           "handcart",
@@ -2290,7 +2377,7 @@ function execute(w: World, p: Player, c: Command) {
       }
     }
     p.harvest = -1;
-    p.target = destination(p, x, y);
+    p.target = destination(p, x, y,w);
     if (Object.hasOwn(plans,key)) {
       const site = w.players.find(owner => owner.name === p.zone)?.buildings
         .filter(b => b.kind === key && dist(b,{x,y}) < interactionReach)
@@ -2305,7 +2392,7 @@ function execute(w: World, p: Player, c: Command) {
     p.focus = key.slice(0, 32);
     if (
       key.startsWith("enemy-") ||
-      (key.startsWith("boar-") && hasBow(p))
+      (key.startsWith("boar-") && canShoot(p))
     )
       trackEnemy(w, p);
   }
@@ -2319,6 +2406,8 @@ function execute(w: World, p: Player, c: Command) {
   if (op === "use" && p.motion.rollUntil <= w.t && p.motion.jumpUntil <= w.t)
     use(w, p, /^(comb|swat)-/.test(key) ? key : "");
   if (op === "pickup") {
+    const thrown = i===-1?nearestRecovery(w,p):w.throws.find(d=>d.id===i);
+    if (thrown && recoverThrow(w,p,thrown.id)) return;
     const chest = !visiting(w,p) && i === -1 && !nearestDrop(w, p) && nearestTreasure(w, p);
     if (chest) return openTreasure(w, p, chest.key);
     return collect(w, p, i);
@@ -2461,6 +2550,9 @@ export function tick(w: World, connected?: Set<number>) {
   tickPrey(w, connected);
   for(const p of w.players) finishWatch(w,p);
   fieldTick(w, connected);
+  tickPublicWorks(w,connected);
+  tickCommerce(w);
+  if (w.throws.length) followSpears(w);
   for (const p of w.players) {
     if (p.offline) continue;
     if (!p.bot && w.t % 8 === 0 && !p.roomId && !names.includes(p.zone)) {
@@ -2478,6 +2570,10 @@ export function tick(w: World, connected?: Set<number>) {
     if (p.dead && p.bot) command(w, p, { op: "respawn" });
     const online = !connected || connected.has(p.id);
     if (online) feedBeforeMovement(p);
+    if (!online || p.dead) stopProcessing(p);
+    else tickProcessing(w,p);
+    if(online && !p.dead)tickResin(w,p);else closePine(p);
+    if (online && !p.bot) tickService(w, p);
     if (online && !p.bot) tickCart(w, p);
     if (online && !p.bot) tickArmory(w, p);
     tickResidents(w, p, online || p.bot);
@@ -2541,11 +2637,11 @@ export function tick(w: World, connected?: Set<number>) {
           use(w, p);
       }
     }
-    if (p.craft && (!connected || connected.has(p.id))) tickCraft(w, p);
+    if (p.craft && online) tickCraft(w,p);
     if (
       !p.dead &&
       (p.focus.startsWith("enemy-") ||
-        (p.focus.startsWith("boar-") && hasBow(p)))
+        (p.focus.startsWith("boar-") && canShoot(p)))
     )
       trackEnemy(w, p);
     else if (!p.dead && hunting(p.focus)) trackBoar(w, p);
@@ -2564,7 +2660,7 @@ export function tick(w: World, connected?: Set<number>) {
       const startX=p.x,startY=p.y;
       walk(
         p,
-        p.target,
+        crossingStep(w,p,p.target),
         10 *
           (1 + bonuses(p).speed / 100) *
           rates(p).move *
@@ -2572,7 +2668,7 @@ export function tick(w: World, connected?: Set<number>) {
           pathBonus(pathsFor(w, p.zone), p, p.cart.hitched, p.zone, w.terrain) *
           fieldPace(w, p),
       );
-      if (zoneType(p.zone) !== "indoor") Object.assign(p, onLand(p.x, p.y));
+      if (zoneType(p.zone) !== "indoor") Object.assign(p,crossingLand(w,p,p.x,p.y));
       if (p.x !== startX || p.y !== startY) working(p,w.t,"Walking");
       if (
         p.motion.jumpUntil <= w.t &&
@@ -2675,6 +2771,7 @@ export function tick(w: World, connected?: Set<number>) {
   }
   for (const p of w.players) {
     if (p.offline) continue;
+    if (p.dead && p.rescue.phase==="fighting") p.rescue=rescueState();
     succession(w,p);
     if (p.cart.hitched) Object.assign(p.cart, { zone: p.zone, x: p.x, y: p.y });
     if (p.openChest && !activeChest(w, p)) closeChest(p);

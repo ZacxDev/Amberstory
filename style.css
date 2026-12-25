@@ -72,7 +72,6 @@ header {
   align-items: flex-start;
 }
 .profile,
-.stock,
 header button,
 #tools button,
 footer,
@@ -135,7 +134,6 @@ h3 {
   font: 800 10px Nunito;
   text-shadow: 0 1px 2px #36180b;
 }
-.stock,
 footer {
   position: absolute;
   left: 50%;
@@ -143,27 +141,8 @@ footer {
   display: flex;
   align-items: center;
 }
-.stock {
-  padding: 10px 6px;
-  gap: 0;
-}
-.stock span {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  font-size: 17px;
-  width: 88px;
-  border-right: 1px solid #b58153;
-}
-.stock span:last-child,
 footer button:last-child {
   border: none;
-}
-.stock img {
-  width: 31px;
-  height: 29px;
-  object-fit: contain;
 }
 .buttons {
   display: flex;
@@ -475,17 +454,6 @@ input {
   padding: 8px;
 }
 @media (max-width: 960px) {
-  .stock {
-    top: 0;
-    left: auto;
-    right: 100px;
-    transform: none;
-  }
-  .stock span {
-    width: 65px;
-    font-size: 14px;
-    gap: 4px;
-  }
   header {
     left: 12px;
     right: 12px;
@@ -503,19 +471,6 @@ input {
   .profile {
     transform: scale(0.8);
     transform-origin: left top;
-  }
-  .stock {
-    top: 66px;
-    left: 0;
-    right: auto;
-    padding: 5px 2px;
-  }
-  .stock img {
-    width: 24px;
-    height: 21px;
-  }
-  .stock span {
-    width: 60px;
   }
   footer {
     bottom: 12px;
@@ -571,7 +526,7 @@ input {
   white-space: normal;
 }
 .placing aside,
-.inside footer button:not([data-op="build"]):not([data-op="inventory"]):not(.quest-next),
+.inside footer button:not(#character-arrow):not([data-op="build"]):not([data-op="inventory"]):not(.quest-next),
 .inside #tools button:not([data-op="home"]) {
   display: none;
 }
@@ -689,12 +644,9 @@ input {
     transform-origin: top left;
     transform: scale(0.8);
   }
-  .stock {
-    top: 101px;
-  }
   aside,
   .placing #skill-gains {
-    margin-top: 66px;
+    margin-top: 10px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -724,11 +676,6 @@ header [data-op="inventory"] small {
   display: flex;
   justify-content: space-between;
   align-items: center;
-}
-@media (min-width: 741px) and (max-width: 960px) {
-  .stock {
-    right: 150px;
-  }
 }
 dialog[data-panel="inventory"] {
   font-size: 14px;
@@ -1167,49 +1114,10 @@ dialog[data-panel="inventory"] #feedback:not(:empty) {
 #places .hunt:hover {
   background: #91421e;
 }
-@media (min-width: 961px) {
-  .stock:has(span:nth-child(6)) span {
-    width: clamp(56px, calc((100vw - 510px) / 8), 82px);
-    gap: 3px;
-    font-size: 15px;
-  }
-}
-@media (min-width: 741px) and (max-width: 960px) {
-  .stock:has(span:nth-child(6)) span {
-    width: clamp(43px, calc((100vw - 407px) / 8), 65px);
-    gap: 2px;
-    font-size: 13px;
-  }
-  .stock:has(span:nth-child(6)) img {
-    width: 21px;
-    height: 21px;
-  }
-}
-@media (max-width: 740px) {
-  .stock:has(span:nth-child(6)) span {
-    width: clamp(36px, calc((100vw - 36px) / 8), 60px);
-    gap: 2px;
-    font-size: 12px;
-  }
-  .stock:has(span:nth-child(6)) img {
-    width: 18px;
-    height: 19px;
-  }
-  .stock:has(span:nth-child(6)) i {
-    transform: scale(0.75);
-  }
-}
 dialog [data-op^="place:"]:enabled {
   background: #416632;
   box-shadow: 0 2px #27411d;
   flex-shrink: 0;
-}
-.work-guide {
-  padding: 12px;
-  background: #ead09c88;
-  border-radius: 10px;
-  border: 1px solid #d8ad72;
-  line-height: 1.45;
 }
 #places .building-marker {
   position: absolute;
@@ -2159,16 +2067,10 @@ dialog[data-panel="inventory"] .guided-action {
 dialog[data-panel="inventory"] .learning-tip {
   margin: 10px 0 8px;
 }
-#ui .stock span[title="arrow"] img {
-  object-fit: contain;
-}
 
 dialog[data-panel="inventory"] .ammo-panel,
 dialog[data-panel="inventory"] .guided-action {
   scroll-margin-bottom: 70px;
-}
-#ui .stock span[title="arrow"] {
-  color: #ffda84;
 }
 
 #places .expedition {
@@ -2254,53 +2156,11 @@ dialog[data-panel="inventory"] .guided-action {
 }
 @media (max-width: 740px) {
   #town-xp:not([hidden]) {
-    margin-top: 66px;
+    margin-top: 10px;
   }
   #town-xp:not([hidden]) + aside,
   .placing #town-xp:not([hidden]) ~ #skill-gains {
     margin-top: 8px;
-  }
-}
-
-/* Keep the river and forest harvests clear of the profile and pack controls. */
-.stock:has(span:nth-child(9)) {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  row-gap: 4px;
-  max-width: calc(100vw - 510px);
-  padding: 5px;
-}
-.stock:has(span:nth-child(9)) span {
-  width: auto;
-  min-width: 0;
-  padding: 0 4px;
-}
-.stock:has(span:nth-child(9)) img {
-  width: 23px;
-  height: 22px;
-}
-@media (max-width: 960px) {
-  .stock:has(span:nth-child(9)) {
-    max-width: calc(100vw - 409px);
-  }
-  .stock:has(span:nth-child(9)) img {
-    width: 17px;
-    height: 17px;
-  }
-}
-@media (max-width: 740px) {
-  .stock:has(span:nth-child(9)) {
-    width: calc(100vw - 24px);
-    max-width: 420px;
-  }
-  .stock:has(span:nth-child(9)) span {
-    font-size: 11px;
-    padding: 0;
-    gap: 1px;
-  }
-  header:has(.stock span:nth-child(9)) + #experience #town-xp:not([hidden]),
-  header:has(.stock span:nth-child(9)) + #experience #town-xp[hidden] + aside {
-    margin-top: 88px;
   }
 }
 

@@ -159,6 +159,11 @@ export function workSlotCommand(w: World, p: Player, c: Command) {
       return;
     }
     p.equipped[slot] = id;
+    if (slot === "spear" || slot === "ranged") {
+      p.preferredDrop = 0;
+      p.weaponMode = "auto";
+      p.readyThrow = p.readyMelee = null;
+    }
     if (stack.gear) p.wornGear[slot] = stack.gear;
     if (isTool(id)) {
       p.toolCondition[id] = stack.tool!;

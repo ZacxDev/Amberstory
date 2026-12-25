@@ -26,7 +26,8 @@ test("loose flint appends to legacy maps and can be picked before obtaining tool
   for (let i = 0; i < 80 && !n.ready; i++) tick(w);
   assert.equal(p.flintStone, 1);
   assert.ok(n.ready);
-  w.t += dayTicks*360;
+  // The earliest possible return is day 180.
+  w.t += dayTicks*179;
   tick(w);
   assert.ok(n.ready);
   p.flintStone = 0;
@@ -55,14 +56,27 @@ test("a contributor harvests one carcass once, preserving uncollected sinew when
     amount: 20,
   }));
   command(w, p, { op: "pickup", i: drop.id });
+  const process = (key:string) => {
+    command(w,p,{op:"processCarcass",key,i:drop.id});
+    for(let i=0;i<84;i++)tick(w);
+  };
+  process("hide");
   assert.equal(p.hide, 2);
-  assert.equal(p.rawSinew, 0);
-  const sinew = w.drops.find((d) => d.kind === "rawSinew")!;
-  assert.equal(sinew.owner, p.id);
+  process("hide");
+  assert.equal(p.hide, 2);
+  process("rawSinew");
+  assert.equal(p.rawSinew,0);
+  assert.ok(w.drops.includes(drop));
   p.bag[0] = null;
-  command(w, p, { op: "pickup", i: sinew.id });
-  command(w, p, { op: "pickup", i: drop.id });
-  assert.equal(p.rawSinew, 1);
+  process("rawSinew");
+  assert.equal(p.rawSinew,1);
+  p.bag[1] = null;
+  process("rawMeat");
+  assert.ok(p.rawMeat>=3);
+  assert.ok(w.drops.includes(drop));
+  p.bag[2] = null;
+  process("bone");
+  assert.equal(p.bone,2);
   assert.equal(w.drops.length, 0);
 });
 

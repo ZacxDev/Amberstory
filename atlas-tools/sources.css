@@ -1,0 +1,58 @@
+.claim-card ul,
+.claim-record ul {
+  margin: 8px 0;
+  padding-left: 20px;
+}
+.claim-card li,
+.claim-record li {
+  margin-bottom: 6px;
+  color: var(--muted);
+}
+.claim-card,
+.claim-record {
+  overflow-wrap: anywhere;
+}
+.claim-card strong,
+.claim-record strong {
+  color: var(--ink);
+}
+.claim-card details,
+.claim-record details {
+  margin-top: 8px;
+}
+.claim-record {
+  border-top: 1px solid var(--rule);
+  margin-top: 16px;
+  padding-bottom: 12px;
+}
+.claim-record .row {
+  margin-top: 8px;
+}
+.claim-note {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--caution);
+  color: var(--caution-text);
+}
+.claim-review {
+  border-top: 1px solid var(--rule);
+  margin-top: 12px;
+  padding-top: 12px;
+}
+.claim-review textarea {
+  width: 100%;
+  margin-top: 10px;
+  padding: 8px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--control);
+  border-radius: 8px;
+  resize: vertical;
+}
+.claim-bar code {
+  overflow-wrap: anywhere;
+}
+#claim-status-text:empty {
+  display: none;
+}

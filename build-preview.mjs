@@ -96,17 +96,46 @@ try {
     if (name === "empty") {
       await button("inventory").click();
       assert.equal(await button("pack").count(),0);
-      await button("shop").click();
-      await button("browse:body").click();
-      assert.ok(
-        await page.locator('[data-op^="outfit:"]').first().isDisabled(),
-      );
+      assert.equal(await button("shop").count(),0);
       await button("close").click();
       await button("raid").click();
       assert.ok(await button("wall").isDisabled());
       assert.ok(await button("wave").isDisabled());
       await button("close").click();
     }
+  }
+  for (const scenario of ["fresh","town"]) {
+    await page.goto("http://127.0.0.1:"+(process.env.PORT||5174)+"/?playtest="+scenario);
+    await page.locator("#playtest-bar").waitFor();
+    await button("build").click();
+    await plans.first().waitFor();
+    const panel = page.locator(".build-catalog");
+    assert.doesNotMatch(await panel.innerText(), /work points|points per strike|cobblestone|dirt/i);
+    const all = await plans.evaluateAll(bs=>bs.map(b=>b.dataset.op));
+    if (scenario === "fresh") {
+      assert.deepEqual(all,["place:rack"]);
+      assert.equal(await panel.locator(".plan-filters").count(),0);
+    } else {
+      const union=[];
+      for (const label of ["Housing & storage","Workshops","Town"]) {
+        await button("planFilter:"+label).click();
+        const group=await plans.evaluateAll(bs=>bs.map(b=>b.dataset.op));
+        assert.ok(group.length && group.length < all.length);
+        union.push(...group);
+      }
+      assert.deepEqual(union.sort(),all.sort());
+      await button("planFilter:All").click();
+    }
+    for(const width of [1360,390,320]) {
+      await page.setViewportSize({width,height:760});
+      await page.screenshot({path:"/tmp/amber-build-"+scenario+"-"+width+".png"});
+      assert.ok(await panel.evaluate(d=>d.scrollWidth<=d.clientWidth+1));
+      assert.ok(await panel.locator(".plan-list").evaluate(d=>d.scrollWidth<=d.clientWidth+1));
+      assert.ok(await button("paths").isVisible());
+      assert.ok(await button("lighting").isVisible());
+    }
+    await button("close").click();
+    await page.setViewportSize({width:1360,height:800});
   }
   assert.deepEqual(errors, []);
   console.log(

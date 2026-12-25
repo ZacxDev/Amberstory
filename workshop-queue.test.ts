@@ -133,8 +133,13 @@ test("Forge gear, arrows and baskets keep their physical outputs and existing re
     ["weaving", "basket"],
   ] as const) {
     const { b, p, run, make, step, queue } = fixture(scenario);
-    if (key === "arrow") p.questHistory.rescue = 4;
+    if (key === "arrow") {p.questHistory.rescue=4; Object.assign(p,{arrowShaft:1,arrowPoint:1,fletching:1,treeResin:1});}
     make(key);
+    if (key==="basket") {
+      step(100);
+      assert.equal(queue()[0].elapsed,0);
+      command(run.world,p,{op:"industryWeave",key,y:b.uid});
+    }
     step(100);
     assert.equal(queue().length, 0, key);
     assert.equal(b.finished![0]?.id, key);

@@ -194,6 +194,18 @@ export const sources: Partial<Record<Good, string>> = {
   cloth: "Market Day contracts",
   brass: "Market Day contracts",
 };
+// Keep habitat indices stable. Only these wild species can be targeted.
+export const quarry = {
+  squirrel: 5, chipmunk: 4, bluebird: 4, pigeon: 5, duck: 8,
+  fox: 12, otter: 10, frog: 3, heron: 10, muskrat: 7, turtle: 12,
+  hare: 7, owl: 8, goat: 10, marmot: 8, eagle: 12,
+};
+export type Quarry = keyof typeof quarry;
+export function huntable(id: string): id is Quarry {
+  return Object.hasOwn(quarry, id);
+}
+export const airborne = (id: string) =>
+  ["bluebird","pigeon","duck","heron","owl","eagle"].includes(id);
 export type Animal = {
   id: string;
   name: string;
@@ -201,21 +213,21 @@ export type Animal = {
   x: number;
   y: number;
   size: number;
-  hunt?: Good | "food";
+  hunt: boolean;
   rare?: boolean;
 };
 function fauna(
   zone: Region,
-  rows: [string, string, number, number, number, (Good | "food")?, boolean?][],
+  rows: [string, string, number, number, number, boolean?][],
 ): Animal[] {
-  return rows.map(([id, name, x, y, size, hunt, rare]) => ({
+  return rows.map(([id, name, x, y, size, rare]) => ({
     id,
     name,
     zone,
     x,
     y,
     size,
-    hunt,
+    hunt: huntable(id),
     rare,
   }));
 }
@@ -225,10 +237,10 @@ export const animals = [
     ["hen", "Meadow hen", 248, -58, 37],
     ["bee", "Honeybee", 207, -320, 21],
     ["bluebird", "Bluebird", -200, -111, 28],
-    ["goldenhare", "Golden rabbit", 389, -213, 35, undefined, true],
+    ["goldenhare", "Golden rabbit", 389, -213, 35, true],
   ]),
   ...fauna("Outskirts", [
-    ["fox", "Red fox", 260, -150, 56, "fur"],
+    ["fox", "Red fox", 260, -150, 56],
     ["chipmunk", "Chipmunk", -128, 114, 30],
   ]),
   ...fauna("Crossroads", [
@@ -242,18 +254,18 @@ export const animals = [
   ...fauna("Willowfen", [
     ["frog", "Marsh frog", -220, -75, 27],
     ["heron", "Great heron", -292, 303, 76],
-    ["muskrat", "Muskrat", -112, 230, 40, "fur"],
+    ["muskrat", "Muskrat", -112, 230, 40],
     ["turtle", "Pond turtle", 262, 116, 41],
     ["dragonfly", "Dragonfly", -360, 238, 27],
-    ["butterfly", "Azure butterfly", 280, -109, 42, undefined, true],
+    ["butterfly", "Azure butterfly", 280, -109, 42, true],
   ]),
   ...fauna("Deepwood", [
-    ["stag", "Silver stag", -330, 45, 95, undefined, true],
-    ["hare", "Snowshoe hare", 183, 180, 35, "fur"],
+    ["stag", "Silver stag", -330, 45, 95, true],
+    ["hare", "Snowshoe hare", 183, 180, 35],
     ["owl", "Great owl", -194, -85, 47],
   ]),
   ...fauna("Ridge", [
-    ["goat", "Mountain goat", -335, 163, 64, "wool"],
+    ["goat", "Mountain goat", -335, 163, 64],
     ["marmot", "Marmot", -180, -150, 35],
     ["eagle", "Golden eagle", 346, -121, 67],
   ]),
@@ -315,7 +327,7 @@ export const nightVisitors: Record<Region, NightSpecies[]> = {
   Willowfen: ["drownedlantern"],
   Deepwood: ["mooncap", "nightfang"],
   Ridge: ["phantom"],
-  Crossroads: [],
+  Crossroads: ["duskrat","nightcrawler","shadowslime"],
 };
 export const beasts = {
   ...nightBeasts,

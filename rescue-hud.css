@@ -1,0 +1,79 @@
+#moss-wave {
+  pointer-events: none;
+  position: fixed;
+  right: 23px;
+  top: 144px;
+  z-index: 6;
+  color: var(--cream);
+  font:
+    700 15px Lora,
+    Georgia,
+    serif;
+}
+#moss-wave [role="status"] {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 7px 14px 7px 8px;
+  border: 2px solid #482412;
+  background: var(--walnut);
+  box-shadow: var(--carve);
+  border-radius: 15px;
+}
+#moss-wave [role="status"] img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}
+#moss-wave small {
+  display: block;
+  font:
+    800 13px Nunito,
+    sans-serif;
+  color: #ffda86;
+}
+.moss-bearing {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  width: 32px;
+  height: 32px;
+  background: radial-gradient(#fce8c2, #f2be71);
+  border-radius: 50%;
+  border: 2px solid #673318;
+  box-shadow: 0 1px 4px #3b181c88;
+}
+.moss-bearing img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.moss-bearing svg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 19px;
+  height: 19px;
+  transform: translate(-50%, -50%) rotate(var(--bearing)) translateY(-20px);
+  background: #953821;
+  border-radius: 50%;
+  color: #fff3ce;
+  stroke-width: 3;
+}
+@media (max-width: 740px) {
+  #moss-wave {
+    top: 202px;
+    right: 10px;
+    font-size: 13px;
+  }
+  #moss-wave [role="status"] {
+    gap: 4px;
+    padding: 6px 10px;
+  }
+  #moss-wave [role="status"] img {
+    width: 21px;
+    height: 24px;
+  }
+  #moss-wave small {
+    font-size: 11px;
+  }
+}

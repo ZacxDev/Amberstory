@@ -235,7 +235,7 @@ export function panelCue(panel: HTMLElement, tab: string, q: Goal, p: Player) {
           if (["flake", "axeHead","pickHead","hammerHead","spearPoint", "plantCord"].includes(q.picture)) {
             if (mark('[data-op^="makeComponent:' + q.picture + ':"]:enabled', q.picture)) return;
             if (action("partStep:" + q.picture, q.picture)) return;
-            if (q.picture === "plantCord" && action("axeCord:plantCord", q.picture)) return;
+            if (q.picture === "plantCord" && action("pickPart:cord", q.picture)) return;
             if (mark('.axe-slot[data-ready="false"]', q.picture)) return;
           }
         }
@@ -267,9 +267,9 @@ export function panelCue(panel: HTMLElement, tab: string, q: Goal, p: Player) {
         } else if (q.hint === "weaver") action("crafting", "basket");
       }
       if (q.reward === "arrowCraft") {
-        if (!panel.querySelector('[data-op="craftArrows"]'))
+        if (!panel.querySelector('[data-op="arrowRecipe"]'))
           action("crafting", "kit-arrows");
-        else action("craftArrows", "kit-arrows");
+        else action("arrowRecipe", "bench");
       }
       if (q.reward === "equip_bow")
         mark('.guided-action [data-op^="equip:bow:"]:enabled', "kit-bow");
@@ -295,7 +295,7 @@ export function panelCue(panel: HTMLElement, tab: string, q: Goal, p: Player) {
         mark('[data-op="townPage:storage"]:not([aria-current])', "house-2");
       break;
     case "tanning":
-      if (q.hint === "rack" && !action("loadHide", "hide"))
+      if (q.hint === "rack" && !mark("[data-rack]", "hide"))
         action("collectLeather", "leather");
       break;
     case "meet":
@@ -313,6 +313,13 @@ export function panelCue(panel: HTMLElement, tab: string, q: Goal, p: Player) {
       break;
     case "workshop":
       if (p.craft) return;
+      if(q.reward==="arrowCraft" || q.picture==="kit-arrows"){
+        const part=(["arrowShaft","arrowPoint","fletching"] as const).find(k=>!available(p,k));
+        const next=awaitingPickup(p,"arrow")?"arrow":part;
+        if(next&&awaitingPickup(p,next))mark('.station-output [data-item="'+next+'"]',"kit-arrows");
+        else action(part?"craftPart:"+part:"craftArrows","kit-arrows");
+        return;
+      }
       if (q.reward === "practice") action("practice", "avatar-spear");
       else if (
         q.hint === "bench" &&

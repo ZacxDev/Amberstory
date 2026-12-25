@@ -367,6 +367,13 @@ function advance(w: World, p: Player, j: Project, n: number) {
   p.xp += 8;
   note(w, p, plans[j.kind][0] + " complete");
 }
+// Refund the current delivery of upgrades to a building that is gone.
+export function cancelUpgrades(p: Player, uid: number) {
+  for (const j of p.projects.filter((j) => j.upgrade === uid)) {
+    for (const k of materials) p.storage[k] += j.paid[k] ?? 0;
+    p.projects.splice(p.projects.indexOf(j), 1);
+  }
+}
 export function tickConstruction(w: World, p: Player) {
   // A rack earns XP on its one completion tick, even with a full tray.
   for (const b of p.buildings)

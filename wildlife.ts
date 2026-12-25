@@ -1,9 +1,12 @@
+import { damageGame, type Hunted } from "./hunting-skill.ts";
+import { scatter } from "./hunting.ts";
+import { leaveCarcass } from "./carcass.ts";
 import { awardDefense } from "./companion-combat.ts";
 import {equippedMelee,meleeImpact} from "./weapons.ts";
 import { dayTicks } from "./clock.ts";
 import { isSettled } from "./ecology.ts";
 import { storageRoom } from "./storage.ts";
-import { bowRange, rangedHit } from "./archery.ts";
+import { bowRange, rangedHit, improvisedMelee } from "./archery.ts";
 import { trackFood } from "./needs.ts";
 import { bonuses } from "./gear.ts";
 import { monsterLoot } from "./treasure.ts";
@@ -27,7 +30,7 @@ import { spend, atHome, available } from "./inventory.ts";
 export const boarHealth = (zone: string) =>
   30 + 4 * (enemyLevel(zone, "boar") - 1);
 const packSize = 6;
-export type Boar = Point & {
+export type Boar = Point & Hunted & {
   kind: "boar";
   level: number;
   contributors?: number[];
@@ -36,7 +39,6 @@ export type Boar = Point & {
   threat?: Threat;
   zone: string;
   anchor: Point;
-  hp: number;
   target: number;
   rangedAggro?: boolean;
   cd: number;
@@ -109,6 +111,7 @@ export function encounter(w: World, p: Player, key: string) {
     if (!spend(p, { food: 4 })) return note(w, p, "Need 4 food");
     p.herd.adults++;
     b.hp = 0;
+    delete b.hunt;
     b.respawn = w.t + dayTicks;
     emit(w, { type: "wildlife", source: "boar", zone: b.zone, x: b.x, y: b.y });
     return note(w, p, "A boar joined your farm");
@@ -118,17 +121,22 @@ export function encounter(w: World, p: Player, key: string) {
 
 export function attack(w: World, p: Player, b: Boar, ranged = false) {
   if (p.cool > w.t || p.dead || b.hp <= 0 || p.zone !== b.zone) return;
-  if (!ranged && !equippedMelee(p)) {
-    return note(w,p,toolError(p,p.meleeSlot) || "Select a working melee weapon in Inventory");
+  if (!ranged && !equippedMelee(p) && !improvisedMelee(p)) {
+    return note(w,p,toolError(p,p.meleeSlot) || "Select a working melee weapon in Character");
   }
   const damage = Math.min(
     b.hp,
     ranged ? rangedHit(w, p, b) : swingWeapon(w, p, b),
   );
+  if (p.cool > w.t) scatter(w, p, b);
   if (!damage) return;
   b.contributors ??= [];
   if (!b.contributors.includes(p.id)) b.contributors.push(p.id);
   hitBoar(w, p, b, damage, undefined, ranged);
+  const projectile=w.throws.at(-1);
+  if (b.hp && ranged && p.action==="throw" && projectile?.kind==="spear" &&
+      projectile.owner===p.id && projectile.at===w.t)
+    projectile.quarry={group:"boar",index:w.boars.indexOf(b)};
 }
 
 // Both the player and their watch use the same damage and drop path.
@@ -142,8 +150,8 @@ export function hitBoar(
   ranged = false,
 ) {
   if (b.hp <= 0 || amount <= 0) return;
-  const damage = Math.min(amount, b.hp);
-  b.hp -= damage;
+  const damage = damageGame(w,p,b,"boar",amount,resident!==undefined);
+  if (!damage) return;
   revealEnemy(b, p, w.t, resident);
   emit(w, {
     type: "combat",
@@ -179,26 +187,15 @@ export function hitBoar(
     const hero = w.players.find((a) => a.id === id);
     if (!hero || hero.offline || hero.dead || hero.zone !== b.zone || hero.bot) continue;
     if (b.zone === "Outskirts") monsterLoot(w, hero, b);
-    else
-      w.drops.push({
-        id: w.nextDrop++,
-        owner: id,
-        zone: b.zone,
-        x: b.x,
-        y: b.y,
-        amount: 2,
-        kind: "hide",
-        carcass: true,
-        source: "hide",
-      });
+    else leaveCarcass(w,hero,b,"boar");
   }
   delete b.contributors;
   completeQuest(w, p, "hunt");
   if (resident !== undefined) return;
-  if (ranged) completeQuest(w, p, "volley");
+  if (ranged && p.action === "bow") completeQuest(w, p, "volley");
   p.xp += 3;
-  p.skills[ranged ? "archery" : "combat"] += 2;
-  note(w, p, "Harvest the boar with F to collect the hides and sinew");
+  if (!ranged || p.action === "bow") p.skills[ranged ? "archery" : "combat"] += 2;
+  note(w, p, "Press F near the boar to collect hides, sinew and meat");
 }
 
 // Space only counters provoked animals. Passing through a herd is safe.
@@ -257,6 +254,7 @@ export function tickWildlife(w: World, connected?: Set<number>) {
       b.cd = 0;
       delete b.contributors;
       delete b.partyHits;
+      if (b.hunt) b.hunt.hunters=[];
       // Leaving the fight clears aggression, not wounds.
       b.target = -1;
     }

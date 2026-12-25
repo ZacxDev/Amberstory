@@ -212,14 +212,13 @@ export function naturePanel(w: World, p: Player) {
           ? a.id === "bee" ? "Defensive · Pollinates flowers. Retreat from the hive to escape pursuit." : a.rare
             ? "Rare sighting · +10 XP on first observation"
             : a.hunt
-              ? "Hunt with a spear · " +
-                (a.hunt === "food" ? "Food" : goods[a.hunt])
+              ? "Wild game · Click to hunt. Approach slowly or use a ranged weapon."
               : "Peaceful · Observe from nearby"
           : "Search the region to record this species.",
         known && (a.id === "bee" ? p.zone === p.name : p.zone === z)
           ? btn(
               a.id === "bee" ? "fieldWalk:patch:"+patchKeys.indexOf("honey") : "fieldWalk:wild:" + i,
-              a.id === "bee" ? "Inspect hive" : a.hunt ? "Hunt" : "Observe",
+              a.id === "bee" ? "Inspect hive" : a.hunt ? "Locate" : "Observe",
               !!w.habitats.due[z + "-" + i] || !animalPresent(w, i, p.zone),
             )
           : "",
@@ -235,7 +234,7 @@ export function naturePanel(w: World, p: Player) {
           known
             ? id === "boar"
               ? "Defensive · Hunt for hides or tame on a furnished farm."
-              : "Timid · Flees when startled."
+              : id === "deer" ? "Timid · Bucks carry antlers. Click to hunt." : "Timid · Flees when startled. Click to hunt."
             : "Search the region to record this species.",
           "",
           !known,
@@ -470,6 +469,7 @@ export function naturePanel(w: World, p: Player) {
         f.delivery === day ? "Delivered" : "Deliver supplies",
         !here || !open || f.delivery === day,
       ) +
+      (open ? "<h3>Traveling merchant</h3>" : "<h3>Standing orders</h3><p>The merchant is away. Trade from the remaining stock until dawn.</p>")+
       commerce(w,p)+
       '<p>Merchants stock four of each discovered material per market cycle. Visit King’s Crossing to buy.</p><div class="ec-grid">' +
       goodKeys

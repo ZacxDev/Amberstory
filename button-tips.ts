@@ -1,3 +1,4 @@
+import { positionPreview } from "./preview-placement";
 // Menus re-render as the simulation advances. Resolve the live control at the
 // pointer instead of attaching a separate handler to every generated button.
 const tip = document.createElement("div");
@@ -12,7 +13,7 @@ function control(target: EventTarget | null) {
     'button[aria-label], [data-tip], [role="button"][aria-label]',
   );
   // Equipment already has its own full comparison on hover.
-  if (!el || el.hasAttribute("data-inspect") || el.classList.contains("worksite")) return;
+  if (!el || el.closest("[data-inspect],[data-recipe-preview]") || el.classList.contains("worksite")) return;
   return el;
 }
 
@@ -71,6 +72,13 @@ function display() {
     else tip.textContent = label;
   }
   if (!tip.matches(":popover-open")) tip.showPopover();
+  if (anchor.closest(".inventory-shell, .gear-inspect, .component-picker")) {
+    positionPreview(tip,anchor);
+    frame = requestAnimationFrame(display);
+    return;
+  }
+  tip.style.transform="";
+  tip.style.maxHeight="";
   const margin = 7;
   const left = box.left + (box.width - tip.offsetWidth) / 2;
   const requirements = tip.classList.contains("shortfalls")

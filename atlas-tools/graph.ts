@@ -1,8 +1,9 @@
 import { production } from "./production.ts";
+import { campRecipes } from "../camp-cooking.ts";
 import { attack } from "../wildlife.ts";
-import { command } from "../world.ts";
+import { command, tick } from "../world.ts";
 import { workingEnds } from "../smith-patterns.ts";
-import { benchParts } from "../workshop-parts.ts";
+import { benchParts, isForgePart } from "../workshop-parts.ts";
 import {
   domains,
   systems,
@@ -29,7 +30,7 @@ import {
   type Scenario,
 } from "../playtest.ts";
 import { objective } from "../journal.ts";
-import { skillNames, skillStep } from "../progression.ts";
+import { skillNames, skillStep, growingSkills } from "../progression.ts";
 import {
   weaponFamilies,
   weaponNames,
@@ -51,7 +52,7 @@ import {
 } from "../axe-model.ts";
 import { kitRecipes } from "../armory.ts";
 import { industryRecipes } from "../industry.ts";
-import { resources } from "../resource-calendar.ts";
+import { flintDays, resources } from "../resource-calendar.ts";
 import { goods, provinces, projects, beasts, dens } from "../field-data.ts";
 import { regions, trails, valley } from "../geography.ts";
 import { workerJobs } from "../residents.ts";
@@ -291,7 +292,7 @@ export async function extract(
       human(k),
       loc("progression", "skillNames"),
       "Player skill",
-      { xpPerLevel: skillStep },
+      k in growingSkills ? { firstLevelXP: skillStep, additionalXPPerLevel: growingSkills[k as keyof typeof growingSkills] } : { xpPerLevel: skillStep },
     );
   for (const k of weaponFamilies) {
     const src = loc("weapons", "weaponNames." + k);
@@ -369,7 +370,9 @@ export async function extract(
       id,
       r.label,
       src,
-      r.days ? "Renewable resource" : "Finite deposit",
+      k === "flintStone"
+        ? `Returns irregularly after ${flintDays.least}–${flintDays.most} days`
+        : r.days ? "Renewable resource" : "Finite deposit",
       r,
     );
     link(
@@ -379,6 +382,13 @@ export async function extract(
       direct ? "declared" : "annotated",
       direct ? loc("tools", "handYield") : loc("world", "strike"),
     );
+    if (k==="branch" || k==="pebble")
+      link(id,"material:"+k,"yields","annotated",loc("world","strike"));
+    if (k==="tree") {
+      const source=loc("pine-resin","tickResin");
+      add("wildlife","resource:pineResin","Standing pine",source,"Inspect amber beads, loosen with an axe and gather on a leaf.");
+      link("resource:pineResin","material:treeResin","yields","annotated",source);
+    }
     const tool = requiredTool(k);
     if (tool)
       link(
@@ -612,6 +622,8 @@ export async function extract(
         ? loc("smith-patterns", "pattern")
         : Object.hasOwn(benchParts, k)
           ? loc("workshop-parts", "benchParts." + k)
+          : isForgePart(k)
+            ? loc("workshop-parts", "forgeParts." + k)
           : loc("industry", "industryRecipes." + k);
     recipe(k, "industry", name, id, src, cost, details, kind);
   }
@@ -639,6 +651,10 @@ export async function extract(
   if (!drop) throw Error("Missing boar harvest");
   const before = materials.map((k) => hunter[k]);
   command(hunt, hunter, { op: "pickup", i: drop.id });
+  for(const key of ["hide","rawSinew","rawMeat","bone"]){
+    command(hunt,hunter,{op:"processCarcass",i:drop.id,key});
+    for(let t=0;t<160 && "processing" in drop && drop.processing;t++)tick(hunt);
+  }
   const harvest = add(
     "wildlife",
     "resource:boar",
@@ -655,10 +671,26 @@ export async function extract(
         "material:" + k,
         "yields",
         "observed",
-        loc("world", "collect"),
+        loc("carcass", "tickProcessing"),
       );
     }
   });
+  for (const [id,name,outputs] of [
+    ["buck","Buck",["hide","rawSinew","rawMeat","bone","antler"]],
+    ["bird","Wild bird",["rawMeat","bone","flightFeather"]],
+  ] as const) {
+    const source = loc("carcass","parts");
+    add("wildlife","resource:"+id,name+" carcass",source,"Harvest each portion separately.");
+    for (const part of outputs) link("resource:"+id,"material:"+part,"yields","annotated",source);
+  }
+  for (const [output, spec] of Object.entries(campRecipes)) {
+    const id = output === "food" ? "roastMeat" : output;
+    const src = loc("camp-cooking", "campRecipes." + output);
+    recipe(id, "wildlife", spec.name, output, src, spec.cost,
+      { ticks: spec.ticks, amount: spec.amount,
+        requirement: output === "food" ? "Fueled home campfire nearby" : "No knife in pack" });
+    if (output === "food") link("lighting:campfire", "recipe:" + id, "hosts", "declared", src);
+  }
   recipe(
     "drySinew",
     "industry",

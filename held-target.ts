@@ -1,4 +1,4 @@
-import { canShoot } from "./archery.ts";
+import { canShoot, improvisedMelee } from "./archery.ts";
 import { equippedMelee } from "./weapons.ts";
 import { supplied } from "./construction.ts";
 import { enemiesFor } from "./rescue.ts";
@@ -67,6 +67,16 @@ export function pinTarget(
       return { key, at: node };
     };
   }
+  if(key.startsWith("public-")){
+    const id=Number(key.slice(7)),site=w.publicWorks.sites.find(s=>s.id===id);
+    if(!site||site.built||site.zone!==p.zone)return;
+    const stage=site.stage;
+    return (world,hero)=>{
+      const current=world.publicWorks.sites.find(s=>s.id===id);
+      if(!current||current.zone!==hero.zone||current.built||current.stage!==stage||toolError(hero,"hammer"))return;
+      return {key,at:current};
+    }
+  }
   if (key.startsWith("work-")) {
     const uid = Number(key.slice(5));
     const stage = p.projects.find((j) => j.uid === uid)?.stage;
@@ -92,18 +102,22 @@ export function pinTarget(
       if (site) return { key, at: site };
     };
   }
+  // A press launches at most one physical throwable, even if the next
+  // item readied after the shot is a bow or a melee weapon.
+  if((key.startsWith("enemy-")||key.startsWith("boar-")) && p.weaponMode==="ranged" && p.readyThrow) return;
   if (key.startsWith("enemy-")) {
     return (world, hero) =>
-      hero.cart.hitched ? undefined : enemyTarget(world, hero, at);
+      hero.cart.hitched || (hero.weaponMode==="ranged" && hero.readyThrow) ? undefined : enemyTarget(world, hero, at);
   }
   if (key.startsWith("boar-")) {
     const i = Number(key.slice(5));
     return (world, hero) => {
+      if (hero.weaponMode==="ranged" && hero.readyThrow) return;
       const boar = world.boars[i];
       if (!boar?.hp || boar.zone !== hero.zone || hero.cart.hitched) return;
       if (
-        (dist(hero, boar) <= interactionReach || !canShoot(hero)) &&
-        !equippedMelee(hero)
+        ((dist(hero, boar) <= interactionReach && hero.weaponMode !== "ranged") || !canShoot(hero)) &&
+        !equippedMelee(hero) && !improvisedMelee(hero)
       )
         return;
       return { key, at: boar };

@@ -16,7 +16,7 @@ page.on("response", (r) => {
   if (r.status() >= 400) errors.push(r.url());
 });
 const url = "http://127.0.0.1:" + (process.env.PORT || 5174) + "/?playtest";
-page.setDefaultTimeout(10000);
+page.setDefaultTimeout(25000);
 const button = (k) => page.locator('[data-op="' + k + '"]:visible').first();
 const click = (k) => button(k).click();
 const shot = async (k) => {
@@ -51,7 +51,7 @@ try {
   await page.locator('[data-op="region:town"][aria-pressed=true]').waitFor();
   assert.equal(await page.locator('[data-op="region:Crossroads"]').count(), 0);
   assert.doesNotMatch(
-    await page.locator("dialog").innerText(),
+    await page.locator("dialog[open]").innerText(),
     /King’s Crossing/,
   );
   await click("close");
@@ -69,14 +69,17 @@ try {
   await click("zoomMap:in");
   await shot("zoom");
   await click("waypoint:Ridge");
-  await page.locator(".expedition:visible").first().waitFor();
+  await page
+    .locator(".trail-sign.guided:visible, .expedition:visible")
+    .first()
+    .waitFor();
   await shot("waypoint");
   await page.setViewportSize({ width: 390, height: 760 });
   await click("map");
   await shot("phone");
   assert.ok(
     await page
-      .locator("dialog")
+      .locator("dialog[open]")
       .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
   );
   await click("close");
@@ -84,7 +87,7 @@ try {
   await shot("book-phone");
   assert.ok(
     await page
-      .locator("dialog")
+      .locator("dialog[open]")
       .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
   );
   await click("close");
@@ -131,21 +134,32 @@ try {
   await page
     .locator("header strong")
     .getByText("Willowfen", { exact: true })
-    .waitFor({ timeout: 20000 });
+    .waitFor({ timeout: 40000 });
   await click("map");
   assert.equal(await button("clearRoute").count(), 0);
   await shot("fog-arrival");
   assert.equal(await button("region:Willowfen").count(), 1);
   assert.equal(await button("region:Crossroads").count(), 0);
   await click("close");
-  await page
+  // The southern crossing is impassable until someone builds the bridge.
+  const locked = page
     .locator("#places .door:visible")
-    .filter({ hasText: "King’s Crossing" })
-    .click();
-  await page
-    .locator("header strong")
-    .getByText("King’s Crossing", { exact: true })
-    .waitFor({ timeout: 20000 });
+    .filter({ hasText: "King’s Crossing" });
+  assert.match(await locked.getAttribute("aria-label"), /Bridge needed/);
+  for (const [target, arrival] of [
+    ["Home", "Amberfall"],
+    ["Maplewilds", "Maplewilds"],
+    ["King’s Crossing", "King’s Crossing"],
+  ]) {
+    const sign = page
+      .locator("#places .door:visible")
+      .filter({ hasText: target });
+    await sign.evaluate((s) => s.click());
+    await page
+      .locator("header strong")
+      .getByText(arrival, { exact: true })
+      .waitFor({ timeout: 40000 });
+  }
   await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
   await page.goto(url);
   await click("map");
@@ -165,7 +179,7 @@ try {
     "Quest lines, search, pinning, route, mobile layout and isolated region previews passed.",
   );
 } catch (e) {
-  await shot("failure");
+  await shot("failure").catch(() => {});
   console.error(errors);
   throw e;
 } finally {

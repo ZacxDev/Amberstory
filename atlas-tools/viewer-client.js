@@ -60,6 +60,7 @@
     "Experiment",
     "Insights",
     "Catalog",
+    "Sources",
     "Depth",
     "Scaling",
     "Simulations",
@@ -301,6 +302,23 @@
       "<small>Base processing time in sequence. Shared inputs use surplus first. Hand recipes preferred. Excludes travel, heat, station construction and bonuses.</small>"
     );
   }
+  const sourcesView = globalThis.amberSources(snapshot, {
+    e,
+    badge,
+    panel,
+    row,
+    select,
+    nodeLink,
+    slice,
+    render: () => render(),
+    reset: () => (pages = {}),
+    go: (to) => {
+      view = to;
+      pages = {};
+      render();
+      window.scrollTo(0, 0);
+    },
+  });
   function diagram() {
     const overview = selected.kind === "system";
     const points = new Map(),
@@ -476,6 +494,7 @@
         source(selected.source) +
         "</small>" +
         productionPlan(selected.details?.production) +
+        sourcesView.record(selected.id) +
         (selected.depth ? "<h3>Depth</h3>" + dl(selected.depth) : "") +
         (selected.coverage ? "<h3>Coverage</h3>" + dl(selected.coverage) : "") +
         (Object.keys(selected.details ?? {}).length
@@ -1126,6 +1145,34 @@
           ),
       ) +
       cards(campaign.filter((c) => c.status !== "fail")) +
+      (h.shortages
+        ? panel(
+            "<h3>Where a new player runs short</h3><p>A strict walk along the main route with real costs, unlocks and tool wear. It skips travel, so grass that would have regrown in ordinary play still counts as missing. A game day is 30 minutes.</p>" +
+              table(
+                ["Gear route", "Step", "Short", "Way out"],
+                h.shortages.flatMap((r) =>
+                  r.stopped
+                    ? [[e(r.title), badge("Dead end", "error"), "", e(r.stopped)]]
+                    : r.delays.length
+                      ? r.delays.map((d) => [
+                          e(r.title),
+                          e(human(d.step)),
+                          e(d.short) + " " + (d.item === "gold" ? "gold" : nodeLink("material:" + d.item)),
+                          e(
+                            [
+                              d.relief && "Free daily supplies",
+                              d.wait && "Wait up to " + d.wait + (d.wait === 1 ? " day" : " days"),
+                              d.gold && "Buy for " + d.gold + " gold",
+                            ]
+                              .filter(Boolean)
+                              .join(" or ") || "Sell wood",
+                          ),
+                        ])
+                      : [[e(r.title), "Never short", "", ""]],
+                ),
+              ),
+          )
+        : "") +
       panel(
         "<h3>" +
           h.town.daily.length +
@@ -1330,6 +1377,7 @@
             "changedSimulations",
             "changedChecks",
             "changedPlaystyles",
+            "changedClaims",
           ]
             .map(
               (k) =>
@@ -1392,6 +1440,8 @@
         next.health?.checks ?? [],
       ),
       changedPlaystyles: changes(old.playstyles ?? [], next.playstyles ?? []),
+      changedClaims:
+        old.claims && next.claims ? changes(old.claims, next.claims) : [],
       changedCurves: changes(old.curves, next.curves),
       changedSimulations: changes(old.simulations, next.simulations),
       addedEdges: subtract(after, before).length,
@@ -1510,6 +1560,7 @@
           ) +
           button("reset", "Reset")
         : "") +
+      (view === "Sources" ? sourcesView.tools() : "") +
       (view === "Audit"
         ? choices(
             "kind",
@@ -1538,6 +1589,8 @@
                 ? insights()
                 : view === "Depth"
                   ? depth()
+                  : view === "Sources"
+                    ? sourcesView.view()
                   : view === "Catalog"
                     ? catalog()
                     : view === "History"

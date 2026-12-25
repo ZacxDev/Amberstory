@@ -6,9 +6,10 @@ import {
   lampPosition,
   placementReason,
   personalLight,
-  townLights,
+  lightSources,
+  regionalGround,
+  surveyGround,
   lightAt,
-  townSamples,
   lampOn,
   type Fixture,
   type LightSource,
@@ -80,29 +81,29 @@ export function drawLights(
       sprite.tint = 0xffffff;
     }
   }
-  const owner = w.players.find((a) => a.name === p.zone);
-  if (!owner) return;
-  for (const f of owner.lighting.fixtures) {
-    const offset = heightOffset(owner, f);
-    // Raise the sprite anchor to the fixture's mounting point. The hit target
-    // stays aligned with the artwork and sorts with the structure at its feet.
-    const sprite = draw(
-      "light-" + f.uid,
-      f.kind,
-      f,
-      lampPlans[f.kind].height,
-      owner === p ? "fixture-" + f.uid : "",
-      false,
-      !offset,
-    );
-    sprite.anchor.y = 1 + offset / sprite.height;
-    if (offset) sprite.zIndex = f.y + 1;
-    if (!lampOn(owner, f)) {
-      sprite.tint = 0x827870;
-      sprite.alpha = 0.75;
-    } else if (night) sprite.tint = 0xffffff;
-    if (sprite.zIndex > p.y && dist(f, p) < 44) sprite.alpha = 0.5;
-  }
+  for (const owner of w.players)
+    for (const f of owner.lighting.fixtures) {
+      if ((f.zone ?? owner.name) !== p.zone) continue;
+      const offset = heightOffset(owner, f);
+      // Raise the sprite anchor to the fixture's mounting point. The hit target
+      // stays aligned with the artwork and sorts with the structure at its feet.
+      const sprite = draw(
+        "light-" + owner.id + "-" + f.uid,
+        f.kind,
+        f,
+        lampPlans[f.kind].height,
+        owner === p ? "fixture-" + f.uid : "",
+        false,
+        !offset,
+      );
+      sprite.anchor.y = 1 + offset / sprite.height;
+      if (offset) sprite.zIndex = f.y + 1;
+      if ((f.zone && owner.offline) || !lampOn(owner, f)) {
+        sprite.tint = 0x827870;
+        sprite.alpha = 0.75;
+      } else if (night) sprite.tint = 0xffffff;
+      if (sprite.zIndex > p.y && dist(f, p) < 44) sprite.alpha = 0.5;
+    }
   const key = placing.slice(6);
   if (!placing.startsWith("light-") || !isLampKind(key)) return;
   const at = lampPosition(p, key, mouse);
@@ -130,14 +131,18 @@ export function drawCoverage(
   g: Graphics,
 ) {
   const key = placing.slice(6);
-  if (!placing.startsWith("light-") || !isLampKind(key) || p.zone !== p.name) {
+  if (
+    !placing.startsWith("light-") ||
+    !isLampKind(key) ||
+    (p.zone !== p.name && !regionalGround(p.zone))
+  ) {
     if (coverageKeys.delete(g)) g.clear();
     return;
   }
   const at = lampPosition(p, key, mouse);
   const invalid = !!placementReason(w, p, key, mouse);
   const signature = [
-    p.name,
+    p.zone,
     key,
     at.x,
     at.y,
@@ -147,7 +152,8 @@ export function drawCoverage(
   if (coverageKeys.get(g) === signature) return;
   coverageKeys.set(g, signature);
   g.clear();
-  const sources = townLights(p);
+  const sources = lightSources(w, p.zone, true),
+    townSamples = surveyGround(p.zone);
   const potential: LightSource[] = [
     ...sources,
     { kind: key, radius: lampPlans[key].radius, ...at },
@@ -176,7 +182,7 @@ export function drawCoverage(
     span++;
   }
   flush(townSamples.length);
-  for (const danger of nightActivity(w, p.name))
+  for (const danger of nightActivity(w, p.zone))
     g.ellipse(danger.x, danger.y, 34, 23).fill({ color: 0xc53229, alpha: 0.5 });
   const radius = lampPlans[key].radius;
   g.ellipse(at.x, at.y, radius, radius / 1.45).stroke({

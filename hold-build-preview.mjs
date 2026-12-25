@@ -92,9 +92,9 @@ try {
   await page.mouse.up();
   assert.equal((await state()).j.progress, stopped.j.progress);
   assert.equal(await page.evaluate(() => window.tones.includes(988)), false);
-  await page.keyboard.down("Space");
+  await page.keyboard.down("e");
   await until((s) => !s.j);
-  await page.keyboard.up("Space");
+  await page.keyboard.up("e");
   await page.screenshot({ path: "/tmp/maple-complete.png" });
   const tones = await page.evaluate(() => window.tones);
   // Count the three oscillators sharing a single randomized mallet pitch.
@@ -108,7 +108,7 @@ try {
   assert.ok(tones.includes(1976));
   assert.deepEqual(errors, []);
   console.log(
-    "Held delivery marker from a distance, release, single click, foundation hold, stage boundary, Escape, Space and completion sounds passed.",
+    "Held delivery marker from a distance, release, single click, foundation hold, stage boundary, Escape, E and completion sounds passed.",
   );
 } catch (error) {
   console.log((await page.locator("body").innerText()).slice(-550));
