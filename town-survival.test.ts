@@ -7,7 +7,6 @@ import { fallResident } from "./rescue-control.ts";
 import { grantSpear } from "./armory.ts";
 import { attackStructure } from "./night-damage.ts";
 import { buildingMaxHP } from "./raids.ts";
-import { prepareTown, startLater, unattended } from "./atlas-tools/town-study.ts";
 
 function eveningTown() {
   const w = preset("town").world,
@@ -96,26 +95,4 @@ test("losing the storehouse leaves its food for meals and rescues", () => {
   assert.ok(helper.hunger > 90);
   assert.ok(!target.fallen, helper.status);
   assert.equal(p.storage.food + p.pending.food, 13);
-});
-
-for (const start of [0, 2.5, 6])
-  test(`a prepared town left on day ${1 + start} lasts seven days`, () => {
-    const w = preset("town").world;
-    startLater(w, start);
-    assert.deepEqual(prepareTown(w), {
-      militia: 3, spears: 6, wall: 90, lights: 6, coverage: 44, tender: true, farmer: true,
-    });
-    const week = unattended(w);
-    assert.equal(week.daily.length, 7);
-    for (const d of week.daily) {
-      assert.ok(d.able >= 1, `nobody standing after day ${d.day}`);
-      assert.ok(d.food > 0, `no food after day ${d.day}`);
-      assert.ok(d.buildings > week.standing / 2, `${d.buildings} buildings after day ${d.day}`);
-    }
-  });
-
-test("the same town without preparation still falls", () => {
-  const w = preset("town").world;
-  const week = unattended(w);
-  assert.equal(week.daily.at(-1)!.able, 0);
 });

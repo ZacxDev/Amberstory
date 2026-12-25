@@ -206,10 +206,23 @@ export const describe = (cost: Cost) =>
     .filter((k) => cost[k])
     .map((k) => cost[k] + " " + k)
     .join(" · ");
+// Workers and neighbours check their sites on every tick, so keep each stage's
+// price and the few materials in it instead of listing them all again.
+type StageNeeds = { cost: Cost; keys: Material[] };
+const stageNeeds = new Map<Kind, StageNeeds[][]>();
+function stageNeed(j: Project) {
+  const level = j.fromLevel ?? 0;
+  let known = stageNeeds.get(j.kind);
+  if (!known) stageNeeds.set(j.kind, (known = []));
+  return (known[level] ??= stages(j.kind, level).map(({ cost }) => ({
+    cost,
+    keys: materials.filter((k) => cost[k]),
+  })))[j.stage];
+}
 export const needed = (j: Project, k: Material) =>
-  (stages(j.kind,j.fromLevel)[j.stage].cost[k] ?? 0) - (j.paid[k] ?? 0);
+  (stageNeed(j).cost[k] ?? 0) - (j.paid[k] ?? 0);
 export const supplied = (j: Project) =>
-  materials.every((k) => needed(j, k) <= 0);
+  stageNeed(j).keys.every((k) => needed(j, k) <= 0);
 export const remaining = (j: Project) =>
   materials
     .filter((k) => needed(j, k) > 0)
@@ -293,7 +306,7 @@ export function upgradeReason(p: Player, b: Site) {
 }
 function deliver(p: Player, j: Project, storedOnly = false) {
   const source = storedOnly ? p.storage : p;
-  for (const k of materials) {
+  for (const k of stageNeed(j).keys) {
     const n = Math.min(needed(j, k), source[k]);
     if (n <= 0) continue;
     source[k] -= n;

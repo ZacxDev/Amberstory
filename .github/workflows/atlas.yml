@@ -6,37 +6,81 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# A new push to a pull request replaces the run before it. Every commit on main
+# keeps its own complete run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash # Fails when any part of a pipe does.
+# Jobs run side by side and none waits for another, apart from the result at the
+# end. Each long simulation is its own test file or study, so that a job is about
+# as long as the longest one in it.
 jobs:
-  verify:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup
+      # Also checks the approved artwork and runs design.test.ts.
       - run: npm run build
-      - run: node --import tsx --test test.ts *.test.ts
-  # Kept apart from the game tests so neither waits for the other.
-  atlas:
+  test:
+    name: test (${{ matrix.part }})
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: game 1
+            files: test.ts !(town-week-*|design).test.ts
+            shard: 1/2
+          - part: game 2
+            files: test.ts !(town-week-*|design).test.ts
+            shard: 2/2
+          - part: town weeks
+            files: town-week-*.test.ts
+            shard: 1/1
+          - part: atlas
+            files: atlas-tools/*.test.ts
+            shard: 1/1
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run atlas:check
-      - run: npx playwright install --with-deps chromium
+          # Only the build needs the 76 MB of painted originals.
+          sparse-checkout: |
+            /*
+            !/art-source/
+          sparse-checkout-cone-mode: false
+      - uses: ./.github/actions/setup
+      - run: |
+          shopt -s extglob
+          node --import tsx --test --test-concurrency=4 --test-shard=${{ matrix.shard }} ${{ matrix.files }}
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      fingerprint: ${{ steps.check.outputs.fingerprint }}
+    steps:
+      - *checkout
+      - uses: ./.github/actions/setup
+      - run: npm run typecheck -- -p atlas-tools/tsconfig.json
+      - id: check
+        run: |
+          node --import tsx atlas-tools/cli.mjs check --alone | tee check.log
+          echo "fingerprint=$(sed -n 's/^Fingerprint //p' check.log)" >> "$GITHUB_OUTPUT"
+        env:
+          ATLAS_JOBS: 4
+      # The runner image includes Chrome.
       - run: npm run atlas:browser
+        env:
+          CHROME: /usr/bin/google-chrome
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Amberstory-Mechanics-Atlas
@@ -48,3 +92,39 @@ jobs:
             atlas-output/playstyles.json
             atlas-output/simulations.json
           if-no-files-found: error
+  # The same report from another machine and timezone. It has to match.
+  report-again:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      fingerprint: ${{ steps.print.outputs.fingerprint }}
+    steps:
+      - *checkout
+      - uses: ./.github/actions/setup
+      - id: print
+        run: |
+          print=$(node --import tsx atlas-tools/cli.mjs fingerprint)
+          echo "$print"
+          echo "fingerprint=$print" >> "$GITHUB_OUTPUT"
+        env:
+          ATLAS_JOBS: 4
+          TZ: Pacific/Auckland
+  # The one result to require before a merge.
+  verify:
+    if: always()
+    needs: [build, test, report, report-again]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Every job passed and both reports match
+        run: |
+          echo "$RESULTS"
+          [[ "$RESULTS" == "success success success success" ]]
+          echo "$FIRST"
+          echo "$SECOND"
+          [[ "$FIRST" =~ ^[0-9a-f]{64}\ [0-9a-f]{64}$ ]]
+          [[ "$FIRST" == "$SECOND" ]]
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+          FIRST: ${{ needs.report.outputs.fingerprint }}
+          SECOND: ${{ needs.report-again.outputs.fingerprint }}

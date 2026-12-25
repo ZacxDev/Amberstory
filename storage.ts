@@ -96,41 +96,43 @@ type Kind = Material | "gear";
 export const storedKey = (p: Player, i: number) =>
   p.gearChest[i] ? stockItemKey(p.gearChest[i]!) : "";
 
+// Place -1 is the building itself. The rest are its furniture.
+function binAt(b: Site, i: number) {
+  if (i < 0)
+    return b.kind !== "crate"
+      ? undefined
+      : b.hauled
+        ? { name: "Treasure chest", capacity: chestSize }
+        : { name: "Outdoor crate", capacity: 10 };
+  const { index } = b.placed![i];
+  if (b.kind === "tent" && index === 1) return { name: "Tent pouch", capacity: 6 };
+  if (b.kind === "house" && index === 2) return { name: "Cottage chest", capacity: 10 };
+  if (b.kind === "storehouse")
+    return index === 0
+      ? { name: "Shelf", capacity: 8 + 8 * b.level }
+      : { name: "Storage rack", capacity: (8 + 8 * b.level) * 2 };
+}
 function layout(p: Player) {
   const result: Container[] = [];
   for (const b of p.buildings) {
     const uid = b.uid;
     if (!uid) continue;
-    function append(index: number, name: string, capacity: number) {
-      const id = uid + "-" + index;
+    for (let i = -1; i < (b.placed?.length ?? 0); i++) {
+      const bin = binAt(b, i);
+      if (!bin) continue;
+      const id = uid + "-" + i;
       result.push({
         id,
-        uid: uid!,
+        uid,
         label:
-          name +
+          bin.name +
           " #" +
           uid +
-          (index > 0 && b.kind !== "tent" ? " · " + (index + 1) : ""),
-        capacity,
-        slots: p.bins[id] ?? Array(capacity).fill(null),
+          (i > 0 && b.kind !== "tent" ? " · " + (i + 1) : ""),
+        capacity: bin.capacity,
+        slots: p.bins[id] ?? Array(bin.capacity).fill(null),
       });
     }
-    if (b.kind === "crate")
-      append(
-        -1,
-        b.hauled ? "Treasure chest" : "Outdoor crate",
-        b.hauled ? chestSize : 10,
-      );
-    b.placed?.forEach((f, i) => {
-      if (b.kind === "tent" && f.index === 1) append(i, "Tent pouch", 6);
-      if (b.kind === "house" && f.index === 2) append(i, "Cottage chest", 10);
-      if (b.kind === "storehouse")
-        append(
-          i,
-          f.index === 0 ? "Shelf" : "Storage rack",
-          (8 + 8 * b.level) * (f.index === 0 ? 1 : 2),
-        );
-    });
   }
   return result;
 }
@@ -215,11 +217,58 @@ function put(c: Container, k: Material, n: number, index = -1) {
   }
   return n;
 }
+const unmatched = new Map<string, string>();
+const uncounted = {} as Record<Material, number>;
+// On most ticks every total already matches its shelves. Confirm that in one
+// pass, without the copies and labels that moving something needs. Goods that
+// still wait for space stay put while every place they could go is full.
+function settled(p: Player) {
+  let waiting = false;
+  for (const k of materials) {
+    if (p.pending[k]) waiting = true;
+    uncounted[k] = p.storage[k];
+  }
+  unmatched.clear();
+  for (const item of p.gearChest) unmatched.set(stockItemKey(item), item.id);
+  for (const item of p.armory) unmatched.set(stockItemKey(item), item.id);
+  const ids = Object.keys(p.bins);
+  let found = 0;
+  for (const b of p.buildings) {
+    if (!b.uid) continue;
+    for (let i = -1; i < (b.placed?.length ?? 0); i++) {
+      const bin = binAt(b, i);
+      if (!bin) continue;
+      const id = b.uid + "-" + i;
+      const slots = p.bins[id];
+      if (ids[found++] !== id || slots.length !== bin.capacity) return false;
+      for (const s of slots) {
+        if (!s || s.special) {
+          if (waiting) return false;
+          continue;
+        }
+        if (s.stockKey) {
+          if (unmatched.get(s.stockKey) !== s.id) return false;
+          unmatched.delete(s.stockKey);
+        } else {
+          if (!isMaterial(s.id) || !(uncounted[s.id] > 0) || s.amount > uncounted[s.id])
+            return false;
+          if (p.pending[s.id] && s.amount !== maxStack(s.id)) return false;
+          uncounted[s.id] -= s.amount;
+        }
+      }
+    }
+  }
+  return found === ids.length && !unmatched.size && materials.every((k) => uncounted[k] === 0);
+}
 // Town systems debit the shared material totals. Retain the location of every
 // unchanged stack and allocate only newly produced goods, refunds and rewards.
 // Equipment is referenced by stock key so its stats have one authoritative copy.
 export function syncStorage(p: Player, preferred = "") {
   if (!p.campaign) return;
+  if (settled(p)) {
+    if (p.openStorage && !currentContainer(p)) p.openStorage = "";
+    return;
+  }
   const all = layout(p),
     remaining = { ...p.storage };
   const gear = new Map(stock(p).map(({ key, item }) => [key, item.id]));

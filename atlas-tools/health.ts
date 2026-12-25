@@ -5,7 +5,7 @@ import { preset } from "../playtest.ts";
 import type { AtlasNode, AtlasEdge } from "./graph.ts";
 import type { CampaignCheck, campaign as runCampaign } from "./campaign.ts";
 import { recovery } from "./recovery.ts";
-import { townStudy } from "./town-study.ts";
+import type { townStudy } from "./town-study.ts";
 
 // Monotone closure considers every producer, including alternatives that
 // break a cycle. This intentionally ignores quantities and timing.
@@ -82,9 +82,9 @@ function delegator(): CampaignCheck {
 export function health(
   graph: { nodes: AtlasNode[]; edges: AtlasEdge[] },
   campaign: ReturnType<typeof runCampaign>,
+  town: ReturnType<typeof townStudy>,
 ) {
-  const recoveryStudy = recovery(),
-    town = townStudy();
+  const recoveryStudy = recovery();
   const supply = dependencies(graph.nodes, graph.edges);
   const systems = graph.nodes
     .filter((n) => n.kind === "system" && n.depth?.progression === 0)
