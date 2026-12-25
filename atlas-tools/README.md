@@ -10,7 +10,23 @@ The game server also serves the Atlas. Open **Settings → Atlas**, or `/atlas` 
 
 A hosted copy has no Atlas tools, so `/atlas` there opens the published download. Visitors never start a build.
 
-To link each claim to a page of your own, put an https address containing `{id}` in the ignored file `atlas-private/discuss-url`, or set `ATLAS_DISCUSS_URL`. **Discuss this claim** then appears on every claim, only when you open the Atlas on the computer running the server. See [the server](../atlas-serve.ts) and [its tests](../atlas-serve.test.ts).
+### Feedback and chat
+
+On the computer running the server, the Atlas has a side panel. Visitors and downloaded copies never get it.
+
+- **Feedback** in the header saves a note about the page you are on. Marks and notes on claims are saved the same way, as you make them. Everything goes to the ignored file `atlas-private/feedback.json`. Its marks are a claim review, so `npm run claims:review -- atlas-private/feedback.json` applies them. Remove a mark or note from the file once it has been dealt with.
+- **Discuss this claim** opens a chat beside the page. **Add to my feedback** puts the answer’s suggested resolution in your note on that claim.
+- **Dictate** turns speech into text in any of these boxes.
+
+Chat and dictation need a study service of your own. Name it in the ignored file `atlas-private/chat.json` and restart the server:
+
+```json
+{ "url": "http://study.internal:8000/owner", "tokenFile": "~/.config/study/token" }
+```
+
+The server passes `health`, `threads`, `stream`, `chat`, `stop` and `stt` to that address with the token, which never reaches the browser. Without the file there is feedback but no chat. See [the server side](../atlas-desk.ts), [its tests](../atlas-desk.test.ts) and [the browser check](../atlas-desk-preview.mjs).
+
+To link each claim to a page of your own, put an https address containing `{id}` in the ignored file `atlas-private/discuss-url`, or set `ATLAS_DISCUSS_URL`. A link then appears on every claim, or at the top of its chat, only when you open the Atlas on the computer running the server. See [the server](../atlas-serve.ts) and [its tests](../atlas-serve.test.ts).
 
 ## Explore
 
@@ -59,7 +75,7 @@ Open **Sources**. Each card starts with a plain summary and one suggestion: keep
 
 **In play order** follows one scripted playthrough of the main quests. Each stop lists its quests, what becomes available there and the claims about those things. The row of dots shows how many claims each stop holds and turns green when you have reviewed them all. **Most doubtful first** sorts the same claims by evidence. The stops come from the game’s own locks and recipes in [journey.ts](journey.ts), so new content finds its place by itself.
 
-Choose **Review claims**. **Approve as it is** accepts the claim. **Ask for this change** puts the suggestion in your note, where you can edit it. **Something else…** starts an empty note. Then choose **Download review**. Marks stay in that browser until you download them. They are tied to the exact text and sources you read and are dropped if a claim changes.
+Choose **Review claims**. **Approve as it is** accepts the claim. **Ask for this change** puts the suggestion in your note, where you can edit it. **Something else…** starts an empty note. Then choose **Download review**. In the copy served with the game, marks are saved as you make them and there is nothing to download. Otherwise they stay in that browser until you download them. They are tied to the exact text and sources you read and are dropped if a claim changes.
 
 Apply the file from the game root with `npm run claims:review -- FILE`. It updates `claims.ts` and `SOURCES.md`, or changes nothing if any mark is out of date. Then run `npm run atlas`. Unreviewed claims carry a badge in every report, including published ones.
 

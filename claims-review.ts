@@ -5,11 +5,11 @@ import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { reviewFormat, type Mark } from "./atlas-desk.ts";
 import { claimDigest } from "./claims-doc.ts";
 import { claims } from "./claims.ts";
 
-export type Mark = { id: string; digest: string; verdict: "approved" | "revise"; note: string };
-export const reviewFormat = "amberstory-claim-review";
+export { reviewFormat, type Mark };
 
 export function readReview(raw: string): Mark[] {
   const file = JSON.parse(raw);

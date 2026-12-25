@@ -2,7 +2,7 @@
 // The Sources tab, the source panel on each record, and the optional review.
 // Marks stay in this browser until they are exported.
 globalThis.amberSources = (snapshot, ui) => {
-  const { e, badge, panel, row, select, nodeLink, slice, link } = ui;
+  const { e, badge, panel, row, select, nodeLink, slice, link, desk } = ui;
   const claims = snapshot.claims ?? [];
   const byRecord = snapshot.claimsByRecord ?? {};
   const byId = new Map(claims.map((c) => [c.id, c]));
@@ -37,7 +37,10 @@ globalThis.amberSources = (snapshot, ui) => {
       else dropped++;
     }
   } catch {}
-  const save = () => {
+  // The served Atlas saves every change with the game, so reviewing is always on.
+  if (desk) reviewing = true;
+  const save = (id) => {
+    if (desk) return desk.mark(id, marks.get(id));
     try {
       localStorage.setItem(storeKey, JSON.stringify({ reviewing, marks: [...marks.values()] }));
     } catch {
@@ -82,6 +85,7 @@ globalThis.amberSources = (snapshot, ui) => {
         "</ul>"
       : "";
   const discuss = (c) =>
+    desk?.chat ? '<p><button type="button" data-desk="discuss" data-claim="' + e(c.id) + '">💬 Discuss this claim</button></p>' :
     // The game server sets this address for its owner. Downloads never have it.
     globalThis.atlasDiscuss
       ? '<p><a class="claim-discuss" href="' + e(globalThis.atlasDiscuss.replace("{id}", encodeURIComponent(c.id))) +
@@ -111,6 +115,11 @@ globalThis.amberSources = (snapshot, ui) => {
     return n + (n === 1 ? " claim marked" : " claims marked");
   };
 
+  const savedText = () =>
+    desk.failed ? "Not saved yet. " + desk.failed + " Keep this page open."
+      : desk.pending ? "Saving…"
+      : marks.size ? "Saved on this computer. Ask Claude to look at your feedback when you are ready."
+      : "Your answers are saved on this computer as you go.";
   const stopLink = (id) => link("quests/" + id, stopOf.get(id).n + " " + e(stopOf.get(id).title), "");
   function met(c) {
     const [first, ...others] = trip?.meets[c.id] ?? [];
@@ -134,7 +143,7 @@ globalThis.amberSources = (snapshot, ui) => {
       ) +
       (revising
         ? '<textarea data-claim-note="' + e(c.id) + '" maxlength="1000" rows="3" aria-label="What should change" placeholder="What should change?">' +
-          e(mark.note) + "</textarea>"
+          e(mark.note) + "</textarea>" + (desk ? row(desk.mic('[data-claim-note="' + c.id + '"]') + '<small class="mic" role="status"></small>') : "")
         : "") + "</div>";
   }
   function card(c, open = false) {
@@ -225,7 +234,9 @@ globalThis.amberSources = (snapshot, ui) => {
     (dropped
       ? '<p class="claim-note">' + dropped + (dropped === 1 ? " earlier mark was" : " earlier marks were") + " dropped because the claim text has changed.</p>"
       : "") +
-    (reviewing
+    (desk
+      ? "<p><strong>" + progress() + '</strong> · <span class="desk-saved">' + e(savedText()) + "</span></p>"
+      : reviewing
       ? '<div class="claim-bar">' +
         row(
           "<strong>" + progress() + "</strong>" +
@@ -410,7 +421,8 @@ globalThis.amberSources = (snapshot, ui) => {
       });
     // Marking the one claim on show starts a review.
     if (["approve", "revise", "ask", "option"].includes(command)) reviewing = true;
-    save();
+    if (command === "batch") for (const m of marks.values()) save(m.id);
+    else save(id);
     ui.render();
     // The buttons were rebuilt, so put keyboard focus back where it was.
     const next = command === "revise"
@@ -443,7 +455,7 @@ globalThis.amberSources = (snapshot, ui) => {
     const note = evt.target.dataset?.claimNote;
     if (note && marks.has(note)) {
       marks.get(note).note = evt.target.value;
-      save();
+      save(note);
     } else if (evt.target.id === "claim-query") {
       query = evt.target.value;
       ui.reset();
@@ -451,5 +463,42 @@ globalThis.amberSources = (snapshot, ui) => {
       ui.sync();
     }
   });
-  return { view, tools, record, basis, cards: cardsFor, address, apply, crumb };
+  function saved() {
+    for (const at of document.querySelectorAll(".desk-saved")) at.textContent = savedText();
+    // Dictate appears once the study service has answered.
+    if (desk.dictation && !document.querySelector('main [data-desk="dictate"]') && document.querySelector("main [data-claim-note]")
+      && !document.activeElement?.dataset.claimNote) ui.render();
+  }
+  if (desk) {
+    // The tutor's suggestion joins the note on that claim.
+    desk.keep = (id, text) => {
+      const c = byId.get(id), old = marks.get(id)?.note.trim() ?? "";
+      marks.set(id, { id, digest: c.digest, verdict: "revise", note: [old, text].filter(Boolean).join("\n").slice(0, 1000) });
+      save(id);
+      ui.render();
+    };
+    desk.load().then((list) => {
+      const local = [...marks.values()];
+      marks.clear();
+      dropped = 0;
+      for (const m of list) {
+        if (byId.get(m.id)?.digest === m.digest) marks.set(m.id, m);
+        else dropped++;
+      }
+      // Marks made before the game saved them move over once.
+      for (const m of local)
+        if (!marks.has(m.id)) {
+          marks.set(m.id, m);
+          save(m.id);
+        }
+      try {
+        localStorage.removeItem(storeKey);
+      } catch {}
+      ui.render();
+    }, (error) => {
+      message = "Your saved feedback could not be read. " + error.message;
+      ui.render();
+    });
+  }
+  return { saved, claim: (id) => ({ title: title(byId.get(id)), advice: byId.get(id).advice }), view, tools, record, basis, cards: cardsFor, address, apply, crumb };
 };

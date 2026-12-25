@@ -301,7 +301,17 @@
       "<small>Base processing time in sequence. Shared inputs use surplus first. Hand recipes preferred. Excludes travel, heat, station construction and bonuses.</small>"
     );
   }
+  const claimIds = new Set((snapshot.claims ?? []).map((c) => c.id));
+  // The author's panel, in the served Atlas only.
+  const desk = globalThis.amberDesk({
+    e, link,
+    claim: (id) => (claimIds.has(id) ? sourcesView.claim(id) : undefined),
+    here: () => ({ address: address(), title: document.title.replace(/ · Amberstory Atlas$/, "") }),
+    changed: () => sourcesView.saved(),
+  });
+  if (desk) $("#desk-open").hidden = false;
   const sourcesView = globalThis.amberSources(snapshot, {
+    desk,
     e,
     badge,
     panel,
@@ -404,7 +414,6 @@
     const menu = menuOf(name), study = { Scaling: curves[selectedCurve], Simulations: simulations[selectedSim] }[name];
     return [...(menu ? [["", menu]] : []), [name.toLowerCase(), name], ...(study ? [[text, study.title]] : [])];
   }
-  const claimIds = new Set((snapshot.claims ?? []).map((c) => c.id));
   const trailOf = (text) => {
     const list = crumbs(text);
     return list.length < 2 ? "" : '<nav class="crumbs" aria-label="Breadcrumb"><ol>' + list.map(([to, name], i) =>
@@ -1741,6 +1750,7 @@
     }
     document.title = (view === "Map" ? selected.label : crumbs(address()).at(-1)[1]) + " · Amberstory Atlas";
     if (track) sync();
+    desk?.moved();
     drawn = { y: scrollY, pages: { ...pages } };
   }
   function download() {
