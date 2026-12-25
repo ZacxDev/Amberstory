@@ -322,12 +322,19 @@ export const sources = {
   },
 } as const satisfies Record<
   string,
-  { title: string; url: string; read: "page" | "passages" | "abstract" }
+  // An archived copy keeps a quote checkable after the live page is gone.
+  { title: string; url: string; read: "page" | "passages" | "abstract"; archive?: string }
 >;
 export type SourceId = keyof typeof sources;
 
+// How the evidence held up when agents looked for a second, independent source
+// and for anything against the claim. It informs a review and never replaces one.
+export const verdicts = ["unsupported", "disputed", "single-source", "supported"] as const;
+export type Verdict = (typeof verdicts)[number];
+
 type Common = {
   statement: string;
+  check?: { verdict: Verdict; summary: string };
   // How sure we are that the statement and its label are right.
   confidence: "high" | "medium" | "low";
   departs: string;

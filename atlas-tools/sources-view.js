@@ -9,8 +9,10 @@ globalThis.amberSources = (snapshot, ui) => {
   const kinds = { historical: "Historical", abstraction: "Simplified", fiction: "Invented" };
   const states = { open: "Unreviewed", approved: "Reviewed", revise: "Needs changes" };
   const levels = ["low", "medium", "high"];
+  const checks = { unsupported: "Not supported", disputed: "Disputed", "single-source": "One source", supported: "Supported" };
+  const doubt = (c) => (c.check ? Object.keys(checks).indexOf(c.check.verdict) : 4);
   const storeKey = "amberstory.atlas.review.1";
-  let state = "", kind = "", level = "", query = "", reviewing = false, dropped = 0, message = "";
+  let state = "", kind = "", level = "", checked = "", query = "", reviewing = false, dropped = 0, message = "";
   const marks = new Map();
   try {
     const saved = JSON.parse(localStorage.getItem(storeKey) ?? "{}");
@@ -42,6 +44,9 @@ globalThis.amberSources = (snapshot, ui) => {
     const s = status(c);
     return (
       badge(kinds[c.kind], c.kind === "historical" ? "" : "observed") +
+      (c.check
+        ? badge(checks[c.check.verdict], { unsupported: "error", disputed: "warning", "single-source": "observed" }[c.check.verdict] ?? "")
+        : "") +
       badge(c.confidence + " confidence", c.confidence === "low" ? "warning" : "") +
       badge(wording(c), s === "approved" ? "" : s === "revise" ? "error" : "warning")
     );
@@ -53,7 +58,11 @@ globalThis.amberSources = (snapshot, ui) => {
           .map(
             (s) =>
               '<li><a href="' + e(s.url) + '" target="_blank" rel="noopener noreferrer">' + e(s.title) +
-              "</a><br>“" + e(s.quote) + "”</li>",
+              "</a>" +
+              (s.archive
+                ? ' · <a href="' + e(s.archive) + '" target="_blank" rel="noopener noreferrer">archived copy</a>'
+                : "") +
+              "<br>“" + e(s.quote) + "”</li>",
           )
           .join("") +
         "</ul>"
@@ -64,6 +73,7 @@ globalThis.amberSources = (snapshot, ui) => {
       ? "<small>" + e([c.period, c.region].filter(Boolean).join(" · ")) + "</small>"
       : "") +
     citations(c) +
+    (c.check ? "<p>Evidence check · " + e(c.check.summary) + "</p>" : "") +
     "<p>In the game · " + e(c.departs) + "</p>";
   const progress = () => {
     const n = marks.size;
@@ -106,21 +116,25 @@ globalThis.amberSources = (snapshot, ui) => {
           (!state || status(c) === state) &&
           (!kind || c.kind === kind) &&
           (!level || c.confidence === level) &&
+          (!checked || c.check?.verdict === checked) &&
           (!words ||
             [c.id, c.statement, c.departs, c.period, c.region, ...c.records, ...c.planned, ...c.cites.map((s) => s.title)]
               .join(" ")
               .toLowerCase()
               .includes(words)),
       )
-      .sort((a, b) => levels.indexOf(a.confidence) - levels.indexOf(b.confidence));
+      .sort((a, b) => doubt(a) - doubt(b) || levels.indexOf(a.confidence) - levels.indexOf(b.confidence));
   }
   function view() {
     if (!claims.length) return panel("This snapshot predates the historical sources.");
-    const list = matching(), open = claims.filter((c) => settled(c) === "open").length;
+    const list = matching();
+    // Only a list narrowed to supported claims can be approved in one go.
+    const batch = reviewing && checked === "supported" ? list.filter((c) => !c.reviewed && !marks.has(c.id)) : [];
+    const open = claims.filter((c) => settled(c) === "open").length;
     return (
       panel(
         "<h3>" + (claims.length - open) + " of " + claims.length + " claims reviewed</h3>" +
-          "<p>Each material and recipe links to a claim about the real world, or is labelled simplified or invented. Unreviewed claims were researched with sources but have not been checked by the game’s author. The least certain come first.</p>" +
+          "<p>Each material and recipe links to a claim about the real world, or is labelled simplified or invented. Unreviewed claims were researched with sources but have not been checked by the game’s author. “Supported” means agents found independent sources that agree. It is not a review. The most doubtful come first.</p>" +
           (dropped
             ? '<p class="claim-note">' + dropped + (dropped === 1 ? " earlier mark was" : " earlier marks were") + " dropped because the claim text has changed.</p>"
             : "") +
@@ -135,7 +149,10 @@ globalThis.amberSources = (snapshot, ui) => {
             : act("mode", "Review claims")) +
           '<p id="claim-status-text" role="status">' + e(message) + "</p>",
       ) +
-      "<h3>" + list.length + (list.length === 1 ? " claim" : " claims") + "</h3>" +
+      row(
+        '<h3 class="flex">' + list.length + (list.length === 1 ? " claim" : " claims") + "</h3>" +
+          (batch.length ? act("batch", "Approve these " + batch.length) : ""),
+      ) +
       slice("claims", list, (part) => '<div class="insights">' + part.map(card).join("") + "</div>", 12)
     );
   }
@@ -144,6 +161,7 @@ globalThis.amberSources = (snapshot, ui) => {
     claims.length
       ? '<input type="search" id="claim-query" aria-label="Search sources" placeholder="Search claims, items or sources…" value="' + e(query) + '">' +
         select("claim-state", "Review status", [["", "Any status"], ...options(states)], state) +
+        select("claim-check", "Evidence", [["", "Any evidence"], ...options(checks)], checked) +
         select("claim-kind", "Kind", [["", "All kinds"], ...options(kinds)], kind) +
         select("claim-level", "Confidence", [["", "Any confidence"], ...levels.map((k) => [k, k + " confidence"])], level)
       : "";
@@ -189,13 +207,18 @@ globalThis.amberSources = (snapshot, ui) => {
     if (command === "export") return download();
     message = "";
     if (command === "open") {
-      state = kind = level = "";
+      state = kind = level = checked = "";
       query = id;
       ui.go("Sources");
       return;
     }
     if (command === "mode") reviewing = !reviewing;
     else if (command === "clear") marks.delete(id);
+    else if (command === "batch")
+      for (const c of matching()) {
+        if (!c.reviewed && !marks.has(c.id) && c.check?.verdict === "supported")
+          marks.set(c.id, { id: c.id, digest: c.digest, verdict: "approved", note: "" });
+      }
     else
       marks.set(id, {
         id,
@@ -216,6 +239,7 @@ globalThis.amberSources = (snapshot, ui) => {
     if (id === "claim-state") state = value;
     else if (id === "claim-kind") kind = value;
     else if (id === "claim-level") level = value;
+    else if (id === "claim-check") checked = value;
     else return;
     ui.reset();
     ui.render();

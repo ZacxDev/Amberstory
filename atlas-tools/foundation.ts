@@ -14,7 +14,7 @@ export type ClaimRecord = Omit<Claim, "cites"> & {
   digest: string;
   period?: string;
   region?: string;
-  cites: { title: string; url: string; read: string; quote: string }[];
+  cites: { title: string; url: string; read: string; archive?: string; quote: string }[];
   records: string[]; // Atlas IDs, those it labels first
   planned: string[]; // names that exist only in DESIGN.md
 };
@@ -125,13 +125,14 @@ export function foundation(view: ClaimView) {
 
   const faults = problems(ledger());
   const open = view.claims.filter((c) => !c.reviewed).length;
+  const weak = view.claims.filter((c) => c.check && !["supported", "single-source"].includes(c.check.verdict)).length;
   checks.push({
     id: "historical-sources",
     title: "Historical sources",
     status: faults.length ? "fail" : open ? "review" : "pass",
     detail: faults.length
       ? faults.join(". ")
-      : `Every material and recipe has a cited claim or is labelled simplified or invented. ${open ? `${open} of ${view.claims.length} claims await review.` : "All claims are reviewed."}`,
+      : `Every material and recipe has a cited claim or is labelled simplified or invented. ${open ? `${open} of ${view.claims.length} claims await review${weak ? `, and the evidence is disputed or missing for ${weak}` : ""}.` : "All claims are reviewed."}`,
   });
   return { checks, shortages: shortages.map(({ steps: _, ...r }) => r) };
 }

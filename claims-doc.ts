@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 import { kitRecipes } from "./armory.ts";
 import { componentRecipes, toolHeads } from "./axe-model.ts";
 import { campRecipes } from "./camp-cooking.ts";
-import { claims, coverage, sources, type Claim } from "./claims.ts";
+import { claims, coverage, sources, verdicts, type Claim, type SourceId, type Verdict } from "./claims.ts";
 import { goods, projects } from "./field-data.ts";
 import { industryRecipes } from "./industry.ts";
 import { materials } from "./inventory.ts";
@@ -42,7 +42,7 @@ export function claimDigest(claim: Claim) {
 export type Ledger = {
   claims: Record<string, Claim>;
   coverage: Record<string, Record<string, readonly string[]>>;
-  sources: Record<string, { title: string; url: string }>;
+  sources: Record<string, { title: string; url: string; archive?: string }>;
   registries: Record<string, string[]>;
 };
 export const ledger = (): Ledger => ({
@@ -74,6 +74,10 @@ export function problems(l: Ledger) {
     if (!used.has(id)) out.push(`${id} is not used by any key`);
     if (!claim.statement.trim() || !claim.departs.trim())
       out.push(`${id} is missing its statement or its note on the game`);
+    if (claim.check && !claim.check.summary.trim())
+      out.push(`${id} has an evidence verdict without a reason`);
+    if (claim.check?.verdict === "supported" && claim.kind === "historical" && claim.cites.length < 2)
+      out.push(`${id} is called supported on one source, use single-source`);
     if (claim.reviewed && claim.note !== undefined)
       out.push(`${id} is reviewed but still asks for a change`);
     if (claim.kind !== "historical") {
@@ -91,11 +95,20 @@ export function problems(l: Ledger) {
       if (!quote.trim()) out.push(`${id} cites ${source} without an excerpt`);
     }
   }
-  for (const id of Object.keys(l.sources))
+  for (const [id, s] of Object.entries(l.sources)) {
     if (!cited.has(id)) out.push(`source ${id} is not cited`);
+    if (s.archive !== undefined && !s.archive.startsWith("https://web.archive.org/web/"))
+      out.push(`source ${id} has an unexpected archive link`);
+  }
   return out;
 }
 
+export const verdictText: Record<Verdict, string> = {
+  unsupported: "Not supported",
+  disputed: "Disputed",
+  "single-source": "One source",
+  supported: "Supported",
+};
 const levels = ["low", "medium", "high"] as const;
 const kinds = ["historical", "abstraction", "fiction"] as const;
 const intro = {
@@ -123,7 +136,8 @@ export function render() {
   ];
   for (const level of levels) {
     out.push("", `## ${level[0].toUpperCase() + level.slice(1)} confidence`, "", intro[level]);
-    for (const [id, c] of all) {
+    const doubt = (c: Claim) => (c.check ? verdicts.indexOf(c.check.verdict) : verdicts.length);
+    for (const [id, c] of [...all].sort(([, a], [, b]) => doubt(a) - doubt(b))) {
       if (c.confidence !== level) continue;
       const keys = Object.entries(coverage).flatMap(([group, links]) => {
         const hit = Object.keys(links).filter((k) => links[k].includes(id));
@@ -134,10 +148,12 @@ export function render() {
         const when = [c.period, c.region].filter(Boolean).join(" · ");
         if (when) out.push(`- When and where: ${when}`);
         for (const { source, quote } of c.cites) {
-          const s = sources[source];
-          out.push(`- Source: [${s.title}](${s.url}) (${s.read} read). “${quote}”`);
+          const s: Ledger["sources"][string] & { read: string } = sources[source as SourceId];
+          const copy = s.archive ? `, [archived copy](${s.archive})` : "";
+          out.push(`- Source: [${s.title}](${s.url})${copy} (${s.read} read). “${quote}”`);
         }
       }
+      if (c.check) out.push(`- Evidence check: **${verdictText[c.check.verdict]}.** ${c.check.summary}`);
       out.push(`- In the game: ${c.departs}`);
       if (c.note) out.push(`- **Needs changes:** ${c.note}`);
       if (c.options) out.push(`- Options: ${c.options.map((o, i) => `(${i + 1}) ${o}`).join(" ")}`);

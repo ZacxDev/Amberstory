@@ -36,6 +36,14 @@ test("the checker reports each kind of mistake", () => {
     [/^flax is historical but source ditf has no URL$/, (l) => (l.sources.ditf.url = "")],
     [/^blue-ore is fiction but is presented as historical by its cites$/, (l) =>
       (l.claims["blue-ore"] = { ...l.claims["blue-ore"], cites: [] } as never)],
+    [/^flax has an evidence verdict without a reason$/, (l) =>
+      Object.assign(l.claims.flax, { check: { verdict: "disputed", summary: " " } })],
+    [/^flax is called supported on one source/, (l) =>
+      Object.assign(l.claims.flax, {
+        check: { verdict: "supported", summary: "Test" },
+        cites: [{ source: "ditf", quote: "Test" }],
+      })],
+    [/^source ditf has an unexpected archive link$/, (l) => (l.sources.ditf.archive = "https://example.org/")],
     [/^flax is reviewed but still asks for a change$/, (l) =>
       Object.assign(l.claims.flax, { reviewed: true, note: "Check the date" })],
   ];
