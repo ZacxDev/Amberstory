@@ -14,14 +14,20 @@ import { patches, sources as wildSources, type Good } from "../field-data.ts";
 import { plans, type Kind, type Player } from "../world.ts";
 import type { ClaimRecord } from "./foundation.ts";
 import type { AtlasNode } from "./graph.ts";
+import { picture } from "./pictures.ts";
 
 export type Stop = {
   id: string;
   title: string;
   chapter: string;
+  part: string; // the chapter, or chapters that the route moves between
   quests: string[]; // record IDs
   records: string[]; // first met here
   claims: string[]; // first met here
+  picture: string; // a sprite in public/art
+  hint?: string; // what to do, where no quest says it
+  needs: Record<string, number>; // raw materials for the step
+  builds: string[]; // stations raised on the way
 };
 export type Journey = {
   stops: Stop[];
@@ -29,6 +35,7 @@ export type Journey = {
   throughout: string[];
   // The claim's own stop, then the others where it comes up.
   meets: Record<string, string[]>;
+  pictures: Record<string, string>; // record to sprite
 };
 type Edge = { from: string; to: string; kind: string };
 
@@ -38,6 +45,22 @@ const arrivals: Record<string, QuestId | undefined> = {
   Willowfen: "copperFind", Deepwood: "ore", Ridge: undefined,
 };
 const later = "later";
+// The face of each step of the route, and what to do where no quest says it.
+const faces: Record<string, [art: string, hint?: string]> = {
+  axe: ["status-wood-flint"], pickaxe: ["status-stone-flint"], hammer: ["hammerHead"], rack: ["hide-rack"],
+  spear: ["spearPoint"], "first tent": ["hide-tent"], Fern: ["hide-bed"], "weaver and basket": ["basket"],
+  "second tent": ["hide-tent"], Reed: ["trail-sign-Outskirts"], bench: ["split-bench"], "gear workshop": ["stone-haft"],
+  "first gear": ["stone-club"], furnace: ["clay-furnace"], copper: ["copper"],
+  "copper workshop": ["fitting", "Upgrade a gear workshop to Tier 2 so it can work copper."],
+  "copper gear": ["copper-spear"],
+  "alloy furnace": ["furnace-hot", "Upgrade the furnace to Tier 2 so it can smelt tin and mix bronze."],
+  tin: ["tinOre"], bronze: ["bronze"],
+  "bronze workshop": ["bronze-bench", "Upgrade a gear workshop to Tier 3 so it can work bronze."],
+  "bronze gear": ["bronze-spear"], Moss: ["kit-bow"], arrows: ["kit-arrows"],
+  "third tent": ["hide-tent", "Raise another tent so the next resident has a bed."],
+  fletcher: ["flint-knife"], storehouse: ["wood-coffer"], farm: ["farm"], cottage: ["timber-house"], Pip: ["crop-crate"],
+  Ember: ["house-1"], forge: ["forge"], "Ember blade": ["ironPoint"],
+};
 // Handled by kitRecipes under another name than their rule.
 const patterns = ["mail", "gauntlets", "greaves", "sabatons"];
 
@@ -164,21 +187,37 @@ export function journey(nodes: AtlasNode[], edges: Edge[], claims: ClaimRecord[]
       }
 
   const known = new Set(nodes.map((n) => n.id));
-  const stops: Stop[] = rows.map((row, i) => ({
+  const stops: Stop[] = rows.map((row, i) => {
+    const [art, hint] = faces[row.step] ?? [];
+    if (!art) throw Error(`New step "${row.step}" on the route: give it a picture in atlas-tools/journey.ts`);
+    return {
     id: "stop-" + (i + 1),
     title: row.step[0].toUpperCase() + row.step.slice(1),
     chapter: row.quests.length ? chapterFor(row.quests[0]).title : "",
     quests: row.quests.map((q) => "quest:" + q).filter((q) => known.has(q)),
-    records: [], claims: [],
-  }));
+    part: "", records: [], claims: [], picture: art, hint,
+    needs: Object.fromEntries(Object.entries(row.need)),
+    builds: [...stations].filter(([id, at]) => at === i && id.endsWith(":1")).map(([id]) => "plan:" + id.split(":")[1]),
+    };
+  });
   const done = new Set(rows.flatMap((r) => r.quests));
   stops.push({
     id: later, title: "After the ember blade", chapter: "",
     quests: (Object.keys(quests) as QuestId[]).filter((q) => !done.has(q)).map((q) => "quest:" + q),
-    records: [], claims: [],
+    part: "", records: [], claims: [], picture: "settlement-town", needs: {}, builds: [],
+    hint: "Side quests, and what opens up once the main route is done.",
   });
   // A stop without a quest of its own continues the chapter before it.
   stops.forEach((s, i) => (s.chapter ||= stops[i - 1]?.chapter ?? ""));
+  // The route goes back and forth between some chapters. Those share one part.
+  for (let i = 0; i < stops.length; ) {
+    let last = i;
+    for (let k = i; k <= last; k++)
+      last = Math.max(last, stops.findLastIndex((s) => s.chapter === stops[k].chapter));
+    const run = stops.slice(i, last + 1), name = [...new Set(run.map((s) => s.chapter))].join(" · ");
+    for (const s of run) s.part = name;
+    i = last + 1;
+  }
   for (const [id, i] of spots) stops[i].records.push(id);
 
   const throughout: string[] = [], meets: Journey["meets"] = {};
@@ -195,5 +234,10 @@ export function journey(nodes: AtlasNode[], edges: Edge[], claims: ClaimRecord[]
     const others = [...new Set(found.map((r) => spots.get(r)!))].filter((i) => i !== list[0]).sort((a, b) => a - b);
     meets[c.id] = [list[0], ...others].map((i) => stops[i].id);
   }
-  return { stops, throughout, meets };
+  const pictures: Journey["pictures"] = {};
+  for (const n of nodes) {
+    const name = picture(n);
+    if (name) pictures[n.id] = name;
+  }
+  return { stops, throughout, meets, pictures };
 }

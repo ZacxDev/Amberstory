@@ -26,7 +26,13 @@ try {
         .locator('[data-action="' + k + '"]')
         .first()
         .click();
-    const tab = (k) => action("view:" + k);
+    const tab = async (k) => {
+      const button = page.locator('[data-action="view:' + k + '"]').first();
+      if (!(await button.isVisible())) await page.locator("#views .menu", { has: page.locator('[data-action="view:' + k + '"]') }).locator("summary").click();
+      await button.click();
+    };
+    const at = () => page.evaluate(() => location.hash);
+    const crumbs = () => page.locator(".crumbs li").allInnerTexts();
     const check = async () =>
       assert.ok(
         await page.evaluate(
@@ -63,6 +69,54 @@ try {
         ),
       );
     };
+    // The quest line opens first. Walk it, follow a material, and come back.
+    assert.equal(await at(), "#/quests/stop-1");
+    assert.equal(await page.locator(".stop-dot").count(), 34);
+    assert.equal(await page.locator('.trail img[src^="data:image/webp"]').count(), 34);
+    await page.locator('.trail a[href="#/quests/stop-14"]').click();
+    assert.deepEqual(await crumbs(), ["Quests", "From stone to bronze", "14 Furnace"]);
+    assert.match(await page.innerText("#stop"), /Raise a stone furnace[\s\S]*Stone × 8/);
+    await page.keyboard.press("ArrowRight");
+    assert.equal(await at(), "#/quests/stop-15");
+    await page.locator('.tiles a[href="#/quests/stop-15/material:copper"]').click();
+    assert.match(await page.innerText("#thing"), /Copper ore × 2[\s\S]*Bronze[\s\S]*Smelting copper/);
+    await check();
+    await shot("quests");
+    const place = await page.evaluate(() => (scrollTo(0, 300), scrollY));
+    // A real click could scroll the page first.
+    await page.getByRole("button", { name: "Open in the mechanics map" }).evaluate((b) => b.click());
+    assert.equal(await at(), "#/map/material:copper?from=quests/stop-15/material:copper");
+    assert.deepEqual(await crumbs(), ["Quests", "From stone to bronze", "15 Copper", "Copper", "On the map"]);
+    await page.goBack();
+    assert.equal(await at(), "#/quests/stop-15/material:copper");
+    assert.equal(await page.evaluate(() => scrollY), place);
+    await page.goForward();
+    await page.reload();
+    assert.equal(await page.innerText(".detail h2"), "Copper");
+    await page.locator(".crumbs a", { hasText: "15 Copper" }).click();
+    assert.equal(await at(), "#/quests/stop-15");
+    // Every stop and everything on it opens without an error or an overflow.
+    for (const to of await page.evaluate(() => snapshot.claimJourney.stops.map((s) => s.id))) {
+      await page.evaluate((id) => (location.hash = "#/quests/" + id), to);
+      await page.locator('.stop-dot.here[href="#/quests/' + to + '"]').waitFor();
+      await check();
+    }
+    // An unknown address shows the opening view instead of an error.
+    await page.goto(pathToFileURL(path).href + "#/map/%zz?from=javascript:1");
+    await page.goto(pathToFileURL(path).href + "#/quests/none/<b>");
+    await page.reload();
+    assert.equal(await at(), "#/quests/stop-1");
+    // The menus close on Escape and on a click elsewhere.
+    await page.locator("#views .menu summary").first().click();
+    assert.ok(await page.locator('[data-action="view:Depth"]').isVisible());
+    await check();
+    await shot("menu");
+    await page.keyboard.press("Escape");
+    assert.ok(!(await page.locator('[data-action="view:Depth"]').isVisible()));
+    await page.locator("#views .menu summary").last().click();
+    await page.locator("h1").click();
+    assert.equal(await page.locator(".menu[open]").count(), 0);
+    await tab("Map");
     const theme = page.getByRole("combobox", { name: "Theme" });
     const mode = () =>
       page.evaluate(() => document.documentElement.dataset.mode);
@@ -166,18 +220,28 @@ try {
     assert.ok((await record.locator('a[href^="https://"]').count()) > 0);
     await check();
     await shot("claim-record");
-    await record.locator('[data-claim-action^="open:"]').click();
+    assert.match(await record.innerText(), /Suggestion · /);
+    await record.getByRole("link", { name: "Review this claim" }).click();
     assert.equal(await page.locator(".claim-card").count(), 1);
+    assert.equal(await at(), "#/sources/claim/bronze-alloy");
+    assert.deepEqual(await crumbs(), ["Sources", "19 Tin", "The bronze mix"]);
+    await page.getByRole("link", { name: "Next ›" }).click();
+    assert.notEqual(await at(), "#/sources/claim/bronze-alloy");
+    await page.locator(".crumbs a", { hasText: "Sources" }).click();
+    await page.evaluate(() => (location.hash = "#/sources?order=doubt&q=bronze"));
+    await page.locator('#claim-query').waitFor();
+    assert.equal(await page.inputValue("#claim-query"), "bronze");
     // In play order each claim sits at the stop where it is first met.
     await page.locator("#claim-query").fill("");
     await claim("order:journey").click();
+    assert.equal(await at(), "#/sources");
     const stops = page.locator("details[data-stop][open]");
     assert.equal(await stops.count(), 1);
     assert.equal(await page.locator(".journey-map .dot").count(), 35);
     await page.locator('.journey-map [aria-label^="Furnace ·"]').click();
     assert.equal(await stops.count(), 2);
     const furnace = page.locator('details[data-stop="stop-14"]');
-    assert.match(await furnace.innerText(), /Fire and stone[\s\S]*Copper oxide ores/);
+    assert.match(await furnace.innerText(), /Fire and stone[\s\S]*Smelting copper/);
     await check();
     await shot("claim-journey");
     // Closing a stop and marking a claim elsewhere leaves it closed.
@@ -189,8 +253,20 @@ try {
     assert.ok((await stops.count()) > 0);
     await page.locator("#claim-query").fill("");
     assert.equal(await stops.count(), 1);
+    // Only the claims where something should change.
+    const changes = Number((await claim("plan:change").innerText()).match(/\d+/)[0]);
+    const same = Number((await claim("plan:keep").innerText()).match(/\d+/)[0]);
+    assert.equal(changes + same, await page.evaluate(() => snapshot.claims.length));
+    await claim("plan:change").click();
+    assert.equal(await page.locator(".claim-card").count(), changes);
+    assert.equal(await page.locator(".suggestion.keep").count(), 0);
+    await shot("claim-changes");
+    await claim("plan:").click();
     await claim("order:doubt").click();
+    const more = page.locator("details.more summary");
+    await more.click();
     await page.selectOption("#claim-level", "low");
+    assert.match(await at(), /order=doubt.*level=low/);
     const cards = await page.locator(".claim-card").count();
     assert.ok(cards > 0 && cards < 12);
     assert.equal(await page.locator('[data-claim-action^="approve:"]').count(), 0);
@@ -204,7 +280,7 @@ try {
     await claim("approve:" + ids[0]).click();
     await claim("revise:" + ids[1]).click();
     await claim("export").click();
-    await page.getByText("Say what should change for " + ids[1]).waitFor();
+    await page.getByText(/^Say what should change for “/).waitFor();
     const note = 'Find a "better" <b>source</b>';
     await page.locator('[data-claim-note="' + ids[1] + '"]').fill(note);
     await page.getByText("Marked approved", { exact: true }).waitFor();
@@ -214,9 +290,19 @@ try {
     await page.reload();
     await tab("Sources");
     await page.getByText("2 claims marked").waitFor();
+    // A suggestion becomes the note, and never replaces one already typed.
+    await page.evaluate(() => (location.hash = "#/sources/claim/bow-plate"));
+    await claim("ask:bow-plate").click();
+    assert.match(await page.inputValue('[data-claim-note="bow-plate"]'), /^Change the game: Replace the plate/);
+    await page.locator('[data-claim-note="bow-plate"]').fill("My own words");
+    await claim("ask:bow-plate").click();
+    assert.match(await page.inputValue('[data-claim-note="bow-plate"]'), /^My own words\nChange the game: /);
+    await claim("clear:bow-plate").click();
+    await tab("Sources");
+    await claim("order:doubt").click();
     await page.selectOption("#claim-state", "revise");
     assert.equal(await page.inputValue('[data-claim-note="' + ids[1] + '"]'), note);
-    assert.equal(await page.locator(".claim-card b").count(), 0);
+    assert.equal(await page.locator(".claim-card b", { hasText: /^source$/ }).count(), 0);
     const saveReview = page.waitForEvent("download");
     await claim("export").click();
     const review = readFileSync(await (await saveReview).path(), "utf8");
@@ -237,6 +323,8 @@ try {
     await page.getByText("1 earlier mark was dropped").waitFor();
     await page.getByText("1 claim marked").waitFor();
     // Only claims the evidence supports can be approved together.
+    await claim("order:doubt").click();
+    await more.click();
     const batch = page.locator('[data-claim-action="batch"]');
     for (const doubtful of ["", "disputed", "single-source"]) {
       await page.selectOption("#claim-check", doubtful);

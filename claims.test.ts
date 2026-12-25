@@ -11,6 +11,7 @@ import { exportClaims } from "./claims-export.ts";
 import { gameTables, tablesIn } from "./claims-scan.ts";
 import { industryRecipes } from "./industry.ts";
 import { applyMarks, readReview, reviewFormat, type Mark } from "./claims-review.ts";
+import { claimAdvice } from "./claims-advice.ts";
 import { claims, coverage } from "./claims.ts";
 import { leaveCarcass, speciesNames, type Species } from "./carcass.ts";
 import { preset } from "./playtest.ts";
@@ -19,6 +20,21 @@ test("every material and recipe has a sourced claim or an honest label", (t) => 
   assert.deepEqual(problems(ledger()), []);
   const open = Object.values(claims).filter((c) => !c.reviewed).length;
   t.diagnostic(`${open} of ${Object.keys(claims).length} claims await the operator's review`);
+});
+
+test("every claim has a plain summary and one suggestion, written for its present text", () => {
+  assert.deepEqual(Object.keys(claimAdvice).sort(), Object.keys(claims).sort());
+  // Read the summary and suggestion again, fix them if needed, then copy the new digest.
+  assert.deepEqual(Object.keys(claims).filter((id) => claimAdvice[id].on !== claimDigest(claims[id]))
+    .map((id) => `${id} has changed since its advice was written: ${claimDigest(claims[id])}`), []);
+  const titles = Object.values(claimAdvice).map((a) => a.title);
+  assert.equal(new Set(titles).size, titles.length);
+  for (const [id, a] of Object.entries(claimAdvice)) {
+    assert.ok(a.title.length <= 45 && a.short.length <= 260 && a.advice.length >= 15 && a.advice.length <= 300, id);
+    // A suggestion that sends the reader to another claim must name a real one.
+    for (const [, name] of (a.short + a.advice).matchAll(/“([A-Z][^”]+)”/g))
+      if (!["Smoke hides into leather and dry sinew"].includes(name)) assert.ok(titles.includes(name), `${id} names “${name}”`);
+  }
 });
 
 test("the ledger reads real registries, not empty ones", () => {

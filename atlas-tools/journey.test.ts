@@ -4,8 +4,10 @@ import { metIn } from "../claims-export.ts";
 import { claims } from "../claims.ts";
 import { industryRecipes } from "../industry.ts";
 import { claimView } from "./foundation.ts";
+import { artDigest } from "./bake-thumbs.mjs";
 import { extract } from "./graph.ts";
 import { journey } from "./journey.ts";
+import { thumbs } from "./thumbs.js";
 
 const { nodes, edges } = await extract();
 const view = claimView(nodes);
@@ -46,6 +48,33 @@ test("every quest is on the way once, under its own chapter", () => {
   assert.equal(quests.length, new Set(quests).size);
   assert.deepEqual([...quests].sort(), nodes.filter((n) => n.kind === "quest").map((n) => n.id).sort());
   assert.equal(base.stops.find((s) => s.title === "Furnace")!.chapter, "From stone to bronze");
+});
+
+test("chapters that the route moves between share one part", () => {
+  const part = (t: string) => base.stops.find((s) => s.title === t)!.part;
+  assert.equal(part("Axe"), "A New Beginning");
+  assert.equal(part("Storehouse"), "Building an Empire · The Harvest");
+  assert.equal(part("Ember"), part("Farm"));
+  // So no heading comes twice.
+  const heads = base.stops.map((s) => s.part).filter((p, i, all) => p !== all[i - 1]);
+  assert.equal(new Set(heads).size, heads.length);
+});
+
+test("stops say what they need and what they build", () => {
+  const at = (t: string) => base.stops.find((s) => s.title === t)!;
+  assert.deepEqual(at("Furnace").needs, { stone: 8, wood: 3 });
+  assert.deepEqual(at("Furnace").builds, ["plan:furnace"]);
+  assert.deepEqual(at("Copper gear").builds, []);
+  for (const s of base.stops) assert.ok(s.quests.length || s.hint, s.title + " says nothing about what to do");
+});
+
+test("every picture has a small copy of the present sprite", () => {
+  const used = new Set([...Object.values(base.pictures), ...base.stops.map((s) => s.picture)]);
+  // Run node --import tsx atlas-tools/bake-thumbs.mjs after a change here.
+  assert.deepEqual(Object.keys(thumbs).sort(), [...used].sort());
+  assert.deepEqual(Object.entries(thumbs).filter(([name, [digest]]) => digest !== artDigest(name)).map(([name]) => name), []);
+  // Everything a player gathers, makes or builds has one.
+  assert.deepEqual(base.stops.flatMap((s) => s.records).filter((id) => /^(material|plan|kit):/.test(id) && !base.pictures[id]), []);
 });
 
 test("placement follows the live recipes", () => {

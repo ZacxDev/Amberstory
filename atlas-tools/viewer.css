@@ -144,10 +144,8 @@ header small {
   margin-left: auto;
   letter-spacing: 0.03em;
 }
-nav.row {
-  flex-wrap: nowrap;
+#views {
   gap: 4px;
-  overflow: auto;
 }
 button,
 select,
@@ -185,7 +183,7 @@ button.active,
 .primary:hover {
   background: #216956;
 }
-nav button {
+#views button {
   background: none;
   border: 0;
   border-radius: 7px 7px 0 0;
@@ -193,10 +191,10 @@ nav button {
   padding: 10px 19px;
   color: #f8f2de;
 }
-nav button:hover {
+#views button:hover {
   background: #ffffff21;
 }
-nav button.active {
+#views button.active {
   background: var(--gold);
   color: #243f36;
 }
@@ -492,7 +490,7 @@ table .wrap {
     padding: 0;
     margin: 0;
   }
-  nav button {
+  #views button {
     padding: 9px;
   }
   main {
@@ -536,19 +534,18 @@ table .wrap {
     grid-template-columns: 1fr 1fr;
   }
 }
-nav button {
+#views button {
   flex: 0 0 auto;
 }
 .detail h3 {
   margin-top: 16px;
 }
 @media (max-width: 640px) {
-  nav.row {
-    flex-wrap: wrap;
-    justify-content: center;
+  #views {
+    gap: 2px;
     padding-bottom: 8px;
   }
-  nav button {
+  #views button {
     border-radius: 6px;
     padding: 6px 9px;
     font-size: 13px;
