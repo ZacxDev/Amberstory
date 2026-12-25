@@ -4,8 +4,18 @@ import { writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { claimDigest, ledger, linkText, problems } from "./claims-doc.ts";
 import { claims, coverage, sources } from "./claims.ts";
+import type { Journey } from "./atlas-tools/journey.ts";
 
-export function exportClaims() {
+// Where in the game a player first meets a claim, in play order from 1.
+export type Met = { order: number; stop: string; chapter: string; quests: string[] };
+export function metIn(journey: Journey, title: (quest: string) => string) {
+  return Object.fromEntries(journey.stops.flatMap((s, i) =>
+    s.claims.map((id): [string, Met] => [id,
+      // The last stop gathers every remaining quest, too many to name.
+      { order: i + 1, stop: s.title, chapter: s.chapter, quests: s.id === "later" ? [] : s.quests.map(title) }])));
+}
+
+export function exportClaims(met: Record<string, Met> = {}) {
   const usedBy = new Map<string, string[]>();
   for (const [group, links] of Object.entries(coverage))
     for (const [key, ids] of Object.entries(links))
@@ -25,6 +35,7 @@ export function exportClaims() {
       reviewed: c.reviewed,
       note: c.note,
       departs: c.departs,
+      met: met[id],
       usedBy: usedBy.get(id) ?? [],
       // Steps inside recipes: what is needed → what it makes.
       steps: linkText(id),
@@ -50,7 +61,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.error(file ? bad.join("\n") : "usage: npm run claims:export -- FILE");
     process.exit(1);
   }
-  const out = exportClaims();
+  const { extract } = await import("./atlas-tools/graph.ts");
+  const { claimView } = await import("./atlas-tools/foundation.ts");
+  const { journey } = await import("./atlas-tools/journey.ts");
+  const { nodes, edges } = await extract();
+  const view = claimView(nodes);
+  const title = new Map(nodes.map((n) => [n.id, n.label]));
+  const out = exportClaims(metIn(journey(nodes, edges, view.claims, view.byRecord), (q) => title.get(q)!));
   writeFileSync(file, `${JSON.stringify(out, null, 1)}\n`);
   console.log(`Wrote ${out.claims.length} claims to ${file}`);
 }

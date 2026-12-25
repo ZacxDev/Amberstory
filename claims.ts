@@ -1784,7 +1784,7 @@ export const claims: Record<string, Claim> = {
       { source: "rostoker", quote: "Three minerals, malachite, azurite and chrysocolla, are reducible by carbon (charcoal)." },
       { source: "exarcCopper", quote: "a large number of small droplets of metallic copper were found inside the balls" },
     ],
-    departs: "Two ores always make one ingot in 45 seconds. Bellows, slag and crushing for droplets are absent.",
+    departs: "Two ores always make one ingot in under half a minute. Bellows, slag and crushing for droplets are absent.",
     reviewed: false,
   },
   "smelting-fuel": {

@@ -7,6 +7,7 @@ import { campaign } from "./campaign.ts";
 import { health } from "./health.ts";
 import { journeys } from "./journeys.ts";
 import { extract } from "./graph.ts";
+import { journey } from "./journey.ts";
 import { claimView, foundation } from "./foundation.ts";
 
 export async function generate() {
@@ -48,6 +49,7 @@ export async function generate() {
       health: { ...report, shortages: basis.shortages },
       claims: evidence.claims,
       claimsByRecord: evidence.byRecord,
+      claimJourney: journey(graph.nodes, graph.edges, evidence.claims, evidence.byRecord),
       playstyles: playstyles(run.active),
       proposals,
       ...graph,

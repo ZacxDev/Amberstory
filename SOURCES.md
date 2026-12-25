@@ -945,7 +945,7 @@ Directly supported, or plainly invented.
 - Source: [Rostoker 1975, Some Experiments in Prehistoric Copper Smelting, Paléorient 3](https://www.persee.fr/doc/paleo_0153-9345_1975_num_3_1_4209), [archived copy](https://web.archive.org/web/20261206113223/https://www.persee.fr/doc/paleo_0153-9345_1975_num_3_1_4209) (passages read). “Three minerals, malachite, azurite and chrysocolla, are reducible by carbon (charcoal).”
 - Source: [Experimental Smelting of Local Copper Ores from Moravia, EXARC Journal](https://exarc.net/ark:/88735/10862) (passages read). “a large number of small droplets of metallic copper were found inside the balls”
 - Evidence check: **Supported.** One article gives the full temperature range. A separate experiment with charcoal at about 1200 °C also produced droplets.
-- In the game: Two ores always make one ingot in 45 seconds. Bellows, slag and crushing for droplets are absent.
+- In the game: Two ores always make one ingot in under half a minute. Bellows, slag and crushing for droplets are absent.
 - Used by: materials: copper; industry: copper; works: furnace 1; plans: furnace
 - Stands behind: copper ore, furnace 1 → copper; stone, wood, copper, hammer → furnace 1, furnace 2
 

@@ -56,3 +56,82 @@
 #claim-status-text:empty {
   display: none;
 }
+.journey-map {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  margin: 12px 0 20px;
+}
+.journey-map b {
+  font-size: 13px;
+}
+.journey-map p {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0 0;
+}
+.journey-map p::before {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  border-top: 2px solid var(--rule);
+}
+.journey-map .dot {
+  position: relative;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 6px;
+  border: 2px solid var(--control);
+  border-radius: 15px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.journey-map .none {
+  min-width: 14px;
+  height: 14px;
+  padding: 0;
+  align-self: center;
+}
+.journey-map .done {
+  background: #245f4c;
+  color: #fff;
+}
+.journey-map .dim {
+  opacity: 0.45;
+}
+.journey {
+  list-style: none;
+  margin: 0 0 20px;
+  padding: 0 0 0 14px;
+  border-left: 3px solid var(--rule);
+}
+.journey .stop {
+  margin: 0 0 12px;
+  scroll-margin-top: 12px;
+}
+.journey .stop summary > strong,
+.journey .quiet strong {
+  margin-right: 10px;
+}
+.journey .quiet {
+  color: var(--muted);
+}
+.journey .quiet p {
+  margin: 0;
+}
+.stop-number {
+  display: inline-block;
+  min-width: 22px;
+  color: var(--muted);
+}
+.claim-card button.text {
+  min-height: 0;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+}
