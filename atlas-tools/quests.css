@@ -1,0 +1,275 @@
+/* Header menus, breadcrumbs and the Quests tab. */
+.menu {
+  position: relative;
+}
+#views .menu summary {
+  margin: 0;
+  padding: 10px 19px;
+  border-radius: 7px 7px 0 0;
+  color: #f8f2de;
+  font-size: 14px;
+  white-space: nowrap;
+  list-style: none;
+}
+#views .menu summary::-webkit-details-marker {
+  display: none;
+}
+#views .menu summary::after {
+  content: " ▾";
+}
+#views .menu summary:hover {
+  background: #ffffff21;
+}
+#views .menu summary.active {
+  background: var(--gold);
+  color: #243f36;
+}
+.menu > div {
+  position: absolute;
+  z-index: 20;
+  top: 100%;
+  right: 0;
+  min-width: 100%;
+  padding: 6px;
+  display: grid;
+  background: #123e35;
+  border: 1px solid #cc9653;
+  border-radius: 0 0 10px 10px;
+  box-shadow: 0 8px 24px #0005;
+}
+#views .menu > div button {
+  border-radius: 6px;
+  text-align: left;
+}
+.crumbs {
+  flex: 1 0 100%;
+}
+.crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  color: var(--muted);
+}
+.crumbs li + li::before {
+  content: "›";
+  margin: 0 8px;
+}
+a.btn {
+  display: inline-block;
+  text-decoration: none;
+  color: inherit;
+}
+a.btn.primary {
+  color: white;
+}
+.trail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 26px;
+}
+.trail h3 {
+  font: 700 13px system-ui, sans-serif;
+  color: var(--muted);
+}
+.trail ol {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.stop-dot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 78px;
+  min-height: 82px;
+  padding: 6px 4px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: normal;
+}
+.stop-dot b {
+  color: var(--muted);
+}
+.stop-dot:hover,
+.tile:hover {
+  background: var(--hover);
+}
+.stop-dot.here,
+.tile.here {
+  border-color: var(--focus);
+  background: var(--network);
+}
+.trail img,
+.tiles img,
+.stop-head img,
+.thing-head img {
+  object-fit: contain;
+  flex: none;
+}
+.blank {
+  display: block;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 2px dashed var(--control);
+  border-radius: 8px;
+}
+.quest-stop {
+  grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
+  scroll-margin-top: 10px;
+}
+.stop-head,
+.thing-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+.stop-head h3,
+.thing-head h3 {
+  font-size: 26px;
+}
+.stop-head .steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+.quest-stop h4,
+.claim-card h4,
+.claim-record h4 {
+  margin: 18px 0 6px;
+  font-size: 15px;
+}
+.claim-card h4,
+.claim-record h4 {
+  margin-top: 10px;
+  font-size: 18px;
+}
+.goals {
+  margin: 0;
+  padding-left: 20px;
+}
+.goals li {
+  margin-bottom: 4px;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 6px;
+  border: 2px solid var(--rule);
+  border-radius: 10px;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+.chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 12px;
+  background: var(--badge);
+  color: var(--badge-text);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.chip:hover {
+  text-decoration: underline;
+}
+.chip .stop-number {
+  min-width: 0;
+  font-size: 11px;
+  opacity: 0.75;
+  color: inherit;
+}
+.thing {
+  position: sticky;
+  top: 12px;
+  scroll-margin-top: 10px;
+  overflow-wrap: anywhere;
+}
+.ways {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ways li {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--rule);
+  line-height: 1.9;
+}
+.ways .where {
+  margin-left: 6px;
+}
+.onward {
+  margin-top: 16px;
+}
+@media (max-width: 940px) {
+  .quest-stop {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .thing {
+    position: static;
+  }
+}
+@media (max-width: 640px) {
+  #views .menu {
+    position: static;
+  }
+  #views {
+    position: relative;
+  }
+  #views button,
+  #views .menu summary {
+    padding: 6px 7px;
+    border-radius: 6px;
+    font-size: 13px;
+  }
+  .menu > div {
+    left: 12px;
+    right: 12px;
+    min-width: 0;
+    grid-template-columns: 1fr 1fr;
+  }
+  .stop-dot {
+    width: 66px;
+    font-size: 11px;
+  }
+  .trail {
+    gap: 12px;
+  }
+  .stop-head .steps {
+    margin-left: 0;
+    width: 100%;
+  }
+}

@@ -53,21 +53,16 @@
       "</a>"
     );
   };
-  const views = [
-    "Map",
-    "Health",
-    "Playstyles",
-    "Experiment",
-    "Insights",
-    "Catalog",
-    "Sources",
-    "Depth",
-    "Scaling",
-    "Simulations",
-    "Audit",
-    "History",
-  ];
+  // Four tabs for exploring. The rest sit in two menus.
+  const menus = {
+    Balance: ["Playstyles", "Insights", "Depth", "Scaling", "Simulations", "Experiment"],
+    Checks: ["Health", "Audit", "History"],
+  };
+  const menuOf = (v) => Object.keys(menus).find((k) => menus[k].includes(v));
   let view = "Map",
+    stop = "",
+    chosen = "",
+    origin = "",
     selected = byId.get("system:crafting") ?? systems[0] ?? nodes[0],
     selectedCurve = 0,
     selectedSim = 0;
@@ -86,14 +81,18 @@
     '">' +
     e(text) +
     "</button>";
-  const nodeLink = (id, cls = "link") =>
+  // Every place in the Atlas has an address, so Back, reload and bookmarks work.
+  const link = (to, html, cls = "", tip, current) =>
+    '<a href="#/' + e(to) + '" class="' + cls + '"' + (tip ? ' title="' + e(tip) + '"' : "") +
+    (current ? ' aria-current="' + current + '"' : "") + ">" + html + "</a>";
+  const nodeLink = (id, cls = "link", text) =>
     byId.has(id)
       ? '<button data-id="' +
         e(id) +
         '" class="' +
         cls +
         '">' +
-        e(byId.get(id).label) +
+        e(text ?? byId.get(id).label) +
         "</button>"
       : e(id);
   const badge = (text, cls = "") =>
@@ -241,7 +240,7 @@
   }
   function cell(n, x, y, focus, meta) {
     const dark = focus,
-      img = icons[n.id] || icons[byGroup.get(n.group)?.id];
+      img = icons[n.id] || pictures[snapshot.claimJourney?.pictures?.[n.id]] || icons[byGroup.get(n.group)?.id];
     const label = n.label.length > 21 ? n.label.slice(0, 19) + "…" : n.label;
     return (
       '<g tabindex="0" role="button" aria-label="' +
@@ -310,6 +309,8 @@
     select,
     nodeLink,
     slice,
+    link,
+    sync: () => sync(false),
     render: () => render(),
     reset: () => (pages = {}),
     go: (to) => {
@@ -319,6 +320,124 @@
       window.scrollTo(0, 0);
     },
   });
+  const quests = globalThis.amberQuests(snapshot, {
+    e, badge, panel, row, nodeLink, link,
+    basis: sourcesView.basis,
+    claimCards: sourcesView.cards,
+  });
+  const views = [...(quests ? ["Quests"] : []), "Map", "Catalog", "Sources"];
+  if (quests) {
+    view = "Quests";
+    stop = quests.stops[0].id;
+  }
+
+  // Addresses look like #/map/plan:furnace?from=quests/stop-14.
+  const clean = (s) => encodeURIComponent(s).replaceAll("%3A", ":").replaceAll("%2F", "/");
+  const withQuery = (values) => {
+    const set = Object.entries(values).filter(([, v]) => v);
+    return set.length ? "?" + set.map(([k, v]) => k + "=" + clean(v)).join("&") : "";
+  };
+  function address() {
+    if (view === "Quests") return "quests/" + stop + (chosen ? "/" + clean(chosen) : "");
+    if (view === "Map") return "map/" + clean(selected.id) + withQuery({ from: origin });
+    if (view === "Sources") return sourcesView.address();
+    if (view === "Catalog") return "catalog" + withQuery({ q: query, group, kind });
+    if (view === "Scaling") return "scaling/" + clean(curves[selectedCurve].id);
+    if (view === "Simulations") return "simulations/" + clean(simulations[selectedSim].id);
+    return view.toLowerCase();
+  }
+  function parse(text) {
+    const [path, search = ""] = text.replace(/^#?\/?/, "").split(/\?(.*)/s);
+    let parts = [];
+    try {
+      parts = path.split("/").map(decodeURIComponent);
+    } catch {}
+    const name = [...views, ...Object.values(menus).flat()].find((v) => v.toLowerCase() === parts[0]);
+    return { name, parts, params: new URLSearchParams(search) };
+  }
+  // Read an address into the state. An unknown one leaves the opening view.
+  function open(text) {
+    const { name, parts, params } = parse(text);
+    if (!name) return;
+    view = name;
+    query = group = kind = evidence = "";
+    if (name === "Quests") {
+      stop = quests.byStop.has(parts[1]) ? parts[1] : quests.stops[0].id;
+      chosen = byId.has(parts[2]) && quests.valid(parts[2]) ? parts[2] : "";
+    } else if (name === "Map") {
+      selected = byId.get(parts[1]) ?? byId.get("system:crafting") ?? systems[0];
+      const from = params.get("from") ?? "";
+      origin = ["Quests", "Sources", "Catalog"].includes(parse(from).name) ? from : "";
+    } else if (name === "Sources") sourcesView.apply(parts, params);
+    else if (name === "Catalog") {
+      query = params.get("q") ?? "";
+      group = byGroup.has(params.get("group")) ? params.get("group") : "";
+      kind = nodes.some((n) => n.kind === params.get("kind")) ? params.get("kind") : "";
+    } else if (name === "Scaling") selectedCurve = Math.max(0, curves.findIndex((c) => c.id === parts[1]));
+    else if (name === "Simulations") selectedSim = Math.max(0, simulations.findIndex((c) => c.id === parts[1]));
+  }
+  // Each step of the way is an address and a label.
+  function crumbs(text) {
+    const { name, parts, params } = parse(text);
+    if (name === "Quests") {
+      const s = quests.byStop.get(parts[1]);
+      if (!s) return [["quests", "Quests"]];
+      const start = quests.stops.findLast((a, i) => a.n <= s.n && quests.stops[i - 1]?.part !== a.part);
+      return [["quests", "Quests"], ["quests/" + start.id, s.part], ["quests/" + s.id, s.n + " " + s.title],
+        ...(byId.has(parts[2]) ? [[text, quests.label(parts[2])]] : [])];
+    }
+    if (name === "Map") {
+      const n = byId.get(parts[1]) ?? selected, home = byGroup.get(n.group);
+      const back = params.get("from") ? crumbs(params.get("from")) : [["map/system:crafting", "Map"], ...(home && home !== n ? [["map/" + home.id, home.label]] : [])];
+      // The same thing seen in Quests and on the map.
+      return [...back, [text, back.at(-1)[1] === n.label ? "On the map" : n.label]];
+    }
+    if (name === "Sources") {
+      const list = [["sources", "Sources"]];
+      if (parts[1] === "claim" && claimIds.has(parts[2])) {
+        const c = sourcesView.crumb(parts[2]);
+        if (c.stop) list.push(["sources?stop=" + c.stop.id, c.stop.n + " " + c.stop.title]);
+        list.push([text, c.title]);
+      }
+      return list;
+    }
+    const menu = menuOf(name), study = { Scaling: curves[selectedCurve], Simulations: simulations[selectedSim] }[name];
+    return [...(menu ? [["", menu]] : []), [name.toLowerCase(), name], ...(study ? [[text, study.title]] : [])];
+  }
+  const claimIds = new Set((snapshot.claims ?? []).map((c) => c.id));
+  const trailOf = (text) => {
+    const list = crumbs(text);
+    return list.length < 2 ? "" : '<nav class="crumbs" aria-label="Breadcrumb"><ol>' + list.map(([to, name], i) =>
+      "<li>" + (i === list.length - 1 ? '<span aria-current="page">' + e(name) + "</span>" : to ? link(to, e(name)) : e(name)) + "</li>").join("") + "</ol></nav>";
+  };
+
+  // Keep the address in step with the view. Each entry in the browser's history
+  // remembers its place on the page and in any long list.
+  let drawn = { y: 0, pages: {} };
+  function sync(push = true) {
+    const next = "#/" + address();
+    if (next === location.hash) return;
+    if (push) {
+      history.replaceState(drawn, "");
+      history.pushState(null, "", next);
+    } else history.replaceState(history.state, "", next);
+  }
+  // Follow a link inside the Atlas.
+  function follow(text) {
+    const was = view, y = scrollY;
+    drawn = { y, pages: { ...drawn.pages } };
+    history.replaceState(drawn, "");
+    pages = {};
+    open(text);
+    history.pushState(null, "", "#/" + address());
+    render(false);
+    const at = view === "Quests" ? $(parse(text).parts[2] ? "#thing" : "#stop") : document.getElementById(parse(text).params.get("stop") ?? "");
+    window.scrollTo(0, view === was && view === "Quests" ? y : 0);
+    const top = at?.getBoundingClientRect().top;
+    if (at && (top < 0 || top > innerHeight * 0.6)) at.scrollIntoView({ block: "start" });
+    // The page was redrawn, so put keyboard focus back on the link.
+    [...document.querySelectorAll("main a")].find((a) => a.getAttribute("href") === "#/" + text)?.focus({ preventScroll: true });
+  }
   function diagram() {
     const overview = selected.kind === "system";
     const points = new Map(),
@@ -1522,13 +1641,17 @@
         slice("catalog", filtered, cards, 32),
     );
   }
-  function render() {
+  function render(track = true) {
+    if (track) drawn = { y: scrollY, pages: drawn.pages };
     $("#build").textContent =
       "v" + snapshot.version + " / " + snapshot.sourceHash.slice(0, 10);
-    $("nav").innerHTML = views
-      .map((k) => button("view:" + k, k, k === view ? "active" : ""))
-      .join("");
+    const tab = (k) => button("view:" + k, k, k === view ? "active" : "");
+    $("#views").innerHTML = views.map(tab).join("") +
+      Object.entries(menus).map(([name, list]) =>
+        '<details class="menu"><summary class="' + (list.includes(view) ? "active" : "") + '">' +
+        e(name) + (list.includes(view) ? " · " + e(view) : "") + "</summary><div>" + list.map(tab).join("") + "</div></details>").join("");
     $("#tools").innerHTML =
+      trailOf(address()) +
       "<h2>" +
       ({
         Map: "Mechanics map",
@@ -1570,7 +1693,9 @@
           )
         : "");
     $("#output").innerHTML =
-      view === "Map"
+      view === "Quests"
+        ? quests.view(stop, chosen)
+        : view === "Map"
         ? stats([
             ["Systems", systems.length],
             ["Records", nodes.length],
@@ -1614,6 +1739,9 @@
           (pane.clientWidth - r.width) / 2;
       }
     }
+    document.title = (view === "Map" ? selected.label : crumbs(address()).at(-1)[1]) + " · Amberstory Atlas";
+    if (track) sync();
+    drawn = { y: scrollY, pages: { ...pages } };
   }
   function download() {
     const image = $("#output svg")?.cloneNode(true);
@@ -1654,7 +1782,15 @@
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
+  const plainClick = (evt) => !(evt.ctrlKey || evt.metaKey || evt.shiftKey || evt.altKey || evt.button);
   document.addEventListener("click", (evt) => {
+    for (const box of document.querySelectorAll(".menu[open]"))
+      if (!box.contains(evt.target)) box.open = false;
+    const inside = evt.target.closest('a[href^="#/"]');
+    if (inside && plainClick(evt)) {
+      evt.preventDefault();
+      return follow(inside.getAttribute("href").slice(2));
+    }
     const action = evt.target.closest("[data-id],[data-action]");
     if (!action || action.disabled) return;
     const id = action.dataset.id;
@@ -1665,13 +1801,14 @@
     else {
       pages = {};
       if (id) {
+        if (view !== "Map") origin = ["Quests", "Sources", "Catalog"].includes(view) ? address() : "";
         selected = byId.get(id);
         view = "Map";
         evidence = "";
       }
       if (command === "all") {
         selected = byId.get("system:crafting") ?? systems[0];
-        evidence = "";
+        evidence = origin = "";
       }
       if (
         command === "view" ||
@@ -1680,6 +1817,8 @@
         command === "reset"
       ) {
         view = arg ?? "Catalog";
+        origin = "";
+        if (view === "Sources") sourcesView.apply([], new URLSearchParams());
         query = "";
         group = command === "catalog" ? selected.group : "";
         kind = "";
@@ -1721,6 +1860,20 @@
       window.scrollTo(0, 0);
   });
   document.addEventListener("keydown", (evt) => {
+    const menu = $(".menu[open]");
+    if (evt.key === "Escape" && menu) {
+      menu.open = false;
+      menu.querySelector("summary").focus();
+    }
+    // Arrow keys walk the quest line.
+    const way = { ArrowLeft: -1, ArrowRight: 1 }[evt.key];
+    if (way && view === "Quests" && plainClick(evt) && !evt.target.closest("input,select,textarea,details[open].menu")) {
+      const next = quests.stops[quests.byStop.get(stop).n - 1 + way];
+      if (next) {
+        evt.preventDefault();
+        follow(quests.at(next));
+      }
+    }
     if (
       evt.target.matches("svg [data-id]") &&
       ["Enter", " "].includes(evt.key)
@@ -1760,7 +1913,22 @@
       query = evt.target.value;
       pages = {};
       $("#output").innerHTML = catalog();
+      sync(false);
     }
   });
-  render();
+  // Back, forward and typed addresses.
+  addEventListener("popstate", (evt) => {
+    pages = { ...evt.state?.pages };
+    open(location.hash);
+    render(false);
+    sync(false);
+    window.scrollTo(0, evt.state?.y ?? 0);
+  });
+  addEventListener("pagehide", () => history.replaceState({ y: scrollY, pages: { ...pages } }, ""));
+  history.scrollRestoration = "manual";
+  pages = { ...history.state?.pages };
+  open(location.hash);
+  render(false);
+  sync(false);
+  window.scrollTo(0, history.state?.y ?? 0);
 })();

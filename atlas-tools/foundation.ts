@@ -1,5 +1,6 @@
 // Historical sources, progression rules and material shortages for the Atlas.
 import { claimDigest, ledger, linkClaims, links, problems } from "../claims-doc.ts";
+import { claimAdvice, type Advice } from "../claims-advice.ts";
 import { claims, coverage, sources, type Claim } from "../claims.ts";
 import { preset } from "../playtest.ts";
 import {
@@ -17,6 +18,7 @@ export type ClaimRecord = Omit<Claim, "cites"> & {
   cites: { title: string; url: string; read: string; archive?: string; quote: string }[];
   records: string[]; // Atlas IDs, those it labels first
   planned: string[]; // names that exist only in DESIGN.md
+  advice: Omit<Advice, "on">; // a plain summary and suggestion, not a review
 };
 export type ClaimView = {
   claims: ClaimRecord[];
@@ -105,6 +107,7 @@ export function claimView(list: AtlasNode[]): ClaimView {
   const records = Object.entries(claims).map(([id, c]): ClaimRecord => {
     const users = Object.keys(byRecord).filter((r) => byRecord[r].includes(id)).sort();
     const first = (r: string) => Number(byRecord[r][0] !== id);
+    const { on: _, ...advice } = claimAdvice[id];
     return {
       ...c,
       id,
@@ -114,6 +117,7 @@ export function claimView(list: AtlasNode[]): ClaimView {
         : [],
       records: users.sort((a, b) => first(a) - first(b)),
       planned: planned[id] ?? [],
+      advice,
     };
   });
   return { claims: records, byRecord };

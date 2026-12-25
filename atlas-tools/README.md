@@ -14,6 +14,9 @@ To link each claim to a page of your own, put an https address containing `{id}`
 
 ## Explore
 
+Every view has its own address, so Back, reload and bookmarks work. Breadcrumbs above the title lead back to where you came from. **Balance** and **Checks** in the header hold the measurement tabs.
+
+- **Quests** opens first. It shows the main route as a trail of stops. Choose a stop to see its goals, the raw materials it takes and what it introduces: buildings, tools, materials and more. Choose any of those to see how to get it, what it leads to and how it compares with the real world. The small numbers are stops, so you can follow a material forward or back. The left and right arrow keys move between stops. The trail comes from the scripted route in [journey.ts](journey.ts).
 - **Map** starts at Crafting. Select a system, then a record to see its inputs, outputs and evidence. Export the current diagram as an SVG.
 - **Health** shows campaign requirements, quest pacing, where a new player runs short, town endurance, the [progression rules](../progression-rules.ts), supply dependencies and recovery after mistakes.
 - [**Playstyles**](PLAYSTYLES.md) compares fresh runs, checks recruitment and shows proposed specialist goals.
@@ -52,11 +55,17 @@ The scanner uses the TypeScript 6 compiler API under the alias `typescript-parse
 
 ## Review historical claims
 
-Open **Sources**. **In play order** follows one scripted playthrough of the main quests. Each stop lists its quests, what becomes available there and the claims about those things. The row of dots shows how many claims each stop holds and turns green when you have reviewed them all. **Most doubtful first** sorts the same claims by evidence. The stops come from the game’s own locks and recipes in [journey.ts](journey.ts), so new content finds its place by itself.
+Open **Sources**. Each card starts with a plain summary and one suggestion: keep it, correct the record, change the wording in the game, or change the game. **Suggested changes** lists only the claims where something should change. Open a card’s title to see that claim by itself with its sources and step to the next one. The suggestions are in [claims-advice.ts](../claims-advice.ts). They are advice from the agents who gathered the sources, not reviews. A test asks for a suggestion to be read again whenever its claim changes.
 
-Choose **Review claims**. Mark each claim **Approve** or **Needs changes** with a short note, then choose **Download review**. Marks stay in that browser until you download them. They are tied to the exact text and sources you read and are dropped if a claim changes.
+**In play order** follows one scripted playthrough of the main quests. Each stop lists its quests, what becomes available there and the claims about those things. The row of dots shows how many claims each stop holds and turns green when you have reviewed them all. **Most doubtful first** sorts the same claims by evidence. The stops come from the game’s own locks and recipes in [journey.ts](journey.ts), so new content finds its place by itself.
+
+Choose **Review claims**. **Approve as it is** accepts the claim. **Ask for this change** puts the suggestion in your note, where you can edit it. **Something else…** starts an empty note. Then choose **Download review**. Marks stay in that browser until you download them. They are tied to the exact text and sources you read and are dropped if a claim changes.
 
 Apply the file from the game root with `npm run claims:review -- FILE`. It updates `claims.ts` and `SOURCES.md`, or changes nothing if any mark is out of date. Then run `npm run atlas`. Unreviewed claims carry a badge in every report, including published ones.
+
+## Pictures
+
+The Atlas embeds small copies of the game’s sprites from `thumbs.js`. [pictures.ts](pictures.ts) chooses the sprite for each record. After changing a sprite or a choice, run `node --import tsx atlas-tools/bake-thumbs.mjs` with ImageMagick installed. A test names any copy that is out of date.
 
 ## Optional local observations
 
