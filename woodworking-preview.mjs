@@ -69,7 +69,7 @@ try {
     }
     const button = page.locator('[data-op="saw"]:visible').first();
     await button.waitFor();
-    assert.match(await button.innerText(), early ? /split/i : /saw/i);
+    assert.match(await button.innerText(), /make/i);
     await page.screenshot({ path: "/tmp/bench-" + id + ".png" });
     await click("saw");
     await page.keyboard.down("Space");

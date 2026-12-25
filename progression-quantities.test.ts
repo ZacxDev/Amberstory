@@ -9,13 +9,14 @@ import { foundryCost } from "./works.ts";
 // The walk itself fails with DeadEnd if a gate stays shut or a material has no
 // source left. The lists below are today's shortages. Change them on purpose.
 // A wait is in game days, 30 real minutes each. A price buys whole lots.
+// The walk teleports, so it outruns grass that has regrown by then in real play.
+// What matters is that home and the Maplewilds together last through bronze.
 
 test("a thrifty player reaches the Ember blade, short only of fiber", () => {
   const { rows, delays, days } = mainProgression();
   assert.deepEqual(delays, [
-    { step: "copper workshop", item: "fiber", short: 1, relief: 1 },
-    { step: "copper gear", item: "fiber", short: 2, wait: 2, gold: 6 },
-    { step: "storehouse", item: "fiber", short: 1, wait: 2, gold: 6 },
+    { step: "storehouse", item: "fiber", short: 2, relief: 2 },
+    { step: "storehouse", item: "fiber", short: 2, wait: 2, gold: 6 },
   ]);
   // Grass needs two days, so nothing above relied on regrowth.
   assert.ok(days < 2, String(days));
@@ -38,8 +39,7 @@ test("the most fiber-hungry gear choice costs more, but never strands the player
     first: "wildwoodBody", copper: "copperBody", bronze: "bronzeBody",
   });
   assert.deepEqual(delays, [
-    { step: "first gear", item: "fiber", short: 1, relief: 1 },
-    { step: "copper workshop", item: "fiber", short: 2, wait: 2, gold: 6 },
+    { step: "Moss", item: "fiber", short: 1, relief: 1 },
     { step: "arrows", item: "fiber", short: 1, wait: 2, gold: 6 },
     { step: "forge", item: "fiber", short: 1, wait: 2, gold: 6 },
   ]);

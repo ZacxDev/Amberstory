@@ -95,6 +95,17 @@ export function setRecovered(p: Player, tool: Tool, set?: Recovered) {
   else if (set) (p.recoveredTools ??= {})[tool] = set;
   else if (p.recoveredTools) delete p.recoveredTools[tool];
 }
+// One worn set per tool is kept. Fill its gaps, then keep the better piece.
+export function inheritParts(p: Player, from: Pick<Player, "recoveredAxe" | "recoveredTools">) {
+  for (const tool of ["axe", ...Object.keys(from.recoveredTools ?? {})] as Tool[]) {
+    const given = tool === "axe" ? from.recoveredAxe : from.recoveredTools?.[tool];
+    if (!given) continue;
+    const mine = recovered(p, tool);
+    const better = <T extends { hp: number }>(a?: T, b?: T) => (!a || (b && b.hp > a.hp) ? b : a);
+    const head = better(mine?.head, given.head), handle = better(mine?.handle, given.handle);
+    setRecovered(p, tool, { ...(head && { head }), ...(handle && { handle }) });
+  }
+}
 export function assemblyCost(cord: Cord, p?: Player, tool: Tool = "axe") {
   const saved = recovered(p, tool);
   return {

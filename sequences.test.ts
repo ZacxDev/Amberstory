@@ -73,8 +73,7 @@ test("random visits, trades and departures conserve supplies and leave absent to
   assert.ok(stats.actions.presence.worked >= 50 && stats.actions.menace.worked >= 10);
 });
 
-// Open questions. These fail today and are left as they are, because deciding
-// them changes what a raid costs. Remove "todo" when one is settled.
+// A raid costs the building, never the materials it held.
 const razed = (kind: string, prepare: (w: World, uid: number) => void) => {
   const w = workshopTown().world,
     p = w.players[0],
@@ -87,7 +86,7 @@ const razed = (kind: string, prepare: (w: World, uid: number) => void) => {
   tickConstruction(w, p);
   return { before, after: () => census(w) };
 };
-test("a raid that destroys a tanning rack returns the hide on it", { todo: "a raid loses the hide, clearing rubble returns it" }, () => {
+test("a raid that destroys a tanning rack returns the hide on it", () => {
   const { before, after } = razed("rack", (w, uid) => {
     const p = w.players[0];
     command(w, p, { op: "go", key: "rack", x: p.x, y: p.y - 45 });
@@ -96,7 +95,7 @@ test("a raid that destroys a tanning rack returns the hide on it", { todo: "a ra
   });
   assert.deepEqual(after(), before);
 });
-test("a raid that destroys a station returns the supplies delivered for its upgrade", { todo: "a raid loses them, night damage returns them" }, () => {
+test("a raid that destroys a station returns the supplies delivered for its upgrade", () => {
   const { before, after } = razed("bench", (w, uid) => {
     const p = w.players[0];
     command(w, p, { op: "upgrade", i: p.buildings.findIndex((b) => b.uid === uid) });

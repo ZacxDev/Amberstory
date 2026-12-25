@@ -418,19 +418,24 @@ export const workshopMenu: Menu = {
     return play.send({ op: "upgrade", i });
   }],
   // A raider only strikes a standing building. Restore town health so one
-  // loss does not also trigger the separate overrun penalty. A hide on the
-  // rack and a paid upgrade are lost too, see the open questions in the test.
+  // loss does not also trigger the separate overrun penalty.
   raid: [1, (play, a) => {
     const p = play.p;
-    const spared = (b: Site) => b.batch || p.projects.some((j) => j.upgrade === b.uid);
-    const b = pick(p.buildings.filter((b) => !b.hauled && b.kind !== "tent" && !spared(b)), a);
+    const all = p.buildings.filter((b) => !b.hauled && b.kind !== "tent");
+    const held = all.filter((b) => b.batch || p.projects.some((j) => j.upgrade === b.uid));
+    const b = pick(a % 2 && held.length ? held : all, a);
     if (!b || p.buildings.length < 6) return;
+    const batch = b.batch,
+      done = batch && play.w.t >= batch.ready;
     return play.act("raiders destroy " + b.kind + " " + b.uid, () => {
       while (p.buildings.includes(b)) {
         p.health = 100;
         raidHit(play.w, p, b);
       }
       syncStorage(p); // The rest of the raid tick does this.
+    }, () => {
+      if (!done) return;
+      return batch.sinew ? ["finished rack", { rawSinew: -1, driedSinew: 1 }] : ["finished rack", { hide: -1, leather: 1 }];
     });
   }],
   // Night damage leaves rubble that still owns its orders and tray. Borrow

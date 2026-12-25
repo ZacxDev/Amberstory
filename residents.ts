@@ -1,3 +1,5 @@
+import { inheritParts } from "./axe-model.ts";
+import { gems } from "./gear.ts";
 import { supplyTrip, fetchSupply } from "./craft-supply.ts";
 import { founderField } from "./founder.ts";
 import { rescueDuty } from "./rescue-control.ts";
@@ -852,8 +854,13 @@ export function loseResident(p: Player, r: Resident, t: number) {
   unload(p, r);
   releaseKit(p, r);
   recoverItems(p, r.personal);
-  // Someone the player has led keeps the rest of that pack and outfit here.
-  if (r.body) recoverItems(p, [...r.body.reserve, ...Object.values(r.body.gear)]);
+  // Someone the player has led leaves everything earned while leading.
+  if (r.body) {
+    recoverItems(p, [...r.body.reserve, ...Object.values(r.body.gear)]);
+    p.gold += r.body.gold;
+    for (const gem of gems) p.gems[gem] += r.body.gems[gem];
+    inheritParts(p, r.body);
+  }
   p.residents.splice(i, 1);
   if (r.specialty) {
     p.specialists = p.specialists.filter((k) => k !== r.specialty);

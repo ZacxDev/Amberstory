@@ -2,7 +2,7 @@ import type { Tool } from "./equipment.ts";
 import { toolNames } from "./axe-model.ts";
 import { available, materialName, type Material } from "./inventory.ts";
 import { nextExit } from "./geography.ts";
-import { flintDirection, questTargets } from "./journal.ts";
+import { flintDirection, looseDirection, questTargets } from "./journal.ts";
 import type { RecipeTarget } from "./craft-guide.ts";
 import type { Goal } from "./field-book.ts";
 import type { Player, World } from "./world.ts";
@@ -86,6 +86,10 @@ export function axeGuideGoal(p: Player, target: RecipeTarget, w?: World): Goal {
   }
   if (key === "flintStone" && w) {
     const find = flintDirection(w, p);
+    return result(find.tip, find.hint, find.gather);
+  }
+  if (key === "fiber" && w && !questTargets(w, p, [key], true).size) {
+    const find = looseDirection(w, p, "fiber");
     return result(find.tip, find.hint, find.gather);
   }
   if (key === "driedSinew") {

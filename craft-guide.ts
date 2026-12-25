@@ -5,7 +5,7 @@ import {Compass} from "lucide";
 import {icon} from "./icons";
 import { awaitingPickup } from "./craft-site.ts";
 import type { Cost } from "./construction.ts";
-import { flintDirection, plankGuidance } from "./journal.ts";
+import { looseDirection, plankGuidance } from "./journal.ts";
 import type { Goal } from "./field-book.ts";
 import { materialName, materials, available, atHome, type Material } from "./inventory.ts";
 import { isTool, catalog } from "./equipment.ts";
@@ -306,12 +306,16 @@ export function recipeGoal(p: Player, target: RecipeTarget, w?: import("./world.
   )
     tip =
       "Pick grass for fiber and pebbles for stone. Follow the gold markers.";
-  if (w && gather.includes("flintStone")) {
-    const find = flintDirection(w,p);
+  const picked = (["flintStone", "fiber"] as const).find((k) => gather.includes(k));
+  if (w && picked) {
+    const find = looseDirection(w,p,picked);
+    // Several things can be gathered at home. Keep that tip while fiber is here.
+    if (picked === "flintStone" || p.zone !== p.name || !find.gather.length) {
     tip = find.tip;
     hint = find.hint;
     if (!find.gather.length || p.zone !== p.name)
       gather.splice(0,gather.length,...find.gather);
+    }
   }
   return {
     title: name,

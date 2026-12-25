@@ -42,6 +42,13 @@ function patches(zone: string, bank: Spots, forest: Spots) {
 export const weavingNodes = (zone: string) =>
   patches(zone, riverbank, forestEdge);
 
+// Enough fiber for replacement cords when the grass at home is cut.
+export const outskirtsGrass = [
+  [-460, -20], [-320, 20], [-180, 40], [-500, 120],
+  [-360, 160], [-160, 180], [-40, 100], [-240, -180],
+  [-280, 280], [-80, -80],
+] as const;
+
 // Separate patches on the far side of the east path. Their indices follow
 // every home map, including when the layout is appended to a saved world.
 export function outskirtsNodes() {

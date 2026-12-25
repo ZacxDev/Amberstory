@@ -495,28 +495,45 @@ export function bronzeSawGoal(p: Player) {
 
 // Only hint at the next exit. Never expose undiscovered nodes or another
 // settlement's private reserves. Personal loose drops take precedence.
-export function flintDirection(
+const loose = {
+  flintStone: {
+    outside: "Step outside to look for river gravel.",
+    here: "Pick up loose flint on the exposed river gravel.",
+    away: ["No loose flint here. Follow the trail to ", " for river gravel."],
+    none: "No loose flint for now. Buy some at King’s Crossing, salvage an axe head, or wait for the river to uncover more.",
+  },
+  fiber: {
+    outside: "Step outside to look for long grass.",
+    here: "Pull long grass for plant fiber.",
+    away: ["No grass left here. Follow the trail to ", " for more."],
+    none: "The grass is growing back. Take the free supplies at home or buy fiber at King’s Crossing.",
+  },
+};
+export const flintDirection = (w: World, p: Player) => looseDirection(w, p, "flintStone");
+// Guide to the nearest region that still has some of a hand-picked material.
+export function looseDirection(
   w: World,
   p: Player,
+  kind: keyof typeof loose,
 ): { tip: string; hint?: QuestHint; gather: Material[] } {
   if (p.zone.includes("/"))
     return {
-      tip: "Step outside to look for river gravel.",
+      tip: loose[kind].outside,
       hint: "Outside",
       gather: [],
     };
-  if (questTargets(w, p, ["flintStone"], true).size)
+  if (questTargets(w, p, [kind], true).size)
     return {
-      tip: "Pick up loose flint on the exposed river gravel.",
-      gather: ["flintStone"],
+      tip: loose[kind].here,
+      gather: [kind],
     };
   const available = new Set(
     w.nodes
-      .filter((n) => n.kind === "flintStone" && !n.ready && !covered(w, n))
+      .filter((n) => handYield(n.kind) === kind && !n.ready && !covered(w, n))
       .map((n) => n.zone),
   );
   for (const d of w.drops)
-    if (d.kind === "flintStone" && (d.owner === undefined || d.owner === p.id))
+    if (d.kind === kind && (d.owner === undefined || d.owner === p.id))
       available.add(d.zone);
   const dest = regions
     .filter((r) => available.has(r === "town" ? p.name : r))
@@ -525,15 +542,12 @@ export function flintDirection(
     .sort((a, b) => a.length - b.length)[0];
   if (!dest)
     return {
-      tip: "No loose flint for now. Buy some at King’s Crossing, salvage an axe head, or wait for the river to uncover more.",
+      tip: loose[kind].none,
       gather: [],
     };
   const next = dest[1];
   return {
-    tip:
-      "No loose flint here. Follow the trail to " +
-      valley[next].name +
-      " for river gravel.",
+    tip: loose[kind].away[0] + valley[next].name + loose[kind].away[1],
     hint: nextExit(p.zone, next) as QuestHint,
     gather: [],
   };

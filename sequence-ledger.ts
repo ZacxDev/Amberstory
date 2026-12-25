@@ -187,8 +187,7 @@ function explainTown(a: Town, b: Town, now: number, ticking: boolean, c: Causes)
   for (const was of a.people) {
     const is = b.people.find((q) => q.id === was.id);
     if (!is) {
-      // A departing member hands back equipment and cargo and keeps the purse.
-      if (was.gold) c.add("purse leaves with member " + was.id, { gold: -was.gold });
+      // A departing member hands back everything, purse included.
       continue;
     }
     // A rescue costs one carried meal. Emergency recovery of the leader is free.

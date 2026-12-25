@@ -62,6 +62,14 @@ test("a departing member returns the whole pack and outfit from when they were l
   command(w, p, { op: "equip", key: "axe", i: 8 });
   command(w, p, { op: "switchCharacter", i: founderId });
   assert.equal(r.body?.gear.axe?.tool?.hp, 61);
+  // Gold, gems and worn parts too. The better of two worn heads is kept.
+  r.body!.gold = 7;
+  r.body!.gems.ruby = 2;
+  r.body!.recoveredAxe = { head: { id: "axeHead", hp: 90, max: 160 }, handle: { id: "wood", hp: 40, max: 200 } };
+  r.body!.recoveredTools = { hammer: { head: { id: "hammerHead", hp: 30, max: 200 } } };
+  p.recoveredAxe = { head: { id: "axeHead", hp: 20, max: 160 } };
+  const { gold } = p,
+    ruby = p.gems.ruby;
   const before = kinds.map((k) => p.storage[k] + p.pending[k]);
   // The last of several unsafe days.
   r.stress = 80;
@@ -74,5 +82,8 @@ test("a departing member returns the whole pack and outfit from when they were l
     kinds.map(() => 5),
   );
   assert.equal(p.gearChest.filter((s) => s.id === "axe" && s.tool?.hp === 61).length, 1);
+  assert.deepEqual([p.gold, p.gems.ruby], [gold + 7, ruby + 2]);
+  assert.deepEqual([p.recoveredAxe?.head?.hp, p.recoveredAxe?.handle?.hp], [90, 40]);
+  assert.equal(p.recoveredTools?.hammer?.head?.hp, 30);
   assert.ok(p.nextMeal > w.t && p.nextMeal <= w.t + dayTicks);
 });

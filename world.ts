@@ -65,7 +65,7 @@ import {
   cartPace,
 } from "./cart.ts";
 import { coversNode, overlaps, buildingWidth } from "./footprints.ts";
-import { outskirtsNodes, weavingNodes } from "./weaving-data.ts";
+import { outskirtsGrass, outskirtsNodes, weavingNodes } from "./weaving-data.ts";
 import { weavingCommand } from "./weaving.ts";
 import {
   dismantleCamp,
@@ -726,6 +726,8 @@ export function world(seed?: number, campaign = false, geography?: TerrainState)
   for (const zone of names)
     for(const [x,y] of [[-238,128],[-160,-158],[204,-184],[230,-54]])
       nodes.push({zone,x,y,kind:"grass",level:1,ready:0,hits:0});
+  for (const [x, y] of outskirtsGrass)
+    nodes.push({ zone: "Outskirts", x, y, kind: "grass", level: 1, ready: 0, hits: 0 });
   placeRiverDeposits(nodes,terrain);
   const players = [player(0, false, seed, campaign), player(1, true, seed)];
   linkTerrain(players, terrain);
