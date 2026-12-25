@@ -11,11 +11,6 @@ permissions:
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
-env:
-  # With this many jobs a checkout sometimes stalls for minutes. Give up after ten
-  # silent seconds. The action then tries again by itself.
-  GIT_HTTP_LOW_SPEED_LIMIT: 1000
-  GIT_HTTP_LOW_SPEED_TIME: 10
 defaults:
   run:
     shell: bash # Fails when any part of a pipe does.
@@ -28,10 +23,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      # With this many jobs, about one fetch in thirty hangs for minutes, and git
+      # and actions/checkout both wait for it. A second try works. The repository
+      # is public, so this needs no token.
       - &checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+        name: Check out
+        run: |
+          git init -q .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          for try in 1 2 3 4; do
+            timeout 20 git fetch -q --depth=1 origin "$GITHUB_SHA" && break
+            echo "::notice::Fetch $try did not finish"
+            [[ $try != 4 ]]
+          done
+          git -c advice.detachedHead=false checkout -q FETCH_HEAD
       - uses: ./.github/actions/setup
       # Also checks the approved artwork and runs design.test.ts.
       - run: npm run build
@@ -94,6 +99,8 @@ jobs:
   report:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      CHROME: /usr/bin/google-chrome # Part of the runner image.
     outputs:
       fingerprint: ${{ steps.check.outputs.fingerprint }}
     steps:
@@ -112,6 +119,8 @@ jobs:
       - name: Generate and check the Atlas
         id: check
         run: |
+          # The first start of Chrome is slow. Get it over with meanwhile.
+          "$CHROME" --headless --dump-dom about:blank > /dev/null 2>&1 &
           node --import tsx atlas-tools/cli.mjs check --alone | tee check.log
           echo "fingerprint=$(sed -n 's/^Fingerprint //p' check.log)" >> "$GITHUB_OUTPUT"
         env:
@@ -125,8 +134,6 @@ jobs:
           key: ${{ steps.inputs.outputs.key }}
       - name: Use the Atlas in a browser
         run: npm run atlas:browser
-        env:
-          CHROME: /usr/bin/google-chrome # Part of the runner image.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Amberstory-Mechanics-Atlas
