@@ -526,3 +526,23 @@ function develop(w: World, built: Set<Kind>, policy: Policy) {
   }
   store("rawSinew");
 }
+
+// The builder route, played as far as handing the settlement over to Fern.
+export function delegator(): CampaignCheck {
+  const w = preset("fresh").world;
+  try {
+    beforeBronze(w, new Set(), {
+      tour: false,
+      diplomacy: "neutral",
+      challenge: false,
+    });
+    return handoff(w);
+  } catch (error) {
+    return {
+      id: "delegator",
+      title: "Delegator",
+      status: "review",
+      detail: "Builder route stalled · " + String(error),
+    };
+  }
+}

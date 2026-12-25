@@ -154,30 +154,35 @@ if (task === "styles") {
     privateDir,
   );
 } else if (["build", "check", "snapshot"].includes(task)) {
+  // With --alone another machine makes the second copy to compare.
+  const alone = task === "check" && args.length === 1 && args[0] === "--alone";
   if (
     task === "snapshot"
       ? !validLabel(args[0]) || args.length !== 1
-      : args.length
+      : args.length && !alone
   )
     throw Error("Use npm run atlas:snapshot -- NAME to save a named milestone");
   const snapshot = await generate();
   const base = baseline();
   if (task === "check") {
-    const other = spawnSync(
-      process.execPath,
-      ["--import", "tsx", "atlas-tools/cli.mjs", "fingerprint"],
-      {
-        cwd: root,
-        encoding: "utf8",
-        env: { ...process.env, TZ: "Pacific/Auckland" },
-      },
-    );
-    assert.equal(other.status, 0, other.stderr);
-    assert.equal(
-      other.stdout.trim(),
-      fingerprint(snapshot),
-      "Independent process produced different JSON or HTML",
-    );
+    const print = fingerprint(snapshot);
+    if (!alone) {
+      const other = spawnSync(
+        process.execPath,
+        ["--import", "tsx", "atlas-tools/cli.mjs", "fingerprint"],
+        {
+          cwd: root,
+          encoding: "utf8",
+          env: { ...process.env, TZ: "Pacific/Auckland" },
+        },
+      );
+      assert.equal(other.status, 0, other.stderr);
+      assert.equal(
+        other.stdout.trim(),
+        print,
+        "Independent process produced different JSON or HTML",
+      );
+    }
     assert.equal(
       snapshot.findings.filter((f) => f.level === "error").length,
       0,
@@ -211,7 +216,7 @@ if (task === "styles") {
       for (const [id, status] of current)
         if (status === "fail") assert.ok(known.has(id), "New failure " + id);
     }
-    console.log("Reproducible JSON and HTML", fingerprint(snapshot));
+    console.log(alone ? "Fingerprint" : "Reproducible JSON and HTML", print);
   }
   if (task === "snapshot") {
     const file = milestone(args[0]);

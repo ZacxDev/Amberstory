@@ -6,37 +6,134 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# A new push to a pull request replaces the run before it. Every commit on main
+# keeps its own complete run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash # Fails when any part of a pipe does.
+# Jobs run side by side and none waits for another, apart from the result at the
+# end. A runner has four threads on two cores, so the longest simulations each
+# get a runner to themselves. For the same reason two studies at a time finish
+# sooner than three or four.
 jobs:
-  verify:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
+      # With this many jobs, about one fetch in thirty hangs for minutes, and git
+      # and actions/checkout both wait for it. A second try works. The repository
+      # is public, so this needs no token.
+      - &checkout
+        name: Check out
+        run: |
+          git init -q .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          for try in 1 2 3 4; do
+            timeout 20 git fetch -q --depth=1 origin "$GITHUB_SHA" && break
+            echo "::notice::Fetch $try did not finish"
+            [[ $try != 4 ]]
+          done
+          git -c advice.detachedHead=false checkout -q FETCH_HEAD
+      - uses: ./.github/actions/setup
+      # Also checks the approved artwork and runs design.test.ts.
       - run: npm run build
-      - run: node --import tsx --test test.ts *.test.ts
-  # Kept apart from the game tests so neither waits for the other.
-  atlas:
+      - run: npm run typecheck -- -p atlas-tools/tsconfig.json
+  test:
+    name: ${{ matrix.part }} ${{ matrix.shard }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [game]
+        shard: [1/4, 2/4, 3/4, 4/4]
+        include:
+          - { part: atlas, shard: 1/2 }
+          - { part: atlas, shard: 2/2 }
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - *checkout
+      - uses: ./.github/actions/setup
+      - run: node scripts/ci-tests.mjs "${{ matrix.part }}" "${{ matrix.shard }}"
+  # Each of these plays a settlement for a week. A pull request that changes
+  # nothing they depend on keeps an earlier pass. Main always plays them.
+  long:
+    name: long ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1/5, 2/5, 3/5, 4/5, 5/5]
+    steps:
+      - *checkout
+      - uses: ./.github/actions/setup
+      - name: Name the inputs
+        id: inputs
+        run: |
+          hash=$(node atlas-tools/inputs.mjs scripts/ci-tests.mjs town-survival.test.ts atlas-tools/campaign.test.ts)
+          part="${{ matrix.shard }}"
+          echo "key=long-${part/\//-of-}-$hash" >> "$GITHUB_OUTPUT"
+      - name: Look for an earlier pass
+        id: earlier
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+          path: passed.txt
+          key: ${{ steps.inputs.outputs.key }}
+      - name: Play the week
+        if: steps.earlier.outputs.cache-hit != 'true'
+        run: |
+          node scripts/ci-tests.mjs long "${{ matrix.shard }}"
+          echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > passed.txt
+      - name: Show where it passed
+        run: cat passed.txt
+      - name: Remember the pass
+        if: steps.earlier.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run atlas:check
-      - run: npx playwright install --with-deps chromium
-      - run: npm run atlas:browser
+          path: passed.txt
+          key: ${{ steps.inputs.outputs.key }}
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CHROME: /usr/bin/google-chrome # Part of the runner image.
+    outputs:
+      fingerprint: ${{ steps.check.outputs.fingerprint }}
+    steps:
+      - *checkout
+      - uses: ./.github/actions/setup
+      - name: Name the inputs
+        id: inputs
+        run: echo "key=studies-utc-$(node atlas-tools/inputs.mjs atlas-tools/studies.mjs)" >> "$GITHUB_OUTPUT"
+      - name: Look for earlier simulations
+        id: earlier
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: kept-studies
+          key: ${{ steps.inputs.outputs.key }}
+      - name: Generate and check the Atlas
+        id: check
+        run: |
+          # The first start of Chrome is slow. Get it over with meanwhile.
+          "$CHROME" --headless --dump-dom about:blank > /dev/null 2>&1 &
+          node --import tsx atlas-tools/cli.mjs check --alone | tee check.log
+          echo "fingerprint=$(sed -n 's/^Fingerprint //p' check.log)" >> "$GITHUB_OUTPUT"
+        env:
+          ATLAS_JOBS: 2
+          ATLAS_STUDIES: kept-studies/results
+      - name: Keep the simulations
+        if: steps.earlier.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: kept-studies
+          key: ${{ steps.inputs.outputs.key }}
+      - name: Use the Atlas in a browser
+        run: npm run atlas:browser
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Amberstory-Mechanics-Atlas
@@ -48,3 +145,59 @@ jobs:
             atlas-output/playstyles.json
             atlas-output/simulations.json
           if-no-files-found: error
+  # The same report from another machine and timezone. It has to match. Each
+  # timezone keeps its own simulations, so a pull request that reuses them still
+  # compares two that were played apart.
+  report-again:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      fingerprint: ${{ steps.print.outputs.fingerprint }}
+    steps:
+      - *checkout
+      - uses: ./.github/actions/setup
+      - name: Name the inputs
+        id: inputs
+        run: echo "key=studies-auckland-$(node atlas-tools/inputs.mjs atlas-tools/studies.mjs)" >> "$GITHUB_OUTPUT"
+      - name: Look for earlier simulations
+        id: earlier
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: kept-studies
+          key: ${{ steps.inputs.outputs.key }}
+      - name: Generate the Atlas in Auckland
+        id: print
+        run: |
+          print=$(node --import tsx atlas-tools/cli.mjs fingerprint)
+          echo "$print"
+          echo "fingerprint=$print" >> "$GITHUB_OUTPUT"
+        env:
+          ATLAS_JOBS: 2
+          ATLAS_STUDIES: kept-studies/results
+          TZ: Pacific/Auckland
+      - name: Keep the simulations
+        if: steps.earlier.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: kept-studies
+          key: ${{ steps.inputs.outputs.key }}
+  # The one result to require before a merge.
+  verify:
+    if: always()
+    needs: [build, test, long, report, report-again]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Every job passed and both reports match
+        run: |
+          echo "$RESULTS"
+          [[ "$RESULTS" == "success success success success success" ]]
+          echo "$FIRST"
+          echo "$SECOND"
+          [[ "$FIRST" =~ ^[0-9a-f]{64}\ [0-9a-f]{64}$ ]]
+          [[ "$FIRST" == "$SECOND" ]]
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+          FIRST: ${{ needs.report.outputs.fingerprint }}
+          SECOND: ${{ needs.report-again.outputs.fingerprint }}
