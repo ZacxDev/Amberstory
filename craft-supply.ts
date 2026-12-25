@@ -55,8 +55,9 @@ export function returnLoad(p: Player, o: IndustryOrder) {
   delete o.load;
   syncStorage(p);
 }
-export function releaseUnattended(p: Player, o: IndustryOrder, tick: number) {
-  if (o.load && visits.get(o) !== tick) returnLoad(p, o);
+// A load gathered for an older price goes back too. The worker starts again.
+export function releaseUnattended(p: Player, o: IndustryOrder, tick: number, cost: Cost) {
+  if (o.load && (visits.get(o) !== tick || !validLoad(o, cost))) returnLoad(p, o);
 }
 
 // Plan the entire remaining bill before committing the worker to a trip.

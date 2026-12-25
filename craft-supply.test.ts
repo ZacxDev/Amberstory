@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { command, tick, type World } from "./world.ts";
+import { command, site, tick, type Kind, type World } from "./world.ts";
 import { preset, encodeRun, decodeRun } from "./playtest.ts";
-import { setPriorities } from "./residents.ts";
+import { completeQuest } from "./quest-rewards.ts";
+import { raidHit } from "./raids.ts";
+import { ensureResidents, setPriorities } from "./residents.ts";
 import { syncStorage } from "./storage.ts";
 function fixture(start: "reeds" | "weaving" = "reeds") {
   const run = preset(start),
@@ -199,4 +201,48 @@ test("a crafter picks only the required amount of nearby loose supplies and igno
     w.drops.map((d) => d.amount),
     [5, 2, 5, 3],
   );
+});
+
+test("ore already fetched for a fitting returns to storage when the price changes to copper", () => {
+  // The first gear ends Ember's cheaper lesson. So does losing the forge.
+  for (const cause of ["first gear", "forge lost"]) {
+    const run = preset("batch-handoff"),
+      w = run.world,
+      p = w.players[0];
+    const add = (kind: Kind, x: number, level: number) => {
+      const b = { ...site(kind, x, 120), level, uid: p.nextSite++ };
+      p.buildings.push(b);
+      return b;
+    };
+    const forge = add("forge", 345, 1);
+    add("haft", -150, 2);
+    p.specialists.push("forge");
+    p.recruits.push("forge");
+    ensureResidents(p);
+    delete p.questHistory.firstGear;
+    Object.assign(p.storage, { ore: 3, copper: 3, wood: 9 });
+    syncStorage(p);
+    const bench = p.buildings.find((b) => b.kind === "bench")!;
+    Object.assign(p, { x: bench.x, y: bench.y + 45 });
+    setPriorities(p, p.residents[0].id, ["craft", "food"]);
+    command(w, p, { op: "industryQueue", key: "fitting", i: 1, x: 1, y: bench.uid });
+    const order = () => bench.industry!.queue[0];
+    for (let i = 0; i < 400 && !order().load?.items.ore; i++) tick(w);
+    assert.equal(order().load?.items.ore, 1, cause);
+    assert.equal(p.storage.ore, 2);
+    if (cause === "first gear") completeQuest(w, p, "firstGear");
+    else while (p.buildings.includes(forge)) {
+      p.health = 100;
+      raidHit(w, p, forge);
+    }
+    // A save from the very moment of the change still loads and recovers too.
+    const saved = decodeRun(encodeRun(run)).world;
+    tick(saved);
+    assert.equal(saved.players[0].storage.ore, 3, cause);
+    tick(w);
+    assert.doesNotThrow(() => decodeRun(encodeRun(run)), cause);
+    step(w, 600);
+    assert.equal(order(), undefined, cause);
+    assert.deepEqual([p.storage.ore, p.storage.copper, p.storage.fitting], [3, 2, 1], cause);
+  }
 });
