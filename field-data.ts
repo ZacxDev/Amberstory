@@ -327,7 +327,7 @@ export const nightVisitors: Record<Region, NightSpecies[]> = {
   Willowfen: ["drownedlantern"],
   Deepwood: ["mooncap", "nightfang"],
   Ridge: ["phantom"],
-  Crossroads: [],
+  Crossroads: ["duskrat","nightcrawler","shadowslime"],
 };
 export const beasts = {
   ...nightBeasts,

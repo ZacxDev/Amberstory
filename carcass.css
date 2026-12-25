@@ -47,6 +47,8 @@
   border-radius: 15px;
 }
 .harvest-animal {
+  transform: scale(var(--body-scale, 1));
+  transform-origin: center 82%;
   position: absolute;
   bottom: 10%;
   left: 3%;
@@ -301,4 +303,14 @@ dialog[data-panel="carcass"] #feedback {
 .harvest-part output {
   float: none;
   white-space: nowrap;
+}
+/* Keep the press target still when a percentage appears on narrow phones. */
+@media (max-width: 480px) {
+  .harvest-part small:has(output:not(:empty)) span {
+    display: none;
+  }
+}
+
+@media (max-width:480px) {
+  .harvest-kit { flex-wrap: wrap; row-gap: 0; }
 }

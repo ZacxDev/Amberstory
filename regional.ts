@@ -1,3 +1,5 @@
+import { validHunt } from "./hunting-skill.ts";
+import { interceptRegional } from "./regional-defense.ts";
 import { huntAnimal, tickGame, type WildState } from "./hunting.ts";
 export { huntAnimal };
 import {
@@ -73,6 +75,7 @@ export function newHabitats(home?:string) {
   return {
     colonies: (home ? { [home]: newColony(home) } : {}) as Colonies,
     game: {} as Record<string, WildState>,
+    crossingSeeded:false,
     activity:{} as Record<string,Point & {until:number}>,
     nightDue:{} as Record<string,number>,
     due: {} as Record<string, number>,
@@ -159,6 +162,7 @@ export function makeDen(i: number) {
 export function restoreColonies(w: World) {
   const h = w.habitats;
   h.game ??= {};
+  h.crossingSeeded ??= false;
   if (h.colonies === undefined) h.colonies = {};
   for (const p of w.players) {
     p.poisonTicks ??= 0;
@@ -208,8 +212,10 @@ export function validField(w: World) {
     );
   const h = w.habitats;
   return (
+    typeof h.crossingSeeded==="boolean" &&
     h.game && typeof h.game==="object" && !Array.isArray(h.game) &&
-    Object.values(h.game).every(a=>a&&Number.isFinite(a.x)&&Number.isFinite(a.y)&&
+    w.prey.every(a=>a&&validHunt(w,a)) && w.boars.every(a=>a&&validHunt(w,a)) &&
+    Object.values(h.game).every(a=>a&&validHunt(w,a)&&Number.isFinite(a.x)&&Number.isFinite(a.y)&&
       Number.isSafeInteger(a.hp)&&a.hp>0&&Number.isSafeInteger(a.fleeUntil)&&a.fleeUntil>=0&&
       Number.isFinite(a.threat?.x)&&Number.isFinite(a.threat?.y)) &&
     validColonies(h.colonies, w.t) &&
@@ -324,7 +330,7 @@ const rooted = (m: Mob) => m.species === "thornvine" || m.species === "cluster" 
 
 export function homeRange(m: Mob, t = 0) {
   const d = m.den === undefined ? undefined : dens[m.den];
-  const base = !d ? 240 : d.rank === "guardian" ? 192 : d.rank === "trail" ? 155 : 195;
+  const base = m.zone==="Crossroads" && !nocturnal(m) ? 145 : !d ? 240 : d.rank === "guardian" ? 192 : d.rank === "trail" ? 155 : 195;
   const night = t % dayTicks >= daylightTicks;
   const range = rooted(m) ? Math.min(260, base * aggression(m,t))
     : d?.rank === "guardian" ? base * (night ? 1.5 : 1)
@@ -337,11 +343,11 @@ export function homeRange(m: Mob, t = 0) {
 export function roamWilds(m: Mob, t: number) {
   if (rooted(m) || m.threat || m.returning) return;
   const den = m.den === undefined ? undefined : dens[m.den];
-  if (!den && !nocturnal(m)) return;
+  if (!den && !nocturnal(m) && !m.roamOrigin) return;
   const center = den ?? (m.roamOrigin ??= {x:m.x, y:m.y});
   const night = t % dayTicks >= daylightTicks;
   const guard = den?.rank === "guardian";
-  const radius = guard ? (night ? 65 : 0) : night ? (den ? 210 : 270) : den?.rank === "trail" ? 66 : 35;
+  const radius = guard ? (night ? 65 : 0) : !den && !nocturnal(m) ? 45 : night ? (den ? 210 : 270) : den?.rank === "trail" ? 66 : 35;
   if (!radius) return;
   const phase = center.x * .013 + center.y * .021;
   const angle = t / (night ? 87 : 130) + phase;
@@ -357,7 +363,20 @@ export function fieldAI(w: World, m: Mob,connected?:Set<number>) {
     return true;
   }
   if(nocturnal(m))return nightTurn(w,m,connected);
-  if (m.den === undefined) return false;
+  if (m.den === undefined) {
+    if(m.zone==="Crossroads" && m.roamOrigin && !m.threat){
+      const gap=dist(m,m.roamOrigin);
+      if(gap>265)m.returning=true;
+      if(m.returning&&gap<=18)delete m.returning;
+      if(m.returning){
+        const f=Math.min(1,4/gap);
+        Object.assign(m,onLand(m.x+(m.roamOrigin.x-m.x)*f,m.y+(m.roamOrigin.y-m.y)*f));
+        return true;
+      }
+      if(interceptRegional(w,m,connected))return true;
+    }
+    return false;
+  }
   const d = dens[m.den];
   if (
     !m.summoned &&
@@ -468,7 +487,25 @@ export function animalPresent(w: World, i: number, z: string) {
     (!animals[i].rare || (w.t + 137 * i) % 7200 < 1450)
   );
 }
+// A single, finite group east of the trading road. This isn't a den,
+// so clearing it leaves the road open and never schedules replacements.
+export function ensureCrossing(w:World) {
+  if(w.habitats.crossingSeeded || w.t%dayTicks>=daylightTicks)return;
+  if(!w.players.some(p=>!p.offline && (p.zone==="Crossroads" || p.residents.some(r=>r.escort?.zone==="Crossroads"))))return;
+  w.habitats.crossingSeeded=true;
+  for(const [id,x,y] of [
+    ["sapling",295,-118], ["timberwolf",454,-240], ["hollow",432,80],
+    ["sapling",307,232], ["timberwolf",544,192],
+  ] as const){
+    const at=onLand(x,y);
+    const m=mob("Crossroads",id==="timberwolf"?"wolf":id==="hollow"?"cap":"slime",at.x,at.y,2);
+    m.species=id;
+    m.roamOrigin=at;
+    w.mobs.push(m);
+  }
+}
 export function fieldTick(w: World, connected?: Set<number>) {
+ ensureCrossing(w);
  nightTick(w);
   for (const p of w.players) {
     if (p.offline || p.dead || !p.poisonTicks) continue;

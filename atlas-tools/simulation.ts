@@ -1,3 +1,4 @@
+import {leaveCarcass,isCarcass} from "../carcass.ts";
 // Offline measurements. The only inputs are shipped rules, synthetic fixtures
 // and the fixed seeds below. Never read browser storage or diagnostics.
 import { readFileSync } from "node:fs";
@@ -127,7 +128,8 @@ function curvesFromRules(): Curve[] {
     return levels;
   };
   const playerCosts = costs(playerProgress, 20),
-    skillCosts = costs(skillProgress, 20);
+    skillCosts = costs(skillProgress, 20),
+    trainingCosts = costs(xp=>skillProgress(xp,"hunting"),20);
   add(
     "levels",
     "progression",
@@ -139,7 +141,8 @@ function curvesFromRules(): Curve[] {
     "XP to advance",
     [
       series("Player", range(1, 20), (l) => playerCosts[l - 1]),
-      series("Skill", range(1, 20), (l) => skillCosts[l - 1]),
+      series("Other skills", range(1, 20), (l) => skillCosts[l - 1]),
+      series("Hunting and Processing",range(1,20),l=>trainingCosts[l-1]),
     ],
   );
   const townCosts = costs((townXP) => townProgress({ townXP }), 10);
@@ -488,6 +491,49 @@ function watches(): Simulation {
     rows,
   };
 }
+function foodSources():Simulation{
+  const rows:Simulation["rows"]=[];
+  function row(label:string,ticks:number,food:number,wear:number) {
+    if(!food || !ticks) throw Error("No output from "+label);
+    rows.push({Source:label,"Seconds":round(ticks/20),Food:food,"Food/min":round(food*1200/ticks),"Knife wear":wear});
+  }
+  for(const job of ["food","farm"] as const){
+    const w=preset("town").world,p=w.players[0];
+    p.workers=1;
+    p.specialists=[];
+    p.residents=p.residents.filter(r=>!r.specialty).slice(0,1);
+    p.buildings.find(b=>b.kind==="farm")!.level=1;
+    p.residents[0].job=job;
+    const initial=p.storage.food;
+    stepUntil(w,()=>false,1200);
+    row(job==="food"?"Forager":"Farmer",1200,p.storage.food-initial,0);
+  }
+  for(const species of ["squirrel","rabbit","fox","boar","buck"] as const){
+    const w=preset("build").world,p=w.players[0];
+    p.huntingKnife=20;
+    const food=p.food;
+    command(w,p,{op:"placeLight",key:"campfire",x:0,y:65});
+    leaveCarcass(w,p,p,species);
+    const drop=w.drops.filter(isCarcass).at(-1)!;
+    const start=w.t;
+    command(w,p,{op:"pickup",i:drop.id});
+    command(w,p,{op:"processCarcass",key:"rawMeat",i:drop.id});
+    stepUntil(w,()=>p.rawMeat>0,200);
+    const meat=p.rawMeat;
+    for(let i=0;i<meat;i++){
+      command(w,p,{op:"campCraft",key:"food"});
+      stepUntil(w,()=>!p.craft,120);
+    }
+    if(p.rawMeat)throw Error("Uncooked meat from "+species);
+    row(species,w.t-start,p.food-food,20-p.huntingKnife);
+  }
+  return {id:"sim:food-sources",system:"system:survival",title:"Food from labor and game",source:source("carcass","tickProcessing"),seeds:[seed],
+    description:"Resident food delivered in one minute and player output per minute of meat processing and cooking.",
+    assumptions:["One general worker on the town preset with a level 1 furnished farm. Counts net storage changes over 1,200 ticks.",
+      "For each species, one seeded carcass at a lit campfire, fresh knife and level 1 Processing. Only meat is taken.",
+      "Hunting rates exclude searches, combat, travel and setup. They measure processing capacity, not sustainable daily income."],rows};
+}
+
 function survival(): Simulation {
   const rows: Simulation["rows"] = [];
   for (const effort of [
@@ -762,6 +808,7 @@ export async function simulate(): Promise<{
       workshop(),
       watches(),
       survival(),
+      foodSources(),
       flint(),
       combat(),
       gathering(),

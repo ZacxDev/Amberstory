@@ -1,5 +1,6 @@
 // Wild dens keep their HP, identity and timers. Nocturnal visitors occupy
 // separate slots and never trigger the organized raid defeat penalties.
+import { prepareFieldAid,activePost,regionalDefense,publicAttack, regionalFocus, returnStolen } from "./regional-defense.ts";
 import { nightRisk, snapshotNight } from "./night-risk.ts";
 import { recordNightArrival, recordNightKill, recordNightglass } from "./night-report.ts";
 import { dayTicks, daylightTicks, timeAt } from "./clock.ts";
@@ -11,9 +12,9 @@ import {
   type Good,
 } from "./field-data.ts";
 import { type Region, region, trails } from "./geography.ts";
-import { onLand } from "./terrain.ts";
+import { bounds,onLand } from "./terrain.ts";
 import { coversNode } from "./footprints.ts";
-import { lightSources, protectedBy, townSamples, isLit } from "./lighting.ts";
+import { lightSources, protectedBy, townSamples, isLit, spawnPressure, surveyCoverage } from "./lighting.ts";
 import {
   type Player,
   type World,
@@ -24,11 +25,11 @@ import {
   note,
   hitMob,
 } from "./world.ts";
-import { workCrew, type Resident } from "./residents.ts";
+import { ensureResidents,workCrew, type Resident } from "./residents.ts";
 import { attackStructure } from "./night-damage.ts";
 import { recordNightWound } from "./night-report.ts";
 import { deployed, engageGuard, homeDefender } from "./military.ts";
-import { kitStats, wearKit } from "./armory.ts";
+import { grantSpear, kitStats, wearKit } from "./armory.ts";
 import { fight } from "./combat.ts";
 import { emit } from "./feedback.ts";
 import { waypoint } from "./resident-routing.ts";
@@ -112,6 +113,7 @@ const nocturnalRewards: Record<NightSpecies, Good> = {
   phantom: "moonstone",
 };
 export function nightKill(w: World, m: Mob) {
+  if(m.stolen) returnStolen(w,m);
   recordNightKill(w, m);
   if (!m.species || !danger(w.t)) return;
   const visitor = nocturnal(m);
@@ -168,11 +170,12 @@ const kind: Record<NightSpecies, string> = {
 export function nightCapacity(w: World, zone: string) {
   const z = region(zone);
   const { day, deep, night } = timeAt(w.t);
-  if (!night || zone.includes("/") || z === "Crossroads") return 0;
+  if (!night || zone.includes("/")) return 0;
+  if (z === "Crossroads") return day===1?1:deep?3:2;
   const stage = w.habitats.posts[z]?.stage;
   if (z === "town") {
     const p = w.players.find(a => a.name === zone);
-    if (!p || p.offline || p.bot) return 0;
+    if (!p || p.offline) return 0;
     const risk = nightRisk(w, p);
     return deep ? risk.deep : risk.normal;
   }
@@ -201,6 +204,7 @@ function safeSpawn(w: World, zone: string, at: Point, town?: Player) {
     return false;
   if (w.mobs.some((m) => m.zone === zone && dist(m, at) < 95)) return false;
   if (trails[region(zone)].some((exit) => dist(exit, at) < 145)) return false;
+  if (w.publicWorks.sites.some(s=>s.zone===zone && dist(s,at)<95))return false;
   if (town) {
     if (town.wallHP && at.x > 285 && at.x + 2 * at.y > 738) return false;
     const point = { ...at, kind: "rock" };
@@ -209,14 +213,45 @@ function safeSpawn(w: World, zone: string, at: Point, town?: Player) {
   }
   return true;
 }
+// Survey the immediate surroundings of an occupied road, campsite or stall.
+// The home watch still measures the whole settlement.
+export function localSamples(at:Point) {
+  const samples:Point[]=[];
+  for(let x=-125;x<=125;x+=25)
+    for(let y=-90;y<=90;y+=18)
+      if(x*x+(1.45*y)**2<=130**2)samples.push(onLand(at.x+x,at.y+y));
+  return samples;
+}
+
+function nightWatch(p:Player,day:number) {
+  if (p.bot && !p.nightRisk) {
+    ensureResidents(p);
+    // Equip a permanent founding watch once. These are ordinary spears,
+    // subject to wear and lost when the resident leaves.
+    for(const r of workCrew(p).filter(r=>!r.escort && r.hp && !r.assignment).slice(0,2)){
+      r.militia=true;
+      if(!r.kit.weapon)grantSpear(p,r);
+    }
+  }
+  snapshotNight(p,day);
+}
+
 // New arrivals use stable slots in simulation time rather than combat's
 // personal RNG. Loading the same world cannot reroll a spawn.
 export function nightTick(w: World, force = false) {
   if (w.t % dayTicks < daylightTicks) {
+    if (w.t % 400 === 0) prepareFieldAid(w);
     if (w.t % dayTicks === 0 || force)
       w.mobs = w.mobs.filter((m) => !nocturnal(m) || w.players.some(p=>p.name===m.zone && p.offline));
     return;
   }
+  if(w.pvp!==undefined && w.publicWorks.sites.length)
+    for(const p of w.players)if(p.offline)for(const r of workCrew(p)){
+      if(activePost(w,p,r)){
+        r.moving=false;
+        regionalDefense(w,p,r);
+      }
+    }
   if (!force && w.t % 400 !== 0) return;
   const phase = timeAt(w.t);
   for (const zone of [
@@ -225,15 +260,16 @@ export function nightTick(w: World, force = false) {
     "Willowfen",
     "Deepwood",
     "Ridge",
+    "Crossroads",
   ]) {
     const z = region(zone),
       owner = w.players.find((p) => p.name === zone);
     // Also handles older saves loaded after dusk and a player coming online.
-    if (owner && !owner.offline && !owner.bot) snapshotNight(owner, phase.day);
+    if (owner && !owner.offline) nightWatch(owner, phase.day);
     const target = nightCapacity(w, zone);
     if (
       !target ||
-      owner?.offline || owner?.bot ||
+      owner?.offline ||
       owner?.underAttack ||
       owner?.raidAt ||
       (w.habitats.nightDue[zone] ?? 0) > w.t
@@ -247,41 +283,36 @@ export function nightTick(w: World, force = false) {
     // wilderness reinforcements reach patrols, established outposts and towns.
     const stage = w.habitats.posts[z]?.stage;
     const sources = lightSources(w, zone);
-    let chance = phase.sinceDawn === daylightTicks ? 100 :
+    const chance = phase.sinceDawn === daylightTicks ? 100 :
       owner || stage === 3 ? 30 : stage === 2 ? 20 : stage === 1 ? 60 : 100;
-    // Keep lighting live. A remaining dark corner shouldn't attract the
-    // same number of arrivals as an entirely unlit settlement.
-    if (owner && sources.length) {
-      let dark = 0;
-      for (const sample of townSamples) if (!protectedBy(sources, sample)) dark++;
-      if (!dark) continue;
-      chance *= dark / townSamples.length;
-    }
-    if (!force && (phase.day * 11 + Math.floor(phase.sinceDawn / 400) * 37) % 100 >= chance)
-      continue;
-    // Half as many candidate anchors on the road as at a normal den.
-    const habitats = dens
-      .filter((d) => d.zone === z && d.rank !== "guardian")
-      .flatMap((d) =>
-        d.rank === "trail" ? [d] : d.rank === "elite" ? [d, d, d] : [d, d],
-      );
-    const seed =
-      phase.day * 11 + Math.floor(phase.sinceDawn / 400) * 7 + active * 5;
-    let slot: Point | undefined;
-    // A town with 100% surveyed coverage must never have a spawn point.
-    for (let i = 0; i < (owner ? townSamples.length : 24); i++) {
-      let pt: Point;
-      if (owner) {
-        const sample = townSamples[(seed * 13 + i) % townSamples.length];
-        pt = { x: sample.x, y: sample.y };
-      } else {
-        const d = habitats[(seed + i) % habitats.length];
-        const angle = (seed * 13 + i) * 2.4;
-        pt = onLand(d.x + Math.cos(angle) * 185, d.y + Math.sin(angle) * 114);
+    const seed=phase.day*11+Math.floor(phase.sinceDawn/400)*7+active*5;
+    const focus=owner?undefined:regionalFocus(w,zone,seed);
+    if(!owner && !focus)continue;
+    const coverage=sources.length ? surveyCoverage(sources,focus?localSamples(focus):townSamples) : 0;
+    const pressure=spawnPressure(coverage);
+    const roll=(phase.day*11+Math.floor(phase.sinceDawn/400)*37)%100;
+    // At full coverage one roll at dusk gives exactly five nights per
+    // hundred. Fully lit ground is never a spawn candidate.
+    if(coverage===100){
+      if(phase.sinceDawn!==daylightTicks || roll>=pressure || active)continue;
+    }else if(!force && roll>=chance*pressure/100)continue;
+    let slot:Point|undefined;
+    if(coverage<100){
+      for(let i=0;i<(owner?townSamples.length:32);i++){
+        let at:Point;
+        if(focus){
+          const angle=(seed*13+i)*2.4, distance=395+(i%6)*32;
+          at=onLand(focus.x+Math.cos(angle)*distance,focus.y+Math.sin(angle)*distance/1.45);
+          if(dist(at,focus)<370)continue;
+        } else at=townSamples[(seed*13+i)%townSamples.length];
+        if(!protectedBy(sources,at)&&safeSpawn(w,zone,at,owner)){slot=at;break;}
       }
-      if (!protectedBy(sources, pt) && safeSpawn(w, zone, pt, owner)) {
-        slot = pt;
-        break;
+    }
+    if(!slot){
+      for(let i=0;i<60;i++){
+        const edge=(seed+i)%60;
+        const at=edge<20?onLand(bounds.west,-520+edge*36):edge<40?onLand(bounds.east,-520+(edge-20)*46):onLand(-890+(edge-40)*90,bounds.north);
+        if(!protectedBy(sources,at)&&safeSpawn(w,zone,at,owner)){slot=at;break;}
       }
     }
     if (!slot) continue;
@@ -292,7 +323,7 @@ export function nightTick(w: World, force = false) {
     const id = visitors[choice % visitors.length];
     const m = mob(zone, kind[id], slot.x, slot.y, baseLevel[z]);
     m.species = id;
-    if (!owner) m.roamOrigin = { ...slot };
+    if (focus) m.roamOrigin = {x:focus.x,y:focus.y};
     m.expires = w.t + dayTicks - phase.sinceDawn;
     if (owner && risk) {
       m.full = m.hp = risk.minHP + (seed % (risk.maxHP - risk.minHP + 1));
@@ -363,6 +394,7 @@ export function nightTurn(w: World, m: Mob, connected?: Set<number>) {
 function takeTurn(w: World, m: Mob, connected?: Set<number>) {
   const p = w.players.find((a) => a.name === m.zone);
   if (!p) {
+    if (publicAttack(w,m,connected))return true;
     if (m.species === "duskmoth" && !m.threat) {
       const light = lightSources(w, m.zone)
         .filter((s) => dist(s, m) < 520)
@@ -382,12 +414,16 @@ function takeTurn(w: World, m: Mob, connected?: Set<number>) {
   }
 
   if (p.offline || (!p.bot && connected && !connected.has(p.id))) return true;
+  if(m.stolen)return publicAttack(w,m,connected);
   if (engageGuard(w, p, m)) return true;
   const present = w.players
     .filter(a => !a.offline && !a.dead && a.zone === p.name &&
-      (!connected || connected.has(a.id)) && !acrossGate(p,m,a))
+      (a.bot || !connected || connected.has(a.id)) && !acrossGate(p,m,a))
     .sort((a,b) => dist(a,m) - dist(b,m));
-  const hero = present.find(a => a.invulnerable <= w.t &&
+  // A controller handover shields the new leader from damage, not detection.
+  // Diverting an already engaged visitor would expose the surrounding workers.
+  const visible = (a: Player) => a.invulnerable <= w.t || a.handoverUntil > w.t;
+  const hero = present.find(a => visible(a) &&
     (m.threat ? m.threat.target === a.id : dist(a,m) < 220 * aggression(m,w.t)));
   if (hero) {
     fight(w, m, hero);
@@ -419,7 +455,7 @@ function takeTurn(w: World, m: Mob, connected?: Set<number>) {
   }
   // Never damage a structure instead of pursuing an exposed player.
   // Brief protection from revival is not the same as abandoning the town.
-  const distant = present.find(a => a.invulnerable <= w.t);
+  const distant = present.find(visible);
   if (distant) stalk(p, m, distant, 2.9);
   if (present.length || protectedResident) return true;
   if (m.species === "duskrat" && p.storage.food) {
@@ -445,6 +481,6 @@ function takeTurn(w: World, m: Mob, connected?: Set<number>) {
       return true;
     }
   }
-  attackStructure(w,p,m);
+  if(!publicAttack(w,m,connected))attackStructure(w,p,m);
   return true;
 }

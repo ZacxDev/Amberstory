@@ -55,7 +55,10 @@ try {
   await shot("menu");
   const category = menu.getByLabel("Scenario category");
   const cards = menu.locator("[data-scenario]");
-  assert.equal(await cards.count(), Object.keys(scenarios).length);
+  const featureCount=await cards.count();
+  await button("Stress tests").click();
+  assert.equal(await cards.count()+featureCount, Object.keys(scenarios).length);
+  await button("Feature tests").click();
   await page.waitForFunction(() =>
     Array.from(
       document.querySelectorAll("#playtest-menu [data-scenario] img"),
@@ -69,7 +72,7 @@ try {
     scenarioGroups.Equipment,
   );
   await category.selectOption("");
-  assert.equal(await cards.count(), Object.keys(scenarios).length);
+  assert.equal(await cards.count(), featureCount);
   const start = (await snapshot()).world;
   assert.equal(start.players[0].projects[0].progress, 150);
   assert.equal(start.players[0].food, 0);
@@ -151,6 +154,7 @@ try {
   assert.equal(await bar.count(), 0);
   await page.locator('[data-op="settings"]').click();
   await page.locator('[data-op="playtest"]').click();
+  await button("Feature tests").click();
   await navigate(() => menu.locator('[data-scenario="craft"]').click());
   await page.locator("#inventory-key").waitFor();
   assert.equal((await state()).scenario, "craft");

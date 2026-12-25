@@ -72,9 +72,9 @@ try {
     assert.match(await button.innerText(), /make/i);
     await page.screenshot({ path: "/tmp/bench-" + id + ".png" });
     await click("saw");
-    await page.keyboard.down("Space");
+    await page.keyboard.down("e");
     await step(85);
-    await page.keyboard.up("Space");
+    await page.keyboard.up("e");
     const output = page
       .locator('.station-output [data-side="other"][data-item="plank"]')
       .first();

@@ -78,7 +78,7 @@ test("guards patrol and train without producing goods, militia respond only on b
 
 test("fletcher charges once at 200 work ticks, respects target and resumes on demand", () => {
   const { w, p, a, b } = camp();
-  p.storage.wood = p.storage.fiber = 3;
+  Object.assign(p.storage,{arrowShaft:3,arrowPoint:3,fletching:3,treeResin:3,fiber:3});
   p.arrowTarget = 10;
   for (const r of [a, b]) {
     assignWorker(p, "fletcher", r.id);
@@ -89,12 +89,12 @@ test("fletcher charges once at 200 work ticks, respects target and resumes on de
     fletch(w, p, b);
   }
   assert.equal(p.arrows, 0);
-  assert.equal(p.storage.wood, 3);
+  assert.equal(p.storage.arrowShaft, 3);
   const saved = restoreWorld(JSON.parse(JSON.stringify(w))),
     q = saved.players[0];
   for (const r of q.residents) fletch(saved, q, r);
   assert.equal(q.arrows, 10);
-  assert.equal(q.storage.wood, 2);
+  assert.equal(q.storage.arrowShaft, 2);
   assert.equal(q.storage.fiber, 2);
   command(saved, q, { op: "arrowTarget", i: 21 });
   assert.equal(q.arrowTarget, 10);
@@ -106,7 +106,7 @@ test("fletcher charges once at 200 work ticks, respects target and resumes on de
   fletch(saved, q, q.residents[1]);
   assert.equal(q.arrows, 20);
   assert.equal(q.buildings.find(b => b.kind === "bench")?.workXP, 20);
-  assert.equal(q.storage.wood, 1);
+  assert.equal(q.storage.arrowShaft, 1);
   assert.equal(q.storage.fiber, 0);
 });
 
@@ -349,9 +349,11 @@ test("full storage holds a fletcher's batch before consuming materials or granti
   assert.equal(p.storage.wood, 100);
   assert.equal(p.townXP, 0);
   p.storage.fiber -= 20;
+  p.storage.wood -= 80;
+  Object.assign(p.storage,{arrowShaft:1,arrowPoint:1,fletching:1,treeResin:1});
   fletch(w, p, a);
   assert.equal(p.townXP, 18);
-  assert.equal(p.storage.wood, 99);
+  assert.equal(p.storage.arrowShaft, 0);
   assert.equal(p.storage.fiber, 79);
   assert.equal(p.storage.arrow, 10);
   assert.equal(p.arrows, 10);

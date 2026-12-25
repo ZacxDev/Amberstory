@@ -9,7 +9,7 @@ import {
   command,
   travel,
 } from "./world.ts";
-import { region, regions, trails, route, nextExit } from "./geography.ts";
+import { region, regions, trails, route, nextExit, crossingBlocked } from "./geography.ts";
 import { chapters } from "./chapters.ts";
 import { questIds } from "./quest-rewards.ts";
 import { preset, encodeRun, decodeRun } from "./playtest.ts";
@@ -45,6 +45,12 @@ test("Maplevale roads connect each region and every return trail lands clear of 
       travel(p, from === "town" ? p.name : from, d.x, d.y);
       command(w,p,{op:"go",key:d.kind,x:d.x,y:d.y});
       tick(w);
+      if (crossingBlocked(w,from,d.kind)) {
+        assert.equal(region(p.zone), from);
+        assert.match(p.notice,/Bridge unfinished/);
+        assert.ok(route(from,target,undefined,w).length>2);
+        continue;
+      }
       assert.equal(region(p.zone), target);
       const back = doors(p).find((e) => region(e.kind) === from);
       assert.ok(back);

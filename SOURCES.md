@@ -82,7 +82,7 @@ Supported, but by an analogy, an older text, an abstract or a single page.
 - Evidence check: **Disputed.** The use of weights is well backed. One study suggests that Central Europe worked out weighing for itself.
 - In the game: The game's market uses gold coins with fixed prices. Coins came long after the Bronze Age.
 - Options: (1) Leave it as it is. (2) Describe early payments as weighed metal instead of coins.
-- Used by: plans: market; furnishings: market 1
+- Used by: plans: market; furnishings: market 1; publicWorks: stall
 - Stands behind: stone, wood, plank, hammer → market 1
 
 ### flint-axes
@@ -284,8 +284,8 @@ Supported, but by an analogy, an older text, an abstract or a single page.
 - Evidence check: **One source.** One specialist says so, and only of benches known to him. No older one was found in the search.
 - In the game: The bench is one of the first things a player builds, long before any metal. Early woodworkers managed without one.
 - Options: (1) Leave it as it is. (2) Rename the first bench to something simpler, such as a work log or trestle.
-- Used by: plans: bench
-- Stands behind: bench 1 → axe; bench 1 → plank, binding, arrow, bow stave, bowstring, spear shaft, bow, bow, hoe, sickle, fletcher knife; wood, stone, hammer → bench 1
+- Used by: plans: bench; publicWorks: workshop
+- Stands behind: bench 1 → axe; bench 1 → plank, binding, arrow, arrow shaft, arrow point, fletching, bow stave, bowstring, spear shaft, bow, bow, hoe, sickle, fletcher knife; wood, stone, hammer → bench 1
 
 ### tin-smelting
 
@@ -374,7 +374,7 @@ Supported, but by an analogy, an older text, an abstract or a single page.
 - Source: [Signals Versus Illumination on Roman Frontiers (P. Southern, Britannia 21, 1990)](https://www.cambridge.org/core/journals/britannia/article/signals-versus-illumination-on-roman-frontiers/B9C8580FDB310657A234068ED1994286) (passages read). “long distance communication by relays between chains of signalling-towers was probably entirely out of the question”
 - Evidence check: **Supported.** Two research projects describe fire signals. Another study doubts that long chains of towers passed messages on.
 - In the game: The beacon lights the town and keeps night visitors away. It does not send messages.
-- Used by: lamps: beacon
+- Used by: lamps: beacon; publicWorks: guard
 
 ### bow-plate
 
@@ -444,10 +444,10 @@ Directly supported, or plainly invented.
 - Source: [South Tyrol Museum of Archaeology, The Iceman's equipment](https://www.iceman.it/en/oetzi/equipment), [archived copy](https://web.archive.org/web/20261213164207/https://www.iceman.it/en/oetzi/equipment) (page read). “The fletching was also affixed with birch tar and plant fibres.”
 - Source: [Wierer et al. 2018, The Iceman's lithic toolkit, PLOS ONE](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0198292), [archived copy](https://web.archive.org/web/20261214014852/https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0198292) (passages read). “fixed with vegetal thread and then covered with birch-bark tar”
 - Evidence check: **One source.** Reworded to add the birch tar on the heads. There is one find, and the museum and a technical study agree on it.
-- In the game: Ten game arrows cost one wood and one fiber. They need no head, feather or glue, although the game has flint flakes, feathers and resin.
-- Options: (1) Keep cheap arrows for pacing. (2) Require feathers, then flakes, once both are easy to get. (3) Say in the recipe text that these are plain wooden arrows.
-- Used by: materials: arrow, binding, branch, flightFeather; industry: binding, arrow; resources: branch
-- Stands behind: wood, fiber → arrow
+- In the game: The bench and batch of ten are gameplay choices. Each component unit stands for a batch. Pine resin represents adhesive in the game, whereas the evidence here is for birch-bark tar.
+- Options: (1) Retain the labeled adhesive substitution. (2) Consider a separate birch-tar material in a future period-specific recipe.
+- Used by: materials: arrow, binding, arrowShaft, arrowPoint, fletching, branch, flightFeather; industry: binding, arrow, arrowShaft, arrowPoint, fletching; resources: branch
+- Stands behind: wood → arrow shaft; flake → arrow point; flight feather → fletching; arrow shaft, arrow point, fletching, fiber → arrow; tree resin → arrow
 
 ### raw-sinew
 
@@ -775,7 +775,7 @@ Directly supported, or plainly invented.
 - Source: [Evidence for food storage and predomestication granaries 11,000 years ago in the Jordan Valley (abstract, read via the Europe PMC API)](https://doi.org/10.1073/pnas.0812764106) (passages read). “purpose-built granaries in a predomestication context approximately 11,300-11,175 cal B.P.”
 - Evidence check: **One source.** One site, studied by one team.
 - In the game: The storehouse holds every kind of goods, not only grain, and it is built of planks.
-- Used by: plans: storehouse
+- Used by: plans: storehouse; publicWorks: storage
 - Stands behind: stone, wood, plank, hammer → storehouse 1
 
 ### sweet-track
@@ -788,7 +788,7 @@ Directly supported, or plainly invented.
 - Source: [The Sweet Track and Climate Change (Historic England)](https://web.archive.org/web/2024/https://historicengland.org.uk/whats-new/research/back-issues/the-sweet-track-and-climate-change/) (passages read). “wood was felled for its construction in the winter of 3807/6BC or early spring 3806”
 - Evidence check: **One source.** One trackway, dated by one tree-ring study, so there can only be one source for the exact date.
 - In the game: Boardwalks make walking and cart travel faster anywhere, not only across wet ground.
-- Used by: paths: boardwalk
+- Used by: paths: boardwalk; publicWorks: bridge
 
 ### grooved-hammers
 
@@ -861,7 +861,7 @@ Directly supported, or plainly invented.
 - Evidence check: **Supported.** The National Museum of Ireland states it, and a separately described Irish arrowhead shows both techniques.
 - In the game: One flint always gives one usable flake in two seconds, with no waste, breakage or hammerstone.
 - Used by: materials: flake; components: flake
-- Stands behind: flint stone → flake; flake → axe head, spear point
+- Stands behind: flint stone → flake; flake → axe head, spear point; flake → arrow point
 
 ### ground-stone-axes
 
@@ -909,7 +909,7 @@ Directly supported, or plainly invented.
 - Evidence check: **Supported.** A survey of resin on artifacts, a review of pottery repairs and a study of arrow fragments agree.
 - In the game: The source does not limit the resin to spears. The game skips heating it or mixing in a filler, and spears are the only recipe that needs it.
 - Used by: materials: treeResin; industry: stoneSpear, copperSpear, bronzeSpear; assembly: spear
-- Stands behind: tree resin → spear
+- Stands behind: tree resin → spear; tree resin → arrow
 
 ### reed-and-fern-baskets
 
@@ -1292,7 +1292,7 @@ Directly supported, or plainly invented.
 - Source: [Isotopic and proteomic evidence for communal stability at Pre-Pottery Neolithic Jericho in the Southern Levant, Scientific Reports (Nature Publishing Group), via PubMed Central](https://pmc.ncbi.nlm.nih.gov/articles/PMC10542335) (passages read). “the large scale of the site and the appearance of a stone tower that is over 8.5 m high and the walls dating to roughly 8300 BC in the PPNA make Jericho distinct from other contemporary”
 - Evidence check: **Supported.** Sources agree on the height. Their dates run from about 9000 to 7800 BC, so the wording was widened.
 - In the game: The game's tower is timber on a stone base and serves archers. What the Jericho tower was for is debated.
-- Used by: plans: tower
+- Used by: plans: tower; publicWorks: guard
 - Stands behind: stone, wood, plank, hammer → tower 1
 
 ### clay-tablets
@@ -1382,7 +1382,7 @@ Directly supported, or plainly invented.
 - Evidence check: **Supported.** A survey of early lamps and a study of Lascaux agree.
 - In the game: The game's lamp stands on a post and uses blue ore and oil, more like a street lantern than a hand lamp.
 - Options: (1) Leave it as it is. (2) Add a small stone fat lamp as the first lamp.
-- Used by: lamps: lamppost
+- Used by: lamps: lamppost; publicWorks: lamp
 
 ### hide-tents
 
@@ -1393,7 +1393,7 @@ Directly supported, or plainly invented.
 - Source: [Tipi, The Canadian Encyclopedia](https://www.thecanadianencyclopedia.ca/en/article/tipi) (passages read). “The frame of the tipi was draped with a sewn cover of bison skins arranged over as many as 20 poles.”
 - Evidence check: **Supported.** Two encyclopedias agree. Canvas replaced hide in the later 19th century.
 - In the game: The game's tent uses two leather, where a real cover took many hides, and it is a small camp tent rather than a tipi.
-- Used by: plans: tent
+- Used by: plans: tent; publicWorks: camp
 - Stands behind: wood, leather, hammer → tent 1
 
 ### neolithic-halls

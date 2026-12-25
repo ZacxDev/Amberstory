@@ -469,6 +469,7 @@ export function naturePanel(w: World, p: Player) {
         f.delivery === day ? "Delivered" : "Deliver supplies",
         !here || !open || f.delivery === day,
       ) +
+      (open ? "<h3>Traveling merchant</h3>" : "<h3>Standing orders</h3><p>The merchant is away. Trade from the remaining stock until dawn.</p>")+
       commerce(w,p)+
       '<p>Merchants stock four of each discovered material per market cycle. Visit King’s Crossing to buy.</p><div class="ec-grid">' +
       goodKeys

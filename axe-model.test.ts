@@ -55,6 +55,7 @@ test("broken joints stop use, repairs retain wear, salvaged parts survive and re
   );
   p.sinewCord = 1;
   command(w, p, { op: "axeService", key: "sinewCord" });
+  step(w, 40);
   assert.equal(state.hp, 60);
   assert.equal(maxUses("axe", state), 130);
   command(w, p, { op: "axeService", key: "disassemble" });
@@ -72,6 +73,7 @@ test("broken joints stop use, repairs retain wear, salvaged parts survive and re
   assert.equal(tool.hp, 60);
   q.axeHead = 1;
   command(restored, q, { op: "axeService", key: "axeHead", i });
+  step(restored, 40);
   assert.equal(tool.hp, 100);
   assert.equal(tool.parts!.handle.hp, 100);
   assert.equal(q.axeHead, 0);

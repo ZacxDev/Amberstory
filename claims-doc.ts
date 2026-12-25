@@ -16,6 +16,7 @@ import { materials } from "./inventory.ts";
 import { lampPlans } from "./lighting.ts";
 import { surfaces } from "./paths.ts";
 import { progressionRules } from "./progression-rules.ts";
+import { publicKinds } from "./public-works.ts";
 import { resources } from "./resource-calendar.ts";
 import { furnishings } from "./rooms.ts";
 import { works } from "./works.ts";
@@ -48,6 +49,7 @@ export function registries(): Record<string, string[]> {
     gems: [...gems],
     lamps: Object.keys(lampPlans),
     paths: Object.keys(surfaces),
+    publicWorks: [...publicKinds],
     links: links(),
     // Design-only names. One that leaves DESIGN.md must leave the ledger too.
     planned: ["Embersteel", "moonsteel"].filter((k) => design.includes(k)),

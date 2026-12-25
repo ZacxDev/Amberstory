@@ -41,30 +41,30 @@ try {
   assert.ok(await button("craftCart").isDisabled());
   await shot("workshop");
   await button("craftWheel").click();
-  await page.keyboard.down("Space");
+  await page.keyboard.down("e");
   await page.locator('.craft-status.working img[src$="wheel.webp"]').waitFor();
   await button("cancelCart").dispatchEvent("click");
-  await page.keyboard.up("Space");
+  await page.keyboard.up("e");
   assert.equal((await state()).cart.job, "");
   await button("craftWheel").click();
-  await page.keyboard.down("Space");
+  await page.keyboard.down("e");
   const collect = async (id) =>
     menu
       .locator('[data-side="other"][data-item="' + id + '"]')
       .click({ modifiers: ["Shift"] });
   await collect("wheel");
-  await page.keyboard.up("Space");
+  await page.keyboard.up("e");
   await menu.getByText("1 / 2 collected", { exact: true }).waitFor();
   await button("craftWheel").click();
-  await page.keyboard.down("Space");
+  await page.keyboard.down("e");
   await collect("wheel");
-  await page.keyboard.up("Space");
+  await page.keyboard.up("e");
   await menu.getByText("2 / 2 collected", { exact: true }).waitFor();
   await button("craftCart").click();
-  await page.keyboard.down("Space");
+  await page.keyboard.down("e");
   await page.locator('.craft-status.done img[src$="handcart.webp"]').waitFor();
   await collect("handcart");
-  await page.keyboard.up("Space");
+  await page.keyboard.up("e");
   await button("hitch").click();
   await button("unhitch").click();
   assert.equal((await state()).cart.hitched, false);

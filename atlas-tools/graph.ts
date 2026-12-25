@@ -30,7 +30,7 @@ import {
   type Scenario,
 } from "../playtest.ts";
 import { objective } from "../journal.ts";
-import { skillNames, skillStep } from "../progression.ts";
+import { skillNames, skillStep, growingSkills } from "../progression.ts";
 import {
   weaponFamilies,
   weaponNames,
@@ -292,7 +292,7 @@ export async function extract(
       human(k),
       loc("progression", "skillNames"),
       "Player skill",
-      { xpPerLevel: skillStep },
+      k in growingSkills ? { firstLevelXP: skillStep, additionalXPPerLevel: growingSkills[k as keyof typeof growingSkills] } : { xpPerLevel: skillStep },
     );
   for (const k of weaponFamilies) {
     const src = loc("weapons", "weaponNames." + k);
@@ -653,7 +653,7 @@ export async function extract(
   command(hunt, hunter, { op: "pickup", i: drop.id });
   for(const key of ["hide","rawSinew","rawMeat","bone"]){
     command(hunt,hunter,{op:"processCarcass",i:drop.id,key});
-    for(let t=0;t<60;t++)tick(hunt);
+    for(let t=0;t<160 && "processing" in drop && drop.processing;t++)tick(hunt);
   }
   const harvest = add(
     "wildlife",

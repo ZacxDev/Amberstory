@@ -33,6 +33,8 @@ export function weaponState() {
     readyMelee: null as Loose | null,
     readyThrow: null as Throwable | null,
     aimSeed: 0,
+    preferredDrop: 0,
+    preferBow: false,
     weaponXP: Object.fromEntries(weaponFamilies.map((id) => [id, 0])) as Record<
       WeaponFamily,
       number
@@ -44,6 +46,8 @@ export function restoreWeapons(p: ReturnType<typeof weaponState>) {
   p.readyMelee ??= null;
   p.readyThrow ??= null;
   p.aimSeed ??= 0;
+  p.preferredDrop ??= 0;
+  p.preferBow ??= false;
   p.meleeSlot ??= "spear";
   p.weaponXP ??= weaponState().weaponXP;
 }
@@ -53,6 +57,8 @@ export function validWeapons(p: ReturnType<typeof weaponState>) {
     (p.readyMelee === null || p.readyMelee === "branch" || p.readyMelee === "pebble") &&
     (p.readyThrow === null || p.readyThrow === "branch" || p.readyThrow === "pebble" || p.readyThrow === "spear") &&
     Number.isSafeInteger(p.aimSeed) && p.aimSeed >= 0 && p.aimSeed <= 0xffffffff &&
+    Number.isSafeInteger(p.preferredDrop) && p.preferredDrop>=0 &&
+    typeof p.preferBow==="boolean" &&
     isTool(p.meleeSlot) &&
     !!p.weaponXP &&
     typeof p.weaponXP === "object" &&

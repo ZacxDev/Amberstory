@@ -3,6 +3,11 @@ import { art } from "./icons";
 import {
   nearbyCarcass,
   processingReason,
+  processingRate,
+  profileFor,
+  gameBodies,
+  portionChance,
+  portionYield,
   speciesNames,
   type Species,
 } from "./carcass";
@@ -28,11 +33,21 @@ export function carcassPanel(w: World, p: Player) {
   const drop = nearbyCarcass(w, p);
   if (!drop) return "";
   const knife = hasHuntingKnife(p);
+  const rate = processingRate(p);
+  const { wear, xp } = profileFor(drop.species);
+  const size = gameBodies[drop.species][0];
   const rows = drop.portions
     .map((part) => {
       const [name, verb] = materials[part.key];
-      const lock = processingReason(p, part);
-      const seconds = part.ticks / (knife ? 40 : 20);
+      const lock = processingReason(w, p, drop, part);
+      const seconds =
+        Math.ceil((part.ticks * 1000) / Math.round(rate * 1000)) / 20;
+      const chance = portionChance(p, part);
+      const amount = part.done ? portionYield(w, p, drop, part) : part.amount;
+      const extra = amount > part.amount ? " · +1 bonus" : "";
+      const odds = chance
+        ? " · " + Number((chance * 100).toFixed(1)) + "% for +1"
+        : "";
       const label = part.done
         ? "Collected"
         : lock
@@ -40,8 +55,8 @@ export function carcassPanel(w: World, p: Player) {
           : "Hold to " + verb.toLowerCase();
       return `<div class="harvest-part" data-portion="${part.key}" data-done="${part.done}">
       ${art(part.key === "fur" || part.key === "wool" ? part.key : materialArt[part.key])}
-      <div><b>${name} ×${part.amount}</b>
-        <small>${part.done ? "✓ Collected" : lock || seconds + "s"} <output></output></small>
+      <div><b>${name} ×${amount}</b>
+        <small><span>${part.done ? "✓ Collected" + extra : lock || seconds + "s" + odds}</span> <output></output></small>
         <progress aria-label="${name} progress" max="${part.ticks}"></progress>
       </div>
       <button data-op="processCarcass:${part.key}:${drop.id}" aria-label="${name} · ${label}" ${lock ? 'disabled data-tip="' + lock + '"' : ""}>${part.done ? "✓ Done" : label}</button>
@@ -52,13 +67,13 @@ export function carcassPanel(w: World, p: Player) {
     <div class="harvest-stage">
       <div class="harvest-name">${speciesNames[drop.species]}</div>
       <div class="harvest-count">${drop.portions.filter((s) => s.done).length} / ${drop.portions.length} collected</div>
-      <div class="harvest-animal">${art(carcassArt(drop.species))}</div>
+      <div class="harvest-animal" style="--body-scale:${0.48 + gameBodies[drop.species][1] / 135}">${art(carcassArt(drop.species))}</div>
       <div class="harvest-board">${drop.portions.map((part) => `<span data-piece="${part.key}" data-done="${part.done}">${art(part.key === "fur" || part.key === "wool" ? part.key : materialArt[part.key])}</span>`).join("")}</div>
       <div class="harvest-action">${art(knife ? "flint-knife" : "flake")}<i></i></div>
     </div>
-    <div class="harvest-kit">${knife ? art("flint-knife") + "<b>Hunting knife</b> · " + p.huntingKnife + " durability · 2× speed" : "By hand · Craft a knife in Character → Craft for 2× speed."}</div>
+    <div class="harvest-kit">${knife ? art("flint-knife") + "<b>Hunting knife</b> · " + p.huntingKnife + "/20 · −" + wear + " per part" : "By hand"} · ${Number(rate.toFixed(3))}× speed</div>
     ${rows}
-    <div class="harvest-hint">Choose any part. Release to pause or return later.</div>
+    <div class="harvest-hint">${size[0].toUpperCase() + size.slice(1)} game · +${xp} Processing XP per part · Release to pause</div>
   </div>`;
 }
 

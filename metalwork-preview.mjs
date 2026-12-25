@@ -104,12 +104,12 @@ try {
       await click("industryAuto:charcoal");
       await click("industryAuto:toggle");
       await click("industryQueue:" + recipe);
-      if(kind!=="furnace") await page.keyboard.down("Space");
+      if(kind!=="furnace") await page.keyboard.down("e");
       await step(30);
       await shot(recipe);
       const ticks = industryRecipes[recipe].ticks;
       const next = await step(ticks);
-      if(kind!=="furnace") await page.keyboard.up("Space");
+      if(kind!=="furnace") await page.keyboard.up("e");
       const output = page
         .locator('.station-output [data-side="other"][data-item]')
         .first();

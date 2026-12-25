@@ -1,8 +1,7 @@
+import { command, tick, collect, continueHarvest } from "./route-input.ts";
 import { daylightTicks, dayTicks } from "../clock.ts";
 import { containers, currentContainer } from "../storage.ts";
 import {
-  command,
-  tick,
   dist,
   resources,
   isBuildable,
@@ -12,8 +11,6 @@ import {
 import { type Material, maxStack } from "../inventory.ts";
 import { region, route, trails } from "../geography.ts";
 import { needed, stages } from "../construction.ts";
-import { continueHarvest } from "../tool-fixture.ts";
-import { collect } from "../exchange-fixture.ts";
 
 export function pioneer(w: World, built: Set<Kind>) {
   const p = w.players[0];
@@ -26,7 +23,7 @@ export function pioneer(w: World, built: Set<Kind>) {
   }
   function travel(zone: string) {
     if (zone === "town" && p.zone !== p.name) command(w, p, { op: "home" });
-    for (const next of route(p.zone, zone).slice(1)) {
+    for (const next of route(p.zone, zone,undefined,w).slice(1)) {
       const exit = trails[region(p.zone)].find((t) => region(t.kind) === next);
       if (!exit) throw Error("Missing exit " + next);
       go(exit.kind, exit);
@@ -66,6 +63,7 @@ export function pioneer(w: World, built: Set<Kind>) {
         wait(150, () => !p.craft);
       }
       command(w, p, { op: "serviceTool", key: tool + ":" + id });
+      wait(100, () => !p.toolCondition[tool]?.service);
     }
     if (!p.toolCondition[tool]!.hp)
       throw Error("Repair " + tool + " " + p.notice);
@@ -151,7 +149,7 @@ export function pioneer(w: World, built: Set<Kind>) {
           )
           .sort(
             (a, b) =>
-              route(p.zone, a.zone).length - route(p.zone, b.zone).length ||
+              route(p.zone, a.zone,undefined,w).length - route(p.zone, b.zone,undefined,w).length ||
               dist(p, a) - dist(p, b),
           );
         for (const site of sites) {

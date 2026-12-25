@@ -4,7 +4,7 @@ export const toolSlots = ["axe", "pickaxe", "hammer", "spear"] as const;
 export type Tool = (typeof toolSlots)[number];
 export const isTool = (id: string): id is Tool =>
   toolSlots.some((tool) => tool === id);
-export type Condition = { hp: number; reinforced: boolean; woven?: true; parts?: import("./axe-model.ts").AxeParts };
+export type Condition = { hp: number; reinforced: boolean; woven?: true; parts?: import("./axe-model.ts").AxeParts; service?: { key: string; elapsed: number } };
 export const clothingSlots = [
   "hat",
   "accessory",

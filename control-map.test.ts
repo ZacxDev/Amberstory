@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   defaults,
+  bindingFor,
   conflict,
   assign,
   readBindings,
@@ -69,4 +70,32 @@ test("roster shortcuts preserve custom keys from before character switching", ()
   assert.equal(restored.map.roster.pad, "");
   assert.equal(restored.map.nextMember.primary, "]");
   assert.equal(restored.map.previousMember.primary, "[");
+});
+
+test("standard layout uses contextual R and Classic remains a valid saved keyboard", () => {
+  const defaultsMap = defaults();
+  assert.equal(bindingFor(defaultsMap, "primary", "R"), "toggleWeapon");
+  assert.equal(bindingFor(defaultsMap, "primary", "R", true), "flip");
+  assert.equal(bindingFor(defaultsMap, "primary", "E"), "use");
+  assert.equal(bindingFor(defaultsMap, "primary", "Space"), "jump");
+  assert.equal(bindingFor(defaultsMap, "primary", "Shift"), "roll");
+  for (const map of [defaultsMap, defaults(true)]) {
+    const prefs = { map, deadzone: 0.37 };
+    assert.deepEqual(readBindings(JSON.stringify(prefs)), prefs);
+  }
+  const classic = defaults(true);
+  assert.equal(bindingFor(classic, "primary", "Space"), "use");
+  assert.equal(bindingFor(classic, "primary", "E"), "toggleWeapon");
+  assert.equal(bindingFor(classic, "primary", "J"), "jump");
+});
+test("moving a shared key swaps both contexts, rebinding one preserves the other", () => {
+  const map = defaults();
+  assign(map, "journal", "primary", "R");
+  assert.equal(bindingFor(map, "primary", "Q"), "toggleWeapon");
+  assert.equal(bindingFor(map, "primary", "Q", true), "flip");
+  assign(map, "toggleWeapon", "primary", "Z");
+  assert.equal(bindingFor(map, "primary", "Q", true), "flip");
+  assert.equal(bindingFor(map, "primary", "Z"), "toggleWeapon");
+  const prefs = { map, deadzone: 0.25 };
+  assert.deepEqual(readBindings(JSON.stringify(prefs)), prefs);
 });

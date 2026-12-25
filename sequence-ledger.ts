@@ -21,7 +21,10 @@ export const recipes: Record<string, Recipe> = {
   spearShaft: { cost: { wood: 2 }, makes: { spearShaft: 1 } },
   fieldAxe: { cost: { axeHead: 1, wood: 1, plantCord: 1 }, makes: { "item:axe": 1 } },
   basket: { cost: { reed: 3, fern: 2 }, makes: { basket: 1 } },
-  arrow: { cost: { wood: 1, fiber: 1 }, makes: { arrow: 10 } },
+  arrowShaft: {cost:{wood:1},makes:{arrowShaft:1}},
+  arrowPoint: {cost:{flake:1},makes:{arrowPoint:1}},
+  fletching: {cost:{flightFeather:1},makes:{fletching:1}},
+  arrow: { cost: { arrowShaft:1,arrowPoint:1,fletching:1,fiber:1,treeResin:1 }, makes: { arrow: 10 } },
   wheel: { cost: { wood: 2, plank: 1 }, makes: { wheel: 1 } },
   handcart: { cost: { wood: 4, plank: 2, leather: 1, wheel: 2 }, makes: { handcart: 1 } },
   fitting: { cost: { copper: 1, wood: 1 }, makes: { fitting: 1 } },
@@ -57,7 +60,7 @@ const patches: Record<string, [string, number]> = {
   mushroom: ["food", 6],
   herb: ["food", 3],
 };
-const toll = (n: number, id: string) => Math.ceil(n * (id === "ore" || id === "gold" ? 0.5 : 0.35));
+const toll = (n: number, id: string) => Math.min(n, Math.ceil(n * (id === "ore" || id === "gold" ? 0.5 : 0.35)));
 
 type Person = {
   id: number;

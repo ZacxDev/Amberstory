@@ -7,7 +7,7 @@ import { skillNames } from "./progression.ts";
 import { region, route, trails } from "./geography.ts";
 import { newMotion } from "./movement.ts";
 import { weaponState } from "./weapons.ts";
-import { toolState } from "./tools.ts";
+import { stopService, toolState } from "./tools.ts";
 import { kitSlots, type KitSlot } from "./armory.ts";
 import { founderOrders, makeFounder } from "./founder.ts";
 import { reviveMember } from "./rescue-control.ts";
@@ -29,7 +29,7 @@ const personalKeys = [
   "gold",
   "gems",
   "craft",
-  "weaponMode", "readyThrow", "readyMelee", "aimSeed",
+  "weaponMode", "readyThrow", "readyMelee", "aimSeed", "preferredDrop", "preferBow",
   "meleeSlot",
   "weaponXP",
   "pack",
@@ -88,7 +88,7 @@ export function activeResident(p: Player) {
 function able(r: Resident) {
   return !r.controlled && !r.fallen && !r.wounded && r.hp > 0;
 }
-export function closestMember(p: Player) {
+export function closestMember(p: Player,w?:World) {
   const list =
     p.founder && p.controlledCharacterId !== undefined
       ? [p.founder, ...p.residents]
@@ -97,7 +97,7 @@ export function closestMember(p: Player) {
     const zone = r.escort?.zone ?? p.name;
     if (zone === p.zone && (r.body?.roomId ?? 0) === p.roomId)
       return dist(p, r);
-    const path = route(p.zone, zone);
+    const path = route(p.zone, zone,undefined,w);
     const last = path.at(-1),
       previous = path.at(-2);
     const arrival =
@@ -177,6 +177,7 @@ function takeOver(p: Player, r: Resident) {
   const body = r.body;
   p.controlledCharacterId = r.id === founderId ? undefined : r.id;
   r.controlled = true;
+  delete r.assignment;
   p.zone = r.escort?.zone ?? p.name;
   p.bag = [...(r.personal ?? []), ...(body?.reserve ?? [])];
   while (p.bag.length > (body?.length ?? 0) && !p.bag.at(-1)) p.bag.pop();
@@ -289,6 +290,7 @@ function takeOver(p: Player, r: Resident) {
 function transfer(w: World, p: Player, target: Resident) {
   const current = activeResident(p) ?? (p.founder ??= makeFounder(p));
   if (current === target) return;
+  stopService(p);
   forgetHold(p);
   closePine(p);
   stopProcessing(p);
@@ -303,6 +305,7 @@ function transfer(w: World, p: Player, target: Resident) {
     p.cart.operator = p.controlledCharacterId ?? founderId;
   putDown(p, current);
   takeOver(p, target);
+  p.handoverUntil = 0;
   note(
     w,
     p,
@@ -314,8 +317,13 @@ function transfer(w: World, p: Player, target: Resident) {
 export function succession(w: World, p: Player) {
   if (p.bot || p.offline) return;
   if (p.dead) {
-    const next = closestMember(p);
-    if (next) transfer(w, p, next);
+    const next = closestMember(p,w);
+    if (next) {
+      transfer(w, p, next);
+      // Only an involuntary handover earns a grace period.
+      p.handoverUntil = w.t + 60;
+      p.invulnerable = Math.max(p.invulnerable,p.handoverUntil);
+    }
   }
   const r = activeResident(p);
   if (r) {
@@ -342,6 +350,7 @@ export function characterCommand(w: World, p: Player, c: Command) {
       transfer(w, p, p.founder);
     p.dead = false;
     p.hp = 70;
+    p.handoverUntil = 0;
     p.invulnerable = w.t + 120;
     if (p.founder)
       Object.assign(p.founder, { fallen: false, wounded: false, hp: 70 });

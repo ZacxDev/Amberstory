@@ -1,3 +1,5 @@
+import { protectedSpace } from "./public-works.ts";
+import { region } from "./geography.ts";
 import { timeAt, dayTicks, daylightTicks, hourTicks } from "./clock.ts";
 import {
   dist,
@@ -96,7 +98,16 @@ export const lightArt = [
 ];
 export const isLampKind = (key: string): key is LampKind =>
   Object.hasOwn(lampPlans, key);
-export type Fixture = Point & { uid: number; kind: LampKind; fuel: number };
+// Existing fixtures belong to the owner's town. Only shared outdoor regions
+// have a zone field, so legacy coordinates and fixture IDs stay untouched.
+export const regionalGround = (zone: string) =>
+  region(zone) !== "town" && !zone.includes("/");
+export type Fixture = Point & {
+  zone?: string;
+  uid: number;
+  kind: LampKind;
+  fuel: number;
+};
 export type LightSource = Point & {
   kind: LampKind | "torch" | "lantern" | "house" | "forge";
   radius: number;
@@ -136,8 +147,13 @@ export function validLighting(p: Player) {
         a.uid < l.next &&
         Number.isFinite(a.x) &&
         Number.isFinite(a.y) &&
-        Math.abs(a.x) <= 620 &&
-        Math.abs(a.y) <= 350 &&
+        (a.zone === undefined
+          ? Math.abs(a.x) <= 620 && Math.abs(a.y) <= 350
+          : typeof a.zone === "string" &&
+            regionalGround(a.zone) &&
+            !lampPlans[a.kind].anchor &&
+            onLand(a.x, a.y).x === a.x &&
+            onLand(a.x, a.y).y === a.y) &&
         nonnegative(a.fuel) &&
         a.fuel <= fuelLimit,
     ) &&
@@ -177,17 +193,19 @@ function anchored(p: Player, lamp: Fixture) {
   );
 }
 export const nearFixture = (p: Player, at: Point) =>
-  p.lighting.fixtures.some((f) => dist(f, at) < 40);
+  p.lighting.fixtures.some((f) => !f.zone && dist(f, at) < 40);
 export const conflictsWithLight = (
   p: Player,
   b: Point & { kind: string; flip?: boolean },
 ) =>
   p.lighting.fixtures.some(
-    (f) => !lampPlans[f.kind].anchor && coversNode(b, f),
+    (f) => !f.zone && !lampPlans[f.kind].anchor && coversNode(b, f),
   );
 export function lightCostReason(p: Player, kind: LampKind) {
   const plan = lampPlans[kind];
-  if (p.zone !== p.name) return "Stand outside in your own town";
+  if (p.zone !== p.name && !regionalGround(p.zone))
+    return "Stand outside at home or in a shared region";
+  if (p.zone !== p.name && plan.anchor) return "Requires a home structure";
   if (p.lighting.fixtures.length >= 80) return "Lighting limit reached";
   if (plan.anchor && !anchors(p, kind).length)
     return kind === "beacon"
@@ -219,26 +237,50 @@ export function placementReason(
   const missing = lightCostReason(p, key);
   if (missing) return missing;
   const at = lampPosition(p, key, point);
-  if (nearFixture(p, at)) return "Leave space between fixtures";
+  if (regionalGround(p.zone)) {
+    const dry = onLand(at.x, at.y);
+    if (dry.x !== at.x || dry.y !== at.y) return "Place on dry ground";
+    if (protectedSpace(p.zone, at, 65))
+      return "Keep trails and landmarks clear";
+    if (
+      w.players.some((owner) =>
+        owner.lighting.fixtures.some(
+          (f) => f.zone === p.zone && dist(f, at) < 40,
+        ),
+      )
+    )
+      return "Leave space between fixtures";
+  } else if (nearFixture(p, at)) return "Leave space between fixtures";
+  if (
+    w.publicWorks.sites.some(
+      (site) => site.zone === p.zone && dist(site, at) < 60,
+    )
+  )
+    return "Leave space for the structure";
   if (lampPlans[key].anchor)
     return anchors(p, key).some((a) => a.x === at.x && a.y === at.y)
       ? ""
       : "Aim at the base of the " + lampPlans[key].anchor;
   if (
-    Math.abs(at.x) > 550 ||
-    Math.abs(at.y) > 315 ||
-    onLand(at.x, at.y).y !== at.y
+    p.zone === p.name &&
+    (Math.abs(at.x) > 550 ||
+      Math.abs(at.y) > 315 ||
+      onLand(at.x, at.y).y !== at.y)
   )
     return "Place on dry town ground";
-  if (dist(at, { x: 344, y: 180 }) < 55 || dist(at, { x: 465, y: 166 }) < 56)
+  if (
+    p.zone === p.name &&
+    (dist(at, { x: 344, y: 180 }) < 55 || dist(at, { x: 465, y: 166 }) < 56)
+  )
     return "Leave the gate clear";
   if (
-    [...p.buildings, ...p.rubble, ...p.projects].some((b) =>
-      coversNode(b, { ...at, kind: key }),
-    ) ||
+    (p.zone === p.name &&
+      [...p.buildings, ...p.rubble, ...p.projects].some((b) =>
+        coversNode(b, { ...at, kind: key }),
+      )) ||
     w.nodes.some(
       (n) =>
-        n.zone === p.name &&
+        n.zone === p.zone &&
         !n.ready &&
         ["ore", "rock", "tree"].includes(n.kind) &&
         dist(at, n) < 42,
@@ -268,7 +310,7 @@ function occupied(p: Player, b: Site) {
 export function townLights(p: Player) {
   const out: LightSource[] = [];
   for (const lamp of p.lighting.fixtures)
-    if (lampOn(p, lamp))
+    if (!lamp.zone && lampOn(p, lamp))
       out.push({
         x: lamp.x,
         y: lamp.y,
@@ -278,7 +320,10 @@ export function townLights(p: Player) {
   for (const b of p.buildings) {
     if (b.kind === "house" && occupied(p, b))
       out.push({ kind: "house", x: b.x, y: b.y, radius: 90 });
-    if ((b.industry?.heat??0)>0 || (b.kind === "forge" && p.specialists.includes("forge")))
+    if (
+      (b.industry?.heat ?? 0) > 0 ||
+      (b.kind === "forge" && p.specialists.includes("forge"))
+    )
       out.push({ kind: "forge", x: b.x, y: b.y, radius: 115 });
   }
   return out;
@@ -287,6 +332,33 @@ export function lightSources(w: World, zone: string, preview = false) {
   if (!preview && !timeAt(w.t).night) return [];
   const owner = w.players.find((p) => p.name === zone);
   const out = owner ? townLights(owner) : [];
+  for (const site of w.publicWorks.sites)
+    if (
+      site.zone === zone &&
+      site.kind === "lamp" &&
+      site.built &&
+      site.hp > 0 &&
+      !site.rubble
+    )
+      out.push({
+        x: site.x,
+        y: site.y,
+        kind: "lamppost",
+        radius: lampPlans.lamppost.radius,
+      });
+  if (regionalGround(zone)) {
+    for (const p of w.players) {
+      if (p.offline) continue;
+      for (const f of p.lighting.fixtures)
+        if (f.zone === zone && lampOn(p, f))
+          out.push({
+            x: f.x,
+            y: f.y,
+            kind: f.kind,
+            radius: lampPlans[f.kind].radius,
+          });
+    }
+  }
   if (!preview)
     for (const p of w.players) {
       if (p.offline || p.zone !== zone) continue;
@@ -316,19 +388,41 @@ export const townSamples: Point[] = [];
 for (let y = -315; y <= 315; y += 18)
   for (let x = -550; x <= 550; x += 25)
     if (onLand(x, y).y === y) townSamples.push({ x, y });
-export function lightCoverage(_w: World, p: Player) {
-  const sources = townLights(p);
+const regionSamples: Point[] = [];
+for (let y = -495; y <= 495; y += 18)
+  for (let x = -825; x <= 825; x += 25)
+    if (onLand(x, y).y === y) regionSamples.push({ x, y });
+export const surveyGround = (zone: string) =>
+  regionalGround(zone) ? regionSamples : townSamples;
+// Pressure relative to an unlit area, in whole percentage bands.
+export function spawnPressure(coverage: number) {
+  return coverage >= 100
+    ? 5
+    : coverage >= 75
+      ? 20
+      : coverage >= 50
+        ? 40
+        : coverage >= 25
+          ? 70
+          : 100;
+}
+export function surveyCoverage(sources: LightSource[], samples: Point[]) {
   if (!sources.length) return 0;
   let n = 0;
-  for (const at of townSamples) if (protectedBy(sources, at)) n++;
-  return Math.floor((100 * n) / townSamples.length);
+  for (const at of samples) if (protectedBy(sources, at)) n++;
+  return Math.floor((100 * n) / samples.length);
+}
+export function lightCoverage(w: World, p: Player) {
+  return surveyCoverage(lightSources(w, p.name, true), townSamples);
 }
 export function safetyReport(w: World, p: Player) {
-  const sources = townLights(p);
+  const sources = lightSources(w, p.name, true);
   const unlitHomes = p.buildings.filter(
     (b) => occupied(p, b) && !protectedBy(sources, b),
   ).length;
-  const burning = p.lighting.fixtures.filter((f) => lampPlans[f.kind].fuel);
+  const burning = p.lighting.fixtures.filter(
+    (f) => !f.zone && lampPlans[f.kind].fuel,
+  );
   const fuelNights = burning.length
     ? Math.min(...burning.map((f) => f.fuel)) / nightFuel
     : 0;
@@ -358,6 +452,7 @@ export function tickLighting(w: World, p: Player) {
     note(w, p, "Low light fuel before dusk · Open Lighting (L)");
 }
 export function canRefill(p: Player, f: Fixture, worker = false) {
+  if (worker ? !!f.zone : f.zone ? f.zone !== p.zone : !atHome(p)) return false;
   const fuel = lampPlans[f.kind].fuel;
   if (!fuel || !anchored(p, f) || f.fuel > fuelLimit - nightFuel) return false;
   return fuel === "wood"
@@ -436,7 +531,8 @@ export function lightingCommand(w: World, p: Player, c: Command) {
     l.carried = "torch";
     return done("Torch ready · Lights after dusk");
   }
-  if (!atHome(p)) return done("Return home to manage town lights");
+  if (!atHome(p) && !regionalGround(p.zone))
+    return done("Stand in a shared region or at home");
   if (op === "makeOil") {
     if (!spend(p, { food: 1, fiber: 1 }))
       return done("Need 1 food and 1 fiber");
@@ -451,11 +547,13 @@ export function lightingCommand(w: World, p: Player, c: Command) {
     if (!spend(p, plan.cost)) return done("Missing materials");
     if (key === "moonlamp")
       for (const k of ["moonstone", "resin"] as const) {
-        const pool = p.field.store[k] ? p.field.store : p.field.pouch;
+        const pool =
+          atHome(p) && p.field.store[k] ? p.field.store : p.field.pouch;
         pool[k] = pool[k]! - 1;
       }
     l.fixtures.push({
       ...lampPosition(p, key, { x, y }),
+      ...(p.zone === p.name ? {} : { zone: p.zone }),
       kind: key,
       uid: l.next++,
       fuel: plan.fuel ? nightFuel : 0,
@@ -463,7 +561,8 @@ export function lightingCommand(w: World, p: Player, c: Command) {
     return done(plan.label + " placed");
   }
   const f = l.fixtures.find((a) => a.uid === i);
-  if (!f) return done("Select a fixture");
+  if (!f || (f.zone ? f.zone !== p.zone : !atHome(p)))
+    return done("Select a local fixture");
   if (op === "removeLight") {
     l.fixtures.splice(l.fixtures.indexOf(f), 1);
     return done(lampPlans[f.kind].label + " removed");

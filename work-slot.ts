@@ -160,6 +160,7 @@ export function workSlotCommand(w: World, p: Player, c: Command) {
     }
     p.equipped[slot] = id;
     if (slot === "spear" || slot === "ranged") {
+      p.preferredDrop = 0;
       p.weaponMode = "auto";
       p.readyThrow = p.readyMelee = null;
     }

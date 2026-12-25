@@ -146,13 +146,13 @@ try {
     await page.locator(".worksite.deliver:visible").click();
     await advance(40);
     await page.locator(".worksite.hammer:visible").waitFor();
-    await page.keyboard.down("Space");
+    await page.keyboard.down("e");
     // Each storehouse stage takes 48 basic strikes. Stop at the actual handoff.
     for (let i = 0; i < 12; i++) {
       const state = await advance(50);
       if (!state.projects.some(j => j.uid === site.uid && j.stage === stage)) break;
     }
-    await page.keyboard.up("Space");
+    await page.keyboard.up("e");
     await advance(10);
   }
   const done = await advance();

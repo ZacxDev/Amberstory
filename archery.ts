@@ -14,12 +14,17 @@ import {
   type World,
 } from "./world.ts";
 import { direction } from "./movement.ts";
-import { bonuses, randomLoot } from "./gear.ts";
+import { bonuses, equipReason, randomLoot } from "./gear.ts";
 import { emit } from "./feedback.ts";
 import { subtract } from "./inventory.ts";
-import { wearTool } from "./tools.ts";
+import { wearCondition } from "./axe-model.ts";
 import { skillStep } from "./progression.ts";
-import { weapons } from "./kit-weapons.ts";
+import {
+  chosenSpear,
+  strongest,
+  throwProfile,
+  throwingLevel,
+} from "./throw-choice.ts";
 import { onLand } from "./terrain.ts";
 import type { Thrown } from "./thrown.ts";
 export { recoverThrow, validThrows, type Thrown } from "./thrown.ts";
@@ -28,8 +33,14 @@ function archer(p: Player) {
   if (p.controlledCharacterId != null)
     return p.residents.find((r) => r.id === p.controlledCharacterId);
 }
-export const hasBow = (p: Player) =>
-  p.equipped.ranged === "bow" || !!issuedWeapon(p, "bow");
+export function hasBow(p:Player) {
+  if(p.equipped.ranged==="bow"){
+    const gear=p.wornGear.ranged;
+    return !gear || (!gear.locked && gear.durability!==0 && !equipReason(p,gear));
+  }
+  const bow=issuedWeapon(p,"bow");
+  return !!bow && !bow.locked;
+}
 export const ammo = (p: Player) => p.arrow + (archer(p)?.quiver ?? 0);
 export const bowRange = 320;
 export const ranges = { bow: bowRange, spear: 245, branch: 175, pebble: 215 };
@@ -39,8 +50,14 @@ export function improvisedMelee(p: Player) {
 }
 export function rangedWeapon(p: Player) {
   const key = p.readyThrow;
-  if (key === "spear" && equippedMelee(p, "spear") === "spear") return key;
+  if (key === "spear" && chosenSpear(p)) return key;
   if (key && key !== "spear" && p[key] > 0) return key;
+  if(p.preferredDrop) {
+    // A queued spare can be stored, locked or spent before the next press.
+    const next=strongest(p);
+    if(next)return next;
+    if(!p.preferBow || !ammo(p))return;
+  }
   if (hasBow(p)) return "bow";
 }
 export function rangedRange(p: Player) {
@@ -56,6 +73,7 @@ export function canShoot(p: Player) {
 // consumes a stack, and spending the last unit elsewhere invalidates it.
 export function readyWeapon(w: World, p: Player, key: string) {
   if (key === "melee") {
+    p.preferredDrop = 0;
     p.weaponMode = "melee";
     return;
   }
@@ -63,14 +81,17 @@ export function readyWeapon(w: World, p: Player, key: string) {
     const id = key === "branchMelee" ? "branch" : "pebble";
     if (!p[id]) return note(w, p, "Carry one first");
     p.readyMelee = id;
+    p.preferredDrop = 0;
     p.weaponMode = "melee";
     return;
   }
-  if (key === "bow" && hasBow(p)) p.readyThrow = null;
-  else if (key === "spear" && equippedMelee(p, "spear") === "spear")
-    p.readyThrow = key;
+  if (key === "bow" && hasBow(p)) {
+    p.readyThrow = null;
+    p.preferBow = true;
+  } else if (key === "spear" && chosenSpear(p, false)) p.readyThrow = key;
   else if ((key === "branch" || key === "pebble") && p[key]) p.readyThrow = key;
   else return note(w, p, "Equip a ranged weapon first");
+  p.preferredDrop = 0;
   p.weaponMode = "ranged";
   if (key === "bow" && !ammo(p)) note(w, p, "No arrows");
 }
@@ -86,10 +107,14 @@ export function toggleWeapon(w: World, p: Player) {
     return readyWeapon(w, p, "melee");
   }
   const fallback = improvisedMelee(p) ?? equippedMelee(p);
+  if(!id && p.preferredDrop && hasBow(p)&&ammo(p))return readyWeapon(w,p,"bow");
   return readyWeapon(
     w,
     p,
-    id ?? (fallback === "spear" ? "spear" : (improvisedMelee(p) ?? "")),
+    id ??
+      (fallback === "spear" && chosenSpear(p,false)
+        ? "spear"
+        : (improvisedMelee(p) ?? strongest(p) ?? "")),
   );
 }
 
@@ -100,10 +125,9 @@ type Target = Point & {
   moving?: boolean;
 };
 function training(p: Player, id: Throwable | "bow") {
-  return Math.min(
-    20,
-    Math.floor(p.skills[id === "bow" ? "archery" : "throwing"] / skillStep),
-  );
+  return id === "bow"
+    ? Math.min(20, Math.floor(p.skills.archery / skillStep))
+    : throwingLevel(p);
 }
 export function accuracy(
   p: Player,
@@ -146,7 +170,13 @@ export function improvisedHit(w: World, p: Player, m: Point) {
   return Math.max(1, Math.round((id === "branch" ? 3 : 4) * rates(p).damage));
 }
 
-function release(w: World, p: Player, id: Throwable, to: Point) {
+function release(
+  w: World,
+  p: Player,
+  profile: ReturnType<typeof throwProfile>,
+  to: Point,
+) {
+  const { id, spear, stats } = profile;
   const drop: Thrown = {
     kind: id,
     id: w.nextDrop++,
@@ -156,31 +186,34 @@ function release(w: World, p: Player, id: Throwable, to: Point) {
     at: w.t,
     x: to.x,
     y: to.y,
+    resident: p.controlledCharacterId,
   };
-  if (id === "spear") {
-    const item = issuedWeapon(p, "spear");
-    if (item) {
-      const r = archer(p)!;
-      const slot = r.kit.weapon === item ? "weapon" : "backup";
-      item.hp--;
-      drop.issued = item;
-      drop.resident = r.id;
-      drop.slot = slot;
-      delete r.kit[slot];
+  if (spear) {
+    if (spear.issued) {
+      spear.issued.hp--;
+      drop.issued = spear.issued;
     } else {
-      wearTool(w, p, "spear");
-      drop.resident = p.controlledCharacterId;
+      if (!stats.preserve || randomLoot(p) * 100 >= stats.preserve)
+        wearCondition(spear.tool!);
+      drop.tool = spear.tool;
+      drop.gear = spear.gear;
+    }
+    if (spear.source === "pack") {
+      p.bag[spear.index!] = null;
+    } else if (spear.source === "equipped") {
       if (p.issued?.spear === "weapon") {
         drop.slot = "weapon";
         drop.stockUid = p.issueKeys?.spear;
       }
-      drop.tool = p.toolCondition.spear;
-      drop.gear = p.wornGear.spear;
       delete p.toolCondition.spear;
       delete p.wornGear.spear;
       delete p.equipped.spear;
       if (p.issued) delete p.issued.spear;
       if (p.issueKeys) delete p.issueKeys.spear;
+    } else {
+      drop.slot = spear.source;
+      drop.stockUid = spear.stockUid;
+      delete archer(p)!.kit[spear.source];
     }
   } else {
     subtract(
@@ -188,13 +221,16 @@ function release(w: World, p: Player, id: Throwable, to: Point) {
       p.bag.findIndex((s) => s?.id === id),
       1,
     );
+    if (p.readyMelee === id && !p[p.readyMelee]) p.readyMelee = null;
   }
   w.throws.push(drop);
-  if (id === "spear" || !p[id]) {
-    p.readyThrow = null;
-    p.weaponMode = "melee";
-    if (p.readyMelee === id) p.readyMelee = null;
-  }
+  // Only the original choice can take back priority on pickup.
+  if (!p.preferredDrop) p.preferredDrop = drop.id;
+  p.readyThrow = strongest(p) ?? null;
+  p.weaponMode =
+    p.readyThrow || (p.preferBow && hasBow(p) && ammo(p) > 0)
+      ? "ranged"
+      : "melee";
 }
 
 export function rangedHit(w: World, p: Player, m: Target) {
@@ -208,7 +244,11 @@ export function rangedHit(w: World, p: Player, m: Target) {
     (p.weaponMode !== "ranged" && dist(p, m) <= interactionReach)
   )
     return 0;
-  const stats = bonuses(p);
+  const profile =
+    id === "bow"
+      ? undefined
+      : throwProfile(p, id, id === "spear" ? chosenSpear(p) : undefined);
+  const stats = profile?.stats ?? bonuses(p);
   const level = training(p, id);
   const chance = accuracy(p, m);
   const hit = roll(w, p) * 100 < chance;
@@ -216,7 +256,7 @@ export function rangedHit(w: World, p: Player, m: Target) {
     ? { x: m.x, y: m.y }
     : onLand(m.x + (roll(w, p) < 0.5 ? -1 : 1) * 36, m.y + 26);
   let damage: number;
-  if (id === "bow") {
+  if (!profile) {
     damage =
       weaponDamage(p, "bow", stats.damage) + (p.field.crafted.longbow ? 3 : 0);
     const bow = issuedWeapon(p, "bow");
@@ -226,15 +266,14 @@ export function rangedHit(w: World, p: Player, m: Target) {
       if (r?.quiver) r.quiver--;
       else p.arrow--;
     }
-    emit(w, { type: "arrow", zone: p.zone, x: p.x, y: p.y, to });
+    const privateShot = p.rescue.enemies.some(enemy => enemy === m);
+    emit(w, { type: "arrow", zone: p.zone, x: p.x, y: p.y, to,
+      ...(privateShot ? { owner: p.id } : {}) });
+    if (p.weaponMode === "ranged" && (!ammo(p) || !hasBow(p)))
+      p.weaponMode = "melee";
   } else {
-    const kit = issuedWeapon(p, "spear")?.id;
-    const spear =
-      kit === "woodenSpear" || kit === "ironSpear" ? weapons[kit].damage : 12;
-    damage =
-      (id === "spear" ? spear + 3 + stats.damage : id === "branch" ? 2 : 5) *
-      (1 + level * 0.05);
-    release(w, p, id, to);
+    damage = profile.damage;
+    release(w, p, profile, to);
   }
   p.harvest = -1;
   p.action = id === "bow" ? "bow" : "throw";

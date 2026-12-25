@@ -18,6 +18,14 @@ import { itemName } from "./pack-controls";
 import { beep } from "./audio";
 import type { Player, Site, World } from "./world";
 
+const arrowMotion=`<svg viewBox="0 0 60 44" class="arrow-motion" aria-hidden="true">
+  <g transform="rotate(-26 30 22)" stroke-linejoin="round">
+    <path d="M6 22H48" stroke="#542b17" stroke-width="5"/>
+    <path d="M6 21.5H48" stroke="#efb954" stroke-width="2.5"/>
+    <path class="point" d="M43 22L42 16L57 22L42 28Z" fill="#988578" stroke="#482c24" stroke-width="1.6"/>
+    <path class="vanes" d="M9 21L4 14H16L22 21ZM9 23L4 30H16L22 23Z" fill="#ffe9b3" stroke="#864422" stroke-width="1.4"/>
+    <path class="ties" d="M39 19l1 6m1-6l1 6M20 19l1 6m1-6l1 6" stroke="#ab401f" stroke-width="1.7"/>
+  </g></svg>`;
 function motion(p: Player, b: Site | undefined, key: string) {
   if (key === "food" && !b) return ["fire", "campfire", "rawMeat"];
   if (key === "huntingKnife") return ["strike", "flint-knife", "pebble"];
@@ -34,6 +42,10 @@ function motion(p: Player, b: Site | undefined, key: string) {
         ];
   }
   if (key === "sinewCord") return ["spin", "driedSinew", "craft-spindle"];
+  if(key==="arrow")return ["fletch","branch","feather"];
+  if(key==="arrowShaft")return ["saw","branch","flint-knife"];
+  if(key==="arrowPoint")return ["strike","flake","pebble"];
+  if(key==="fletching")return ["stitch","feather","flint-knife"];
   if (key === "flake") return ["strike", "flintStone", "pebble"];
   if(key==="pickHead"||key==="hammerHead")return ["strike","pebble","hammerstone"];
   if (key === "axeHead" || key==="spearPoint") return ["strike", "flake", "pebble"];
@@ -69,7 +81,7 @@ export function workMeter(
 ) {
   const [action, base, tool] = motion(p, b, key);
   return `<div class="work-meter" data-clock="${mode}" data-motion="${action}">
-    <span class="work-mini" aria-hidden="true">${art(base)}${art(tool)}<i></i></span>
+    <span class="work-mini" aria-hidden="true">${action==="fletch"?arrowMotion:art(base)+art(tool)+"<i></i>"}</span>
     <div><div class="work-readout"><strong>${label}</strong><span></span></div>
     <progress aria-label="${label} progress" max="100" value="0"></progress>
     <small></small>${mode === "craft" && (key === "basket" || isComponent(key) || key === "food" || key === "huntingKnife" || p.craft?.cord)
@@ -167,6 +179,13 @@ function updateMeter(
   }
   const speed = mode === "tan" ? 1 : stationRate(b);
   const fraction = Math.max(0, Math.min(1, elapsed / total));
+  if(el.dataset.motion==="fletch"){
+    const phase=Math.min(2,Math.floor(fraction*3));
+    status=["Fitting points","Adding feathers","Binding the batch"][phase];
+    el.dataset.stage=String(phase);
+    el.style.setProperty("--approach",String(Math.max(0,1-3*fraction)));
+    el.style.setProperty("--plume",String(Math.min(1,Math.max(0,2-3*fraction))));
+  }
   if (mode === "tan") el.style.setProperty("--cured", String(fraction));
   const stop = paused || !!reason;
   el.classList.toggle("halted", stop);

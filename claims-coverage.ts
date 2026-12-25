@@ -73,13 +73,17 @@ export const recipeLinks: LinkEntry[] = [
   { claims: ["split-handles"], needs: ["m:plank"], makes: hafted },
   { claims: ["raw-sinew", "grooved-hammers", "cord-strength"], needs: cords, makes: ["t:axe", "t:pickaxe", "t:hammer", "t:spear"] },
   { claims: ["flint-axes", "roman-workbenches"], needs: ["s:bench:1"], makes: ["t:axe"] },
-  { claims: ["roman-workbenches"], needs: ["s:bench:1"], makes: ["m:plank", "m:binding", "m:arrow", "m:bowStave", "m:bowstring", "m:spearShaft", "t:bow", "k:bow", ...smallTools] },
+  { claims: ["roman-workbenches"], needs: ["s:bench:1"], makes: ["m:plank", "m:binding", "m:arrow", "m:arrowShaft", "m:arrowPoint", "m:fletching", "m:bowStave", "m:bowstring", "m:spearShaft", "t:bow", "k:bow", ...smallTools] },
   { claims: ["stone-hoe"], needs: ["m:flake", "m:wood", "m:plantCord"], makes: ["k:hoe"] },
   { claims: ["flint-sickle"], needs: ["m:flake", "m:wood", "m:plantCord"], makes: ["k:sickle"] },
   { claims: ["flint-knife"], needs: ["m:flake", "m:wood", "m:plantCord"], makes: ["k:fletcherKnife"] },
 
   // Bows, arrows and kit spears
-  { claims: ["bound-arrows"], needs: ["m:wood", "m:fiber"], makes: ["m:arrow"] },
+  { claims: ["bound-arrows"], needs: ["m:wood"], makes: ["m:arrowShaft"] },
+  { claims: ["bound-arrows", "flint-knapping"], needs: ["m:flake"], makes: ["m:arrowPoint"] },
+  { claims: ["bound-arrows"], needs: ["m:flightFeather"], makes: ["m:fletching"] },
+  { claims: ["bound-arrows"], needs: ["m:arrowShaft", "m:arrowPoint", "m:fletching", "m:fiber"], makes: ["m:arrow"] },
+  { claims: ["pine-resin", "bound-arrows"], needs: ["m:treeResin"], makes: ["m:arrow"] },
   { claims: ["yew-bow", "heartwood-bows"], needs: ["m:wood"], makes: ["m:bowStave"] },
   { claims: ["yew-bow"], needs: ["m:bowStave"], makes: ["t:bow", "k:bow", "k:reinforcedBow"] },
   { claims: ["plant-bowstrings"], needs: ["m:bowstring"], makes: ["t:bow", "k:bow", "k:reinforcedBow"] },
@@ -177,6 +181,12 @@ export const contentTables: Record<string, TableEntry> = {
   "lighting.ts:lampKinds": same("lighting.ts:lampPlans"),
   "lighting.ts:lightArt": same("lighting.ts:lampPlans"),
   "paths.ts:surfaces": claims("paths"),
+  "public-works.ts:publicKinds": claims("publicWorks"),
+  "public-works.ts:publicTitle": same("public-works.ts:publicKinds"),
+  "public-works.ts:publicAsset": same("public-works.ts:publicKinds"),
+  "public-works.ts:publicStages": same("public-works.ts:publicKinds"),
+  "public-works.ts:storeMaterials": same("inventory.ts:materials"),
+  "carcass.ts:gameBodies": same("carcass.ts:speciesNames"),
   "cart.ts:wheelCost": same("industry.ts:industryRecipes"),
   "cart.ts:cartCost": same("industry.ts:industryRecipes"),
   "woodworking.ts:sawCost": same("industry.ts:industryRecipes"),
@@ -194,6 +204,9 @@ export const contentTables: Record<string, TableEntry> = {
   "workshop-parts.ts:partNames": same("inventory.ts:materials"),
   "workshop-parts.ts:workshopParts": same("inventory.ts:materials"),
   "workshop-parts.ts:partArt": same("inventory.ts:materials"),
+  "workshop-parts.ts:arrowParts": same("inventory.ts:materials"),
+  "workshop-parts.ts:arrowKeys": same("inventory.ts:materials"),
+  "workshop-parts.ts:arrowCost": same("industry.ts:industryRecipes"),
   "workshop-parts.ts:bowCost": same("industry.ts:industryRecipes"),
   "axe-craft.ts:axeCost": same("axe-model.ts:toolHeads"),
   "axe-craft.ts:axeRepairCost": same("axe-model.ts:toolHeads"),
@@ -215,11 +228,12 @@ export const contentTables: Record<string, TableEntry> = {
     tent.ts:tent hive-ui.ts:flowerNames`),
   ...none("test worlds for playtesting", "playtest.ts:scenarios playtest.ts:scenarioGroups playtest.ts:speeds"),
   ...none("controls, labels and menus", `
-    armory.ts:kitSlots civic-ui.ts:workNotes control-map.ts:actions control-map.ts:actionList
+    commerce.ts:stallActions armory.ts:kitSlots civic-ui.ts:workNotes control-map.ts:actions control-map.ts:actionList
     control-map.ts:slots control-map.ts:padKeys equipment.ts:clothingSlots equipment.ts:slots
     party.ts:fieldLabels party.ts:fieldJobs regional.ts:postLabels stations.ts:serviceNames workshop-ui.ts:stationTitle
     multiplayer-client.ts:namesOnline telemetry.ts:local`),
   ...none("numbers that balance the game", `
+    carcass.ts:sizeProfiles progression.ts:growingSkills
     archery.ts:ranges field-data.ts:respawnSeconds gear.ts:rarities gear.ts:rarityColor gear.ts:stats
     gear.ts:statNames gear.ts:statCaps gear.ts:setBonuses gear.ts:setNames gear.ts:improvementRecipes
     inventory.ts:packs inventory.ts:carryingMilestones regional.ts:postCosts tools.ts:repairCost
@@ -228,7 +242,7 @@ export const contentTables: Record<string, TableEntry> = {
   ...none("invented places, people, quests and stories", `
     chapters.ts:chapters field-book.ts:book field-data.ts:provinces field-data.ts:partNames
     field-data.ts:skins field-data.ts:specialties field-guide.ts:guide geography.ts:names
-    geography.ts:valley geography.ts:regions geography.ts:trails military.ts:rallyPoints
+    geography.ts:valley geography.ts:regions geography.ts:trails geography.ts:settlementTrails geography.ts:bridgeSite military.ts:rallyPoints
     progression.ts:skillNames quest-rewards.ts:quests quest-rewards.ts:buildQuests quest-rewards.ts:questIds
     recruitment.ts:gate regional.ts:postSite rescue.ts:mossSpot residents.ts:workerJobs
     rooms.ts:reed rooms.ts:specialists rooms.ts:contacts rooms.ts:hosts rooms.ts:stations

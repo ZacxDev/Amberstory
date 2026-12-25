@@ -1,5 +1,6 @@
 import { actions, type Action } from "./control-map";
 import "./touch-controls.css";
+import { secondaryButtons } from "./secondary-actions";
 
 const storeKey = "maple.touch.1";
 const initial = {
@@ -39,7 +40,7 @@ export function touchControls(
 ) {
   const pad = document.createElement("div");
   pad.id = "touch-pad";
-  const buttons = ["use", "pickup", "roll", "jump"] as const;
+  const buttons = ["use", "pickup"] as const;
   pad.innerHTML =
     '<div id="touch-stick" aria-label="Move"><i></i></div><div class="touch-actions">' +
     buttons
@@ -47,7 +48,7 @@ export function touchControls(
         (key) =>
           `<button data-touch-action="${key}" aria-label="${actions[key]}">${key === "use" ? "Use" : actions[key]}</button>`,
       )
-      .join("") +
+      .join("") + secondaryButtons(true) +
     "</div>";
   document.querySelector("#ui")!.append(pad);
   const stick = pad.querySelector<HTMLElement>("#touch-stick")!;
@@ -69,6 +70,7 @@ export function touchControls(
     document.body.classList.toggle("touch-mode", layout.enabled);
     pad.hidden = !layout.enabled;
     pad.classList.toggle("southpaw", layout.left);
+    document.body.classList.toggle("left-actions",layout.left);
     document.body.style.setProperty("--touch-size", layout.size + "px");
     document.body.style.setProperty("--touch-side", layout.inset + "px");
     document.body.style.setProperty("--touch-bottom", layout.bottom + "px");
@@ -104,7 +106,7 @@ export function touchControls(
       touchPanel();
   });
   pad.onpointerdown = (e) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || (e.target as HTMLElement).closest("button:disabled")) return;
     const button = (e.target as HTMLElement).closest<HTMLElement>(
       "[data-touch-action]",
     );

@@ -1,11 +1,10 @@
+import { command, tick, collect, continueHarvest } from "./route-input.ts";
 // Evidence is earned by real game commands. Never award quests directly here.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { command, tick, type World } from "../world.ts";
+import { type World } from "../world.ts";
 import { preset, type Scenario } from "../playtest.ts";
 import { questTargets, objective } from "../journal.ts";
-import { collect } from "../exchange-fixture.ts";
-import { continueHarvest } from "../tool-fixture.ts";
 import type { QuestId } from "../quest-rewards.ts";
 
 type Trace = {

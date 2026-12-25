@@ -11,6 +11,7 @@ import { validCondition } from "./tools.ts";
 import { kitRecipes, stockItemKey, type ArmoryItem } from "./armory.ts";
 import { validGear, type Gear } from "./gear.ts";
 import type { Condition } from "./equipment.ts";
+import { strongest, usableSpear } from "./throw-choice.ts";
 import type { Throwable } from "./weapons.ts";
 
 export type Thrown = Point & {
@@ -33,17 +34,61 @@ export type Thrown = Point & {
 export function followSpears(w: World) {
   for (const d of w.throws) {
     if (!d.quarry) continue;
-    const {group,index} = d.quarry;
-    const a = group==="wild" ? w.habitats.game[d.zone+"-"+index] :
-      group==="prey" ? w.prey[index] : w.boars[index];
-    if (!a || !a.hp || ("zone" in a && a.zone!==d.zone)) {
+    const { group, index } = d.quarry;
+    const a =
+      group === "wild"
+        ? w.habitats.game[d.zone + "-" + index]
+        : group === "prey"
+          ? w.prey[index]
+          : w.boars[index];
+    if (!a || !a.hp || ("zone" in a && a.zone !== d.zone)) {
       delete d.quarry;
-      d.from = {x:d.x,y:d.y};
+      d.from = { x: d.x, y: d.y };
       continue;
     }
-    d.x=a.x;
-    d.y=a.y;
+    d.x = a.x;
+    d.y = a.y;
   }
+}
+
+export function isPreferredThrow(p: Player, d: Thrown) {
+  return (
+    d.owner === p.id &&
+    d.resident === p.controlledCharacterId &&
+    p.preferredDrop === d.id
+  );
+}
+export function recoveryLabel(d: Thrown) {
+  const name =
+    d.gear?.name ??
+    (d.issued?.id === "woodenSpear"
+      ? "wooden spear"
+      : d.issued?.id === "ironSpear"
+        ? "iron spear"
+        : d.kind === "branch"
+          ? "stick"
+          : d.kind);
+  return "Recover " + name;
+}
+export function nearestRecovery(w: World, p: Player, reach = interactionReach) {
+  let best: Thrown | undefined;
+  for (const drop of w.throws) {
+    if (
+      drop.owner !== p.id ||
+      drop.zone !== p.zone ||
+      w.t < drop.at + 6 ||
+      drop.resident !== p.controlledCharacterId ||
+      dist(drop, p) > reach
+    )
+      continue;
+    if (
+      !best ||
+      (isPreferredThrow(p, drop) && !isPreferredThrow(p, best)) ||
+      (!isPreferredThrow(p, best) && dist(drop, p) < dist(best, p))
+    )
+      best = drop;
+  }
+  return best;
 }
 
 // Keep the item itself in the world. The flight and the recovery marker
@@ -54,6 +99,7 @@ export function recoverThrow(w: World, p: Player, id: number) {
   if (
     !d ||
     d.owner !== p.id ||
+    d.resident !== p.controlledCharacterId ||
     d.zone !== p.zone ||
     p.dead ||
     p.offline ||
@@ -61,19 +107,24 @@ export function recoverThrow(w: World, p: Player, id: number) {
     dist(d, p) > interactionReach
   )
     return false;
-  let message = "Recovered " + (d.kind === "branch" ? "stick" : d.kind);
+  const preferred = isPreferredThrow(p, d);
+  let message = recoveryLabel(d).replace("Recover ", "Recovered ");
+  let stored = false;
   if (d.issued) {
     const r = p.residents.find((r) => r.id === d.resident);
     if (r && d.slot && !r.kit[d.slot] && r.id === p.controlledCharacterId) {
       r.kit[d.slot] = d.issued;
     } else {
       p.armory.push(d.issued);
+      stored = true;
       message = "Spear returned to the armory";
     }
   } else if (
     d.kind === "spear" &&
     !p.equipped.spear &&
-    p.controlledCharacterId === d.resident
+    d.slot !== "backup" &&
+    (preferred || d.slot === "weapon") &&
+    usableSpear(p, d.tool, d.gear)
   ) {
     p.equipped.spear = "spear";
     p.toolCondition.spear = d.tool;
@@ -82,7 +133,7 @@ export function recoverThrow(w: World, p: Player, id: number) {
       (p.issued ??= {}).spear = "weapon";
       (p.issueKeys ??= {}).spear = d.stockUid;
     }
-  } else if (d.kind === "spear" && d.slot === "weapon") {
+  } else if (d.kind === "spear" && d.slot) {
     const stock = {
       id: "spear",
       amount: 1,
@@ -90,8 +141,14 @@ export function recoverThrow(w: World, p: Player, id: number) {
       tool: d.tool,
       stockUid: d.stockUid ?? "k-" + p.id + "-" + p.armorySerial++,
     } as const;
-    p.gearChest.push(stock);
-    message = "Spear returned to the armory";
+    const resident = p.residents.find((r) => r.id === d.resident);
+    if (d.slot === "backup" && resident && !resident.kit.backup)
+      resident.kit.backup = stock;
+    else {
+      p.gearChest.push(stock);
+      stored = true;
+      message = "Spear returned to the armory";
+    }
   } else {
     if (!roomFor(p, d.kind)) {
       note(w, p, "Pack full");
@@ -107,6 +164,23 @@ export function recoverThrow(w: World, p: Player, id: number) {
     else addStack(p, d.kind, 1);
   }
   w.throws.splice(i, 1);
+  if (preferred) {
+    p.preferredDrop = 0;
+    if (
+      !stored &&
+      (d.kind !== "spear" ||
+        (d.issued ? d.issued.hp > 0 : usableSpear(p, d.tool, d.gear)))
+    ) {
+      p.readyThrow = d.kind;
+      p.weaponMode = "ranged";
+    }
+  } else if (p.preferredDrop) {
+    const next = strongest(p);
+    if (next) {
+      p.readyThrow = next;
+      p.weaponMode = "ranged";
+    }
+  }
   note(w, p, message);
   return true;
 }
@@ -115,10 +189,22 @@ export function validThrows(
   w: World,
   instance?: (id: string, g: unknown, tool?: Condition) => boolean,
 ) {
+  if (!Array.isArray(w.throws)) return false;
   const ids = new Set(w.drops.map((d) => d.id));
   const issued = new Set<string>(),
     gear = new Set<string>();
   for (const p of w.players) {
+    const validPreference = (id: number | undefined, resident?: number) =>
+      !id ||
+      w.throws.some(
+        (d) => d && d.owner === p.id && d.resident === resident && d.id === id,
+      );
+    if (
+      !validPreference(p.preferredDrop, p.controlledCharacterId) ||
+      !validPreference(p.founder?.body?.preferredDrop) ||
+      p.residents.some((r) => !validPreference(r.body?.preferredDrop, r.id))
+    )
+      return false;
     for (const item of [
       ...p.armory,
       ...p.gearChest,
@@ -155,8 +241,11 @@ export function validThrows(
         !d.zone ||
         typeof d.zone !== "string" ||
         (d.quarry !== undefined
-          ? !d.quarry || d.kind !== "spear" || !Number.isSafeInteger(d.quarry.index) ||
-            d.quarry.index < 0 || !["wild","prey","boar"].includes(d.quarry.group)
+          ? !d.quarry ||
+            d.kind !== "spear" ||
+            !Number.isSafeInteger(d.quarry.index) ||
+            d.quarry.index < 0 ||
+            !["wild", "prey", "boar"].includes(d.quarry.group)
           : dist(d, d.from) > 320)
       )
         return false;
@@ -194,19 +283,16 @@ export function validThrows(
       }
       if (
         d.resident !== undefined &&
-        (!Number.isSafeInteger(d.resident) ||
-          d.resident < 0 ||
-          d.kind !== "spear")
+        (!Number.isSafeInteger(d.resident) || d.resident < 0)
       )
         return false;
-      if (d.slot !== undefined && (d.slot !== "weapon" || d.kind !== "spear"))
+      if (
+        d.slot !== undefined &&
+        ((d.slot !== "weapon" && d.slot !== "backup") || d.kind !== "spear")
+      )
         return false;
       if (d.stockUid !== undefined) {
-        if (
-          d.slot !== "weapon" ||
-          typeof d.stockUid !== "string" ||
-          issued.has(d.stockUid)
-        )
+        if (!d.slot || typeof d.stockUid !== "string" || issued.has(d.stockUid))
           return false;
         const n = Number(d.stockUid.split("-")[2]);
         if (

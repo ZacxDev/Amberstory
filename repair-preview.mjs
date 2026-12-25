@@ -27,7 +27,8 @@ try {
   );
   await page.goto("http://127.0.0.1:" + (process.env.PORT || 5173));
   const button = (op) => page.locator('[data-op="' + op + '"]').first();
-  await button("maintain:axe").click();
+  await button("toolWarning").click();
+  await page.locator('[data-tool-slot="axe"]').click();
   await button("repairTool:axe").click();
   const slot = page.locator('[data-tool-slot="axe"]');
   await button("closeGear").click();
@@ -44,7 +45,7 @@ try {
   await page.locator('[data-cell="0"]').dragTo(slot);
   await slot.getByText("200/200 · Reinforced").waitFor();
   await button("close").click();
-  assert.equal(await button("maintain:axe").count(), 0);
+  assert.equal(await button("toolWarning").count(), 0);
   assert.deepEqual(errors, []);
   const phone = await browser.newPage({
     viewport: { width: 390, height: 780 },
@@ -58,7 +59,8 @@ try {
   );
   await phone.goto(page.url());
   const tap = op => phone.locator(`[data-op="${op}"]:visible`).first().tap();
-  await tap("maintain:axe");
+  await tap("toolWarning");
+  await phone.locator('[data-tool-slot="axe"]').tap();
   const detail = phone.locator(".gear-inspect:visible");
   await detail.getByText(/Keep the handle/).waitFor();
   await detail.getByText(/Durability 125/).waitFor();

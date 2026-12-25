@@ -32,7 +32,7 @@ export const actions = {
   defense: "Defense",
   flip: "Flip",
   grid: "Placement grid",
-  settings: "Field guide",
+  settings: "Settings",
   playtest: "Playtest",
   cancel: "Back / cancel",
 };
@@ -65,11 +65,11 @@ const keyboard: Partial<Record<Action, string>> = {
   down: "S",
   left: "A",
   right: "D",
-  use: "Space",
-  toggleWeapon: "E",
+  use: "E",
+  toggleWeapon: "R",
   pickup: "F",
   roll: "Shift",
-  jump: "J",
+  jump: "Space",
   inventory: "I",
   map: "M",
   skills: "K",
@@ -116,12 +116,15 @@ const gamepad: Partial<Record<Action, string>> = {
   town: "D-pad ←",
   skills: "D-pad →",
 };
-export function defaults(): Bindings {
+export function defaults(classic = false): Bindings {
+  const primary = classic
+    ? { ...keyboard, use: "Space", jump: "J", toggleWeapon: "E" }
+    : keyboard;
   return Object.fromEntries(
     actionList.map((action) => [
       action,
       {
-        primary: keyboard[action] ?? "",
+        primary: primary[action] ?? "",
         secondary: arrows[action] ?? "",
         pad: gamepad[action] ?? "",
       },
@@ -136,17 +139,58 @@ export const validKey = (k: string) =>
   /^(?:[A-Z0-9]|Arrow(?:Up|Down|Left|Right)|Mouse[2345]|Space|Shift|Escape|F(?:[1-9]|1[012])|Home|End|PageUp|PageDown|Insert|Backspace|[.,;'/=\x60\-\[\]\\])$/.test(
     k,
   );
-export function conflict(map: Bindings, slot: Slot, key: string) {
+// Flip and switch weapon may share a key because placement and fighting are exclusive.
+function contextual(a: Action, b: Action) {
+  return (
+    (a === "flip" && b === "toggleWeapon") ||
+    (b === "flip" && a === "toggleWeapon")
+  );
+}
+export function bindingFor(
+  map: Bindings,
+  slot: Slot,
+  key: string,
+  placing = false,
+) {
+  if (
+    placing &&
+    key &&
+    (slot === "pad"
+      ? map.flip.pad === key
+      : map.flip.primary === key || map.flip.secondary === key)
+  )
+    return "flip";
+  return conflict(map, slot, key)?.action;
+}
+export function conflict(
+  map: Bindings,
+  slot: Slot,
+  key: string,
+  forAction?: Action,
+) {
   if (!key) return;
   for (const action of actionList)
     for (const at of slots) {
-      if ((at === "pad") === (slot === "pad") && map[action][at] === key)
+      if (
+        (!forAction || !contextual(action, forAction)) &&
+        (at === "pad") === (slot === "pad") &&
+        map[action][at] === key
+      )
         return { action, slot: at };
     }
 }
 export function assign(map: Bindings, action: Action, slot: Slot, key: string) {
-  const existing = conflict(map, slot, key);
-  if (existing) map[existing.action][existing.slot] = map[action][slot];
+  const old = map[action][slot];
+  if (key === old) return;
+  map[action][slot] = "";
+  const existing = conflict(map, slot, key, action);
+  if (existing) {
+    const replacement = conflict(map, slot, old, existing.action) ? "" : old;
+    map[existing.action][existing.slot] = replacement;
+    // Swapping away a shared shortcut moves both contextual actions together.
+    const also = conflict(map, slot, key, action);
+    if (also) map[also.action][also.slot] = replacement;
+  }
   map[action][slot] = key;
 }
 export function readBindings(raw: string | null) {
@@ -157,7 +201,7 @@ export function readBindings(raw: string | null) {
     if (!Number.isFinite(deadzone) || deadzone < 0.05 || deadzone > 0.6)
       return fallback;
     const next = defaults();
-    const used = new Set<string>();
+    const used = new Map<string, Action[]>();
     for (const action of actionList) {
       const row = map[action];
       if (!row) continue;
@@ -170,8 +214,9 @@ export function readBindings(raw: string | null) {
         )
           return fallback;
         const id = (slot === "pad" ? "pad" : "key") + value;
-        if (value && used.has(id)) return fallback;
-        used.add(id);
+        if (value && used.get(id)?.some((other) => !contextual(other, action)))
+          return fallback;
+        if (value) used.set(id, [...(used.get(id) ?? []), action]);
         next[action][slot] = value;
       }
     }
@@ -179,7 +224,11 @@ export function readBindings(raw: string | null) {
     for (const action of actionList)
       if (!map[action])
         for (const slot of slots) {
-          if (used.has((slot === "pad" ? "pad" : "key") + next[action][slot]))
+          if (
+            used
+              .get((slot === "pad" ? "pad" : "key") + next[action][slot])
+              ?.some((other) => !contextual(other, action))
+          )
             next[action][slot] = "";
         }
     return { map: next, deadzone: Number(deadzone) };

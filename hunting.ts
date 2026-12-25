@@ -16,7 +16,8 @@ import { leaveCarcass } from "./carcass.ts";
 import { dayTicks } from "./clock.ts";
 import { emit } from "./feedback.ts";
 import { onLand } from "./terrain.ts";
-import { awareness, hitPrey, isBuck, startle } from "./prey.ts";
+import { damageGame, type Hunted } from "./hunting-skill.ts";
+import { detected, hitPrey, isBuck, startle } from "./prey.ts";
 import { animalPoint, animalPresent, viewZone } from "./regional.ts";
 import {
   dist,
@@ -28,11 +29,11 @@ import {
   type Point,
 } from "./world.ts";
 
-export type WildState = Point & {
-  hp: number;
-  fleeUntil: number;
-  threat: Point;
-};
+export type WildState = Point &
+  Hunted & {
+    fleeUntil: number;
+    threat: Point;
+  };
 const wary = (id: Quarry) =>
   airborne(id) || ["squirrel", "chipmunk", "hare", "marmot"].includes(id);
 function alarm(w: World, p: Player, i: number, id: Quarry, at: Point) {
@@ -81,9 +82,6 @@ export function tickGame(w: World, connected?: Set<number>) {
       const idle = animalPoint(i, w.t, w, p.zone, true);
       let state = w.habitats.game[key];
       const at = state ?? idle;
-      const near = locals.reduce((best, q) =>
-        dist(q, at) < dist(best, at) ? q : best,
-      );
       const radius = wary(id)
         ? 142
         : id === "turtle"
@@ -91,14 +89,14 @@ export function tickGame(w: World, connected?: Set<number>) {
           : id === "goat"
             ? 88
             : 110;
-      if (dist(near, at) < awareness(near, w.t, radius))
-        state = alarm(w, near, i, id, at);
+      const near = detected(locals, at, w.t, radius);
+      if (near) state = alarm(w, near, i, id, at);
       if (!state) return;
       const escaping = state.fleeUntil > w.t;
       const target = escaping ? state.threat : idle;
       const gap = dist(state, target);
       if (!escaping && gap <= 3) {
-        if (state.hp === quarry[id]) delete w.habitats.game[key];
+        if (state.hp === quarry[id] && !state.hunt) delete w.habitats.game[key];
         else Object.assign(state, idle);
         return;
       }
@@ -217,18 +215,24 @@ export function huntAnimal(w: World, p: Player, key: string) {
   } else if (huntable(id)) {
     const mark = p.zone + "-" + i;
     const wild = w.habitats.game[mark];
-    remaining = Math.max(0, wild.hp - damage);
-    if (remaining) wild.hp = remaining;
-    else {
+    damageGame(w, p, wild, id, damage);
+    remaining = wild.hp;
+    if (!remaining) {
       delete w.habitats.game[mark];
       w.habitats.due[mark] = w.t + dayTicks;
       leaveCarcass(w, p, at, id);
     }
   }
   const projectile = w.throws.at(-1);
-  if (remaining && ranged && p.action==="throw" && projectile?.kind==="spear" &&
-      projectile.owner===p.id && projectile.at===w.t)
-    projectile.quarry={group:prey?"prey":"wild",index:i};
+  if (
+    remaining &&
+    ranged &&
+    p.action === "throw" &&
+    projectile?.kind === "spear" &&
+    projectile.owner === p.id &&
+    projectile.at === w.t
+  )
+    projectile.quarry = { group: prey ? "prey" : "wild", index: i };
   emit(w, {
     type: "combat",
     player: p.id,
@@ -237,7 +241,7 @@ export function huntAnimal(w: World, p: Player, key: string) {
     y: at.y,
     zone: p.zone,
     final: !remaining,
-    damage: Math.min(damage, prior),
+    damage: prior - remaining,
   });
   if (!remaining) note(w, p, "Press F nearby to process");
 }

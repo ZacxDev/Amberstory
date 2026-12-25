@@ -11,6 +11,15 @@ const enabled = {
   music: localStorage.getItem("maple.music") !== "off",
   effects: localStorage.getItem("maple.effects") !== "off",
 };
+export function volume(k: Channel) {
+  const n=Number(localStorage.getItem("maple.volume."+k) ?? 100);
+  return Number.isFinite(n) ? Math.min(100,Math.max(0,n)) : 100;
+}
+export function setVolume(k: Channel, level: number) {
+  if(!Number.isFinite(level))return;
+  localStorage.setItem("maple.volume."+k,String(Math.min(100,Math.max(0,level))));
+  mixer?.mix(k);
+}
 export function audioLabel(k: Channel) {
   return (
     (enabled[k] ? "Mute " : "Enable ") +
@@ -80,7 +89,7 @@ export function toggleAudio(k: Channel) {
   mixer?.mix(k);
 }
 const fieldEffects = [
-  "hide", "cord", "cut", "roast", "pelt", "tuft", "pluck", "slice", "bone", "antler", "feather", "blade",
+  "fall", "hide", "cord", "cut", "roast", "pelt", "tuft", "pluck", "slice", "bone", "antler", "feather", "blade",
 ] as const;
 type FieldEffect = typeof fieldEffects[number];
 export const fieldSound = (key:FieldEffect, knife = false, stroke = 0) => mixer?.field(key, knife, stroke);
@@ -175,7 +184,7 @@ function createMixer() {
     };
   }
   function mix(k: Channel) {
-    buses[k].gain.setTargetAtTime(enabled[k] ? 1 : 0, ctx.currentTime, 0.035);
+    buses[k].gain.setTargetAtTime(enabled[k] ? volume(k) / 100 : 0, ctx.currentTime, 0.035);
   }
   for (const k of ["music", "effects"] as const) {
     buses[k].gain.value = 0;
@@ -380,6 +389,20 @@ function createMixer() {
         });
       }
     } else if (e.type === "craft") {
+      if(e.item==="arrow"||e.item==="fletching"||e.item==="arrowShaft"||e.item==="arrowPoint"){
+        // Dry feather brush, a cord pull and the clack of a finished bundle.
+        if(e.item!=="arrowPoint"){
+          noise(t,4700*pitch,.115,.044);
+          noise(t+.066,2350*pitch,.076,.038);
+        }
+        if(e.item==="arrowPoint"||e.item==="arrowShaft")hit(1230*pitch,520,.041,.037,.022);
+        if(e.item==="arrow")hit(315*pitch,560,.095,.036,.085);
+        if(e.final)for(const [i,f] of [710,510,880,440].entries()){
+          hit(f*pitch,f*.56,.055,.049,.11+i*.039);
+          noise(t+.11+i*.039,1540,.033,.035);
+        }
+        return;
+      }
       if (e.item === "food" && !e.final) return field("roast");
       if (e.final) {
         [523, 659, 784, 1047].forEach((f, i) =>

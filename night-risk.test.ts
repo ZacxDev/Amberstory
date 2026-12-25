@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { dayTicks, daylightTicks, hourTicks } from "./clock.ts";
 import { joinTown } from "./multiplayer.ts";
-import { lightCoverage } from "./lighting.ts";
+import { lightCoverage,spawnPressure } from "./lighting.ts";
 import { nightCapacity, nightTick, nocturnal } from "./night.ts";
 import { nightRisk, riskBand } from "./night-risk.ts";
 import { preset, decodeRun, encodeRun } from "./playtest.ts";
@@ -120,7 +120,7 @@ test("Strong towns keep opening-night protections, then unlock more simultaneous
     assert.equal(nightCapacity(w, zone), nightCapacity(baseline, zone));
 });
 
-test("Light coverage reduces dusk arrivals in proportion to dark ground, without rerolling the world seed", () => {
+test("Light coverage reduces dusk arrivals by pressure band, without rerolling the world seed", () => {
   const w = world(39, true),
     p = w.players[0],
     seed = w.seed;
@@ -141,7 +141,9 @@ test("Light coverage reduces dusk arrivals in proportion to dark ground, without
     nightTick(w);
     arrivals += intruders(w).length;
   }
-  assert.equal(arrivals, 100 - coverage);
+  assert.equal(coverage,30);
+  assert.equal(arrivals, 70);
+  assert.equal(arrivals,spawnPressure(coverage));
   assert.equal(w.seed, seed);
 });
 

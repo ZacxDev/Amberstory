@@ -69,7 +69,7 @@ page.on("pageerror", (e) => {
 const item = (i) => page.locator('.cell[data-cell="' + i + '"]');
 const control = (op) => page.locator('[data-op="' + op + '"]').first();
 const click = (op) => control(op).click();
-// Advance the game's own simulation while Space is held, including work
+// Advance the game's own simulation while E is held, including work
 // rates, payments and tray delivery even on slow software-rendered frames.
 const advanceWork = (ticks) =>
   page.evaluate((n) => {
@@ -147,14 +147,14 @@ try {
   await click("closeGear");
   await click("workshop");
   await click("saw");
-  await page.keyboard.down("Space");
+  await page.keyboard.down("e");
   await advanceWork(100);
   await page
     .locator('[data-side="other"][data-item="plank"]')
     .first()
     .click({ modifiers: ["Shift"], timeout: 60000 });
   assert.equal((await state()).plank, 2);
-  await page.keyboard.up("Space");
+  await page.keyboard.up("e");
   await work(3).click();
   await click("putWork");
   const tray = page.locator("[data-service-item]");
@@ -273,26 +273,26 @@ try {
   assert.equal(await control("craftGear:gauntlets").count(), 0);
   await page.setViewportSize({ width: 1360, height: 800 });
   await click("craftGear:mail");
-  await page.keyboard.down("Space");
+  await page.keyboard.down("e");
   await page.locator(".work-meter").waitFor();
   await page.screenshot({ path: "/tmp/forge-craft.png" });
   await advanceWork(270);
   await page
     .locator(".station-output [data-item=mail]")
     .waitFor({ timeout: 60000 });
-  await page.keyboard.up("Space");
+  await page.keyboard.up("e");
   await page
     .locator("[data-side=other][data-item=mail]")
     .click({ modifiers: ["Shift"] });
   // Blue ore parts are worked at the forge, and land in its tray.
   await click("craftPart:ironPoint");
-  await page.keyboard.down("Space");
+  await page.keyboard.down("e");
   await page.locator(".work-meter").waitFor();
   await advanceWork(270);
   await page
     .locator(".station-output [data-item=ironPoint]")
     .waitFor({ timeout: 60000 });
-  await page.keyboard.up("Space");
+  await page.keyboard.up("e");
   await page.screenshot({ path: "/tmp/forge-iron-point.png" });
   await click("close");
   await page.waitForFunction(
@@ -311,13 +311,13 @@ try {
   await click("practice");
   await page.screenshot({ path: "/tmp/gear-lesson.png" });
   await click("craftPart:binding");
-  await page.keyboard.down("Space");
+  await page.keyboard.down("e");
   await page.locator('.work-meter[data-motion="spin"]').waitFor();
   await advanceWork(100);
   await page
     .locator(".station-output [data-item=binding]")
     .waitFor({ timeout: 60000 });
-  await page.keyboard.up("Space");
+  await page.keyboard.up("e");
   await page
     .locator("[data-side=other][data-item=binding]")
     .click({ modifiers: ["Shift"] });

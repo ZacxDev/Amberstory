@@ -1,3 +1,4 @@
+import { command, tick, collect } from "./route-input.ts";
 import { handoff } from "./delegator.ts";
 import { lots } from "../market.ts";
 import { invitation } from "../recruitment.ts";
@@ -7,13 +8,13 @@ import { exerciseDiplomacy } from "./diplomacy.ts";
 import { pioneer } from "./pioneer.ts";
 import { animals, dens, provinces } from "../field-data.ts";
 import { unattended } from "./town-study.ts";
-import { collect } from "../exchange-fixture.ts";
 import { preset } from "../playtest.ts";
-import { command, tick, plans, type World, type Kind } from "../world.ts";
+import { plans, type World, type Kind } from "../world.ts";
 import { objective } from "../journal.ts";
 import { regions, region, trails } from "../geography.ts";
 import { questIds } from "../quest-rewards.ts";
 import { opening, gatherResin } from "./journeys.ts";
+import { mossSpot } from "../rescue.ts";
 import { tanTicks } from "../tanning.ts";
 
 export type CampaignCheck = {
@@ -27,10 +28,12 @@ export type Policy = {
   tour: boolean;
   diplomacy: "rivalry" | "trade" | "neutral";
   challenge: boolean;
+  rescue?: "beforeTower" | "afterTower";
   budget?: boolean;
   delegate?: boolean;
 };
 export const traditional: Policy = {
+  rescue:"afterTower",
   tour: true,
   diplomacy: "rivalry",
   challenge: true,
@@ -55,6 +58,27 @@ export function route(
   wait(3500, () => p.defenses > before);
   if (p.defenses === before)
     throw Error("Repel another raid after making a bronze axe");
+}
+
+// Approach by trail, fight using the ordinary interaction and claim the actual
+// rescue gift. Leave no artificial HP, ammo or quest flags in a checkpoint.
+function rescueMoss(w:World,built:Set<Kind>){
+  const p=w.players[0], {travel,go,wait}=pioneer(w,built);
+  travel("Outskirts");
+  go("",mossSpot);
+  for(let i=0;i<1600 && p.rescue.phase!=="saved";i++){
+    if(p.dead || p.controlledCharacterId!==undefined)throw Error("Fell while protecting Moss");
+    if(p.rescue.phase==="fighting")command(w,p,{op:"use"});
+    tick(w);
+  }
+  if (p.rescue.phase!=="saved")throw Error("Complete both Moss waves");
+  if(p.tutorial.bowPending || p.tutorial.arrowsPending)command(w,p,{op:"claimGift"});
+  const bow=p.bag.findIndex(s=>s?.id==="bow");
+  if(bow<0 || p.arrow<20)throw Error("Claim Moss’s bow and arrows");
+  command(w,p,{op:"equip",key:"bow",i:bow});
+  if(!p.equipped.ranged || !("equip_bow" in p.questHistory))throw Error("Equip Moss’s bow");
+  wait(60,()=>p.cool<=w.t);
+  travel("town");
 }
 export function beforeBronze(
   w: World,
@@ -97,7 +121,7 @@ export function beforeBronze(
   }
   command(w, p, { op: "pickup" });
   command(w,p,{op:"processCarcass",key:"hide",i:p.activeCarcass});
-  wait(60, () => p.hide >= 2);
+  wait(160, () => !w.drops.some(d => d.id === p.activeCarcass && "processing" in d && d.processing === "hide"));
   if (p.hide < 2) throw Error("Collect hides");
   go("rack", { x: 0, y: -80 });
   for (let i = 0; i < 2; i++) {
@@ -151,6 +175,8 @@ export function beforeBronze(
       "Deepwood",
       "Ridge",
       "Crossroads",
+      "Outskirts",
+      "Home",
       "Willowfen",
       "Home",
     ]) {
@@ -211,7 +237,7 @@ export function campaign() {
       " ticks. " +
       (stop
         ? "Script stopped at " + stop + ". " + p.notice
-        : "Route visits all six regions, builds a wall, crate and tower, then repels another raid after collecting a bronze axe.") +
+        : "Route visits all six regions, builds a wall, crate and tower, then repels another raid after collecting a bronze axe. Rescue Moss and equip the bow.") +
       " Next objective: " +
       next +
       ".",
@@ -440,7 +466,7 @@ function develop(w: World, built: Set<Kind>, policy: Policy) {
   }
   command(w, p, { op: "pickup" });
   command(w,p,{op:"processCarcass",key:"hide",i:p.activeCarcass});
-  wait(60);
+  wait(160, () => !w.drops.some(d => d.id === p.activeCarcass && "processing" in d && d.processing === "hide"));
   go(
     "rack",
     p.buildings.find((b) => b.kind === "rack")!,
@@ -480,7 +506,17 @@ function develop(w: World, built: Set<Kind>, policy: Policy) {
   travel("town");
   command(w, p, { op: "job", key: "guard", i: p.residents[1].id });
   wait(700, () => !!p.questHistory.patrol);
+  if (policy.rescue === "beforeTower") rescueMoss(w,built);
   build("tower");
+  if (policy.rescue === "afterTower") {
+    // Refill from town food after the quarry trip, before the rescue.
+    while(p.hp<100 && p.food+p.storage.food>=4){
+      const prior=p.hp;
+      command(w,p,{op:"eat"});
+      if(p.hp===prior)break;
+    }
+    rescueMoss(w,built);
+  }
   if (!p.wallHP || !built.has("crate") || !built.has("tower"))
     throw Error("Prepare wall, crate and tower before metallurgy");
   if (policy.challenge) {

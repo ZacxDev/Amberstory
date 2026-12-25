@@ -31,15 +31,14 @@ export type CampCraft = keyof typeof campRecipes;
 export const isCampCraft = (key: string): key is CampCraft =>
   key === "food" || key === "huntingKnife";
 export const hasHuntingKnife = (p: Player) => p.huntingKnife > 0;
-export function wearHuntingKnife(p: Player) {
-  if (hasHuntingKnife(p)) p.huntingKnife--;
+export function wearHuntingKnife(p: Player, amount = 1) {
+  if (hasHuntingKnife(p)) p.huntingKnife = Math.max(0, p.huntingKnife - amount);
 }
 export function cookingFire(p: Player) {
   return (
-    p.zone === p.name &&
     p.lighting.fixtures.find(
       (f) =>
-        f.kind === "campfire" && dist(p, f) < interactionReach && lampOn(p, f),
+        (f.zone ?? p.name) === p.zone && f.kind === "campfire" && dist(p, f) < interactionReach && lampOn(p, f),
     )
   );
 }
@@ -47,11 +46,11 @@ export function campReason(p: Player, key: CampCraft) {
   if (key === "huntingKnife" && p.huntingKnife > 0)
     return "Use the knife in your pack first";
   if (key === "food" && !cookingFire(p)) {
-    const fires = p.lighting.fixtures.filter((f) => f.kind === "campfire");
+    const fires = p.lighting.fixtures.filter((f) => (f.zone ?? p.name) === p.zone && f.kind === "campfire");
     if (!fires.length) return "Place a campfire in Build → Lighting";
     if (!fires.some((f) => lampOn(p, f)))
       return "Refuel a campfire in Lighting";
-    return "Move next to a fueled campfire at home";
+    return "Move next to a fueled campfire";
   }
   const { cost, amount } = campRecipes[key];
   for (const [id, n] of Object.entries(cost))

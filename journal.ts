@@ -1,3 +1,5 @@
+import {arrowKeys} from "./workshop-parts.ts";
+import {rescueProgress} from "./rescue.ts";
 import { regions, route as trailRoute, nextExit, valley } from "./geography.ts";
 import { resinAvailable, resinPrompt } from "./pine-resin.ts";
 import { cords, componentRecipes, isComponent, toolHeads,toolNames,fromFlake,recovered } from "./axe-model.ts";
@@ -548,7 +550,7 @@ export function looseDirection(
   const next = dest[1];
   return {
     tip: loose[kind].away[0] + valley[next].name + loose[kind].away[1],
-    hint: nextExit(p.zone, next) as QuestHint,
+    hint: nextExit(p.zone, next,w) as QuestHint,
     gather: [],
   };
 }
@@ -563,7 +565,7 @@ export function objective(
   const home = () =>
     goal(
       "Return to your clearing",
-      "Use Return home to continue building your town.",
+      "Choose Return home to mark the walking route to your clearing.",
       "house",
       [step("Return home")],
       { action: "home" },
@@ -1470,15 +1472,15 @@ export function objective(
         return goal(
           "Rescue Moss",
           fighting
-            ? "Stay near Moss and hold Space to fight the wolf and slime."
-            : "Go to the northwest Maplewilds. Help Moss fight off a wave to learn archery.",
+            ? "Hold Interact near Moss for covering fire. Leaving the Maplewilds resets the fight."
+            : "Go to the northwest Maplewilds. Help Moss survive two waves to learn archery.",
           "npc8",
           [
             step("Find Moss", Number(fighting)),
             step(
-              "Defeat the wave",
-              fighting ? 2 - p.rescue.enemies.length : 0,
-              2,
+              "Defeat both waves",
+              rescueProgress(p),
+              5,
             ),
           ],
           { reward: "rescue", hint: "rescue", action: fighting ? "" : "map" },
@@ -1526,14 +1528,13 @@ export function objective(
       if (!("arrowCraft" in q) || (!p.arrow && !("volley" in q) && !p.arrows))
         return goal(
           "Craft ten arrows",
-          "Open Character and craft 10 arrows at home. Gather fiber from grass.",
+          "Visit the Carpenter’s Bench. Make and collect shafts, points and fletching, then assemble ten arrows.",
           "kit-arrows",
-          [...supplies({ wood: 1, fiber: 1 }), step("Craft a batch")],
+          [...arrowKeys.map(k=>step(({arrowShaft:"Shafts",arrowPoint:"Flint points",fletching:"Fletching",fiber:"Fiber",treeResin:"Pine resin"})[k],stock(k))), step("Assemble a batch")],
           {
-            hint: "inventory",
-            action: "inventory",
+            hint: "bench",
+            action: "arrowRecipe",
             reward: "arrowCraft",
-            gather: ["wood", "fiber"],
           },
         );
       if (!("volley" in q))
@@ -1564,7 +1565,7 @@ export function objective(
         "Train a fletcher",
         "Assign " +
           fletcher.name +
-          " as Fletcher in Town. Keep wood and fiber in storage for future batches.",
+          " as Fletcher in Town. Store shafts, flint points, fletching, fiber and resin for future batches.",
         "kit-fletcherKnife",
         [step("Assign Fletcher")],
         { hint: "assign-fletcher", action: "town", reward: "fletcher" },

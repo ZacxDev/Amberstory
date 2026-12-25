@@ -46,6 +46,7 @@ for (const start of ["haft", "leatherworks", "fresh"] as const) {
                 for(let t=0;t<85 && p.craft;t++)tick(w);
               }
               command(w,p,{op:"serviceTool",key:"hammer:"+piece.id});
+              for (let n = 0; n < 40; n++) tick(w);
               assert.ok(piece.id==="wood" ? p.toolCondition.hammer!.parts!.handle.hp : p.toolCondition.hammer!.parts![piece.id==="hammerHead"?"head":"cord"].hp,p.notice);
             }
           }

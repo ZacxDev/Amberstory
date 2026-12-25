@@ -68,7 +68,7 @@ export function outputSite(p: Player, id: CraftItem) {
 export function outputReason(p: Player, id: CraftItem) {
   const site = outputSite(p, id);
   if (!site) return "Visit the workstation";
-  if (id !== "arrow" && id !== "bow" && !atStation(p, site))
+  if (id !== "bow" && !atStation(p, site))
     return "Return to this workstation";
   return site.finished?.filter(Boolean).length === outputSlots
     ? "Collect finished items to free a workstation slot"

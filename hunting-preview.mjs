@@ -45,7 +45,7 @@ try {
     await advance();
     const spear = name === "spear-hunt";
     if (spear) {
-      await page.keyboard.press("e");
+      await page.keyboard.press("r");
       assert.equal((await advance()).players[0].weaponMode, "ranged");
     }
     const x = 620 + (spear ? 180 : 190),

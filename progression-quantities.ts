@@ -29,7 +29,7 @@ import { contacts, hostSpot } from "./rooms.ts";
 import { openContainer } from "./storage.ts";
 import { tanTicks } from "./tanning.ts";
 import { withTools } from "./tool-fixture.ts";
-import { handYield, requiredTool, tickCraft, toolError } from "./tools.ts";
+import { handYield, requiredTool, tickCraft, tickService, toolError } from "./tools.ts";
 import { mossCamp, mossReason, rescueVictory } from "./tutorial.ts";
 import { rescueUnlocked } from "./unlocks.ts";
 import { isWorks } from "./works.ts";
@@ -128,6 +128,7 @@ export function walker(w: World) {
     for (let i = 0; i < limit && !done(); i++) {
       w.t++;
       p.cool = p.anim = 0;
+      tickService(w, p);
       tickCraft(w, p);
       tickIndustry(w, p);
     }
@@ -309,6 +310,7 @@ export function walker(w: World) {
       if (!hp) {
         want({ [id]: 1 });
         act({ op: "serviceTool", key: tool + ":" + id });
+        work(80, () => !p.toolCondition[tool]?.service, "fit " + id);
       }
     depth--;
     mending.delete(tool);

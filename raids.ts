@@ -199,7 +199,7 @@ function overrun(w: World, p: Player, b: Site) {
   p.gold -= gold;
   let stolen = 0;
   for (const k of materials) {
-    const n = Math.ceil(p.storage[k] * 0.35);
+    const n = Math.min(p.storage[k], Math.ceil(p.storage[k] * 0.35));
     stolen += n;
     p.storage[k] -= n;
   }

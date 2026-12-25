@@ -25,6 +25,16 @@ The full campaign requires all of the following in one world.
 
 [Supply analysis](health.ts) starts with mapped yields and rewards. A recipe becomes available when every input has a source. Its output becomes another source. Repeat until no more products can be reached. Repeat separately without each external material to measure dependencies. This checks alternative producers and cycles. It assumes unlimited quantities, station access and unlocked rewards. A graph path alone cannot establish campaign completion.
 
+## Playable milestones
+
+Run `npm run checkpoints` to record the Traditional route and verify the continuation from each save. Production builds do this automatically. The [generator](checkpoints.mjs) writes a versioned index and the distinct paused saves to `dist/campaign/`. F8 fetches only the selected save and starts it at normal speed. A named checkpoint still loads paused. Restart checks the source hash to avoid replaying a different revision silently.
+
+[Recorded actions](route-input.ts) let the [tests](checkpoints.test.ts) compare resumed gameplay with the uninterrupted route. The comparison includes time, inventory, equipment, skill XP, settlement milestones and quest history. The low-binding branch deliberately takes the last swings before repairing the axe. It must still support the next workshop. These are replay checks for the demonstrated route. They make no claim about unvisited quests or arbitrary player choices.
+
+## Food and field dressing
+
+[The food study](simulation.ts) compares a single worker’s first minute of foraging or farming with the time to dress the meat and roast it from one animal in each size class. The campfire is already lit. The reported hunting rates exclude finding, fighting and transporting game. Treat these as limits on processing capacity. They cannot establish long-term food sustainability.
+
 ## Running and comparing
 
 - Run `npm run atlas:health` to regenerate a report and inspect the campaign requirements. A confirmed failure exits 1. If there is no failure but campaign goals remain unresolved, it exits 2. A verified campaign with no failed checks exits 0. See `atlas-output/health.json` for individual results.

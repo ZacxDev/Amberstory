@@ -1,3 +1,4 @@
+import { activePost } from "./regional-defense.ts";
 import { fieldWeapon } from "./companion-combat.ts";
 import { kitStats, wearKit } from "./armory.ts";
 import { homeRange } from "./regional.ts";
@@ -63,7 +64,7 @@ export function validEscort(p: Player, r: Resident, tick: number) {
 
 // Wilderness paths share the same exits as players. Keep the eastern
 // branch on the dirt track through the Outskirts before heading west.
-export function walkHome(p: Player, r: Resident) {
+export function walkHome(p: Player, r: Resident,w?:World) {
   const trip = r.escort!;
   r.status = r.hp ? "Walking home" : "Needs revival";
   if (!r.hp) return;
@@ -81,7 +82,7 @@ export function walkHome(p: Player, r: Resident) {
     return;
   }
   const outskirts = trip.zone === "Outskirts";
-  const next = nextExit(trip.zone, p.name)!;
+  const next = nextExit(trip.zone, p.name,w)!;
   const trail = exits[trip.zone].find((d) => d.kind === next)!;
   const goal = outskirts && r.x > 4 ? { x: 0, y: 0 } : trail;
   if (!approach(p, r, goal, 1) || goal !== trail) return;
@@ -133,11 +134,13 @@ export function attackEscort(
   let target: EscortTarget | undefined;
   let nearest = Infinity;
   for (const owner of w.players) {
-    if (owner.offline || owner.bot || (connected && !connected.has(owner.id)))
+    if (!owner.offline && !owner.bot && connected && !connected.has(owner.id))
       continue;
     for (const r of workCrew(owner)) {
       if (
         (interceptor && interceptor !== r) ||
+        (owner.bot && !r.assignment) ||
+        (owner.offline && !activePost(w,owner,r)) ||
         !r.escort ||
         r.escort.zone !== m.zone ||
         !r.hp ||
@@ -163,9 +166,9 @@ export function attackEscort(
         x: r.x,
         y: r.y,
         hit(damage) {
-          const armor = r.companion ? kitStats(r).armor : 0;
+          const armor = r.companion || r.assignment ? kitStats(r).armor : 0;
           const loss = Math.min(r.hp, Math.max(1, damage - armor));
-          if (r.companion) wearKit(r, "armor");
+          if (r.companion || r.assignment) wearKit(r, "armor");
           r.hp -= loss;
           emit(w, {
             type: "hurt",

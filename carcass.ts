@@ -1,3 +1,4 @@
+import { processingSpeedBonus, processingYieldChance } from "./progression.ts";
 import { working } from "./activity.ts";
 import { hasHuntingKnife, wearHuntingKnife } from "./camp-cooking.ts";
 import { emit } from "./feedback.ts";
@@ -45,6 +46,42 @@ const birds = new Set<Species>([
   "eagle",
 ]);
 const largeGame = new Set<Species>(["boar", "goat", "deer", "buck"]);
+export const sizeProfiles = {
+  tiny: { meat: [1, 1], time: 0.4, wear: 0.25, xp: 2, bones: 1 },
+  small: { meat: [1, 2], time: 0.65, wear: 0.5, xp: 3, bones: 1 },
+  medium: { meat: [2, 3], time: 1, wear: 1, xp: 4, bones: 1 },
+  large: { meat: [3, 5], time: 1.4, wear: 1.5, xp: 5, bones: 2 },
+  "very large": { meat: [5, 8], time: 1.8, wear: 2, xp: 6, bones: 3 },
+} as const;
+// Resting widths follow the live silhouette, with legs tucked and wings folded.
+// The painted bodies have different aspect ratios from their standing poses.
+export const gameBodies = {
+  squirrel: ["tiny", 34],
+  chipmunk: ["tiny", 31],
+  bluebird: ["tiny", 29],
+  frog: ["tiny", 29],
+  rabbit: ["small", 34],
+  hare: ["small", 35],
+  pigeon: ["small", 35],
+  turtle: ["small", 46],
+  duck: ["small", 40],
+  muskrat: ["small", 47],
+  marmot: ["small", 39],
+  fox: ["medium", 59],
+  otter: ["medium", 52],
+  owl: ["medium", 45],
+  heron: ["medium", 58],
+  eagle: ["medium", 65],
+  boar: ["large", 62],
+  goat: ["large", 69],
+  deer: ["very large", 68],
+  buck: ["very large", 62],
+} as const satisfies Record<
+  Species,
+  readonly [keyof typeof sizeProfiles, number]
+>;
+export const profileFor = (species: Species) =>
+  sizeProfiles[gameBodies[species][0]];
 const durations = {
   hide: 60,
   rawSinew: 40,
@@ -61,6 +98,9 @@ export type Portion = {
   ticks: number;
   elapsed: number;
   done: boolean;
+  // Freeze bonus eligibility at the first attempt. The active worker still
+  // determines speed and receives the XP when the portion is collected.
+  processingXP?: number;
 };
 export type Carcass = Drop & {
   kind: "hide" | "rawMeat";
@@ -72,11 +112,12 @@ export type Carcass = Drop & {
 export function isCarcass(d: Drop): d is Carcass {
   return "carcass" in d && d.carcass === true;
 }
-function parts(species: Species, meat: number, hides = 2) {
+function parts(species: Species, meat: number, hides = 2, legacy = false) {
+  const size = profileFor(species);
   const part = (key: Portion["key"], amount: number): Portion => ({
     key,
     amount,
-    ticks: durations[key],
+    ticks: durations[key] * (legacy ? 1 : size.time),
     elapsed: 0,
     done: false,
   });
@@ -90,7 +131,7 @@ function parts(species: Species, meat: number, hides = 2) {
   }
   portions.push(
     part("rawMeat", meat),
-    part("bone", largeGame.has(species) ? 2 : 1),
+    part("bone", legacy ? (largeGame.has(species) ? 2 : 1) : size.bones),
   );
   if (species === "buck") portions.push(part("antler", 1));
   return portions;
@@ -99,7 +140,8 @@ export function leaveCarcass(w: World, p: Player, at: Point, species: Species) {
   const id = w.nextDrop++;
   // Roll once per animal without consuming the gear or harvesting RNG streams.
   const roll = (Math.imul(w.terrain.seed ^ id, 0x9e3779b1) >>> 0) / 4294967296;
-  const meat = (largeGame.has(species) ? 2 : 1) + Number(roll < 0.3);
+  const [min, max] = profileFor(species).meat;
+  const meat = min + Math.floor(roll * (max - min + 1));
   const kind = species === "boar" ? "hide" : "rawMeat";
   const drop: Carcass = {
     x: at.x,
@@ -111,6 +153,7 @@ export function leaveCarcass(w: World, p: Player, at: Point, species: Species) {
     source: kind,
     amount: species === "boar" ? 2 : meat,
     carcass: true,
+    fallenAt: w.t,
     species,
     portions: parts(species, meat),
   };
@@ -130,18 +173,38 @@ export function restoreCarcasses(w: World) {
       [1, 2].includes(d.amount)
     ) {
       d.species = "boar";
-      d.portions = parts("boar", 2, d.amount);
+      d.portions = parts("boar", 2, d.amount, true);
     }
     delete d.processing;
-    const large = largeGame.has(d.species);
+    if (
+      typeof d.species !== "string" ||
+      !Object.hasOwn(speciesNames, d.species)
+    )
+      throw Error("Invalid carcass species");
+    // Before size-based processing, a carcass had no timestamp. Preserve its
+    // original work clocks and already-rolled rewards through every reload.
+    const legacy = d.fallenAt === undefined;
+    if (
+      !legacy &&
+      (!Number.isSafeInteger(d.fallenAt) ||
+        d.fallenAt! < 0 ||
+        d.fallenAt! > w.t)
+    )
+      throw Error("Invalid carcass age");
+    const oldMin = largeGame.has(d.species) ? 2 : 1;
+    const [min, max] = legacy
+      ? [oldMin, oldMin + 1]
+      : profileFor(d.species).meat;
     const expected = parts(
       d.species,
-      large ? 2 : 1,
+      min,
       d.kind === "hide" ? d.amount : 2,
+      legacy,
     );
     // Original carcasses ended with meat. Append bone once without replaying
     // work or reviving an already depleted, invalid drop.
     if (
+      legacy &&
       ["boar", "fox", "muskrat", "hare", "goat"].includes(d.species) &&
       Array.isArray(d.portions) &&
       d.portions.length === expected.length - 1 &&
@@ -150,13 +213,12 @@ export function restoreCarcasses(w: World) {
       d.portions.push(expected.at(-1)!);
     }
     if (
-      typeof d.species !== "string" ||
-      !Object.hasOwn(speciesNames, d.species) ||
       d.kind !== (d.species === "boar" ? "hide" : "rawMeat") ||
       d.source !== d.kind ||
       !Number.isInteger(d.amount) ||
-      d.amount < 1 ||
-      d.amount > 2 + Number(large && d.kind === "rawMeat") ||
+      (d.kind === "hide"
+        ? d.amount !== 2 && !(legacy && d.amount === 1)
+        : d.amount < min || d.amount > max) ||
       !Array.isArray(d.portions) ||
       d.portions.length !== expected.length ||
       d.portions.every((part) => part.done) ||
@@ -166,13 +228,17 @@ export function restoreCarcasses(w: World) {
           !step ||
           step.key !== key ||
           step.ticks !== ticks ||
-          !Number.isInteger(step.elapsed) ||
+          (step.processingXP !== undefined &&
+            (!Number.isSafeInteger(step.processingXP) ||
+              step.processingXP < 0)) ||
+          !Number.isFinite(step.elapsed) ||
+          Math.round(step.elapsed * 1000) / 1000 !== step.elapsed ||
           step.elapsed < 0 ||
           step.elapsed > ticks ||
           step.done !== (step.elapsed === ticks) ||
           !Number.isInteger(step.amount) ||
           step.amount < amount ||
-          step.amount > amount + Number(key === "rawMeat") ||
+          step.amount > (key === "rawMeat" ? max : amount) ||
           (d.kind === "rawMeat" &&
             key === "rawMeat" &&
             step.amount !== d.amount)
@@ -195,10 +261,44 @@ export function nearbyCarcass(w: World, p: Player) {
   )
     return d;
 }
-export function processingReason(p: Player, part: Portion) {
+
+export function processingRate(p: Player) {
+  return (
+    (hasHuntingKnife(p) ? 2 : 1) *
+    (1 + processingSpeedBonus(p.skills.processing))
+  );
+}
+export function portionChance(p: Player, part: Portion) {
+  return part.key === "antler"
+    ? 0
+    : processingYieldChance(
+        part.processingXP ?? (part.done ? 0 : p.skills.processing),
+      );
+}
+// A separate deterministic sample per physical drop and portion. No gameplay
+// RNG is advanced when checking capacity, resuming or painting the panel.
+export function portionYield(w: World, p: Player, d: Carcass, part: Portion) {
+  const chance = portionChance(p, part);
+  if (!chance) return part.amount;
+  let hash = w.terrain.seed ^ Math.imul(d.id, 0x9e3779b1);
+  for (const letter of part.key)
+    hash = Math.imul(hash ^ letter.charCodeAt(0), 16777619);
+  hash = Math.imul(hash ^ (hash >>> 16), 0x85ebca6b);
+  hash = Math.imul(hash ^ (hash >>> 13), 0xc2b2ae35);
+  const sample = ((hash ^ (hash >>> 16)) >>> 0) / 4294967296;
+  return part.amount + Number(sample < chance);
+}
+export function processingReason(
+  w: World,
+  p: Player,
+  d: Carcass,
+  part: Portion,
+) {
   if (part.done) return "Already collected";
   const k = part.key;
-  return k !== "fur" && k !== "wool" && roomFor(p, k) < part.amount
+  return k !== "fur" &&
+    k !== "wool" &&
+    roomFor(p, k) < portionYield(w, p, d, part)
     ? "Make room in your pack"
     : "";
 }
@@ -221,7 +321,8 @@ export function processCarcass(w: World, p: Player, id: number, key: string) {
   if (!d || d.id !== id) return;
   const part = d.portions.find((s) => s.key === key);
   if (!part) return;
-  const error = processingReason(p, part);
+  if (!part.done) part.processingXP ??= p.skills.processing;
+  const error = processingReason(w, p, d, part);
   if (error) return note(w, p, error);
   stopProcessing(p);
   d.processing = part.key;
@@ -235,7 +336,7 @@ export function tickProcessing(w: World, p: Player) {
     return false;
   }
   const part = d.portions.find((s) => s.key === d.processing);
-  if (!part || processingReason(p, part)) {
+  if (!part || processingReason(w, p, d, part)) {
     stopProcessing(p);
     return false;
   }
@@ -244,12 +345,19 @@ export function tickProcessing(w: World, p: Player) {
   p.cool = Math.max(p.cool, w.t + 1);
   working(p, w.t, "Gathering");
   const knife = hasHuntingKnife(p);
-  part.elapsed = Math.min(part.ticks, part.elapsed + (knife ? 2 : 1));
+  // Keep older whole-tick saves valid while avoiding accumulated drift at
+  // fractional speeds, especially when a knife is added halfway through.
+  part.elapsed = Math.min(
+    part.ticks,
+    Math.round((part.elapsed + processingRate(p)) * 1000) / 1000,
+  );
   if (part.elapsed < part.ticks) return true;
   stopProcessing(p);
   part.done = true;
-  if (knife) wearHuntingKnife(p);
-  const { key, amount } = part;
+  if (knife) wearHuntingKnife(p, profileFor(d.species).wear);
+  const { key } = part;
+  const amount = portionYield(w, p, d, part);
+  p.skills.processing += profileFor(d.species).xp;
   if (key === "fur" || key === "wool") earn(p, key, amount);
   else {
     addStack(p, key, amount);
@@ -281,7 +389,8 @@ export function tickProcessing(w: World, p: Player) {
           ? "raw sinew"
           : key === "flightFeather"
             ? "feathers"
-            : key),
+            : key) +
+      (amount > part.amount ? " · +1 Processing bonus" : ""),
   );
   if (d.portions.every((s) => s.done)) {
     w.drops.splice(w.drops.indexOf(d), 1);

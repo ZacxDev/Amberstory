@@ -71,7 +71,7 @@ export function axeGuideGoal(p: Player, target: RecipeTarget, w?: World): Goal {
   const home = () =>
     result(
       "Return home for supplies.",
-      nextExit(p.zone, "town") as Goal["hint"],
+      nextExit(p.zone, "town",w) as Goal["hint"],
     );
   if (p.zone.includes("/")) return home();
 

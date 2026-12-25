@@ -299,3 +299,16 @@ test("an idle survivor fends off a close visitor after a fall without joining th
   assert.equal(worker.job,"idle");
   assert.equal(worker.militia,false);
 });
+
+test("a handover protects the new leader without redirecting night attacks onto workers", () => {
+  const {w,p,guard,worker,foe}=town();
+  guard.hp=0;
+  Object.assign(p,{x:30,y:0,dead:false,hp:70,invulnerable:w.t+60,handoverUntil:w.t+60});
+  const start=w.t;
+  nightTurn(w,foe);
+  assert.equal(foe.threat?.target,p.id);
+  for (w.t++; w.t<start+30; w.t++) nightTurn(w,foe);
+  assert.equal(worker.hp,1);
+  assert.equal(p.hp,70);
+  assert.equal(p.x,30);
+});

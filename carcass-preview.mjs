@@ -14,6 +14,7 @@ try {
     w = run.world,
     p = w.players[0];
   p.huntingKnife = 20;
+  p.skills.processing = 0;
   const animals = ["fox", "muskrat", "hare", "goat", "boar"];
   for (const [i, name] of animals.entries())
     leaveCarcass(w, p, { x: p.x + 35 + i * 12, y: p.y }, name);
@@ -94,7 +95,7 @@ try {
       await advance(5);
       if (species === "boar")
         await page.screenshot({ path: "/tmp/field-" + portion.key + ".png" });
-      await advance(24);
+      await advance(36);
       await stop();
       await advance(1);
     }
@@ -103,7 +104,8 @@ try {
     console.log(species, "processed");
   }
   const hero = (await advance(1)).players[0];
-  assert.equal(hero.huntingKnife, 4);
+  assert.equal(hero.huntingKnife, 3.5);
+  assert.equal(hero.skills.processing, 65);
   const samples = await page.evaluate(() => window.samples);
   for (const length of [0.46, 0.66, 0.55, 0.36, 0.57])
     assert.ok(

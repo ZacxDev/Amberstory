@@ -119,35 +119,3 @@ dialog .founder-jobs button {
 .founder-jobs b {
   flex: 1;
 }
-
-header .profile button.weapon-mode {
-  position:absolute;
-  left:39px;
-  top:-7px;
-  width:39px;
-  height:39px;
-  padding:0;
-  border:2px solid #d6a559;
-  background:radial-gradient(#98613b,#412116);
-  border-radius:50%;
-  color:#ffe6a1;
-  z-index:1;
-}
-header .profile button.weapon-mode[aria-pressed=true] {
-  background:radial-gradient(#52775b,#17382c);
-}
-header .profile .weapon-mode img {
-  position:static;
-  width:25px;
-  height:25px;
-  transform:rotate(30deg);
-  object-fit:contain;
-}
-header .profile .weapon-mode small {
-  position:absolute;
-  bottom:-6px;
-  background:#402315;
-  padding:0 4px;
-  border-radius:6px;
-  font:700 10px/14px system-ui;
-}

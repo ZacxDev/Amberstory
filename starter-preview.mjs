@@ -184,9 +184,9 @@ try {
   await page.waitForTimeout(800);
   await page.locator(".hunt:visible").first().click();
   await wait((p) => p.toolCondition.spear.hp < 80);
-  await page.keyboard.down("Space");
-  await page.getByText("Harvest boar",{exact:true}).first().waitFor();
-  await page.keyboard.up("Space");
+  await page.keyboard.down("e");
+  await page.getByRole("button",{name:"Harvest boar",exact:true}).first().waitFor();
+  await page.keyboard.up("e");
   await page.keyboard.press("f");
   await page.locator(".harvest-panel").waitFor();
   const id=await page.locator(".harvest-panel").getAttribute("data-drop");

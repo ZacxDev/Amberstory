@@ -14,7 +14,7 @@ import {
   capacity,
   emptyStock,
   firstFree,
-  isMaterial,
+  isMaterial, validAmount,
   materials,
   maxStack,
   recordDelivery,
@@ -293,7 +293,7 @@ export function restoreStorage(p: Player) {
     typeof p.openStorage !== "string" ||
     !materials.every((k) =>
       [p.pending[k], p.storage[k]].every(
-        (n) => Number.isSafeInteger(n) && n >= 0,
+        (n) => validAmount(k,n) && n >= 0,
       ),
     )
   )
@@ -310,7 +310,7 @@ export function restoreStorage(p: Player) {
             s === null ||
             (s &&
               typeof s.id === "string" &&
-              Number.isSafeInteger(s.amount) &&
+              validAmount(s.id,s.amount) &&
               s.amount > 0 &&
               (s.special
                 ? !s.stockKey &&
@@ -376,7 +376,7 @@ export function storageCommand(
   if (
     !Number.isSafeInteger(x) ||
     x < -1 ||
-    !Number.isSafeInteger(y) ||
+    !validAmount(op === "take" || op === "store" ? key : "", y) ||
     y < 0 ||
     y > 20
   )

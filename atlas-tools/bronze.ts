@@ -1,6 +1,7 @@
+import { command } from "./route-input.ts";
 // Manual metallurgy. All site work runs on the same clock as travel, raids,
 // resident work and tool wear. Each batch must actually reach the player's pack.
-import { command, type Kind, type World } from "../world.ts";
+import { type Kind, type World } from "../world.ts";
 import { stackKey } from "../exchanges.ts";
 import { atStation } from "../craft-site.ts";
 import {

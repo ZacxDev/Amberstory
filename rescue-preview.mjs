@@ -10,7 +10,7 @@ const browser = await chromium.launch({
   args: ["--enable-unsafe-swiftshader"],
 });
 const page = await browser.newPage({ viewport: { width: 1360, height: 800 } });
-page.setDefaultTimeout(15000);
+page.setDefaultTimeout(45000);
 const errors = [];
 await observeTargets(page);
 page.on("pageerror", (e) => errors.push(e.message));
@@ -60,14 +60,33 @@ try {
   await help.click();
   const started = await advance(12);
   assert.equal(started.rescue.phase, "fighting");
-  assert.equal(started.rescue.enemies.length, 2);
+  assert.equal(started.rescue.enemies.length, 0);
+  assert.equal(started.rescue.wave, 1);
+  const hud = page.locator("#moss-wave");
+  await hud.getByText("Wave 1 of 2").waitFor();
+  await shot("warning");
+  const arrivals = await advance(70);
+  assert.equal(arrivals.rescue.enemies.length, 2);
+  await hud.locator(".moss-bearing:visible").first().waitFor();
+  await shot("incoming");
   await page.locator("#places").getByText("Moss · Covering fire").waitFor();
   await shot("assist");
-  await page.keyboard.down("Space");
-  let state = started;
-  for (let i = 0; i < 30 && state.rescue.phase === "fighting"; i++)
+  await page.keyboard.down("e");
+  let state = arrivals;
+  for (let i = 0; i < 35 && state.rescue.wave === 1; i++)
     state = await advance(10);
-  await page.keyboard.up("Space");
+  assert.equal(state.rescue.wave, 2);
+  assert.equal(state.rescue.arrived, 0);
+  await hud.getByText(/Regroup/).waitFor();
+  await shot("regroup");
+  state = await advance(155);
+  assert.equal(state.rescue.arrived, 3);
+  await hud.getByText("Wave 2 of 2").waitFor();
+  await shot("second-wave");
+  for (let i = 0; i < 55 && state.rescue.phase === "fighting"; i++)
+    state = await advance(10);
+  await hud.waitFor({ state: "hidden" });
+  await page.keyboard.up("e");
   assert.ok(!state.dead);
   assert.equal(state.rescue.phase, "saved");
   assert.ok(state.toolCondition.spear.hp < started.toolCondition.spear.hp);

@@ -20,7 +20,7 @@ test("a continuous fresh solo route earns milestones, visits all regions and exp
     "basketGift",
     "explore",
     "patrol",
-    "bronzeGear",
+    "bronzeGear", "rescue","equip_bow",
   ] as const)
     assert.ok(result.earned.includes(id), id);
   assert.equal(result.milestones.length, new Set(result.earned).size);

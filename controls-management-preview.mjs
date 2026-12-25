@@ -11,7 +11,7 @@ const browser = await chromium.launch({
 const page = await browser.newPage({ viewport: { width: 1100, height: 830 } });
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
-page.setDefaultTimeout(20000);
+page.setDefaultTimeout(45000);
 await page.addInitScript((prefix) => {
   localStorage["maple.world.7"] ??= "campaign";
   localStorage[prefix + "old"] ??= "checkpoint";
@@ -70,7 +70,7 @@ try {
   await panel("map");
   await close();
   await key("k");
-  await panel("skills");
+  await panel("inventory"); await page.locator('[data-view="skills"]').waitFor();
   await close();
   await preferences();
   await binding("map").click();
@@ -79,7 +79,7 @@ try {
   assert.equal(await binding("skills").innerText(), "M");
   assert.equal(await binding("map").innerText(), "K");
   await binding("map", "secondary").click();
-  await key("u");
+  await key("z");
   await page.screenshot({ path: "/tmp/maple-controls-keys.png" });
   await page.locator("[data-bind-tab=gamepad]").click();
   await binding("map", "pad").click();
@@ -90,9 +90,9 @@ try {
   await page.reload();
   await ready();
   await key("m");
-  await panel("skills");
+  await panel("inventory"); await page.locator('[data-view="skills"]').waitFor();
   await close();
-  await key("u");
+  await key("z");
   await panel("map");
   await close();
   await press(3);

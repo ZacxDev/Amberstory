@@ -22,6 +22,7 @@ export function componentHold(
     const assembly = op === "craftTool" && button?.closest(".axe-plan");
     if (
       !assembly &&
+      op !== "holdService" &&
       op !== "craftBasket" &&
       op !== "makeComponent" &&
       op !== "holdComponent" &&

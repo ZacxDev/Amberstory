@@ -1,5 +1,6 @@
 import {
   defaultPaths,
+  pathsFor,
   pathId,
   pathCenter,
   pathWidth,
@@ -8,6 +9,7 @@ import {
   type PathMap,
   type PathUndo,
 } from "./paths.ts";
+import { isRegion, protectedSpace } from "./public-works.ts";
 import { bounds, onLand } from "./terrain.ts";
 import { coversNode } from "./footprints.ts";
 import { patches } from "./field-data.ts";
@@ -53,8 +55,30 @@ const beneath = (site: Footprint, point: Point) =>
   coversNode(site, { ...point, kind: "path" });
 function obstacle(w: World, p: Player, id: number) {
   if (!dryCell(id)) return "Choose dry ground inside your town";
-  if (fixed.has(id)) return "Keep the hive and flax clear";
   const point = pathCenter(id);
+  if (
+    w.publicWorks?.sites.some(
+      (s) =>
+        s.zone === p.zone &&
+        Math.abs(s.x - point.x) < (s.kind === "lamp" ? 25 : 68) &&
+        Math.abs(s.y - 12 - point.y) < 46,
+    )
+  )
+    return "Keep structures clear";
+  if (isRegion(p.zone)) {
+    if (protectedSpace(p.zone, point, 30) && !defaultPaths(p.zone)[id])
+      return "Leave the landmark clear";
+    if (
+      w.nodes.some(
+        (n) => n.zone === p.zone && !n.ready && pathId(n.x, n.y) === id,
+      )
+    )
+      return "Harvest this resource first";
+    if (w.chests.some((c) => c.zone === p.zone && pathId(c.x, c.y) === id))
+      return "Keep chests clear";
+    return "";
+  }
+  if (fixed.has(id)) return "Keep the hive and flax clear";
   if (
     p.buildings.some((b) => beneath(b, point)) ||
     p.rubble.some((b) => beneath(b, point)) ||
@@ -66,7 +90,9 @@ function obstacle(w: World, p: Player, id: number) {
       n.zone === p.name &&
       !n.ready &&
       pathId(n.x, n.y) === id &&
-      ["tree", "rock", "ore", "copperOre", "tinOre", "flintStone"].includes(n.kind),
+      ["tree", "rock", "ore", "copperOre", "tinOre", "flintStone"].includes(
+        n.kind,
+      ),
   );
   if (n?.kind === "flintStone") return "Gather the flint first";
   if (n)
@@ -91,15 +117,27 @@ export function previewPath(w: World, p: Player, brush: Brush, ids: number[]) {
     changes: [] as number[],
     blocked: [] as number[],
   };
-  if (p.zone !== p.name || p.dead || p.offline)
-    result.reason = "Build paths outdoors in your own town";
+  const regional = isRegion(p.zone);
+  if ((!regional && p.zone !== p.name) || p.dead || p.offline)
+    result.reason = "Build outdoors in your settlement or a shared region";
+  else if (regional && brush === "erase")
+    result.reason = "Shared roads cannot be removed";
   else if (!validStroke(ids)) result.reason = "Choose up to 128 tiles";
   else if (brush === "cobble" && !cobbleUnlocked(p))
     result.reason = "Build a Carpenter’s Bench first";
   if (result.reason) return result;
   let blocked = "";
+  const map = pathsFor(w, p.zone);
   for (const id of ids) {
-    const was = p.paths[id];
+    const was = map[id];
+    if (
+      regional &&
+      (was === "boardwalk" || (brush === "dirt" && was === "cobble"))
+    ) {
+      result.blocked.push(id);
+      blocked ||= "Existing roads cannot be downgraded";
+      continue;
+    }
     if (was === (brush === "erase" ? undefined : brush)) continue;
     const why = obstacle(w, p, id);
     if (why) {
@@ -112,13 +150,10 @@ export function previewPath(w: World, p: Player, brush: Brush, ids: number[]) {
     result.changes.push(id);
   }
   if (!result.changes.length) result.reason = blocked;
-  if (result.cost > p.stone + p.storage.stone)
+  const funds = p.stone + (regional ? 0 : p.storage.stone);
+  if (result.cost > funds)
     result.reason =
-      "Need " +
-      result.cost +
-      " stone · " +
-      (result.cost - p.stone - p.storage.stone) +
-      " missing";
+      "Need " + result.cost + " stone · " + (result.cost - funds) + " missing";
   return result;
 }
 
@@ -157,7 +192,13 @@ function apply(w: World, p: Player, change: PathUndo, undo: boolean) {
   }
   p.pathUndo = undo ? undefined : prior;
   for (const n of w.nodes) {
-    if (n.kind === "flintStone" || n.zone !== p.name || n.ready || !map[pathId(n.x, n.y)]) continue;
+    if (
+      n.kind === "flintStone" ||
+      n.zone !== p.name ||
+      n.ready ||
+      !map[pathId(n.x, n.y)]
+    )
+      continue;
     n.ready = w.t + maturityTicks(n);
     n.hits = 0;
   }
@@ -169,9 +210,11 @@ function apply(w: World, p: Player, change: PathUndo, undo: boolean) {
   );
 }
 export function pathCommand(w: World, p: Player, c: Command) {
-  if (p.zone !== p.name || p.dead || p.offline) return;
+  const regional = isRegion(p.zone);
+  if ((!regional && p.zone !== p.name) || p.dead || p.offline) return;
   const brush = c.key;
   if (brush === "undo") {
+    if (regional) return note(w, p, "Shared roads cannot be removed");
     const previous = p.pathUndo;
     if (!previous) return;
     for (const [i, id] of previous.cells.entries()) {
@@ -183,6 +226,13 @@ export function pathCommand(w: World, p: Player, c: Command) {
   if (brush !== "dirt" && brush !== "cobble" && brush !== "erase") return;
   const edit = previewPath(w, p, brush, c.cells ?? []);
   if (edit.reason) return note(w, p, edit.reason);
+  if (regional && edit.changes.length && brush !== "erase") {
+    const overlay = { ...w.publicWorks.roads[p.zone] };
+    for (const id of edit.changes) overlay[id] = brush;
+    p.stone -= edit.cost;
+    w.publicWorks.roads[p.zone] = overlay;
+    return note(w, p, "Shared path · " + edit.changes.length + " tiles");
+  }
   if (edit.changes.length)
     apply(
       w,

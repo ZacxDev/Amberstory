@@ -1,3 +1,4 @@
+import {arrowKeys} from "./workshop-parts.ts";
 import { needsCraftHammer, residentOrder } from "./industry.ts";
 import { flintAssigned } from "./mining.ts";
 import {
@@ -351,9 +352,9 @@ export function priorityBlocker(p: Player, r: Resident, job: Job) {
   if (
     job === "fletcher" &&
     p.arrows < p.arrowTarget &&
-    (!p.storage.wood || !p.storage.fiber)
+    arrowKeys.some(k=>!p.storage[k])
   )
-    return "Needs wood and fiber";
+    return "Needs arrow parts";
   return "";
 }
 export function residentAlerts(p: Player, r: Resident) {
@@ -435,7 +436,7 @@ export function residentAlerts(p: Player, r: Resident) {
         break;
       case "Needs bench & wood":
       case "Needs rack & hides":
-      case "Needs wood and fiber": {
+      case "Needs arrow parts": {
         const station = job === "leather" ? "rack" : "bench",
           built = p.buildings.some((b) => b.kind === station);
         const text =
@@ -443,7 +444,7 @@ export function residentAlerts(p: Player, r: Resident) {
             ? "Stock hides and leave a tanning rack free."
             : job === "plank"
               ? "Store four wood for each batch of planks."
-              : "Store wood and fiber to make arrows.";
+              : "Store shafts, flint arrowheads, fletching, fiber and pine resin for each batch.";
         add({
           title: why,
           picture:

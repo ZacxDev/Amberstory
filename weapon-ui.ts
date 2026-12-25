@@ -7,9 +7,11 @@ import {
   type WeaponFamily,
 } from "./weapons";
 import { ammo, hasBow, improvisedMelee, rangedWeapon, ranges } from "./archery";
+import { chosenSpear, carriedSpears, throwProfile } from "./throw-choice";
+import { nearestRecovery, recoveryLabel } from "./thrown";
 import { art } from "./icons";
 import { smithArt } from "./gear";
-import type { Player } from "./world";
+import type { Player, World } from "./world";
 
 const picture = (p: Player, family: WeaponFamily) => {
   const slot = family === "bow" ? "ranged" : isTool(family) ? family : "spear";
@@ -65,7 +67,8 @@ export function meleeSelector(p: Player) {
   const ranged = rangedWeapon(p);
   const options: (keyof typeof labels)[] = [];
   if (hasBow(p)) options.push("bow");
-  if (equippedMelee(p, "spear") === "spear") options.push("spear");
+  const spear = chosenSpear(p, false);
+  if (spear) options.push("spear");
   options.push(...available);
   if (!options.length) return melee;
   const buttons = options
@@ -76,7 +79,17 @@ export function meleeSelector(p: Player) {
           : "Throw " +
             labels[id] +
             " · " +
-            (id === "spear" ? "Recover after throwing" : p[id] + " carried")) +
+            (id === "spear"
+              ? (spear?.gear?.name ?? "Recover after throwing") +
+                " · " +
+                carriedSpears(p).length +
+                " carried"
+              : p[id] + " carried") +
+            " · " +
+            Math.round(
+              throwProfile(p, id, id === "spear" ? spear : undefined).score,
+            ) +
+            " damage") +
         " · Range " +
         ranges[id];
       return `<button data-op="readyWeapon:${id}" aria-pressed="${ranged === id}" aria-label="${tip}" data-tip="${tip}">${id === "bow" || id === "spear" ? picture(p, id) : art(id)}</button>`;
@@ -110,4 +123,38 @@ export function weaponSkills(p: Player) {
       })
       .join("")
   );
+}
+
+export function throwStatus(w: World, p: Player) {
+  const weapon = rangedWeapon(p);
+  const active = p.weaponMode === "ranged" && weapon;
+  const spear = active === "spear" ? chosenSpear(p) : undefined;
+  const count =
+    active === "spear"
+      ? carriedSpears(p).length
+      : active === "bow"
+        ? ammo(p)
+        : active
+          ? p[active]
+          : 0;
+  const name = spear?.gear?.name ?? (active === "branch" ? "stick" : active);
+  const recovery = nearestRecovery(w, p);
+  const preferred = p.preferredDrop
+    ? w.throws.find((d) => d.id === p.preferredDrop && d.owner === p.id)
+    : undefined;
+  const fallback =
+    !!preferred && (preferred.kind !== active || active === "spear");
+  const tip = active
+    ? (fallback ? "Backup · " : "") + name + " ×" + count
+    : preferred
+      ? "No throwables · Melee"
+      : "";
+  return {
+    count,
+    active,
+    fallback,
+    tip,
+    recovery: recovery ? recoveryLabel(recovery) : "",
+    sprite: smithArt(spear?.gear),
+  };
 }

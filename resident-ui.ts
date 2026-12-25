@@ -161,7 +161,7 @@ export function assignmentGuide(
       return {
         id: p.tutorial.fletcherId,
         job: "fletcher",
-        tip: "Make arrows from wood and fiber.",
+        tip: "Stock arrow parts, fiber and resin for the fletcher.",
       };
   }
 }
@@ -241,7 +241,7 @@ export function invitationPanel(p: Player, t: number, btn: Button) {
     return `<div class="invitation">
       <div class="visitor-intro">${residentPortrait("npc8")}
       <div><small>Rescued traveler</small><strong>Moss</strong>
-      <p>“Thank you for coming to my aid. If you have a place for me, I’d like to stay.”</p></div></div>
+      <p>“I thought we were safe after the first pair. You held the trail through both waves. Is there room for an archer here?”</p></div></div>
       <h3>To move in</h3>
       ${invitationChecks(checks)}
       <p>No welcome gift needed. Equip the bow in Ranged and carry arrows to shoot a monster from a distance.</p>
@@ -707,6 +707,7 @@ export function residentPanel(
             Math.ceil((dayTicks - (t % dayTicks)) / 20) +
             "s.</small>"
           : "") +
+      (r.assignment ? btn("regionalRecall::"+r.id, r.assignment.returning ? "Returning home" : "Recall "+r.assignment.role,undefined,r.assignment.returning?"On the way":"") : "")+
       residentVitals(p, r, btn, tab, guidingBasket) +
       '<nav class="person-tabs" aria-label="Resident details">' +
       tabs +

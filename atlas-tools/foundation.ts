@@ -49,6 +49,7 @@ const recordIds: Record<string, (k: string, nodes: Map<string, AtlasNode>) => st
   gems: (k) => ["gem:" + k],
   lamps: (k) => ["lighting:" + k],
   paths: (k) => ["surface:" + k],
+  publicWorks: () => ["system:town"],
   // Wild animals have no records of their own.
   animals: () => ["system:wildlife"],
   species: () => ["system:wildlife"],

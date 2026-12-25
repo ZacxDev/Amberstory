@@ -2,6 +2,7 @@ import {
   actions,
   actionList,
   assign,
+  bindingFor,
   conflict,
   defaults,
   keyName,
@@ -15,6 +16,7 @@ import {
 } from "./control-map";
 import { menuStep } from "./control-menu";
 import "./controls.css";
+import { changeLayout, layoutPanel } from "./secondary-actions";
 export type { Action, Device } from "./control-map";
 const storage = "maple.controls.1";
 const prefs = (() => {
@@ -24,7 +26,7 @@ const prefs = (() => {
     return readBindings(null);
   }
 })();
-let device: Device = "keyboard";
+let device: Device = matchMedia("(max-width: 1040px) and (pointer: coarse)").matches ? "touch" : "keyboard";
 let connected = false;
 let notify = () => {};
 type Capture = { action: Action; slot: Slot; swap?: string };
@@ -34,7 +36,9 @@ let page: Device = "keyboard";
 export function keyHint(action: Action, forDevice = device) {
   const row = prefs.map[action];
   if (forDevice === "touch") return "";
-  return forDevice === "gamepad" ? row.pad : row.primary || row.secondary;
+  if (forDevice === "gamepad")
+    return row.pad || (action === "toggleWeapon" || action==="flip" ? prefs.map.toggleWeapon.pad||"LT + Y" : "");
+  return row.primary || row.secondary;
 }
 const help = () =>
   capture
@@ -49,39 +53,104 @@ const help = () =>
         actions[capture.action] +
         "."
     : status;
+let query = "",
+  filter = "";
+const groups: Record<string, Action[]> = {
+  Movement: ["up", "down", "left", "right", "jump", "roll"],
+  Combat: ["toggleWeapon", "attack", "lock", "previous", "next"],
+  Interaction: ["use", "pickup", "flip", "grid", "cancel"],
+  Character: [
+    "inventory",
+    "skills",
+    "character",
+    "party",
+    "roster",
+    "nextMember",
+    "previousMember",
+  ],
+  Menus: [
+    "map",
+    "town",
+    "build",
+    "journal",
+    "guide",
+    "lights",
+    "craft",
+    "diplomacy",
+    "defense",
+    "settings",
+    "playtest",
+  ],
+};
+function filterRows(pane: Element) {
+  let shown = 0;
+  pane.querySelectorAll<HTMLElement>("[data-binding-row]").forEach((row) => {
+    const action = row.dataset.bindingRow as Action;
+    const visible =
+      (!filter || groups[filter].includes(action)) &&
+      (
+        actions[action] +
+        " " +
+        Array.from(
+          row.querySelectorAll("[data-bind-action]"),
+          (el) => el.textContent,
+        ).join(" ")
+      )
+        .toLowerCase()
+        .includes(query.trim().toLowerCase());
+    row.hidden = !visible;
+    if (visible) shown++;
+  });
+  const empty = pane.querySelector<HTMLElement>("[data-empty]");
+  if (empty) empty.hidden = !!shown;
+}
 function panel() {
   const pads = page === "gamepad";
   const slots: Slot[] = pads ? ["pad"] : ["primary", "secondary"];
   return `<div class="binding-tabs">${(["keyboard", "gamepad", "touch"] as const).map((d, i) => `<button data-bind-tab="${d}" aria-pressed="${d === page}">${["Keyboard", "Controller", "Touch"][i]}</button>`).join("")}</div>
  ${
    page === "touch"
-     ? ""
+     ? layoutPanel()
      : `<div class="binding-tools">
  <div role="status">${help() || (pads ? (connected ? "Controller connected" : "Press a controller button to connect") : "Choose a binding. Press a key or mouse button 2–5. Delete clears it.")}</div>
- ${capture ? `${capture.swap ? '<button data-binding="swap">Swap</button>' : ""}<button data-binding="clear">Clear</button><button data-binding="cancel">Cancel</button>` : '<button data-binding="reset">Reset all</button>'}
+ ${capture ? `${capture.swap ? '<button data-binding="swap">Swap</button>' : ""}<button data-binding="clear">Clear</button><button data-binding="cancel">Cancel</button>` : `<button data-binding="reset">Reset all</button>${pads ? "" : '<button data-binding="classic" data-tip="Space to work, J to jump and E to switch weapons">Classic</button>'}`}
  </div>${
    pads
      ? `<label class="binding-zone">Stick dead zone <input aria-label="Stick dead zone" type="range" min="5" max="60" step="5" value="${Math.round(prefs.deadzone * 100)}" data-stick><output>${Math.round(prefs.deadzone * 100)}%</output></label>
- <p>Left stick moves, right stick aims. In menus use the D-pad or stick, A to choose, B to go back and LB / RB for tabs.</p>`
+ <p>Left stick moves, right stick aims. LT + Y switches weapons unless you bind a single button. In menus use the D-pad or stick, A to choose, B to go back and LB / RB for tabs.</p>`
      : ""
  }
+ <div class="binding-tools binding-filter"><input type="search" data-bind-search placeholder="Find an action or key" aria-label="Search controls">
+ <select data-bind-group aria-label="Control category"><option value="">All actions</option>${Object.keys(
+   groups,
+ )
+   .map(
+     (label) =>
+       `<option ${label === filter ? "selected" : ""}>${label}</option>`,
+   )
+   .join("")}</select></div>
+ ${pads ? "" : layoutPanel()}
  <div class="binding-grid ${pads ? "pad" : ""}">
  <b>Action</b>${pads ? "<b>Button</b>" : "<b>Primary</b><b>Alternate</b>"}<span></span>
  ${actionList
    .map(
      (action) =>
-       `<span>${actions[action]}</span>${slots
+       `<div data-binding-row="${action}"><span>${actions[action]}</span>${slots
          .map((slot) => {
            const active = capture?.action === action && capture.slot === slot;
            const key = prefs.map[action][slot];
-           const label = key.startsWith("Arrow") ? key.slice(5) : key;
+           const label = key.startsWith("Arrow")
+             ? key.slice(5)
+             : pads
+               ? keyHint(action, "gamepad")
+               : key;
            return `<button aria-pressed="${active}" data-bind-action="${action}" data-bind-slot="${slot}" aria-label="${actions[action]} ${slot} · ${key || "Unbound"}">${active ? capture?.swap || "…" : label || "—"}</button>`;
          })
          .join(
            "",
-         )}<button data-bind-reset="${action}" aria-label="Reset ${actions[action]}">↺</button>`,
+         )}<button data-bind-reset="${action}" aria-label="Reset ${actions[action]}">↺</button></div>`,
    )
-   .join("")}</div>`
+   .join("")}</div><p data-empty hidden>No matching controls.</p>`
  }`;
 }
 // Keep the surrounding game panel's cache key independent of capture,
@@ -98,14 +167,28 @@ function refresh() {
   const dialog = pane.closest("dialog")!;
   const scroll = dialog.scrollTop;
   pane.innerHTML = panel();
+  const search = pane.querySelector<HTMLInputElement>("[data-bind-search]");
+  if (search) search.value = query;
+  filterRows(pane);
   (pane.nextElementSibling as HTMLElement).hidden = page !== "touch";
   if (lastFocus)
     pane.querySelector<HTMLElement>(lastFocus)?.focus({ preventScroll: true });
   dialog.scrollTop = scroll;
 }
-export function keyboardAction(e: KeyboardEvent) {
+export function rebindAction(action: Action) {
+  page = "keyboard";
+  filter = "";
+  query = actions[action];
+  capture = { action, slot: "primary" };
+  lastFocus = `[data-bind-action="${action}"][data-bind-slot="primary"]`;
+  refresh();
+  document
+    .querySelector("dialog[open] " + lastFocus)
+    ?.scrollIntoView({ block: "nearest" });
+}
+export function keyboardAction(e: KeyboardEvent, placing = false) {
   if (capture || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
-  return conflict(prefs.map, "primary", keyName(e.key))?.action;
+  return bindingFor(prefs.map, "primary", keyName(e.key), placing);
 }
 function save() {
   status = "Saved on this device.";
@@ -121,7 +204,7 @@ function save() {
 function captureKey(key: string) {
   if (!capture) return;
   const { action, slot } = capture;
-  const other = conflict(prefs.map, slot, key);
+  const other = conflict(prefs.map, slot, key, action);
   if (other && other.action !== action && capture.swap !== key) {
     capture.swap = key;
     refresh();
@@ -155,7 +238,26 @@ export function bindControlsPanel(root: HTMLElement) {
     if (binding === "swap" && capture?.swap) return captureKey(capture.swap);
     if (binding === "clear") return captureKey("");
     capture = undefined;
+    if (el.matches("[data-shift],[data-reset-actions]")) {
+      changeLayout(el);
+      lastFocus = el.dataset.shift
+        ? `[data-shift="${el.dataset.shift}"][value="${el.value}"]`
+        : "[data-reset-actions]";
+      refresh();
+      return;
+    }
+    if (binding === "classic") {
+      const preset=defaults(true);
+      for (const action of actionList) {
+        const classic = preset[action];
+        prefs.map[action].primary = classic.primary;
+        prefs.map[action].secondary = classic.secondary;
+      }
+      lastFocus = '[data-binding="classic"]';
+      return save();
+    }
     if (bindTab) {
+      filter = query = "";
       page = bindTab as Device;
       lastFocus = `[data-bind-tab="${page}"]`;
       root.scrollTop = 0;
@@ -184,6 +286,13 @@ export function bindControlsPanel(root: HTMLElement) {
   });
   root.addEventListener("input", (e) => {
     const input = e.target as HTMLInputElement;
+    if (input.matches("[data-visible]")) return changeLayout(input);
+    if (input.matches("[data-bind-search],[data-bind-group]")) {
+      if (input.matches("[data-bind-search]")) query = input.value;
+      else filter = input.value;
+      filterRows(root);
+      return;
+    }
     if (!input.matches("[data-stick]")) return;
     prefs.deadzone = Number(input.value) / 100;
     input.nextElementSibling!.textContent = input.value + "%";
@@ -194,6 +303,7 @@ export function bindControlsPanel(root: HTMLElement) {
     }
   });
   root.addEventListener("close", () => {
+    query = filter = "";
     lastFocus = "";
     capture = undefined;
     status = "";
@@ -278,7 +388,7 @@ export function createControls(hooks: Hooks) {
         captureKey(key);
         return;
       }
-      const match = conflict(prefs.map, "primary", key);
+      const match = bindingFor(prefs.map, "primary", key, hooks.placing?.());
       if (
         !match ||
         !(e.target instanceof Element) ||
@@ -286,7 +396,7 @@ export function createControls(hooks: Hooks) {
       )
         return;
       switchDevice("keyboard");
-      if (down(key, match.action)) {
+      if (down(key, match)) {
         suppressMenu = e.button === 2;
         e.preventDefault();
       }
@@ -336,7 +446,7 @@ export function createControls(hooks: Hooks) {
     )
       return;
     const key = keyName(e.key);
-    const binding = keyboardAction(e);
+    const binding = keyboardAction(e, hooks.placing?.());
     if (!binding) return;
     if (
       (key === "Space" || key === "Shift") &&
@@ -402,12 +512,12 @@ export function createControls(hooks: Hooks) {
       return;
     }
     // Keep all standard buttons available and allow an explicit binding to replace the chord.
-    if (i===3 && pressed.has(6) && !menu && !prefs.map.toggleWeapon.pad) {
-      down("pad"+i,"toggleWeapon");
+    if (i === 3 && pressed.has(6) && !menu && !prefs.map.toggleWeapon.pad) {
+      down("pad" + i, "toggleWeapon");
       return;
     }
-    const match = conflict(prefs.map, "pad", padKeys[i]);
-    if (match) down("pad" + i, match.action);
+    const match = bindingFor(prefs.map, "pad", padKeys[i], hooks.placing?.());
+    if (match) down("pad" + i, match);
   }
   function poll(now: number) {
     if (document.hidden || blurred) {

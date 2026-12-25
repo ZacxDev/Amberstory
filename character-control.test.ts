@@ -208,3 +208,18 @@ test("reject missing or duplicate owners and invalid inactive pack data", () => 
     assert.throws(() => decodeRun(JSON.stringify(bad)), /control/);
   }
 });
+
+test("automatic succession grants the incoming member three seconds of protection, manual changes grant none",()=>{
+  const {w,p,residents:[fern,reed]}=fixture(2);
+  w.t=120;
+  command(w,p,{op:"switchCharacter",i:fern.id});
+  assert.ok(p.invulnerable<=w.t);
+  hurtPlayer(p,500);
+  succession(w,p);
+  assert.equal(p.invulnerable,180);
+  assert.ok(fern.fallen);
+  assert.equal(p.dead,false);
+  const next=p.controlledCharacterId===reed.id ? founderId:reed.id;
+  command(w,p,{op:"switchCharacter",i:next});
+  assert.ok(p.invulnerable<=w.t);
+});

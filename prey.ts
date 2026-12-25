@@ -1,3 +1,5 @@
+import { damageGame, type Hunted } from "./hunting-skill.ts";
+import { huntingStealth } from "./progression.ts";
 import { dayTicks } from "./clock.ts";
 import { isSettled } from "./ecology.ts";
 import { emit } from "./feedback.ts";
@@ -6,11 +8,10 @@ import { names, dist, type Player, type Point, type World } from "./world.ts";
 
 type Species = "rabbit" | "deer";
 const health = { rabbit: 12, deer: 24 };
-export type Prey = Point & {
+export type Prey = Point & Hunted & {
   zone: string;
   kind: Species;
   buck?: boolean;
-  hp: number;
   left: boolean;
   stride: number;
   until: number;
@@ -65,7 +66,21 @@ export const isBuck = (a: Prey, i: number) =>
 export function awareness(p: Player, t: number, base: number) {
   if (p.motion.rollUntil > t || p.motion.jumpUntil > t || p.anim > t)
     return base + 55;
-  return p.target ? base + 28 : base;
+  return (base + (p.target ? 28 : 0)) * (1-huntingStealth(p.skills.hunting));
+}
+
+// The nearest hunter may be much quieter than a second player.
+export function detected(players:Player[],at:Point,t:number,radius:number) {
+  let seen:Player|undefined;
+  let nearest=Infinity;
+  for(const p of players){
+    const gap=dist(p,at);
+    if(gap<nearest && gap<awareness(p,t,radius)){
+      nearest=gap;
+      seen=p;
+    }
+  }
+  return seen;
 }
 
 export function hitPrey(w: World, p: Player, a: Prey, damage: number) {
@@ -77,7 +92,7 @@ export function hitPrey(w: World, p: Player, a: Prey, damage: number) {
     damage <= 0
   )
     return;
-  a.hp = Math.max(0, a.hp - damage);
+  damageGame(w,p,a,a.kind,damage);
   if (!a.hp) {
     a.until = w.t + dayTicks / 2;
     return;
@@ -126,9 +141,10 @@ export function tickPrey(w: World, connected?: Set<number>) {
     const closest = local.reduce((near, p) =>
       dist(p, a) < dist(near, a) ? p : near,
     );
-    if (dist(closest, a) < awareness(closest, w.t, a.kind === "rabbit" ? 116 : 135)) startle(w, closest, a, false);
+    const noticed=detected(local,a,w.t,a.kind === "rabbit" ? 116 : 135);
+    if (noticed) startle(w, noticed, a, false);
     const pursued = hunter && dist(hunter, a) < 310;
-    const threat = pursued ? hunter : closest;
+    const threat = pursued ? hunter : (noticed ?? closest);
     if (w.t < a.fleeUntil || pursued) {
       const angle = Math.atan2((a.y - threat.y) * 1.45, a.x - threat.x);
       if (!step(a, angle, a.kind === "rabbit" ? 14 : 16, obstacles))

@@ -1,3 +1,5 @@
+import {arrowKeys} from "./workshop-parts.ts";
+import {tickRegionalStaff} from "./regional-staff.ts";
 import { inheritParts } from "./axe-model.ts";
 import { gems } from "./gear.ts";
 import { supplyTrip, fetchSupply } from "./craft-supply.ts";
@@ -109,6 +111,7 @@ type Gather = "wood" | "stone" | "food" | "fiber";
 export type Resident = Point &
   ReturnType<typeof kitState> & {
     controlled?: boolean;
+    assignment?: import("./regional-staff.ts").Assignment;
     fallen?: boolean;
     rescue?: boolean;
     rescueBusy?: boolean;
@@ -815,7 +818,7 @@ export function recommendations(p: Player): Recommendation[] {
       suggest("fiber", "Gather grass for arrow production.");
     if (!s.wood && !count("wood"))
       suggest("wood", "Supply the workbench with timber for arrows.");
-    if (s.fiber && s.wood && !count("fletcher"))
+    if (arrowKeys.every(k=>s[k]>0) && !count("fletcher"))
       suggest("fletcher", "Restock arrows for the archers.");
   }
   if (!count("wood") && s.wood < 6)
@@ -1174,8 +1177,7 @@ function hasWork(
     case "fletcher":
       return (
         p.arrows < p.arrowTarget &&
-        p.storage.wood > 0 &&
-        p.storage.fiber > 0 &&
+        arrowKeys.every(k=>p.storage[k]>0) &&
         p.buildings.some((b) => b.kind === "bench") &&
         room("arrow") >= 10
       );
@@ -1569,6 +1571,7 @@ export function tickResidents(w: World, p: Player, online = true) {
   for (const r of crew) {
     r.moving = false;
     if (r.fallen) continue;
+    if(r.assignment){tickRegionalStaff(w,p,r);continue;}
     if (r.rescue && r.hp && rescueDuty(w, p, r)) {
       r.rescueBusy = true;
       continue;
@@ -1581,7 +1584,7 @@ export function tickResidents(w: World, p: Player, online = true) {
       continue;
     }
     if (r.escort) {
-      walkHome(p, r);
+      walkHome(p,r,w);
       continue;
     }
     if (
@@ -1750,7 +1753,7 @@ export function tickResidents(w: World, p: Player, online = true) {
     if (r.job === "lamp") {
       const fixture=lampWork(p,r,w.t);
       if(!fixture){
-        r.status=p.lighting.fixtures.some(f=>lampPlans[f.kind].fuel&&f.fuel<nightFuel)?"Needs light fuel":"Lighting ready";
+        r.status=p.lighting.fixtures.some(f=>!f.zone&&lampPlans[f.kind].fuel&&f.fuel<nightFuel)?"Needs light fuel":"Lighting ready";
         continue;
       }
       const goal=lampDestination(p,fixture);

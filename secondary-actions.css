@@ -1,0 +1,143 @@
+#ui [data-secondary][hidden] {
+  display: none !important;
+}
+#ui #moves {
+  gap: 5px;
+  bottom: 25px;
+  left: 16px;
+}
+#ui #moves > [data-secondary] {
+  width: 55px;
+  height: 60px;
+  border-radius: 15px;
+  padding: 4px;
+  gap: 0;
+}
+#ui [data-secondary] :is(b, small) {
+  line-height: 1.2;
+  font-size: 11px;
+}
+#ui [data-secondary] svg {
+  width: 20px;
+  height: 20px;
+  stroke: #ffdf96;
+}
+#ui #moves [data-secondary] small:not(:empty) {
+  padding: 0 4px;
+  background: #391e0f;
+  border-radius: 4px;
+  color: #ffe5ac;
+  font: 700 10px/14px system-ui;
+  max-width: 52px;
+  white-space: nowrap;
+}
+#ui #moves [data-secondary][aria-pressed="true"],
+#ui #touch-pad [data-secondary][aria-pressed="true"] {
+  background: linear-gradient(#527849, #1f402f);
+}
+@media (max-width: 1040px) {
+  #ui #moves {
+    left: auto;
+    right: 12px;
+    bottom: 104px;
+  }
+  body.left-actions #ui #moves {
+    left: 12px;
+    right: auto;
+  }
+  #ui #moves > [data-secondary] {
+    width: 50px;
+    height: 54px;
+  }
+  body:not(.touch-mode) #ui #tools {
+    left: 10px;
+    right: auto;
+    bottom: 104px;
+  }
+  body.left-actions:not(.touch-mode) #ui #tools {
+    left: auto;
+    right: 10px;
+  }
+}
+@media (max-width: 600px) {
+  #ui #moves {
+    max-width: 106px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  body.left-actions #ui #moves {
+    justify-content: flex-start;
+  }
+  body:not(.touch-mode) #ui #toast:not(:empty) {
+    left: calc(50% - 24px);
+    width: calc(100vw - 190px);
+    bottom: 105px;
+  }
+  body.left-actions:not(.touch-mode) #ui #toast:not(:empty) {
+    left: calc(50% + 24px);
+  }
+}
+#ui #touch-pad .touch-actions {
+  grid-template-columns: repeat(2, var(--button));
+}
+#ui #touch-pad [data-secondary] {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+#ui #touch-pad [data-secondary] b {
+  font-size: 10px;
+}
+#ui #touch-pad [data-secondary] small:empty {
+  display: none;
+}
+#ui #touch-pad [data-secondary]:disabled {
+  opacity: 0.65;
+}
+#ui #touch-pad [data-secondary] svg {
+  width: 16px;
+  height: 16px;
+}
+body.touch-mode #ui #tools {
+  bottom: calc(
+    min(var(--touch-bottom), 42vh) + min(var(--touch-size) * 3, 60vw, 48vh) +
+      18px
+  );
+}
+@media (max-height: 520px) {
+  body.touch-mode #ui #tools {
+    bottom: 10px;
+  }
+  #ui #touch-pad .touch-actions {
+    grid-template-columns: repeat(3, var(--button));
+  }
+}
+
+#ui [data-secondary] > img {
+  width:22px;height:21px;object-fit:contain;pointer-events:none;
+}
+#ui [data-secondary]:has(> img) > svg {display:none}
+#ui #moves > [data-secondary],#ui #touch-pad [data-secondary]{position:relative;isolation:isolate}
+#ui [data-secondary]:disabled::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;
+  background:conic-gradient(#2d170c99 var(--sweep,0deg),transparent 0);
+  pointer-events:none;z-index:-1
+}
+@media (min-width:1041px) and (pointer:fine) {
+  #ui #moves > [data-secondary]{width:44px;height:47px;border-radius:12px;padding:2px}
+  #ui #moves > [data-secondary] b {display:none}
+  #ui #moves > [data-secondary] small:not(:empty){max-width:44px}
+}
+#ui [data-secondary="toggleWeapon"] > em {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 17px;
+  padding: 0 3px;
+  border-radius: 9px;
+  border: 1px solid #f7d48c;
+  background: #402414;
+  color: #fff2c8;
+  font: 800 11px/16px system-ui;
+  pointer-events: none;
+}

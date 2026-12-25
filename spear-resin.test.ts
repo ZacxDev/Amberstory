@@ -153,6 +153,7 @@ test("the binding exercise keeps worn components after a replacement", () => {
     p = run.world.players[0];
   assert.equal(p.toolCondition.axe?.hp, 0);
   command(run.world, p, { op: "serviceTool", key: "axe:sinewCord", i: -1 });
+  for (let n = 0; n < 40; n++) tick(run.world);
   const axe = decodeRun(encodeRun(run)).world.players[0].toolCondition.axe!;
   assert.equal(axe.hp, 60);
   assert.equal(axe.parts?.cord.id, "sinewCord");

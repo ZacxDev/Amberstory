@@ -1,3 +1,4 @@
+import {positionPreview} from "./preview-placement";
 import { isCord } from "./axe-model";
 import { recipeStats } from "./recipe-stats";
 import type { Player } from "./world";
@@ -72,24 +73,7 @@ export function bindRecipePreview(
     if (info.note) line("small", info.note);
     if (info.ranges.length) line("small", info.ranges.join(" · "), "rolls");
     if (!tip.matches(":popover-open")) tip.showPopover();
-    const box = img.getBoundingClientRect();
-    const right = box.right + 10;
-    const left = box.left - tip.offsetWidth - 10;
-    const x =
-      right + tip.offsetWidth < innerWidth - 8
-        ? right
-        : left > 8
-          ? left
-          : Math.max(8, Math.min(innerWidth - tip.offsetWidth - 8, box.left));
-    const beside = x > box.right || x + tip.offsetWidth < box.left;
-    const y = beside
-      ? box.top
-      : box.top > tip.offsetHeight + 12
-        ? box.top - tip.offsetHeight - 8
-        : box.bottom + 8;
-    tip.style.left = x + "px";
-    tip.style.top =
-      Math.max(8, Math.min(innerHeight - tip.offsetHeight - 8, y)) + "px";
+    positionPreview(tip,img);
   }
   modal.addEventListener("pointerover", (e) => {
     const img = source(e);

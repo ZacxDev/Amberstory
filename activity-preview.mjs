@@ -58,9 +58,9 @@ try {
   await op("craftPart:binding");
   const prepared = await step(10);
   assert.equal(prepared.craft.elapsed, 0);
-  await page.keyboard.down("Space");
+  await page.keyboard.down("e");
   const worked = await step(20);
-  await page.keyboard.up("Space");
+  await page.keyboard.up("e");
   assert.equal(worked.craft.elapsed, 20);
   assert.equal(worked.hungerTicks - prepared.hungerTicks, 26);
   await op("close");

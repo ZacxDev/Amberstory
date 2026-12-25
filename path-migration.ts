@@ -1,6 +1,12 @@
 import { migrateRiverDeposits } from "./river-deposits.ts";
-import { roadCurves, defaultPaths, pathId, type PathMap } from "./paths.ts";
-import { region, trails } from "./geography.ts";
+import {
+  roadCurves,
+  defaultPaths,
+  pathId,
+  signAnchor,
+  type PathMap,
+} from "./paths.ts";
+import { region, trails, settlementTrails } from "./geography.ts";
 import { bounds, dryRoots } from "./terrain.ts";
 import { coversNode } from "./footprints.ts";
 import { cutPath, validPaths } from "./path-build.ts";
@@ -13,7 +19,27 @@ let shifts: { i: number; to: Point }[] | undefined;
 // The feathered shoulder may extend beyond the nearest occupied cell.
 // Keep the trunk or deposit itself off that shoulder, including on bends.
 const samples = new Map<string, Point[]>();
+const shoulders = new Map<string, Point[]>();
+// A root can be clear of a road while the canopy still hides the sign.
+// Keep the painted post visible on both sides of a settlement entrance.
+function hidesPost(n: Nodes[number], x = n.x, y = n.y) {
+  const z = region(n.zone);
+  if (n.kind !== "tree" || z === "town") return false;
+  let markers = shoulders.get(z);
+  if (!markers) {
+    markers = [
+      ...trails[z],
+      ...(z === "Crossroads" ? settlementTrails : []),
+    ].map((exit) => signAnchor(z, exit));
+    shoulders.set(z, markers);
+  }
+  return markers.some(
+    (a) =>
+      Math.abs(a.x - x) < 66 && y >= a.y - 36 && y <= a.y + (n.height ?? 108),
+  );
+}
 function onShoulder(n: Nodes[number], x = n.x, y = n.y) {
+  if (hidesPost(n, x, y)) return true;
   const zone = region(n.zone);
   let points = samples.get(zone);
   if (!points) {
@@ -94,9 +120,9 @@ export function restorePaths(w: World, layout: Nodes) {
     }
     if (!validPaths(p)) throw Error("Invalid town paths");
   }
-  migrateRiverDeposits(w,layout);
-  if (!legacy) return;
+  migrateRiverDeposits(w, layout);
   w.nodes.forEach((n, i) => {
+    if (!legacy && !hidesPost(n)) return;
     if (n.kind === "flintStone") return;
     const owner = w.players.find((p) => p.name === n.zone);
     const roads = owner?.paths ?? defaultPaths(n.zone);

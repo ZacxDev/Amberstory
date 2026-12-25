@@ -158,11 +158,11 @@ try {
 
   const hammer = async (next) => {
     await p.locator(".worksite.hammer:visible").waitFor();
-    await p.keyboard.down("Space");
+    await p.keyboard.down("e");
     try {
       await next.waitFor({ timeout: 60000 });
     } finally {
-      await p.keyboard.up("Space");
+      await p.keyboard.up("e");
     }
   };
   await p.locator(".worksite.deliver:visible").click();
@@ -181,10 +181,10 @@ try {
     .locator(".hunt:visible")
     .first()
     .evaluate((el) => el.click());
-  await text(p, "Hold Space to fight");
-  await p.keyboard.down("Space");
+  await text(p, "Hold E to fight");
+  await p.keyboard.down("e");
   await p.getByText("Harvest boar", {exact:true}).first().waitFor();
-  await p.keyboard.up("Space");
+  await p.keyboard.up("e");
   await p.keyboard.press("f");
   const panel = p.locator(".harvest-panel");
   await panel.waitFor();

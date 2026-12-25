@@ -1,4 +1,7 @@
-import { followSpears } from "./thrown.ts";
+import {newPublicWorks,publicCommand,tickPublicWorks,publicBlocked,publicAction,publicFootprint,crossingStep,crossingLand,crossingBlocked,crossingExit,restorePublicWorks} from "./public-works.ts";
+import {travelerAt,newCommerce,commerceCommand,tickCommerce,restoreCommerce} from "./commerce.ts";
+import {staffCommand,restoreStaff} from "./regional-staff.ts";
+import { followSpears, nearestRecovery } from "./thrown.ts";
 import { inspectPine, closePine, startResin, tickResin, restoreResin, type ResinSpot } from "./pine-resin.ts";
 import { isCarcass, openCarcass, processCarcass, restoreCarcasses, stopProcessing, tickProcessing, type Portion, type Species as CarcassSpecies } from "./carcass.ts";
 import {startCampCraft} from "./camp-cooking.ts";
@@ -44,7 +47,7 @@ import {
   encounterDamage,
   fieldPace,
 } from "./regional.ts";
-import { names, trails, regions } from "./geography.ts";
+import { names, trails, regions, settlementTrails } from "./geography.ts";
 import { partyCommand } from "./party.ts";
 import { awardDefense } from "./companion-combat.ts";
 import { attackEscort, interceptCompanion, reviveEscort } from "./escort.ts";
@@ -81,7 +84,7 @@ import {
   tutorialCommand,
   mossCamp,
 } from "./tutorial.ts";
-import { rescueState, tickRescue, enemiesFor } from "./rescue.ts";
+import { rescueState, restoreRescue, tickRescue, enemiesFor } from "./rescue.ts";
 import { attack as attackBoar } from "./wildlife.ts";
 import { canShoot, rangedRange, rangedHit, toggleWeapon, readyWeapon, recoverThrow, improvisedHit, improvisedMelee, validThrows, type Thrown } from "./archery.ts";
 import { recordDelivery } from "./inventory.ts";
@@ -189,7 +192,7 @@ import {
 } from "./raids.ts";
 export { schedule };
 import {
-  craftTool, axeCommand,
+  craftTool, axeCommand, tickService, stopService,
   tickCraft,
   toolError,
   wearTool,
@@ -221,7 +224,7 @@ import {
   roomFor,
   subtract,
   maxStack,
-  isMaterial,
+  isMaterial, validAmount,
   type Stack,
   capacity,
   emptyStock,
@@ -269,6 +272,7 @@ export type Site = Point & {
   raidDamage?: number;
 };
 export type Mob = Point & {
+  stolen?:{owner:number;stack:import("./inventory.ts").Stack};
   // Supplied by the room server so a press can follow a mob across snapshots.
   networkId?: number;
   species?: Species;
@@ -331,7 +335,7 @@ export const exits: Record<string, Site[]> = {
   ...trails,
   Crossroads: [
     ...trails.Crossroads,
-    ...names.map((n, i) => site(n, i % 2 ? 320 : -320, i < 2 ? -125 : 130)),
+    ...settlementTrails,
   ],
   tent: [site("Outside", 0, tent.exit)],
   indoor: [site("Outside", 0, 296)],
@@ -384,6 +388,7 @@ export function player(
     gold: bot ? 45 : 0,
     loss: "",
     invulnerable: 0,
+    handoverUntil: 0,
     poisonTicks: 0,
     dead: false,
     wall: 0,
@@ -393,6 +398,7 @@ export function player(
     attacker: "",
     nextRaid: 0,
     specialists: bot ? specialists.filter(a=>a.kind!=="flint").map((a) => a.kind) : ([] as string[]),
+    activePublic: 0,
     interaction: "",
     activeCarcass: 0,
     activePine: undefined as number | undefined,
@@ -473,6 +479,7 @@ export function player(
     skills: {
       fitness: 0,
       throwing: 0,
+      hunting: 0, processing: 0,
       archery: 0,
       looting: 0,
       logging: 0,
@@ -553,6 +560,7 @@ export type Drop = Point & {
           | "leather"
           | "plank";
         carcass?: true;
+        fallenAt?: number;
         species?: CarcassSpecies;
         portions?: Portion[];
         processing?: Portion["key"];
@@ -735,6 +743,7 @@ export function world(seed?: number, campaign = false, geography?: TerrainState)
   const state = {
     terrain,
     seed,
+    publicWorks:newPublicWorks(), commerce:newCommerce(),
     t: 0,
     chests: createChests(players),
     camps: {} as Record<string, Camp>,
@@ -858,7 +867,7 @@ export function note(w: World, p: Player, msg: string) {
 }
 // Intentional pack drops can be handed to a visitor. Ordinary bundles on
 // another town's ground still belong to that town.
-function canPickUp(w: World, p: Player, d: Drop) {
+export function canPickUp(w: World, p: Player, d: Drop) {
   if (d.owner !== undefined) return d.owner === p.id;
   return !visiting(w,p) || d.kind === "gear" || ("returned" in d && d.returned);
 }
@@ -975,6 +984,7 @@ function collect(w: World, p: Player, id: number) {
   );
 }
 export function travel(p: Player, zone: string, x = 0, y = 60) {
+  if (p.rescue.phase === "fighting" && zone !== "Outskirts") p.rescue = rescueState();
   if (!p.discoveries.includes(zone)) {
     p.discoveries.push(zone);
     p.xp += 3;
@@ -991,6 +1001,7 @@ export function travel(p: Player, zone: string, x = 0, y = 60) {
     y,
     target: null,
     focus: "",
+    activePublic: 0,
     interaction: "",
     harvest: -1,
     anim: 0,
@@ -1208,11 +1219,21 @@ function interact(w: World, p: Player, key: string, hone = false) {
   note(w, p, msg);
   if (item !== "Weapon rack" && item !== "Chest") p.xp += 2;
 }
-export function doors(p: Player) {
+export function doors(p: Player,w?:World) {
+  if(w && p.zone==="Crossroads") return exits.Crossroads.map(e=>crossingExit(w,p.zone,e));
   return inTent(p) ? exits.tent : exits[zoneType(p.zone)] || [];
 }
 function enter(w: World, p: Player, d: Site) {
   const z = d.kind;
+  if(crossingBlocked(w,p.zone,z)){
+    if(p.zone==="Crossroads"){
+      const site=w.publicWorks.sites.find(s=>s.kind==="bridge");
+      p.activePublic=site?.id??0;
+      p.interaction=site?"public":"bridgePlans";
+      p.interacted=w.t;
+    }
+    return note(w,p,"Bridge unfinished · Go via Home and Maplewilds");
+  }
   const from = p.zone;
   if (z === "Outside") {
     travel(p, p.zone.split("/")[0], p.entrance.x, p.entrance.y);
@@ -1238,13 +1259,14 @@ function enter(w: World, p: Player, d: Site) {
     const back = exits[z].find(
       (e) => e.kind === (names.includes(p.zone) ? "Home" : p.zone),
     );
-    if (back)
+    if(z==="Crossroads" && p.zone==="Willowfen") travel(p,z,45,554);
+    else if (back)
       travel(p, z, Math.round(back.x * 0.75), Math.round(back.y * 0.75));
     else travel(p, z);
   } else travel(p, z);
   // Face down the arrival road without moving the interaction point.
   const previous = names.includes(from) ? "Home" : from;
-  const entrance = doors(p).find(exit => exit.kind === previous);
+  const entrance = doors(p,w).find(exit => exit.kind === previous);
   if (entrance) p.motion.dir = direction(p.x - entrance.x, p.y - entrance.y);
 }
 // Only playtest worlds opt in. Keep the generator position inside snapshots.
@@ -1445,6 +1467,7 @@ export function restoreWorld(saved: World) {
       d.source = "workGloves";
   }
   for (const p of saved.players) {
+    stopService(p);
     p.watchNotice ??= 0;
     p.cart ??= cartState();
     p.activeWorkshop ??= 0;
@@ -1453,6 +1476,7 @@ export function restoreWorld(saved: World) {
     p.rubble ??= [];
     for (const b of p.rubble) p.nextSite = Math.max(p.nextSite ?? 1,(b.uid ?? 0)+1);
     p.toolCondition ??= {};
+    p.handoverUntil ??= 0;
     restoreWeapons(p);
     for (const r of [...(p.residents ?? []),p.founder]) if (r?.body) restoreWeapons(r.body);
     p.craft ??= null;
@@ -1482,8 +1506,10 @@ export function restoreWorld(saved: World) {
     p.cleared ??= { tree: 0, rock: 0 };
     p.farmDelivery ??= p.specialists.includes("farm");
     p.tutorial ??= tutorialState(true);
-    p.rescue ??= rescueState();
+    p.tutorial.featherPending??=false;
+    restoreRescue(p);
     p.skills.throwing ??= 0;
+    p.skills.hunting ??= 0; p.skills.processing ??= 0;
     p.skills.archery ??= 0;
     p.skills.beekeeping ??= 0;
     p.skills.leadership ??= 0;
@@ -1559,6 +1585,9 @@ export function restoreWorld(saved: World) {
   restoreChests(saved);
   restoreCamps(saved);
   restoreTents(saved);
+  restorePublicWorks(saved);
+  restoreCommerce(saved);
+  restoreStaff(saved);
   restorePaths(saved,layout);
   return saved;
 }
@@ -1594,7 +1623,7 @@ function regrow(w:World,frozen?:Set<string>){
     const lost = [];
     for (const k of ["gold", ...materials] as const) {
       if (wagonItem(k) || k==="branch" || k==="pebble") continue;
-      const toll = Math.ceil(h[k] * (k === "gold" || k === "ore" ? 0.5 : 0.35));
+      const toll = Math.min(h[k], Math.ceil(h[k] * (k === "gold" || k === "ore" ? 0.5 : 0.35)));
       h[k] -= toll;
       if (toll) lost.push(toll + " " + k);
     }
@@ -1698,11 +1727,24 @@ function trackEnemy(w: World, p: Player) {
   else if (m) attackMob(w, p, m, ranged);
 }
 function use(w: World, p: Player, focus = "", dest?: Point & {siteUid?:number}) {
+  if(focus.startsWith("inspect-")){
+    const site=w.publicWorks.sites.find(s=>s.zone===p.zone&&s.id===Number(focus.slice(8)));
+    if(site&&dist(site,p)<=interactionReach){
+      p.activePublic=site.id;p.interaction="public";p.interacted=w.t;
+    }
+    return;
+  }
+  if(focus==="traveler"){
+    const trader=travelerAt(w);
+    if(trader?.zone===p.zone&&dist(trader,p)<interactionReach){p.interaction="traveler";p.interacted=w.t;}
+    return;
+  }
+  if(focus.startsWith("public-"))return publicAction(w,p,Number(focus.slice(7)));
   if (focus.startsWith("throw-")) { recoverThrow(w,p,Number(focus.slice(6))); return; }
   if (focus.startsWith("revive-"))return reviveMember(w,p,Number(focus.slice(7)));
   if (visiting(w,p)) {
     if (focus.startsWith("loot-")) return collect(w,p,Number(focus.slice(5)));
-    const exit=doors(p).find(d=>(!focus || focus===d.kind) && dist(d,p)<interactionReach);
+    const exit=doors(p,w).find(d=>(!focus || focus===d.kind) && dist(d,p)<interactionReach);
     if (exit) enter(w,p,exit);
     else note(w,p,"Visiting · Only the owner can use town supplies");
     return;
@@ -1759,7 +1801,7 @@ function use(w: World, p: Player, focus = "", dest?: Point & {siteUid?:number}) 
   // Defenders can hold Space through a gap in the wave without walking out
   // of town or activating the settler prompt. Clicking the gate still works.
   if (p.guardingGate && focus === "Outskirts") {
-    const gate = doors(p).find(near);
+    const gate = doors(p,w).find(near);
     if (gate) return enter(w, p, gate);
   }
   if (p.guardingGate && !focus) {
@@ -1768,8 +1810,11 @@ function use(w: World, p: Player, focus = "", dest?: Point & {siteUid?:number}) 
     focus = enemy.kind;
   }
   if (!focus && p.rescue.phase === "fighting") {
-    const target = p.rescue.enemies.find(near);
-    if (target) return attackMob(w, p, target);
+    // Holding Interact through a wave gap must not harvest or take an exit.
+    // Explicit clicks still let the player leave or use nearby resources.
+    const target = p.rescue.enemies.find(near) ?? w.mobs.find(m=>m.zone===p.zone && near(m));
+    if (target) attackMob(w, p, target);
+    return;
   }
   const action = interactions(w, p)
     .filter((a) => near(a) && (!focus || a.key === focus))
@@ -1786,7 +1831,7 @@ function use(w: World, p: Player, focus = "", dest?: Point & {siteUid?:number}) 
     !p.cart.hitched &&
     enemiesFor(w, p).find((m) => near(m) && (!focus || focus === m.kind));
   if (m) return attackMob(w, p, m);
-  const d = doors(p).find((a) => near(a) && (!focus || focus === a.kind));
+  const d = doors(p,w).find((a) => near(a) && (!focus || focus === a.kind));
   if (d) {
     enter(w, p, d);
     return;
@@ -1855,6 +1900,7 @@ export type Command = {
   i?: number;
 };
 export function covered(w: World, n: Node) {
+  if(publicBlocked(w,n))return true;
   const owner = w.players.find((p) => p.name === n.zone);
   return (
     !!owner &&
@@ -1876,6 +1922,7 @@ export function isBuildable(
     !Object.hasOwn(plans, kind)
   )
     return false;
+  if(publicFootprint(w,p.zone,point,kind))return false;
   // Check the foundation across the bottom edge, not the projected roof.
   const half = buildingWidth(kind) / 2;
   const samples = Math.ceil(half / terrainWidth);
@@ -1888,7 +1935,7 @@ export function isBuildable(
   // Leave the road and the waiting place for new settlers clear.
   if (
     dist({ x: 344, y: 180 }, point) < 120 ||
-    doors(p).some((d) => dist(d, point) < 120)
+    doors(p,w).some((d) => dist(d, point) < 120)
   )
     return false;
   if (
@@ -1908,10 +1955,11 @@ export function isBuildable(
 export function command(w: World, p: Player, c: Command) {
   if (p.offline || (c.member !== undefined && c.member !== (p.controlledCharacterId??founderId))) return;
   if (visiting(w,p) && c.op === "go" && typeof c.key === "string" && c.key &&
-      !c.key.startsWith("loot-") && !c.key.startsWith("revive-") && !doors(p).some(d=>d.kind === c.key)) {
+      !c.key.startsWith("public-") && !c.key.startsWith("loot-") && !c.key.startsWith("revive-") && !doors(p,w).some(d=>d.kind === c.key)) {
     return note(w,p,"Visiting · Only the owner can use town supplies");
   }
   if (["go","use","attack","jump","roll","home","pickup"].includes(c.op)) {
+    stopService(p);
     stopProcessing(p);
     closePine(p);
     releaseLoom(p);
@@ -1943,9 +1991,14 @@ function execute(w: World, p: Player, c: Command) {
   if (op === "releaseLoom") return releaseLoom(p);
   if (op === "stopResin") { delete p.resinStep; return; }
   if (op === "leavePine") return closePine(p);
+  if (op === "stopService") return stopService(p);
   if (op === "stopCarcass") return stopProcessing(p);
   if (op === "releaseComponent") return holdComponent(p, false, key);
-  if(characterCommand(w,p,c)){chosenMob.delete(p);return;}
+  if (characterCommand(w,p,c)) {
+    chosenMob.delete(p);
+    if (p.zone !== "Outskirts" && p.rescue.phase === "fighting") p.rescue=rescueState();
+    return;
+  }
   if (p.dead) {
     if (op === "respawn") {
       p.dead = false;
@@ -1956,12 +2009,14 @@ function execute(w: World, p: Player, c: Command) {
     }
     return;
   }
+  if(publicCommand(w,p,c)||commerceCommand(w,p,c)||staffCommand(w,p,c))return;
   if (op === "gatherResin") return startResin(w,p,i,key);
   if (op === "processCarcass") return processCarcass(w,p,i,key);
   if (op === "campCraft") return startCampCraft(w,p,key);
   if (op === "assembleTool" || op === "serviceTool") {
-    const [tool,part]=key.split(":");
-    if(isTool(tool)) return axeCommand(w,p,op==="assembleTool"?"assembleAxe":"axeService",part,i,tool);
+    const [tool, part, target, slot, ...extra] = key.split(":");
+    if (target !== undefined && (op !== "serviceTool" || target !== "resident" || !slot || extra.length)) return;
+    if(isTool(tool)) return axeCommand(w,p,op==="assembleTool"?"assembleAxe":"axeService",part,i,tool,slot);
     return;
   }
   if (op === "makeComponent" || op === "assembleAxe" || op === "axeService") return axeCommand(w,p,op,key,i);
@@ -2056,7 +2111,7 @@ function execute(w: World, p: Player, c: Command) {
   if (op === "selectMelee") {
 
     if (!isTool(key) || !equippedMelee(p,key)) return fail("Equip a working melee weapon or tool first");
-    p.readyMelee=null; p.weaponMode="melee";
+    p.preferredDrop=0; p.readyMelee=null; p.weaponMode="melee";
     p.meleeSlot=key;
     return;
   }
@@ -2082,6 +2137,7 @@ function execute(w: World, p: Player, c: Command) {
       if (isTool(item)) delete p.toolCondition[item];
       delete p.equipped[slot];
       if (slot===p.meleeSlot) p.meleeSlot="spear";
+      if(slot==="spear"||slot==="ranged"){p.preferredDrop=0; if(slot==="ranged")p.preferBow=false;}
     } else {
       if (p.bag[i]?.id !== item) return;
       const gear = p.bag[i]?.gear;
@@ -2106,7 +2162,7 @@ function execute(w: World, p: Player, c: Command) {
         : null;
       if (worn && isTool(worn) && worn!==item) delete p.toolCondition[worn];
       if (slot==="spear") p.meleeSlot="spear";
-      if (slot==="spear" || slot==="ranged") { p.readyThrow=null; p.readyMelee=null; p.weaponMode="auto"; }
+      if (slot==="spear" || slot==="ranged") { p.preferredDrop=0;p.readyThrow=null; p.readyMelee=null; p.weaponMode="auto"; }
       p.equipped[slot] = item;
       if (item === "bow") completeQuest(w, p, "equip_bow");
       if (gear) p.wornGear[slot] = gear;
@@ -2128,7 +2184,7 @@ function execute(w: World, p: Player, c: Command) {
       maxStack(key) - (target?.amount ?? 0),
     );
     const n = y || limit;
-    if (!Number.isSafeInteger(n) || n < 1 || n > limit)
+    if (!validAmount(key,n) || n <= 0 || n > limit)
       return fail("Check storage and stack size");
     p.storage[key] -= n;
     p.bag[dest] = { id: key, amount: n + (target?.amount ?? 0) };
@@ -2171,7 +2227,7 @@ function execute(w: World, p: Player, c: Command) {
       }
       return;
     }
-    if (!Number.isSafeInteger(y) || y < 1 || y > amount) return;
+    if (!validAmount(id,y) || y <= 0 || y > amount) return;
     if (op === "split") {
       if (y === amount) return;
       if (!space(p)) return fail("Splitting needs an empty slot");
@@ -2283,7 +2339,7 @@ function execute(w: World, p: Player, c: Command) {
       return huntAnimal(w,p,key);
     }
     if (
-      (key.startsWith("resin-") || key.startsWith("work-") ||
+      (key.startsWith("inspect-") || key.startsWith("public-") || key==="traveler" || key.startsWith("resin-") || key.startsWith("work-") ||
         key.startsWith("demolish-") ||
         [
           "handcart",
@@ -2321,7 +2377,7 @@ function execute(w: World, p: Player, c: Command) {
       }
     }
     p.harvest = -1;
-    p.target = destination(p, x, y);
+    p.target = destination(p, x, y,w);
     if (Object.hasOwn(plans,key)) {
       const site = w.players.find(owner => owner.name === p.zone)?.buildings
         .filter(b => b.kind === key && dist(b,{x,y}) < interactionReach)
@@ -2350,8 +2406,7 @@ function execute(w: World, p: Player, c: Command) {
   if (op === "use" && p.motion.rollUntil <= w.t && p.motion.jumpUntil <= w.t)
     use(w, p, /^(comb|swat)-/.test(key) ? key : "");
   if (op === "pickup") {
-    const thrown = w.throws.filter(d=>d.owner===p.id && d.zone===p.zone && w.t>=d.at+6 && (i===-1 || i===d.id))
-      .sort((a,b)=>dist(a,p)-dist(b,p))[0];
+    const thrown = i===-1?nearestRecovery(w,p):w.throws.find(d=>d.id===i);
     if (thrown && recoverThrow(w,p,thrown.id)) return;
     const chest = !visiting(w,p) && i === -1 && !nearestDrop(w, p) && nearestTreasure(w, p);
     if (chest) return openTreasure(w, p, chest.key);
@@ -2495,6 +2550,8 @@ export function tick(w: World, connected?: Set<number>) {
   tickPrey(w, connected);
   for(const p of w.players) finishWatch(w,p);
   fieldTick(w, connected);
+  tickPublicWorks(w,connected);
+  tickCommerce(w);
   if (w.throws.length) followSpears(w);
   for (const p of w.players) {
     if (p.offline) continue;
@@ -2516,6 +2573,7 @@ export function tick(w: World, connected?: Set<number>) {
     if (!online || p.dead) stopProcessing(p);
     else tickProcessing(w,p);
     if(online && !p.dead)tickResin(w,p);else closePine(p);
+    if (online && !p.bot) tickService(w, p);
     if (online && !p.bot) tickCart(w, p);
     if (online && !p.bot) tickArmory(w, p);
     tickResidents(w, p, online || p.bot);
@@ -2602,7 +2660,7 @@ export function tick(w: World, connected?: Set<number>) {
       const startX=p.x,startY=p.y;
       walk(
         p,
-        p.target,
+        crossingStep(w,p,p.target),
         10 *
           (1 + bonuses(p).speed / 100) *
           rates(p).move *
@@ -2610,7 +2668,7 @@ export function tick(w: World, connected?: Set<number>) {
           pathBonus(pathsFor(w, p.zone), p, p.cart.hitched, p.zone, w.terrain) *
           fieldPace(w, p),
       );
-      if (zoneType(p.zone) !== "indoor") Object.assign(p, onLand(p.x, p.y));
+      if (zoneType(p.zone) !== "indoor") Object.assign(p,crossingLand(w,p,p.x,p.y));
       if (p.x !== startX || p.y !== startY) working(p,w.t,"Walking");
       if (
         p.motion.jumpUntil <= w.t &&
@@ -2713,6 +2771,7 @@ export function tick(w: World, connected?: Set<number>) {
   }
   for (const p of w.players) {
     if (p.offline) continue;
+    if (p.dead && p.rescue.phase==="fighting") p.rescue=rescueState();
     succession(w,p);
     if (p.cart.hitched) Object.assign(p.cart, { zone: p.zone, x: p.x, y: p.y });
     if (p.openChest && !activeChest(w, p)) closeChest(p);

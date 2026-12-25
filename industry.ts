@@ -1,4 +1,4 @@
-import { benchParts,bowCost,forgeParts,isForgePart,partNames } from "./workshop-parts.ts";
+import { arrowCost,arrowParts,benchParts,bowCost,forgeParts,isForgePart,partNames } from "./workshop-parts.ts";
 import { releaseUnattended, returnLoad, validLoad, type Load } from "./craft-supply.ts";
 import { craftInterruption, holdLoom, loomHeld, releaseLoom } from "./active-craft.ts";
 import { assemblyCost, assemblyTicks, flintAxe, validFlintAxe } from "./axe-model.ts";
@@ -219,7 +219,7 @@ export const industryRecipes: Record<string, IndustryRecipe> = {
     amount: 10,
     ticks: 80,
     level: 1,
-    cost: { wood: 1, fiber: 1 },
+    cost: arrowCost,
   },
   bow: {
     kind: "bench",
@@ -498,6 +498,7 @@ export function recipeReason(p: Player, b: Site, key: string) {
   const r = industryRecipes[key];
   if (key === "fieldAxe" && !p.crafted.axe)
     return "Make a flint axe by hand first";
+  if(Object.hasOwn(arrowParts,key)&&!knowsRecipe(p,"arrow"))return "Rescue Moss first";
   if (key === "fitting" && !knowsPart(p, "fitting"))
     return "Upgrade the Hafting Bench or Leatherworker’s Frame to Tier 2";
   if (manualOnly(key) && !knowsRecipe(p, key)) return "Learn this recipe first";

@@ -1,5 +1,10 @@
+import {ensureCrossing} from "./regional.ts";
+import {publicStages} from "./public-works.ts";
+import {assignRegional,restoreStaff} from "./regional-staff.ts";
+import {restoreCommerce} from "./commerce.ts";
+import {restorePublicWorks} from "./public-works.ts";
 import { restoreResin } from "./pine-resin.ts";
-import { restoreCarcasses } from "./carcass.ts";
+import { leaveCarcass, isCarcass, restoreCarcasses } from "./carcass.ts";
 import {validControl} from "./control-save.ts";
 import { workshopParts,benchParts,forgeParts,isForgePart } from "./workshop-parts.ts";
 import { restoreTerrain } from "./terrain-state.ts";
@@ -38,7 +43,7 @@ import { restoreTents } from "./tent.ts";
 import { setupRoom } from "./construction.ts";
 import { syncStorage, restoreStorage } from "./storage.ts";
 import { tutorialState, rescueVictory } from "./tutorial.ts";
-import { rescueState, validRescue } from "./rescue.ts";
+import { restoreRescue, validRescue, mossSpot, tickRescue, regroupTicks } from "./rescue.ts";
 import { woodworkingGoal, bronzeSawGoal, objective } from "./journal.ts";
 import { wagonObjective } from "./wagon-objective.ts";
 import { grantKit, grantWorkerTool, grantSpear } from "./armory.ts";
@@ -78,7 +83,7 @@ import {
   bindBag,
   materials, bagTotal,
   maxStack,
-  isMaterial,
+  isMaterial, validAmount,
   legacyCapacity,
   packs,
 } from "./inventory.ts";
@@ -88,6 +93,9 @@ import { duration, stages, supplied } from "./construction.ts";
 export const scenarios = {
   riverbank: ["River gravel","Walk the exposed bar, pick flint and inspect terrain with F8.","flintStone"],
   "flint-trail": ["Beyond the home bank","Home Vale is picked clean. Follow the east trail to find another gravel bar.","trail-sign-town"],
+  "fall-near":["A helping hand","The founder is poisoned. Take over as Fern and bring one food to revive them.","status-heal"],
+  "fall-away":["Far from home","The founder falls in the Maplewilds. Track the rescue and travel from home.","trail-sign-town"],
+  "fall-all":["Everyone falls","Watch the emergency recovery when nobody can take control.","rest-bed"],
   "night-watch":["Last spear","Resume to watch Reed break his spear and keep fighting. Open Defense to check the watch.","kit-woodenSpear"],
   "last-stand":["After the fall","Take control of the next survivor. If everyone falls, recover at home and revive them with food. Check Defense at dawn.","status-guard"],
   roads: ["Pave the town", "Open Build → Paths. Paint a dirt trail, upgrade it to cobblestone, then pull your handcart along it.", "trail-sign-town"],
@@ -142,6 +150,10 @@ export const scenarios = {
     "Break the crystals first. A working pickaxe adds damage.",
     "titan",
   ],
+  "crossing-wild":["Reclaim King’s Crossing","Clear the five monsters east of the crossroads. Check the trails for safe approaches.","wolf"],
+  "crossing-build":["Bridge the river","Open Build, choose Timber bridge and place it at the southern marker. Deliver supplies and hold to hammer each stage.","plank"],
+  "crossing-trade":["Open a stall","Select your stall, manage it and list a lot for sale. Assign a merchant to keep selling when you leave.","produce-stall"],
+  "crossing-night":["Keep watch","Protect the stocked stall until dawn. Add light or assist the guard.","lamppost"],
   marketday: [
     "Market Day",
     "Open B → Trade. Deliver supplies and choose a reward under Sets.",
@@ -257,9 +269,11 @@ export const scenarios = {
     "Invite Reed in the Maplewilds, then assign Spearman in Town.",
     "kit-woodenSpear",
   ],
+  "rescue-wave": ["Incoming wolves", "Resume to watch the first wave approach. Follow the arrows and fight near Moss.", "wolf"],
+  "rescue-regroup": ["Five seconds to regroup", "Resume, then face two wolves and a slime. Leave the Maplewilds to retreat.", "slime"],
   rescue: [
     "Rescue Moss",
-    "Walk north to help Moss defeat the wave.",
+    "Walk north and help Moss drive off two waves.",
     "kit-bow",
   ],
   archery: [
@@ -381,10 +395,13 @@ export const scenarios = {
   ],
   "flint-axe": ["Component workshop", "Build all four tools from raw materials. Compare cords and salvage worn parts.", "axeHead"],
   "spear-resin": ["Resin and cord", "Inspect amber beads on a standing pine, loosen them and gather raw resin for the flint spear.", "spearPoint"],
-  "spear-hunt": ["First throw", "Switch to ranged with E. Click a rabbit, then recover your spear and dress the carcass.", "spearPoint"],
+  "dressing-small": ["Small game dressing", "Compare a squirrel and rabbit. Press F or click each animal and hold to collect all portions.", "rabbit-rest"],
+  "dressing-large": ["Large game dressing", "Compare a boar and buck. Harvest all portions and check the knife after each.", "buck-rest"],
+  "throw-chain": ["Throwing practice", "Throw the equipped spear. Each new press throws the strongest spare, then pebbles and sticks. Recover the first spear to ready it again.", "spearPoint"],
+  "spear-hunt": ["First throw", "Use the weapon button to switch to ranged. Click a rabbit, then recover your spear and dress the carcass.", "spearPoint"],
   "small-game": ["Small game", "Throw pebbles at squirrels and birds. Compare sticks in Equipment and watch for startled animals.", "pebble"],
   "deer-hunt": ["Buck and doe", "Compare hit chances with the bow. Hunt the antlered buck and collect bone and antler.", "deer0"],
-  "worn-binding": ["Replace a binding", "Open the Worn out alert. Fit sinew cord to the flint axe and check the remaining head durability.", "sinewCord"],
+  "worn-binding": ["Replace a binding", "Open the warning above Character. Select the axe, choose Sinew cord and hold to replace the worn binding.", "sinewCord"],
   craft: [
     "First crafting",
     "Open Character → Craft to assemble a flint axe from prepared parts.",
@@ -430,7 +447,10 @@ export const scenarioGroups = {
     "priorities",
   ],
   Exploration: [
+    "dressing-small",
+    "dressing-large",
     "spear-hunt",
+    "throw-chain",
     "small-game",
     "deer-hunt",
     "riverbank",
@@ -439,6 +459,7 @@ export const scenarioGroups = {
     "matriarch",
     "briarking",
     "titan",
+    "crossing-wild","crossing-build","crossing-trade","crossing-night",
     "marketday",
     "tailoring",
     "willowfen",
@@ -452,6 +473,8 @@ export const scenarioGroups = {
     "escort",
     "reed",
     "rescue",
+    "rescue-wave",
+    "rescue-regroup",
     "archery",
     "fletcher",
     "storehouse",
@@ -461,7 +484,7 @@ export const scenarioGroups = {
     "splitting", "artisans", "repair-lesson", "copper-bank", "smelting",
     "alloying", "bronzework", "bronze-saw", "sawmill", "cart", "loaded-cart",
   ],
- "Time and light":["night-watch","last-stand","sunrise","sunset","midnight","exhaustion","sleeping","regrowth","night-hunt","fen-night"],
+ "Time and light":["fall-near","fall-away","fall-all","night-watch","last-stand","sunrise","sunset","midnight","exhaustion","sleeping","regrowth","night-hunt","fen-night"],
   Equipment: ["gear", "sets", "forge", "jeweler", "parry", "duel"],
   "Town and defense": [
     "watch",
@@ -501,6 +524,8 @@ export const namedPrefix = "maple.playtest.1.named.";
 export const automaticPrefix = activeKey + ".auto.";
 
 export type Run = {
+  origin?: {id:string; title:string; sourceHash:string};
+  completed?: boolean;
   version: 1;
   scenario: Scenario;
   world: World;
@@ -521,6 +546,56 @@ export function preset(scenario: Scenario): Run {
   return run;
 }
 function makePreset(scenario: Scenario): Run {
+  if(scenario!=="crossing-exits"&&scenario.startsWith("crossing-")){
+    const run=preset("marketday"),w=run.world,p=w.players[0];
+    run.scenario=scenario;
+    run.paused=scenario==="crossing-night";
+    w.t=9000;
+    if(scenario==="crossing-wild"){ensureCrossing(w);return run;}
+    w.habitats.crossingSeeded=true;
+    if(scenario==="crossing-build"){
+      Object.assign(p,{x:45,y:230,wood:18,stone:12,plank:6});
+      return run;
+    }
+    Object.assign(p,{x:-185,y:175,wood:10});
+    command(w,p,{op:"publicBuild",key:"stall",x:-230,y:175});
+    const stall=w.publicWorks.sites[0];
+    Object.assign(stall,{stage:publicStages.stall.length,hp:stall.maxHP,built:true});
+    const guard=p.residents[0];
+    guard.militia=true;
+    grantSpear(p,guard);
+    if(scenario==="crossing-night"){
+      command(w,p,{op:"stallList",key:"wood",i:stall.id,x:p.bag.findIndex(s=>s?.id==="wood"),y:12,cells:[4]});
+      assignRegional(w,p,stall.id,guard.id,"guard");
+      Object.assign(guard,{x:-255,y:160,escort:{zone:p.zone,protectedUntil:0}});
+      w.t=23980;
+    }
+    return run;
+  }
+  if (scenario==="rescue-wave" || scenario==="rescue-regroup") {
+    const run=preset("rescue"), w=run.world, p=w.players[0];
+    run.scenario=scenario;
+    run.paused=true;
+    Object.assign(p,{x:mossSpot.x+45,y:mossSpot.y+30});
+    tickRescue(w,p);
+    if (scenario==="rescue-regroup")
+      Object.assign(p.rescue,{wave:2,nextAt:w.t+regroupTicks});
+    return run;
+  }
+  if (scenario==="fall-near" || scenario==="fall-away" || scenario==="fall-all") {
+    const run=preset("repair-lesson"),w=run.world,p=w.players[0];
+    run.scenario=scenario; run.paused=false;
+    Object.assign(p,{x:0,y:65,hp:1,poisonTicks:18,wood:8,food:3,gold:10});
+    if(scenario==="fall-away"){
+      p.zone="Outskirts";p.x=-510;p.y=-120;
+      if (!p.discoveries.includes(p.zone))p.discoveries.push(p.zone);
+    }
+    for(const [i,r] of p.residents.entries()){
+      Object.assign(r,{x:i?312:45,y:65,rescue:false,job:"idle",hp:scenario==="fall-all"?0:100,wounded:scenario==="fall-all",fallen:scenario==="fall-all"});
+      r.personal=[{id:"food",amount:2},null,null,null,null,null];
+    }
+    return run;
+  }
   if(scenario==="night-watch"||scenario==="last-stand"){
     const run=preset("repair-lesson"), w=run.world, p=w.players[0];
     const fallen=scenario==="last-stand";
@@ -889,6 +964,26 @@ function makePreset(scenario: Scenario): Run {
       p.toolCondition[tool]=assembleTool(tool,"plantCord");
     }
   }
+  if (scenario === "dressing-small" || scenario === "dressing-large") {
+    p.x = p.y = 0;
+    p.huntingKnife = 20;
+    const small = scenario === "dressing-small";
+    leaveCarcass(w, p, {x:-77, y:42}, small ? "squirrel" : "boar");
+    leaveCarcass(w, p, {x:85, y:42}, small ? "rabbit" : "buck");
+    return run;
+  }
+  if(scenario==="throw-chain"){
+    Object.assign(p,{x:0,y:0,aimSeed:1,xp:1000,pebble:2,branch:2,readyThrow:"spear",weaponMode:"ranged"});
+    const bench={...site("haft",0,0),level:3};
+    p.bag[firstFree(p)]=smithOutput(p,bench,"stoneSpear");
+    p.bag[firstFree(p)]=smithOutput(p,bench,"bronzeSpear");
+    w.boars.filter(a=>a.zone===p.zone).forEach((a,i)=>{
+      a.x=i%2?-132:132;
+      a.y=40+70*Math.floor(i/2);
+      a.anchor={x:a.x,y:a.y};
+    });
+    return run;
+  }
   if (scenario === "spear-hunt" || scenario === "small-game" || scenario === "deer-hunt") {
     Object.assign(p, { x: 0, y: 0, huntingKnife: 20, aimSeed: 1 });
     if (scenario === "deer-hunt") {
@@ -1166,7 +1261,7 @@ function makePreset(scenario: Scenario): Run {
     grantKit(p, "fletcherKnife");
     p.storage.food = 12;
     if (scenario === "fletcher") {
-      Object.assign(p.storage, { wood: 8, fiber: 8 });
+      Object.assign(p.storage, { wood: 8, fiber: 8,arrowShaft:4,arrowPoint:4,fletching:4,treeResin:4 });
       p.arrows = 10;
       syncStorage(p);
       return run;
@@ -1321,12 +1416,14 @@ function makePreset(scenario: Scenario): Run {
     }
     Object.assign(p.questHistory, { practice: 61, repair: 62, salvage: 63 });
     if (scenario === "rescue") {
+      p.aimSeed = 1; // The three practice shots at home land after the rescue.
       p.zone = "Outskirts";
       p.x = -320;
       p.y = -20;
     } else {
       p.rescue.phase = "saved";
       rescueVictory(w, p);
+      p.flake=1;p.treeResin=1;
       const crate = place("crate", 0, 0);
       p.openStorage = crate.uid + "--1";
     }
@@ -1496,6 +1593,7 @@ function makePreset(scenario: Scenario): Run {
   }
   const management = defense || scenario === "supply" || scenario === "hunger";
   if (management) {
+    if(scenario==="supply"||defense)Object.assign(p.storage,{arrowShaft:16,arrowPoint:16,fletching:16,treeResin:16});
     place("forge", 290, 90);
     Object.assign(p.storage, { fiber: 32, ore: 14, leather: 12 });
     if (defense) {
@@ -1612,6 +1710,10 @@ export function decodeRun(raw: string): Run {
   const w = run?.world;
   if (
     run?.version !== 1 ||
+    (run.completed!==undefined && typeof run.completed!=="boolean") ||
+    (run.origin!==undefined && (!run.origin || typeof run.origin.id!=="string" || typeof run.origin.sourceHash!=="string" || !/^[\w-]{1,96}$/.test(run.origin.id) ||
+      typeof run.origin.title!=="string" || run.origin.title.length>120 ||
+      !/^[a-f0-9]{64}$/.test(run.origin.sourceHash))) ||
     !isScenario(run.scenario) ||
     !speeds.includes(run.speed) ||
     typeof run.paused !== "boolean" ||
@@ -1619,7 +1721,9 @@ export function decodeRun(raw: string): Run {
     w.t < 0 ||
     !Number.isInteger(w.seed) ||
     !Array.isArray(w.players) ||
-    w.players.length !== 2 ||
+    !(w.players.length === 2 ||
+      (w.players.length === 3 && (run.scenario==="fresh" || run.scenario==="worn-binding") &&
+       w.pvp === undefined && w.players.every((p,i)=>p?.bot === (i!==0)))) ||
     !Array.isArray(w.nodes) ||
     !Array.isArray(w.mobs) ||
     !Array.isArray(w.boars) ||
@@ -1651,8 +1755,12 @@ export function decodeRun(raw: string): Run {
     p.activeWorkshop ??= 0;
     if ((p.craft && p.cart?.job && (p.cart.operator??1000000)===(p.controlledCharacterId??1000000)) || !validCart(p)) throw Error("Invalid handcart state.");
     p.tutorial ??= tutorialState(true);
-    p.rescue ??= rescueState();
+    restoreRescue(p);
     p.arrow ??= 0;
+    if(p.tutorial){
+      p.tutorial.featherPending??=false;
+      if(typeof p.tutorial.featherPending!=="boolean")throw Error("Invalid gift");
+    }
     p.reed ??= 0;
     p.fern ??= 0;
     p.basket ??= 0;
@@ -1661,9 +1769,9 @@ export function decodeRun(raw: string): Run {
     for(const k of ["copperOre","tinOre","copper","tin","bronze","charcoal","flintStone","flake","pickHead","hammerHead","spearPoint","axeHead","plantCord","rawSinew","driedSinew","sinewCord","rawMeat","huntingKnife","treeResin","branch","pebble","bone","antler","flightFeather"] as const){p[k]??=0;if(p.storage)p.storage[k]??=0;}
     for (const k of workshopParts) {p[k]??=0;if(p.storage)p.storage[k]??=0;}
     p.spearhead ??= 0;
-    if (p.skills) { p.skills.throwing ??= 0; p.skills.archery ??= 0; p.skills.beekeeping ??= 0; p.skills.leadership ??= 0; }
+    if (p.skills) { p.skills.hunting ??= 0; p.skills.processing ??= 0; p.skills.throwing ??= 0; p.skills.archery ??= 0; p.skills.beekeeping ??= 0; p.skills.leadership ??= 0; }
     if (
-      !validRescue(p) ||
+      !validRescue(p,w.t) ||
       typeof p.tutorial.legacy !== "boolean" ||
       typeof p.tutorial.bowPending !== "boolean" ||
       ![p.tutorial.guardId, p.tutorial.mossId, p.tutorial.fletcherId].every(
@@ -1685,6 +1793,7 @@ export function decodeRun(raw: string): Run {
       !Array.isArray(p.discoveries) ||
       !p.assault ||
       !p.skills ||
+      ![p.skills.hunting,p.skills.processing].every(n=>Number.isSafeInteger(n) && n>=0) ||
       !p.herd ||
       !p.toolCondition ||
       !p.cleared ||
@@ -1729,7 +1838,7 @@ export function decodeRun(raw: string): Run {
         (s) =>
           s === null ||
           ((isMaterial(s.id) || Object.hasOwn(catalog, s.id)) &&
-            Number.isInteger(s.amount) &&
+            validAmount(s.id,s.amount) &&
             s.amount > 0 &&
             s.amount <= maxStack(s.id)),
       ) ||
@@ -1743,6 +1852,8 @@ export function decodeRun(raw: string): Run {
     if(!validControl(p,w.t,validInstance))throw Error("Invalid character control state.");
     p.rubble??=[];
     p.watchNotice??=0;
+    p.handoverUntil??=0;
+    if(!Number.isSafeInteger(p.handoverUntil)||p.handoverUntil<0||p.handoverUntil>w.t+60) throw Error("Invalid handover time");
     if(!validRubble(p)||!validWatch(p.watch)||!validWatch(p.lastWatch)||
         !Number.isSafeInteger(p.watchNotice)||p.watchNotice<0||
         p.residents.some(r=>r.aidedUntil!==undefined&&(!Number.isSafeInteger(r.aidedUntil)||r.aidedUntil>w.t+60)))
@@ -1908,6 +2019,7 @@ export function decodeRun(raw: string): Run {
   }
   if (
     !w.drops.every((d) => {
+      if (d.kind === "huntingKnife" && (!validAmount(d.kind,d.amount) || d.amount <= 0 || d.amount > 20)) return false;
       if ("carcass" in d && d.carcass !== true) return false;
       if (d.kind === "gold" || d.kind === "gem" || d.kind === "recipe")
         return (
@@ -1934,6 +2046,9 @@ export function decodeRun(raw: string): Run {
   if (!validCamps(w)) throw Error("Invalid abandoned tent state.");
   if (!validChests(w, validInstance))
     throw Error("Invalid shared chest or duplicate equipment.");
+  restorePublicWorks(w);
+  restoreCommerce(w,validInstance);
+  restoreStaff(w,validInstance);
   for (const uid of seen) {
     const [, owner, serial] = uid.split("-");
     if (
@@ -1955,14 +2070,41 @@ export function decodeRun(raw: string): Run {
   return run;
 }
 
+// Record completion once so later wear, spending, or switching cannot revive a lesson.
+export function finishedExercise(run:Run) {
+  const p=run.world.players[0];
+  if(run.completed) return true;
+  if(run.scenario==="crossing-wild")return !run.world.mobs.some(m=>m.zone==="Crossroads"&&m.roamOrigin&&m.hp>0);
+  if(run.scenario==="crossing-build")return run.world.publicWorks.sites.some(s=>s.kind==="bridge"&&s.built);
+  if(run.scenario==="crossing-trade")return run.world.commerce.stalls.some(s=>s.id===1&&s.listings.length);
+  if(run.scenario==="crossing-night")return run.world.t>=36000;
+  if(run.scenario==="fall-all")return !p.poisonTicks && !p.dead && p.hp>0;
+  if(run.scenario==="fall-near"||run.scenario==="fall-away")return !p.poisonTicks && !p.dead && !!p.founder && !p.founder.fallen;
+  if (p.controlledCharacterId!==undefined) return false;
+  if (run.scenario==="worn-binding" || run.origin?.id==="preventive-binding") {
+    const cord=p.toolCondition.axe?.parts?.cord;
+    return !!cord && cord.hp> (run.origin?.id==="preventive-binding" ? 5 : 0);
+  }
+  if (run.scenario==="dressing-small" || run.scenario==="dressing-large")
+    return !run.world.drops.some(d => isCarcass(d) && d.owner === p.id);
+  if (run.scenario==="throw-chain") return p.skills.throwing>0 && !p.preferredDrop && p.readyThrow==="spear";
+  if (run.scenario==="spear-hunt") return p.skills.processing>0 && !run.world.throws.some(t=>t.owner===p.id && t.kind==="spear");
+  if (run.scenario==="small-game") return p.skills.throwing>0 && p.skills.hunting>0;
+  if (run.scenario==="deer-hunt") return p.bone>0 && p.antler>0;
+  return false;
+}
+
 // A sandbox exercise can start between main-story objectives. Keep its
 // directions local to the playtest HUD and never award a second quest payout.
 export function exercise(
   run: Run,
 ): ReturnType<typeof import("./journal.ts").objective> | undefined {
+  if (finishedExercise(run)) return;
   const { scenario, world: w } = run;
   const p = w.players[0];
   const [title, description, picture] = scenarios[scenario];
+ if(scenario!=="crossing-exits"&&scenario.startsWith("crossing-"))return guide(description);
+ if(scenario.startsWith("fall-") && !p.poisonTicks) return;
  if(scenarioGroups["Time and light"].some(k=>k===scenario))return guide(description);
   function guide(
     tip: string,
@@ -1983,9 +2125,15 @@ export function exercise(
       gather: [],
     };
   }
-  if (scenario === "spear-hunt" || scenario === "small-game" || scenario === "deer-hunt")
+  if ((scenario==="rescue-wave"||scenario==="rescue-regroup") && run.paused && !p.rescue.arrived) return guide(description);
+  if (scenario === "dressing-small" || scenario === "dressing-large" || scenario === "spear-hunt" || scenario === "small-game" || scenario === "deer-hunt")
     return guide(description);
-  if (scenario === "worn-binding") return guide(p.toolCondition.axe?.hp ? "Binding replaced. The original head and handle keep their wear." : description,"inventory");
+  if (scenario==="throw-chain")return guide(description);
+  if (run.origin?.id==="preventive-binding")
+    return {...guide("Your binding will wear out before the next tree. Open Character and replace it with plant cord.","inventory"),title:"Preventative maintenance",picture:"plantCord"};
+  if (scenario==="worn-binding") return run.origin || w.players.length===3
+    ? {...guide("Open the warning above Character, select the axe and hold to fit the spare plant cord.","inventory"),picture:"plantCord"}
+    : guide(description,"inventory");
   if (scenario === "bench-upgrade" && p.projects.some(j => j.kind === "bench")) return guide(description);
   if (scenario === "bench-practice" && (p.buildings.find(b => b.kind === "bench")?.workXP ?? 0) < 100) return guide(description);
   if (scenario === "crowded-sites" && p.projects.length)

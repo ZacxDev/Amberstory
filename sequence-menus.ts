@@ -66,6 +66,7 @@ export function workshopTown() {
   p.specialists.push("flint");
   ensureResidents(p);
   Object.assign(p.storage, {
+    arrowShaft:10, arrowPoint:10, fletching:10, treeResin:10,
     wood: 34, stone: 12, food: 14, fiber: 16, hide: 3, leather: 4, plank: 4, reed: 6, fern: 4,
     binding: 2, copperOre: 6, copper: 4, tin: 1, charcoal: 3, spearShaft: 1, plantCord: 2, flake: 1,
   });

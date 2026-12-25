@@ -11,7 +11,7 @@ import type { Player, World } from "./world";
 import "./camp-cooking.css";
 
 export function campCookingPanel(_w: World, p: Player) {
-  const fire = p.lighting.fixtures.some((f) => f.kind === "campfire");
+  const fire = p.lighting.fixtures.some((f) => (f.zone ?? p.name) === p.zone && f.kind === "campfire");
   if (
     !fire &&
     !p.crafted.spear &&

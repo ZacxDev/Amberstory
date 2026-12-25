@@ -1,5 +1,5 @@
 import { industryRecipes, queueCapacity } from "./industry";
-import { partStation } from "./workshop-parts";
+import { arrowParts, partNames, partStation } from "./workshop-parts";
 import { makeAction } from "./order-picker";
 import { orderRows } from "./industry-ui";
 import { recipePicture } from "./recipe-preview.ts";
@@ -88,29 +88,21 @@ function bench(p: Player, btn: Button, thumb: Thumb) {
     <small>${!Object.hasOwn(p.questHistory, "repair") ? "Make a binding, then put the spare in the work slot to repair it." : "Salvage the spare to learn your first improvements."}</small></div>
     ${spare ? btn("practice", "Take practice spear", "Take spare", space(p) ? "" : "Free a pack slot") : ""}</div>`;
   const parts = partCards(p, "bench");
-  const ammo = (["arrow", "bow"] as const)
+  const ammo = (["bow"] as const)
     .filter(
       (key) =>
         knowsRecipe(p, key) &&
-        (key === "arrow" ||
-          queueCapacity(p, site, key) > 0 ||
+        (queueCapacity(p, site, key) > 0 ||
           site.industry?.queue.some((o) => o.key === key)),
     )
     .map((key) => {
       const r = industryRecipes[key];
       return recipeCard(
-        key === "arrow"
-          ? art("kit-arrows")
-          : recipePicture("bow", r.name, thumb("bow")),
-        key === "arrow" ? "Arrows ×10" : r.name,
+        recipePicture("bow", r.name, thumb("bow")),
+        r.name,
         p,
         r.cost,
-        makeAction(
-          p,
-          site,
-          key,
-          key === "arrow" ? "craftArrows" : "replaceBow",
-        ),
+        makeAction(p, site, key, "replaceBow"),
         key,
       );
     })
@@ -125,11 +117,64 @@ function bench(p: Player, btn: Button, thumb: Thumb) {
         "fieldAxe",
       )
     : "";
-  return `<div class="station-recipes">${lumber}<h3 class="craft-family">Parts</h3>${parts}${ammo||axe?'<h3 class="craft-family">Assembly</h3>':""}${ammo}${axe}</div>` + lesson;
+  const arrows = knowsRecipe(p, "arrow") ? arrowProject(p) : "";
+  const first = !("arrowCraft" in p.questHistory);
+  return (
+    `<div class="station-recipes">${first ? arrows : ""}${lumber}<h3 class="craft-family">Parts</h3>${parts}${ammo || axe ? '<h3 class="craft-family">Assembly</h3>' : ""}${ammo}${axe}${first ? "" : arrows}</div>` +
+    lesson
+  );
+}
+const arrowSteps = ["arrowShaft", "arrowPoint", "fletching", "arrow"] as const;
+type ArrowStep = (typeof arrowSteps)[number];
+let selection: { key: ArrowStep; count: number } | undefined;
+export function selectArrowPart(p: Player, key?: string) {
+  const part = arrowSteps.find((id) => id === key);
+  selection = part ? { key: part, count: available(p, part) } : undefined;
+}
+function arrowProject(p: Player) {
+  const site = stationSite(p)!;
+  const waiting = (k: ArrowStep) =>
+    site.finished?.some((slot) => slot?.id === k);
+  const job = arrowSteps.find(
+    (k) => p.craft?.id === k || site.industry?.queue[0]?.key === k,
+  );
+  if (selection && available(p, selection.key) !== selection.count)
+    selection = undefined;
+  const next =
+    arrowSteps.find((k) => waiting(k)) ??
+    arrowSteps.find((k) => k !== "arrow" && !available(p, k)) ??
+    "arrow";
+  const key = selection?.key ?? job ?? next;
+  const steps = arrowSteps
+    .map((id, i) => {
+      const name = ["Shafts", "Points", "Feathers", "Assemble"][i];
+      const count = available(p, id);
+      const status = waiting(id)
+        ? "Tray"
+        : id === "arrow"
+          ? "×10"
+          : count
+            ? "✓ " + count
+            : "0";
+      return `<button type="button" data-op="arrowPart:${id}" aria-pressed="${key === id}" aria-label="${name} · ${status}">${art(id === "arrow" ? "kit-arrows" : id)}<b>${name}</b><small>${status}</small></button>`;
+    })
+    .join("");
+  const r = industryRecipes[key];
+  return `<div class="arrow-project"><h3>Arrows ×10</h3>
+    <div class="arrow-steps">${steps}</div>
+    ${recipeCard(art(key === "arrow" ? "kit-arrows" : key), key === "arrow" ? "Assemble ten arrows" : partNames[key], p, r.cost, makeAction(p, site, key, key === "arrow" ? "craftArrows" : "craftPart:" + key), key)}
+    <small>${waiting(key) ? "Move the finished items from the tray to your pack." : key === "arrow" ? "One set of each part, plus fiber and pine resin." : key === "arrowPoint" && !available(p, "flake") ? "Knap a flint flake in Character → Craft." : key === "fletching" && !available(p, "flightFeather") ? "Collect Moss’s feather or pluck a hunted bird." : "Make one set for ten arrows. Collect it from the tray."}</small>
+    ${job && job !== key ? orderRows(p, site, job) : ""}
+  </div>`;
 }
 function partCards(p: Player, station: "bench" | "forge") {
   return (Object.keys(partRecipes) as Part[])
-    .filter((key) => partStation(key) === station && knowsPart(p, key))
+    .filter(
+      (key) =>
+        partStation(key) === station &&
+        !Object.hasOwn(arrowParts, key) &&
+        knowsPart(p, key),
+    )
     .map((key) =>
       recipeCard(
         art(key),
@@ -193,7 +238,9 @@ function forge(w: World, p: Player, btn: Button, thumb: Thumb) {
         key,
       ),
     )
-    .join("")}<h3 class="craft-family">Parts</h3>${partCards(p, "forge")}</div>`;
+    .join(
+      "",
+    )}<h3 class="craft-family">Parts</h3>${partCards(p, "forge")}</div>`;
 }
 export function workshopPanel(w: World, p: Player, btn: Button, thumb: Thumb) {
   const station = gearStation(p);
@@ -202,7 +249,7 @@ export function workshopPanel(w: World, p: Player, btn: Button, thumb: Thumb) {
 
   const active =
     p.craft &&
-    (["arrow", "bow", "basket"].includes(p.craft.id) ||
+    (["bow", "basket"].includes(p.craft.id) ||
       isTool(p.craft.id) ||
       craftSite(p, p.craft.id, p.craft.station) !== site)
       ? `<div class="station-task">${craftMeter(p)} ${btn("cancelCraft", "Cancel craft")}</div>`

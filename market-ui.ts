@@ -9,7 +9,7 @@ import {
   lots,
   priceFor,
   recoveryNeeds,
-  staples,
+  staples, supplierAt,
 } from "./market";
 import type { Player, World } from "./world";
 const button = (action: string, text: string, disabled = false) =>
@@ -56,6 +56,7 @@ export function cargoControls(p: Player) {
   );
 }
 export function commerce(w: World, p: Player) {
+  const supplier=supplierAt(w);
   const here = p.zone === "Crossroads",
     relief = recoveryNeeds(w, p);
   const rows = staples
@@ -72,18 +73,18 @@ export function commerce(w: World, p: Player) {
         n +
         "</b><small>Pack " +
         p[k] +
-        "</small></span>" +
+        " · "+supplier.lots[k]+" lots</small></span>" +
         button(
           "fieldImport:" + k,
           "Buy · " + buy,
-          !here || !gold || roomFor(p, k) < n,
+          !here || !supplier.lots[k] || !gold || roomFor(p, k) < n,
         ) +
-        button("fieldSell:" + k, "Sell · " + lots[k].sell, !here || p[k] < n) +
+        button("fieldSell:" + k, "Sell · " + lots[k].sell, !here || supplier.gold < lots[k].sell || p[k] < n) +
         (canUseFreight(p)
           ? button(
               "fieldImportCart:" + k,
               "To cart · " + buy,
-              !here || !gold || freightWeight(p) + n > freightLimit,
+              !here || !supplier.lots[k] || !gold || freightWeight(p) + n > freightLimit,
             )
           : "") +
         "</div>"
@@ -104,7 +105,7 @@ export function commerce(w: World, p: Player) {
     cargoControls(p) +
     "<h3>Trade bundles · " +
     p.gold +
-    " gold</h3><small>Buy or sell at King’s Crossing. Prices are in gold per bundle. Nearby carts can receive purchases directly.</small>" +
+    " gold</h3><small>King’s Crossing · "+supplier.gold+" gold to spend. Shared bundles restock at dawn. Nearby carts can receive purchases directly.</small>" +
     rows
   );
 }

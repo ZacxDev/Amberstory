@@ -41,12 +41,12 @@ const footprint = (() => {
 // Paint the authored trails from the original splines. The field is the
 // maximum of the radial falloff around every sampled centre, so a bend or
 // fork cannot accumulate extra opacity. Leave gaps for the timber crossings.
-let base: { zone: Region; coverage: Uint16Array } | undefined;
-function authored(zone: Region) {
-  if (base?.zone === zone) return base.coverage;
-  const layout = defaultPaths(zone);
+let base: { zone: Region; layout: PathMap; coverage: Uint16Array } | undefined;
+function authored(zone: Region, w?: World) {
+  const layout = defaultPaths(zone, w);
+  if (base?.zone === zone && base.layout === layout) return base.coverage;
   const coverage = new Uint16Array((pitch * height) / 2);
-  for (const curve of roadCurves(zone))
+  for (const curve of roadCurves(zone, w))
     for (const p of curve) {
       if (layout[pathId(p.x, p.y)] === "boardwalk") continue;
       const x = (p.x + width / 2) / 2,
@@ -66,20 +66,20 @@ function authored(zone: Region) {
         }
       }
     }
-  base = { zone, coverage };
+  base = { zone, layout, coverage };
   return coverage;
 }
 
-function coverage(map: PathMap, zone: Region) {
-  const original = defaultPaths(zone),
-    terrain = authored(zone);
+function coverage(map: PathMap, zone: Region, w?: World) {
+  const original = defaultPaths(zone, w),
+    terrain = authored(zone, w);
   const changed = [
     ...new Set([...Object.keys(original), ...Object.keys(map)]),
   ].filter((key) => map[+key] !== original[+key]);
   if (!changed.length)
     return {
       soil: terrain,
-      paving: zone === "Crossroads" ? terrain : new Uint16Array(terrain.length),
+      paving: new Uint16Array(terrain.length),
     };
   const soil = new Uint16Array((pitch * height) / 2);
   const paving = new Uint16Array(soil.length);
@@ -241,10 +241,11 @@ export function paintPaths(
   canvas: HTMLCanvasElement,
   zone: Region,
   map: PathMap,
+  w?: World,
 ) {
   const c = canvas.getContext("2d")!;
   c.clearRect(0, 0, width, height);
-  const { soil, paving } = coverage(map, zone);
+  const { soil, paving } = coverage(map, zone, w);
   const palette = earth[zone];
   const pixels = c.createImageData(pitch, height / 2);
   for (let i = 0; i < soil.length; i++) {
@@ -364,7 +365,7 @@ export function pathLayer() {
       }
       previous = zone;
       last = map;
-      paintPaths(canvas, region(zone), map);
+      paintPaths(canvas, region(zone), map, w);
       sprite.texture.source.update();
     },
   };

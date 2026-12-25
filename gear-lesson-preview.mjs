@@ -122,9 +122,9 @@ try {
       await click("industryFuel:wood");
     }
     assert.match(await note.innerText(), /Stay idle/);
-    await page.keyboard.down("Space");
+    await page.keyboard.down("e");
     await step(industryRecipes[key].ticks + 5);
-    await page.keyboard.up("Space");
+    await page.keyboard.up("e");
     const item = panel.locator(".station-output [data-item]:has(.quest-cue)");
     await item.waitFor();
     assert.match(await note.innerText(), /Collect your gear/);

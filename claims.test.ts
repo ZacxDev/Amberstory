@@ -1,10 +1,12 @@
+import { arrowKeys, arrowParts } from "./workshop-parts.ts";
+import { rawBill } from "./progression-quantities.ts";
 import assert from "node:assert/strict";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { contentTables } from "./claims-coverage.ts";
-import { claimDigest, ledger, links, problems, registries, render } from "./claims-doc.ts";
+import { claimDigest, ledger, linkClaims, links, problems, registries, render } from "./claims-doc.ts";
 import { exportClaims } from "./claims-export.ts";
 import { gameTables, tablesIn } from "./claims-scan.ts";
 import { industryRecipes } from "./industry.ts";
@@ -24,7 +26,7 @@ test("the ledger reads real registries, not empty ones", () => {
   // Lower bounds only: growth is caught by the coverage check above.
   const least = { materials: 58, industry: 71, components: 7, assembly: 4, camp: 2, kit: 8,
     works: 9, goods: 20, projects: 8, plans: 18, items: 30, furnishings: 22, creatures: 35, animals: 25,
-    species: 20, resources: 13, gems: 5, lamps: 6, paths: 3, links: 332, planned: 1 };
+    species: 20, resources: 13, gems: 5, lamps: 6, paths: 3, publicWorks: 7, links: 332, planned: 1 };
   assert.deepEqual(Object.keys(live), Object.keys(least));
   for (const [k, n] of Object.entries(least)) assert.ok(live[k].length >= n, k);
 });
@@ -210,4 +212,31 @@ test("the exported ledger carries every claim, its verdict and all its quotes", 
     assert.deepEqual(c.sources.flatMap((s) => s.quotes).sort(), quotes.sort(), c.id);
     assert.ok(c.sources.every((s) => s.title && s.url.startsWith("https://")), c.id);
   }
+});
+
+test("Atlas traces the whole arrow batch to the find and distinguishes the adhesive substitution", () => {
+  const recipe = industryRecipes.arrow;
+  assert.equal(recipe.kind, "bench");
+  assert.equal(recipe.amount, 10);
+  assert.deepEqual(rawBill(recipe.cost), {
+    wood: 1,
+    flintStone: 1,
+    flightFeather: 1,
+    fiber: 1,
+    treeResin: 1,
+  });
+  for (const key of [...Object.keys(arrowParts), "arrow"])
+    for (const input of Object.keys(industryRecipes[key].cost))
+      assert.ok(
+        linkClaims("m:" + input + " > m:" + key).includes("bound-arrows"),
+        input,
+      );
+  assert.deepEqual(Object.keys(recipe.cost), arrowKeys);
+  assert.ok(linkClaims("m:treeResin > m:arrow").includes("pine-resin"));
+  assert.match(claims["bound-arrows"].departs, /pine resin/i);
+  assert.match(claims["bound-arrows"].departs, /birch-bark tar/i);
+  const evidence = claims["bound-arrows"];
+  assert.ok(evidence.kind === "historical");
+  for (const source of ["icemanLithics", "icemanEquipment"])
+    assert.ok(evidence.cites.some((c) => c.source === source));
 });

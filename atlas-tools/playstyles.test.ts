@@ -54,3 +54,11 @@ test("history compares style results by ID without requiring them in older snaps
   assert.deepEqual(compare(a, a).changedPlaystyles, []);
   assert.deepEqual(compare(a, b).changedPlaystyles, ["traditional"]);
 });
+
+test("Explorer resolves the ambush before the quarry trip and still reaches bronze", () => {
+  const [result] = playstyles(undefined, "explorer");
+  assert.equal(result.status, "reached", result.stop);
+  const earned = result.milestones.map(m=>m.id);
+  assert.ok(earned.includes("rescue") && earned.includes("equip_bow"));
+  assert.ok(earned.indexOf("equip_bow") < earned.indexOf("bronzeGear"));
+});

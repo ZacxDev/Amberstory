@@ -52,7 +52,7 @@ export function progressionRules() {
   return rules;
 }
 const wild = ["wood", "stone", "fiber", "reed", "fern", "flintStone", "food", "treeResin",
-  "hide", "rawSinew", "rawMeat"].map((k) => "m:" + k);
+  "hide", "rawSinew", "rawMeat","flightFeather"].map((k) => "m:" + k);
 
 export function closure(list: Rule[]) {
   const facts = new Set(wild), done = new Set<string>();

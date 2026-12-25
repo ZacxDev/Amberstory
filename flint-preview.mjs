@@ -186,9 +186,11 @@ try {
     const axe = page.locator('.cell[data-item="axe"]').first();
     assert.equal(await axe.locator("img").getAttribute("src"), sinew);
     await press(axe);
-    await op("axeService:binding").waitFor();
+    await click("repairSlot:cord");
+    await click("pickPart:cord");
+    await press(page.locator('[data-choice="binding"]'));
     await shot("inspect");
-    await click("axeService:binding");
+    const fit=await beginPart(page,"holdService:binding",mobile); await step(40); await fit();
     const upgraded = await step(1);
     assert.equal(upgraded.bag.find((s) => s?.id === "axe").tool.hp, 140);
     await click("askParts");

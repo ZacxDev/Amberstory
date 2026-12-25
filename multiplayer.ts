@@ -1,5 +1,7 @@
+import { activePost } from "./regional-defense.ts";
 import {closePine} from "./pine-resin.ts";
 import { stopProcessing } from "./carcass.ts";
+import { stopService } from "./tools.ts";
 import { forgetHold } from "./active-craft.ts";
 import { linkTerrain } from "./terrain-state.ts";
 import {
@@ -28,6 +30,31 @@ export function forHosting(source: World): World {
       town?.id !== 2 || town.bot !== true || town.name !== names[2]) return source;
   const w = structuredClone(source);
   w.players.pop();
+  // The retiring AI seat cannot leave its counter or stock to a new guest.
+  // Preserve shared infrastructure and road surfaces in the copied valley.
+  if (w.publicWorks) {
+    w.publicWorks.sites = w.publicWorks.sites.filter(s => {
+      delete s.contributions[2];
+      if (s.owner !== 2) return true;
+      if (s.zone === town.name || (s.kind !== "bridge" && s.kind !== "lamp")) return false;
+      s.owner = 0;
+      return true;
+    });
+    const surviving = new Set(w.publicWorks.sites.map(s=>s.id));
+    if(w.commerce) {
+      w.commerce.stalls = w.commerce.stalls.filter(s => surviving.has(s.id));
+      w.commerce.demand = w.commerce.demand.filter(d => d.zone !== town.name);
+    }
+    for (const p of w.players) for (const r of p.residents) {
+      if (r.assignment && !surviving.has(r.assignment.site)) {
+        delete r.assignment;
+        delete r.escort;
+        r.x = 0;
+        r.y = 60;
+      }
+    }
+  }
+  for (const m of w.mobs) if (m.stolen?.owner===2) delete m.stolen;
   for (const p of w.players) {
     p.relations[2] = p.pacts[2] = p.offers[2] = 0;
     if (p.tradeWith === 2) delete p.tradeWith;
@@ -75,6 +102,7 @@ export function visiting(w: World, p: Player) {
 
 function disconnect(w: World, p: Player) {
   p.offline = true;
+  stopService(p);
   forgetHold(p);
   closePine(p);
   stopProcessing(p);
@@ -150,6 +178,7 @@ export function freezeTowns(w: World) {
       "sharp",
       "cool",
       "invulnerable",
+      "handoverUntil",
       "nextMeal",
       "until",
     ] as const)
@@ -176,12 +205,14 @@ export function freezeTowns(w: World) {
         if(b.hindrance.poison>t)b.hindrance.poison++;
         if(b.hindrance.slow>t)b.hindrance.slow++;
       }
+      if (r.assignment && activePost(w,p,r)) continue;
       if ((r.aidedUntil??0)>t)r.aidedUntil!++;
       if (r.cool > t) r.cool++;
       if (r.militaryCooldown > t) r.militaryCooldown++;
       if (r.escort && r.escort.protectedUntil > t) r.escort.protectedUntil++;
     }
     for (const m of p.rescue.enemies) freezeEnemy(m, t);
+    if (p.rescue.nextAt >= 0) p.rescue.nextAt++;
     if (p.rescue.shotAt >= 0) p.rescue.shotAt++;
     if (w.habitats.nightDue[p.name] > t) w.habitats.nightDue[p.name]++;
   }

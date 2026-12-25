@@ -199,6 +199,9 @@ export const materialName = (id: Material | "gold") =>
       ? "Tin ore"
       : id[0].toUpperCase() + id.slice(1);
 export const wagonItem = (id: string) => id === "wheel" || id === "handcart";
+// Only the knife stack measures durability in quarter units.
+export const validAmount = (id: string, n: number) =>
+  Number.isFinite(n) && Number.isSafeInteger(id === "huntingKnife" ? n * 4 : n);
 export const maxStack = (id: Stack["id"]) =>
   isMaterial(id) && !wagonItem(id) && id !== "basket" ? 20 : 1;
 export const load = (p: Player) => p.bag.filter(Boolean).length;

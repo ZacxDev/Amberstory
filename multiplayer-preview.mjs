@@ -30,7 +30,14 @@ const tab = async (mobile = false) => {
     window.WebSocket = class extends WS {
       constructor(...args) {
         super(...args);
-        if (this.url.includes("/play?room=")) window.roomSocket = this;
+        if (this.url.includes("/play?room=")) {
+          window.roomSocket = this;
+          this.addEventListener("message", ({data})=>{
+            const frame=JSON.parse(data);
+            const tick=frame.state?.t ?? frame.patch?.find(([path])=>path.length===1 && path[0]==="t")?.[1];
+            if (typeof tick==="number") window.roomTick=tick;
+          });
+        }
       }
     };
   }, solo);
@@ -91,6 +98,15 @@ try {
   await host.waitForURL(/\?room=[a-f0-9]{16}/);
   await host.locator("#player-xp b").getByText("Lv 3").waitFor();
   const baseline = await expectSolo(host);
+  await host.waitForFunction(()=>Number.isInteger(window.roomTick));
+  await host.keyboard.press("Escape");
+  await host.getByText("Multiplayer stays live.").waitFor();
+  const opening = await host.evaluate(()=>window.roomTick);
+  await host.waitForFunction(t=>window.roomTick>t+4,opening);
+  assert.equal(await button(host,"saveResume").count(),0);
+  await host.keyboard.press("Escape");
+  await host.locator('.game-settings').waitFor({state:"hidden"});
+  console.log("Shared clock advances with Settings open");
   await online(host);
   const first = await share(host);
   await click(host, "revoke");

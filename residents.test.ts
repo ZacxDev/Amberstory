@@ -1111,6 +1111,7 @@ test("a busy tannery or stocked arrows free a priority worker for other jobs", (
   p.buildings.push(rack, site("bench", 160, 0));
   p.storage.wood = 5;
   p.storage.fiber = 1;
+  Object.assign(p.storage,{arrowShaft:1,arrowPoint:1,fletching:1,treeResin:1});
   p.arrowTarget = 10;
   p.arrows = 10;
   setPriorities(p, r.id, ["leather", "fletcher", "plank", "food"]);
@@ -1127,6 +1128,7 @@ test("a busy tannery or stocked arrows free a priority worker for other jobs", (
   assert.equal(r.job, "leather");
   p.buildings.splice(p.buildings.indexOf(rack), 1);
   p.storage.wood = 0;
+  p.storage.arrowShaft=0;
   run(w, 1);
   assert.equal(r.job, "food");
 });

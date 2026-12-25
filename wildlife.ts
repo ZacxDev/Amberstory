@@ -1,3 +1,4 @@
+import { damageGame, type Hunted } from "./hunting-skill.ts";
 import { scatter } from "./hunting.ts";
 import { leaveCarcass } from "./carcass.ts";
 import { awardDefense } from "./companion-combat.ts";
@@ -29,7 +30,7 @@ import { spend, atHome, available } from "./inventory.ts";
 export const boarHealth = (zone: string) =>
   30 + 4 * (enemyLevel(zone, "boar") - 1);
 const packSize = 6;
-export type Boar = Point & {
+export type Boar = Point & Hunted & {
   kind: "boar";
   level: number;
   contributors?: number[];
@@ -38,7 +39,6 @@ export type Boar = Point & {
   threat?: Threat;
   zone: string;
   anchor: Point;
-  hp: number;
   target: number;
   rangedAggro?: boolean;
   cd: number;
@@ -111,6 +111,7 @@ export function encounter(w: World, p: Player, key: string) {
     if (!spend(p, { food: 4 })) return note(w, p, "Need 4 food");
     p.herd.adults++;
     b.hp = 0;
+    delete b.hunt;
     b.respawn = w.t + dayTicks;
     emit(w, { type: "wildlife", source: "boar", zone: b.zone, x: b.x, y: b.y });
     return note(w, p, "A boar joined your farm");
@@ -149,8 +150,8 @@ export function hitBoar(
   ranged = false,
 ) {
   if (b.hp <= 0 || amount <= 0) return;
-  const damage = Math.min(amount, b.hp);
-  b.hp -= damage;
+  const damage = damageGame(w,p,b,"boar",amount,resident!==undefined);
+  if (!damage) return;
   revealEnemy(b, p, w.t, resident);
   emit(w, {
     type: "combat",
@@ -253,6 +254,7 @@ export function tickWildlife(w: World, connected?: Set<number>) {
       b.cd = 0;
       delete b.contributors;
       delete b.partyHits;
+      if (b.hunt) b.hunt.hunters=[];
       // Leaving the fight clears aggression, not wounds.
       b.target = -1;
     }

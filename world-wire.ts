@@ -61,6 +61,16 @@ export function applyWorldPatch(previous: World, patch: Patch): World {
 export function viewFor(w: World, id: number) {
   return {
     ...w,
+    publicWorks: {
+      ...w.publicWorks,
+      sites: w.publicWorks.sites.map(s => s.owner === id ? s : { ...s, stock: {} }),
+    },
+    commerce: {
+      ...w.commerce,
+      stalls: w.commerce.stalls.map(store =>
+        w.publicWorks.sites.some(s=>s.id===store.id && s.owner===id)
+          ? store : { ...store, gold: 0 }),
+    },
     throws: w.throws.filter(d=>d.owner===id),
     drops: w.drops.filter((d) => d.owner === undefined || d.owner === id),
     players: w.players.map((p) =>
@@ -68,6 +78,7 @@ export function viewFor(w: World, id: number) {
         ? p
         : {
             ...p,
+            rescue: undefined,
             pathUndo: undefined,
             rubble: p.rubble.map(({kind,x,y,level,uid,flip,raidDamage})=>({kind,x,y,level,uid,flip,raidDamage})),
             buildings: p.buildings.map(({workItem,workOrigin,...site})=>site),

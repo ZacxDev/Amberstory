@@ -1,3 +1,4 @@
+import {arrowKeys,arrowCost} from "./workshop-parts.ts";
 import { recordNightWound, recordBreak } from "./night-report.ts";
 import { awardStation, stationRate } from "./station-xp.ts";
 import { rates } from "./clock.ts";
@@ -142,8 +143,8 @@ export function fletch(w: World, p: Player, r: Resident) {
     r.status = "Storage full";
     return;
   }
-  if (!p.storage.wood || !p.storage.fiber) {
-    r.status = "Needs wood and fiber";
+  if (arrowKeys.some(k=>!p.storage[k])) {
+    r.status = "Needs arrow parts";
     return;
   }
   if (!approach(p, r, bench, 55)) {
@@ -156,8 +157,7 @@ export function fletch(w: World, p: Player, r: Resident) {
   if (r.progress < arrowTicks) return;
   awardStation(bench, arrowTicks);
   r.progress = 0;
-  p.storage.wood--;
-  p.storage.fiber--;
+  for(const k of arrowKeys)p.storage[k]-=arrowCost[k];
   p.arrows += 10;
   syncStorage(p);
   awardTown(p, "fletcher");

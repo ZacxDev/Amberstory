@@ -19,6 +19,8 @@ const themes: Record<Skill, [string, string]> = {
   logging: ["avatar-axe", "+1 wood per tree"],
   mining: ["avatar-pickaxe", "+1 stone or ore per deposit"],
   archery: ["kit-bow", "+2 ranged damage"],
+  hunting: ["boar", "More damage against game and a closer approach"],
+  processing: ["flint-knife", "Faster field dressing and better yields"],
   throwing: ["pebble", "Stronger, faster and more accurate throws"],
   looting: ["trail-open", "Better chance of extra supplies"],
   combat: ["avatar-spear", "+3 attack damage"],

@@ -2,7 +2,7 @@
 // for sequences.test.ts, never imported by the game.
 import { isSpecial } from "./chests.ts";
 import { catalog } from "./equipment.ts";
-import { isMaterial, materials, type Stack } from "./inventory.ts";
+import { isMaterial, validAmount, materials, type Stack } from "./inventory.ts";
 import { kitRecipes, type KitItem } from "./armory.ts";
 import type { Resident } from "./residents.ts";
 import type { Player, Site, World } from "./world.ts";
@@ -46,7 +46,7 @@ class Tally {
   totals: Totals = {};
   seen = new Set<string>();
   add(id: string, n = 1) {
-    if (!Number.isSafeInteger(n) || n < 0)
+    if (!validAmount(id,n) || n < 0)
       throw Error(`Census: ${n} of ${id} is not a countable amount`);
     if (n) plus(this.totals, { [line(id)]: n });
   }
@@ -134,6 +134,7 @@ function countTown(c: Tally, p: Player) {
   if (p.storedPin) c.add("item:wardenPin");
   if (p.tutorial.bowPending) c.add("item:bow");
   c.add("arrow", p.tutorial.arrowsPending);
+  if(p.tutorial.featherPending)c.add("flightFeather");
   for (const parts of [p.recoveredAxe, ...Object.values(p.recoveredTools ?? {})])
     for (const piece of Object.values(parts ?? {})) if (piece) c.add("piece:" + piece.id);
   [...p.buildings, ...p.rubble].forEach((b) => countSite(c, b));
@@ -149,6 +150,18 @@ export function census(w: World): Totals {
   const towns = w.players.filter((p) => !p.bot);
   const wild = new Set(["Deepwood", ...w.players.filter((p) => p.bot).map((p) => p.name)]);
   for (const p of towns) countTown(c, p);
+  for(const site of w.publicWorks.sites){
+    if(!towns.some(p=>p.id===site.owner)) continue;
+    c.map(site.stock);
+    c.map(site.paid);
+    const store=w.commerce.stalls.find(s=>s.id===site.id);
+    if(store){
+      c.add("gold",store.gold);
+      for(const lot of store.listings)c.stack(lot.stack);
+    }
+  }
+  for(const m of w.mobs)
+    if(m.stolen && towns.some(p=>p.id===m.stolen!.owner))c.stack(m.stolen.stack);
   for (const d of w.drops) {
     if (wild.has(d.zone.split("/")[0]) && !towns.some((p) => here(p, d.zone))) continue;
     if ("carcass" in d && d.carcass)
@@ -169,7 +182,11 @@ export function census(w: World): Totals {
 
 // Every place that may hold something item-shaped. "+" is counted above, "="
 // repeats a count kept elsewhere, "-" uses item names for something else.
+// The visiting supplier is an external trading partner, like the AI towns.
 const places = `
+- world.commerce.supplier world.commerce.supplier.lots
++ world.publicWorks.sites[].paid world.publicWorks.sites[].stock
++ world.commerce.stalls[] world.commerce.stalls[].listings[].stack world.mobs[].stolen.stack
 + world.drops[] world.throws[] world.throws[].issued world.chests[].slots[]
 + player player.savings player.storage player.pending player.bag[] player.gearChest[] player.armory[] player.orders[]
 = player.bins.*[] player.wornGear.* player.toolCondition.*.parts.*

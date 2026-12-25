@@ -1,0 +1,175 @@
+#handover {
+  position: fixed;
+  inset: 0;
+  z-index: 10003;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+}
+#handover[hidden],
+#fallen-party:empty {
+  display: none;
+}
+#handover[data-kind="fall"] {
+  background: radial-gradient(ellipse, transparent 38%, #59181994);
+}
+#handover[data-kind="manual"] {
+  align-items: start;
+  padding-top: 15vh;
+}
+#handover[data-kind="manual"] strong {
+  display: none;
+}
+#handover[data-kind="manual"] .handover-card {
+  padding: 6px 15px;
+  flex-direction: row;
+  gap: 9px;
+}
+#handover[data-kind="manual"] img {
+  width: 38px;
+  height: 38px;
+}
+#handover[data-kind="manual"] .handover-faces {
+  margin: 0;
+}
+.handover-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  max-width: min(92vw, 430px);
+  padding: 15px 21px;
+  color: #492618;
+  background: var(--parchment);
+  border: 3px solid #532c18;
+  border-radius: 18px;
+  text-align: center;
+  box-shadow:
+    inset 0 0 0 2px #eab95d,
+    inset 0 0 0 4px #a87234,
+    0 6px 23px #2e0e0cb3;
+}
+.handover-card strong {
+  font:
+    700 23px Lora,
+    Georgia,
+    serif;
+  color: #842e21;
+}
+.handover-card b {
+  color: #2f552d;
+}
+.handover-card .loss {
+  font-size: 12px;
+  max-width: 280px;
+}
+.handover-faces {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: -37px;
+}
+.handover-faces img,
+#fallen-party img {
+  width: 69px;
+  height: 69px;
+  background: var(--walnut);
+  border-radius: 50%;
+  border: 2px solid #ebc173;
+  box-shadow: 0 0 0 2px #522b15;
+  object-fit: contain;
+}
+.fallen-face {
+  filter: sepia(0.75) saturate(0.75);
+}
+#fallen-party {
+  pointer-events: auto;
+  display: grid;
+  gap: 4px;
+}
+#fallen-party > div {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 35px 1fr;
+  gap: 3px 6px;
+  border: 2px solid #552619;
+  border-radius: 11px;
+  background: var(--parchment);
+  padding: 6px;
+  color: #782b22;
+  font-size: 13px;
+  box-shadow: inset 0 0 0 1px #f2bf71;
+}
+#fallen-party img {
+  width: 32px;
+  height: 32px;
+  grid-row: span 2;
+}
+#fallen-party small {
+  font-size: 11px;
+  color: #58311a;
+}
+#fallen-party button {
+  padding: 4px 6px;
+  font-size: 12px;
+  color: #fff1d2;
+  background: var(--walnut);
+  border-radius: 7px;
+  min-height: 27px;
+}
+#fallen-party button[aria-pressed="true"] {
+  background: var(--pine);
+}
+#fallen-party .rescue-card {
+  grid-template-columns: 35px auto auto;
+}
+#fallen-party .rescue-card :is(b, small) {
+  grid-column: 2/-1;
+}
+#fallen-party .rescue-card button:first-of-type {
+  grid-column: 1/3;
+}
+#fallen-party .rescue-card button:nth-of-type(3) {
+  grid-column: 1/-1;
+}
+#fallen-party .rescued {
+  color: #365322;
+  grid-template-columns: 35px 1fr 28px;
+}
+#fallen-party .rescued span {
+  grid-column: 2/-1;
+}
+body:has(#handover:not([hidden])) #travel-fade > div {
+  visibility: hidden;
+}
+@media (max-width: 740px) {
+  #fallen-party .rescue-card {
+    font-size: 11px;
+    column-gap: 3px;
+    grid-template-columns: 28px auto auto;
+  }
+  #fallen-party .rescue-card button {
+    font-size: 10px;
+    padding: 4px;
+  }
+  #fallen-party img {
+    width: 26px;
+    height: 26px;
+  }
+}
+.last-fall {
+  text-align: center;
+  padding: 9px;
+}
+.last-fall img {
+  display: block;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  margin: 0 auto 6px;
+  background: var(--walnut);
+  filter: sepia(0.6);
+}
+.last-fall strong {
+  color: #8e3223;
+}

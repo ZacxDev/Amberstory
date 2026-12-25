@@ -116,12 +116,25 @@ try {
   console.log(
     "Guided resin harvest, all four inputs, assembly and equip passed.",
   );
-  await open("worn-binding");
-  await op("maintain:axe").tap();
-  await op("axeService:sinewCord").waitFor();
+  await open("binding-practice");
+  await op("toolWarning").locator("svg").waitFor();
+  await page.screenshot({ path: "/tmp/kit-hud.png" });
+  await op("toolWarning").tap();
+  await page.screenshot({ path: "/tmp/kit-equipment.png" });
+  await page.locator('[data-tool-slot="axe"][data-wear="broken"]').tap();
+  await op("repairSlot:cord").waitFor();
   await page.screenshot({ path: "/tmp/kit-worn.png" });
-  await op("axeService:sinewCord").tap();
-  const fixed = await step(1);
+  await op("pickPart:cord").tap();
+  await page.locator('[data-choice="sinewCord"]').tap();
+  const install = "holdService:sinewCord";
+  await op(install).waitFor();
+  await page.screenshot({ path: "/tmp/kit-swap.png" });
+  const release = await beginPart(page, install, true);
+  await step(14);
+  await release();
+  assert.equal((await step(5)).toolCondition.axe.service.elapsed, 14);
+  const fixed = await holdPart(page, install, () => step(26), true);
+  await page.screenshot({ path: "/tmp/kit-fixed.png" });
   assert.equal(fixed.toolCondition.axe.hp, 60);
   assert.equal(fixed.toolCondition.axe.parts.cord.id, "sinewCord");
   assert.deepEqual(

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { chromePath } from "./scripts/browser.mjs";
-import { observeTargets, strikeSprite } from "./scripts/combat-browser.mjs";
+import { observeTargets } from "./scripts/combat-browser.mjs";
 import { world, mob } from "./world.ts";
 import { withTools } from "./tool-fixture.ts";
 import { ensureResidents } from "./residents.ts";
@@ -59,11 +59,23 @@ try {
   const loaded = () => page.locator("header .switch-face").waitFor();
   await page.goto("http://127.0.0.1:" + (process.env.PORT || 5174) + "/");
   await loaded();
-  await page.keyboard.press("e");
+  await page.keyboard.press("r");
   assert.equal((await hero()).readyThrow, "spear");
-  await strikeSprite(page);
-  const landed = await save(7);
+  await page.waitForFunction(() => !!window.enemyCenter?.("m0"));
+  const target = await page.evaluate(() => window.enemyCenter("m0"));
+  await page.mouse.move(target.x, target.y);
+  await page.mouse.down();
+  await page.waitForTimeout(300);
+  // Past throw recovery (18), before the first slime slam pushes the hero out of reach.
+  const landed = await save(20);
+  await page.mouse.up();
   assert.equal(landed.throws.length, 1);
+  assert.equal(landed.players[0].readyThrow, "pebble");
+  assert.equal(landed.players[0].preferredDrop, landed.throws[0].id);
+  await page
+    .locator("#moves [data-op=toggleWeapon] em")
+    .filter({ hasText: "↪4" })
+    .waitFor();
   assert.equal(landed.players[0].skills.throwing, 1);
   assert.equal(landed.players[0].equipped.spear, undefined);
   await page.reload();
@@ -72,6 +84,8 @@ try {
   await page.keyboard.press("f");
   const recovered = await save();
   assert.equal(recovered.throws.length, 0);
+  assert.equal(recovered.players[0].readyThrow, "spear");
+  assert.equal(recovered.players[0].weaponMode, "ranged");
   assert.equal(
     recovered.players[0].toolCondition.spear.hp,
     p.toolCondition.spear.hp - 1,

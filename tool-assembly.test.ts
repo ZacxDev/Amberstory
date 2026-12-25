@@ -55,6 +55,7 @@ for (const tool of toolSlots) {
       wearTool(saved, q, tool);
       q.sinewCord = 1;
       command(saved, q, { op: "serviceTool", key: tool + ":sinewCord" });
+      advance(saved, 40);
       const worn = q.toolCondition[tool]!.parts!;
       assert.equal(worn.head.hp, worn.head.max - 1);
       assert.equal(worn.cord.id, "sinewCord");

@@ -35,7 +35,7 @@ type Button = (
 ) => string;
 type Slot = "head" | "cord" | "handle";
 const counts = new Map<ComponentKey, number>();
-const bindingName = (cord: Cord) =>
+export const bindingName = (cord: Cord) =>
   cord === "binding" ? "Woven binding" : materialName(cord);
 const verbs = {
   pickHead: "Shape",
@@ -131,11 +131,13 @@ export function chooseBinding(
   p: Player,
   tool: Tool,
   refresh: () => void,
+  repair?: {current:Cord; life:(id:Cord)=>number; choose:(id:Cord)=>void},
 ) {
-  const selected = assemblyCord(p, tool);
-  const base = assembleTool(tool, selected, p).hp;
+  const selected = repair?.current ?? assemblyCord(p, tool);
+  const life = repair?.life ?? ((id:Cord)=>assembleTool(tool,id,p).hp);
+  const base = life(selected);
   const options = cords.map((id) => {
-    const durability = assembleTool(tool, id, p).hp;
+    const durability = life(id);
     const delta = durability - base;
     const change = delta
       ? ` <strong class="${delta > 0 ? "gain" : "loss"}">(${delta > 0 ? "+" : ""}${delta})</strong>`
@@ -171,6 +173,7 @@ export function chooseBinding(
       else layer.style.removeProperty("--preview-layer");
     },
     (id) => {
+      if (repair) {repair.choose(id);refresh();return;}
       choices.set(tool, id);
       try {
         localStorage.setItem(
@@ -189,12 +192,13 @@ export function chooseBinding(
   );
 }
 
-function componentPath(
+export function componentPath(
   p: Player,
   slot: Slot,
   cord: Cord,
   btn: Button,
   tool: Tool,
+  replacement = false,
 ) {
   const head = slot === "head";
   const job = p.craft?.id;
@@ -275,7 +279,7 @@ function componentPath(
   if (!recipe) {
     const wood = slot === "handle";
     const k = wood ? "wood" : "binding";
-    const owned = available(p, k) || (wood && recovered(p, tool)?.handle);
+    const owned = available(p, k) || (!replacement && wood && recovered(p, tool)?.handle);
     const note = wood
       ? "A branch fits as it is."
       : owned
@@ -293,7 +297,7 @@ function componentPath(
   const done = head
     ? available(p, toolHeads[tool]) || recovered(p, tool)?.head
     : available(p, cord);
-  if (!step && done && (!job || p.craft?.cord) && have < units)
+  if (!replacement && !step && done && (!job || p.craft?.cord) && have < units)
     return `<div class="part-chain">${flow}</div><small class="part-ready">✓ ${head ? "Head" : "Binding"} ready</small>`;
   const label = verbs[recipe];
   const active = job === recipe;

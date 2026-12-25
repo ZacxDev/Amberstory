@@ -270,7 +270,6 @@ export function repairTarget(p: Player, r: Point) {
 export function attackStructure(w: World, p: Player, m: Mob): boolean {
   if (
     p.offline ||
-    p.bot ||
     m.zone !== p.name ||
     m.hp <= 0 ||
     !nocturnal(m) ||

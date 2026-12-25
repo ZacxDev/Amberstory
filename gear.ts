@@ -1,4 +1,4 @@
-import { benchParts,forgeParts,isWorkshopPart,partNames,partStation } from "./workshop-parts.ts";
+import { arrowParts,benchParts,forgeParts,isWorkshopPart,partNames,partStation } from "./workshop-parts.ts";
 import { clearWorkSlot } from "./work-slot.ts";
 import {isHaftWeapon} from "./weapons.ts";
 import { awardStation } from "./station-xp.ts";
@@ -502,7 +502,7 @@ export function equipReason(p: Player, g: Gear) {
     return "Requires level " + g.requiredLevel;
   for (const key of skillNames) {
     const need = g.requiredSkills[key];
-    if (need && skillProgress(p.skills[key]).level < need)
+    if (need && skillProgress(p.skills[key],key).level < need)
       return "Requires " + key + " level " + need;
   }
   return "";
@@ -740,6 +740,7 @@ export function partCost(p: Player, id: Part): Cost {
     : partRecipes[id];
 }
 export function knowsPart(p: Player, id: Part) {
+  if(Object.hasOwn(arrowParts,id))return knowsRecipe(p,"arrow");
   return (
     id !== "fitting" ||
     legacyFitting(p) ||
@@ -751,7 +752,7 @@ export function knowsPart(p: Player, id: Part) {
 export function partReason(p: Player, id: string) {
   if (!isPart(id)) return "Unknown part";
   if (!knowsPart(p, id))
-    return "Upgrade the Hafting Bench or Leatherworker’s Frame to Tier 2";
+    return Object.hasOwn(arrowParts,id)?"Rescue Moss first":"Upgrade the Hafting Bench or Leatherworker’s Frame to Tier 2";
   return (
     stationReason(p, partStation(id)) ||
     outputReason(p, id) ||

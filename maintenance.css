@@ -1,0 +1,254 @@
+.character-split {
+  position: relative;
+}
+#tool-warnings {
+  position: absolute;
+  bottom: calc(100% + 5px);
+  right: 0;
+  z-index: 4;
+}
+.woodland #ui footer #tool-warnings button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: row;
+  width: auto;
+  min-width: 36px;
+  height: 34px;
+  padding: 3px 7px;
+  border: 2px solid #683518;
+  border-radius: 18px;
+  background: linear-gradient(#ffe9a0, #e4a13f);
+  box-shadow:
+    inset 0 0 0 1px #ffda96,
+    0 2px 3px #32190280;
+  color: #542914;
+  text-shadow: none;
+  font-weight: 900;
+}
+.woodland #ui footer #tool-warnings button[data-wear="broken"] {
+  background: linear-gradient(#c04d35, #832924);
+  color: #fff0bd;
+}
+.woodland #ui footer #tool-warnings button:before {
+  display: none;
+}
+.woodland #ui footer #tool-warnings svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  color: inherit;
+  filter: none;
+}
+.part-bars {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  gap: 2px;
+  margin: 3px 0;
+}
+.part-bars progress,
+.repair-slots progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 6px;
+  border: 0;
+  border-radius: 3px;
+  overflow: hidden;
+  background: #966b43;
+}
+[data-wear="low"] {
+  --life: #dc8c1e;
+}
+[data-wear="broken"] {
+  --life: #b13823;
+}
+[data-wear="ok"] {
+  --life: #53733b;
+}
+:is(.part-bars, .repair-slots) progress::-webkit-progress-bar {
+  background: #83694440;
+}
+:is(.part-bars, .repair-slots) progress::-webkit-progress-value {
+  background: var(--life);
+}
+:is(.part-bars, .repair-slots) progress::-moz-progress-bar {
+  background: var(--life);
+}
+:is(.part-bars progress, .repair-slots button)[data-wear="broken"]
+  progress::-webkit-progress-bar,
+.part-bars progress[data-wear="broken"]::-webkit-progress-bar {
+  background: #be4130;
+}
+.inventory-shell :is(.slot, .cell):is([data-wear="low"], [data-wear="broken"]) {
+  outline: 2px solid var(--life);
+  outline-offset: -2px;
+  position: relative;
+}
+.inventory-shell
+  :is(.slot, .cell):is([data-wear="low"], [data-wear="broken"])::before {
+  content: "!";
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  z-index: 2;
+  font: 900 12px/16px system-ui;
+  text-align: center;
+  color: #fff8da;
+  background: var(--life);
+}
+.inventory-context .worn .tool-belt .slot[data-wear="broken"] small {
+  color: #932e1b;
+  font-weight: 900;
+  margin: 0;
+}
+.inventory-context
+  .worn.equipment-pane
+  .tool-belt
+  .slot[data-wear="broken"]
+  > img {
+  height: min(8cqi, 26px);
+}
+.cell .part-bars {
+  position: absolute;
+  bottom: 2px;
+  left: 5%;
+  width: 90%;
+}
+dialog .kit-maintain {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 7px;
+  font-size: 12px;
+  background: #fff0cd;
+  color: #492812;
+  border: 1px solid var(--life);
+}
+.kit-maintain .part-bars {
+  width: 50px;
+}
+.woodland dialog.repair-dialog[open] {
+  width: min(96vw, 438px);
+  max-width: 96vw;
+  max-height: 94dvh;
+  overflow: auto;
+  margin-block-start: max(3dvh, calc(50dvh - 338px));
+  padding: 13px;
+}
+.repair-dialog h2 {
+  margin: 0 0 9px;
+}
+.repair-dialog h2 button {
+  padding: 5px;
+  display: grid;
+  place-items: center;
+}
+.repair-dialog h2 svg {
+  width: 19px;
+  height: 19px;
+}
+.repair-dialog .axe-board {
+  height: 200px;
+}
+.repair-slots {
+  display: grid;
+  gap: 5px;
+  padding: 8px 0 8px 8px;
+  grid-template-rows: repeat(3, 1fr);
+}
+.woodland .repair-dialog .repair-slots button {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 7px;
+  align-items: center;
+  text-align: left;
+  background: var(--parchment);
+  border: 1px solid #a26c3a;
+  border-radius: 9px;
+  color: #54311c;
+  text-shadow: none;
+  padding: 4px 8px;
+  box-shadow: inset 0 1px #fff6d8;
+}
+.woodland .repair-dialog .repair-slots button[data-wear="broken"] {
+  background: #ffddbe;
+  color: #972f1d;
+}
+.woodland .repair-dialog .repair-slots button[aria-pressed="true"] {
+  outline: 2px solid #ffcd57;
+  box-shadow: 0 0 10px #ffb21c99;
+}
+.repair-slots img,
+.repair-choice > img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+.repair-slots progress {
+  margin-top: 3px;
+}
+.repair-dialog .axe-motion [data-wear="broken"] img {
+  filter: sepia(0.85) saturate(5) hue-rotate(-35deg)
+    drop-shadow(0 0 3px #ff9c53);
+}
+.repair-choice,
+.install-part {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 9px;
+  margin-top: 8px;
+  border: 1px solid #be8c46;
+  border-radius: 10px;
+  background: #ffefc9;
+}
+.repair-choice > span {
+  flex: 1;
+}
+.repair-choice .part-arrow-button svg {
+  width: 18px;
+  height: 18px;
+}
+.woodland .repair-dialog .repair-notice {
+  padding: 4px 6px;
+  color: #872f19;
+}
+.install-part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 129px;
+  gap: 4px 7px;
+  background: #f3d397;
+  min-height: 68px;
+}
+.install-part progress {
+  grid-column: 1/-1;
+  width: 100%;
+  height: 7px;
+  accent-color: #476c2a;
+}
+.woodland .repair-dialog .install-part button {
+  touch-action: none;
+  user-select: none;
+  width: 100%;
+  height: 39px;
+  background: linear-gradient(#608644, #3e5f29);
+  padding: 2px;
+  font-size: 13px;
+}
+.woodland .repair-dialog .install-part button:disabled {
+  background: #8d806a;
+}
+.repair-dialog .gear-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-top: 8px;
+}

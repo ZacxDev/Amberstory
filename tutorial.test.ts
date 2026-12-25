@@ -67,6 +67,21 @@ test("Moss waits without housing, then arrows fund the next settler's first less
   command(w, p, { op: "go", key: "crate", x: 0, y: 0 });
   command(w, p, { op: "deliverArrows" });
   assert.equal(p.tutorial.delivered, 0);
+  command(w,p,{op:"craftArrows"});
+  assert.equal(p.craft,null);
+  const workbench=p.buildings.find(b=>b.kind==="bench")!;
+  Object.assign(p,{x:workbench.x,y:workbench.y});
+  for(const key of ["arrowShaft","arrowPoint","fletching"] as const){
+    command(w,p,{op:"craftPart",key});
+    command(w,p,{op:"craftHeld",i:1});
+    for(let n=0;n<100;n++)tick(w);
+    collect(w,key);
+    assert.equal(p[key],1);
+  }
+  Object.assign(p,{x:0,y:65});
+  command(w,p,{op:"craftArrows"});
+  assert.equal(p.craft,null,"cannot assemble away from the bench");
+  Object.assign(p,{x:workbench.x,y:workbench.y});
   command(w, p, { op: "craftArrows" });
   command(w, p, { op: "craftHeld", i: 1 });
   for (let i = 0; i < 50; i++) tick(w);
@@ -104,7 +119,7 @@ test("Moss waits without housing, then arrows fund the next settler's first less
   assert.equal(kitUnlocked(hero, "bow"), false);
 });
 
-test("full packs preserve both rescue gifts once through a checkpoint", () => {
+test("full packs preserve all rescue gifts once through a checkpoint", () => {
   const run = preset("rescue"),
     p = run.world.players[0];
   p.wood = capacity(p) * 20;
@@ -119,6 +134,11 @@ test("full packs preserve both rescue gifts once through a checkpoint", () => {
   rescueVictory(w, h);
   command(w, h, { op: "claimGift" });
   assert.equal(h.arrow, 20);
+  assert.equal(h.tutorial.featherPending,true);
+  h.wood-=20;
+  command(w,h,{op:"claimGift"});command(w,h,{op:"claimGift"});
+  assert.equal(h.flightFeather,1);
+  assert.equal(h.tutorial.featherPending,false);
   assert.equal(h.bag.filter((s) => s?.id === "bow").length, 1);
 });
 

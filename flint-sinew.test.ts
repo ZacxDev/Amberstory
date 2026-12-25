@@ -58,7 +58,7 @@ test("a contributor harvests one carcass once, preserving uncollected sinew when
   command(w, p, { op: "pickup", i: drop.id });
   const process = (key:string) => {
     command(w,p,{op:"processCarcass",key,i:drop.id});
-    for(let i=0;i<60;i++)tick(w);
+    for(let i=0;i<84;i++)tick(w);
   };
   process("hide");
   assert.equal(p.hide, 2);
@@ -72,7 +72,7 @@ test("a contributor harvests one carcass once, preserving uncollected sinew when
   assert.equal(p.rawSinew,1);
   p.bag[1] = null;
   process("rawMeat");
-  assert.ok(p.rawMeat>=2);
+  assert.ok(p.rawMeat>=3);
   assert.ok(w.drops.includes(drop));
   p.bag[2] = null;
   process("bone");

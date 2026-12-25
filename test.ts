@@ -96,7 +96,7 @@ test("clear land, hunt, tan leather, raise a tent, build a cottage and employ a 
   }
   command(w, p, { op: "pickup" });
   command(w,p,{op:"processCarcass",key:"hide",i:p.activeCarcass});
-  run(60);
+  run(84);
   assert.equal(p.hide, 2);
   run(15);
   go("rack", 0, -80);
