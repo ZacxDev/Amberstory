@@ -20,6 +20,7 @@ const vite = prod
             "*.{crt,pem}",
             "**/.git/**",
             "**/.diagnostics/**",
+            "**/atlas-private/**",
             "**/.worlds/**",
             "**/*.sqlite*",
             "**/*.ndjson",

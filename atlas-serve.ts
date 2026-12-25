@@ -7,6 +7,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { setPriority } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { desk } from "./atlas-desk.ts";
 
 export const publishedAtlas =
   "https://github.com/ZacxDev/Amberstory/releases/latest/download/Amberstory-Atlas.html";
@@ -18,6 +19,7 @@ type Options = {
   source?: () => Promise<string>;
   build?: Build;
   discuss?: string;
+  desk?: ReturnType<typeof desk>;
   log?: (text: string) => void;
 };
 
@@ -41,7 +43,7 @@ export function discussUrl(text = "") {
   return /^https:\/\/[^\s"'<>\\]+$/.test(url) && url.split("{id}").length === 2 ? url : "";
 }
 
-export function atlasServer({ root, source, build, discuss = "", log = () => {} }: Options) {
+export function atlasServer({ root, source, build, discuss = "", desk, log = () => {} }: Options) {
   const page = join(root, "atlas-output", "index.html");
   const data = join(root, "atlas-output", "mechanics.json");
   const link = discussUrl(discuss);
@@ -88,6 +90,7 @@ export function atlasServer({ root, source, build, discuss = "", log = () => {} 
     res.end(body);
   };
   async function handle(req: IncomingMessage, res: ServerResponse, own: boolean) {
+    if (await desk?.handle(req, res, own)) return true;
     const path = (req.url ?? "").split("?")[0].replace(/\/$/, "");
     if (path !== "/atlas" && path !== "/atlas/status") return false;
     if (req.method !== "GET" && req.method !== "HEAD") {
@@ -113,6 +116,7 @@ export function atlasServer({ root, source, build, discuss = "", log = () => {} 
       return true;
     }
     const extra = !own ? "" :
+      (desk ? `<script>globalThis.atlasDesk={chat:${desk.chat}}</script>` : "") +
       (link ? `<script>globalThis.atlasDiscuss=${JSON.stringify(link)}</script>` : "") +
       `<script>${watcher}</script>`;
     send(res, "text/html", readFileSync(page, "utf8").replace(
@@ -147,7 +151,7 @@ export function localAtlas(root: string, log: (text: string) => void) {
   if (!existsSync(tools)) return atlasServer({ root, log });
   const history = import(/* @vite-ignore */ pathToFileURL(join(root, "atlas-tools", "history.mjs")).href);
   return atlasServer({
-    root, log, discuss,
+    root, log, discuss, desk: desk(root),
     source: async () => (await history).atlasSource(),
     build: (done) => {
       let error = "", child: ChildProcess;

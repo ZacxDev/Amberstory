@@ -60,9 +60,10 @@ export function render(snapshot, diff = null) {
 </script><style>${asset("viewer.css")}
 ${asset("experiment.css")}
 ${asset("sources.css")}
-${asset("quests.css")}</style></head>
-<body><header><div class="row frame"><img width="46" height="46" alt="" src="${art["system:progression"]}"><h1>Amberstory <em>Mechanics Atlas</em></h1><small id="build"></small><label class="theme">Theme<select id="theme" aria-label="Theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label></div><nav id="views" class="row frame" aria-label="Views"></nav></header>
+${asset("quests.css")}
+${asset("desk.css")}</style></head>
+<body><header><div class="row frame"><img width="46" height="46" alt="" src="${art["system:progression"]}"><h1>Amberstory <em>Mechanics Atlas</em></h1><small id="build"></small><button type="button" id="desk-open" data-desk="feedback" hidden>Feedback <small></small></button><label class="theme">Theme<select id="theme" aria-label="Theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label></div><nav id="views" class="row frame" aria-label="Views"></nav></header>
 <main class="frame"><div id="tools"></div><div id="output"></div></main>
 <footer class="frame">Generated from Amberstory · Artwork © <a href="https://github.com/ZacxDev/Amberstory">ZacxDev</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · The atlas works offline. Source links open GitHub.</footer>
-<script>${paceChanges.toString()}</script><script>${asset("experiment.js")}</script><script>${asset("sources-view.js")}</script><script>${asset("quests-view.js")}</script><script>const snapshot=${data(snapshot)}, comparison=${data(diff)}, icons=${data(art)}, pictures=${data(small)};</script><script>${asset("viewer-client.js")}</script></body></html>`;
+<script>${paceChanges.toString()}</script><script>${asset("experiment.js")}</script><script>${asset("desk-view.js")}</script><script>${asset("sources-view.js")}</script><script>${asset("quests-view.js")}</script><script>const snapshot=${data(snapshot)}, comparison=${data(diff)}, icons=${data(art)}, pictures=${data(small)};</script><script>${asset("viewer-client.js")}</script></body></html>`;
 }

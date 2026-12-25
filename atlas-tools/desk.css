@@ -1,0 +1,104 @@
+/* The author's side panel in the served Atlas. */
+#desk-open {
+  color: var(--ink);
+}
+#desk-open small {
+  margin: 0;
+  color: var(--muted);
+}
+#desk {
+  position: fixed;
+  z-index: 40;
+  inset: 0 0 0 auto;
+  width: min(440px, 100vw);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  background: var(--paper);
+  border-left: 3px solid #cc9653;
+  box-shadow: -8px 0 28px #0004;
+  overflow-wrap: anywhere;
+}
+#desk[hidden],
+#desk-open[hidden] {
+  display: none;
+}
+#desk header {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 12px;
+  background: none;
+  border: 0;
+  color: inherit;
+}
+#desk header small {
+  color: var(--muted);
+}
+#desk .log {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+#desk textarea {
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 8px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--page);
+  border: 1px solid var(--control);
+  border-radius: 8px;
+  resize: vertical;
+}
+#desk h4 {
+  margin: 14px 0 6px;
+}
+#desk pre {
+  overflow-x: auto;
+}
+#desk .said {
+  margin: 14px 0 8px 32px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--badge);
+  color: var(--badge-text);
+}
+#desk .said p {
+  margin: 0;
+  color: inherit;
+  white-space: pre-wrap;
+}
+#desk .answer p,
+#desk .answer li {
+  color: var(--ink);
+}
+#desk .answer .working {
+  color: var(--muted);
+  font-style: italic;
+}
+#desk .saved {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rule);
+}
+#desk .saved p {
+  margin: 4px 0;
+  white-space: pre-wrap;
+}
+#desk .desk-status:empty {
+  display: none;
+}
+#desk button.small {
+  margin: 4px 0;
+  padding: 4px 10px;
+  font-size: 13px;
+}
+/* On a wide screen the page makes room instead of being covered. */
+@media (min-width: 1100px) {
+  .desk-open header:not(#desk header),
+  .desk-open main,
+  .desk-open footer {
+    margin-right: 440px;
+  }
+}

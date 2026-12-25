@@ -33,10 +33,10 @@ try {
     assert.equal((await (await context.request.get(url + "/atlas/status")).json()).state, "current");
   }
   await atlas.getByRole("tab", { name: /Sources/ }).or(atlas.getByRole("button", { name: /^Sources/ })).first().click();
-  const discuss = atlas.locator(".claim-discuss");
+  const discuss = atlas.locator('main [data-desk="discuss"], main .claim-discuss');
   await atlas.locator(".claim-card").first().waitFor();
   const found = await discuss.count();
-  console.log(found ? "Discuss links on this page: " + found + " · " + (await discuss.first().getAttribute("href")) : "No discuss address set");
+  console.log(found ? "Discuss links on this page: " + found + " · " + ((await discuss.first().getAttribute("href")) ?? "in the side panel") : "No discuss address set");
   if (process.env.EXPECT_DISCUSS) assert.equal(found, await atlas.locator(".claim-card").count());
   await atlas.screenshot({ path: "/tmp/atlas-sources.png" });
   await page.setViewportSize({ width: 390, height: 760 });
