@@ -15,8 +15,8 @@ defaults:
   run:
     shell: bash # Fails when any part of a pipe does.
 # Jobs run side by side and none waits for another, apart from the result at the
-# end. Each long simulation is its own test file or study, so that a job is about
-# as long as the longest one in it.
+# end. A runner has four threads on two cores, so the longest simulations each
+# get a runner to themselves.
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -35,15 +35,10 @@ jobs:
     timeout-minutes: 10
     strategy:
       fail-fast: false
-      # A runner has two real cores, so it gets at most two long simulations.
       matrix:
+        part: [game]
+        shard: [1/4, 2/4, 3/4, 4/4]
         include:
-          - { part: game, shard: 1/4 }
-          - { part: game, shard: 2/4 }
-          - { part: game, shard: 3/4 }
-          - { part: game, shard: 4/4 }
-          - { part: town weeks, shard: 1/2 }
-          - { part: town weeks, shard: 2/2 }
           - { part: atlas, shard: 1/2 }
           - { part: atlas, shard: 2/2 }
     steps:
@@ -54,23 +49,49 @@ jobs:
           # Only the build needs the 76 MB of painted originals.
           sparse-checkout: |
             /*
-            !/art-source/*
-            /art-source/sheets.json
+            !/art-source/**/*.png
           sparse-checkout-cone-mode: false
       - uses: ./.github/actions/setup
-      - name: Test
+      - run: node scripts/ci-tests.mjs "${{ matrix.part }}" "${{ matrix.shard }}"
+  # Each of these plays a settlement for a week. A pull request that changes
+  # nothing they depend on keeps an earlier pass. Main always plays them.
+  long:
+    name: long ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1/5, 2/5, 3/5, 4/5, 5/5]
+    steps:
+      - *checkout
+      - uses: ./.github/actions/setup
+      - name: Name the inputs
+        id: inputs
         run: |
-          shopt -s extglob
-          case "$PART" in
-            # The build runs design.test.ts.
-            game) files=(test.ts !(town-week-*|design).test.ts) ;;
-            "town weeks") files=(town-week-*.test.ts) ;;
-            atlas) files=(atlas-tools/*.test.ts) ;;
-          esac
-          node --import tsx --test --test-concurrency=4 --test-shard="$SHARD" "${files[@]}"
-        env:
-          PART: ${{ matrix.part }}
-          SHARD: ${{ matrix.shard }}
+          hash=$(node atlas-tools/inputs.mjs scripts/ci-tests.mjs town-survival.test.ts atlas-tools/campaign.test.ts)
+          part="${{ matrix.shard }}"
+          echo "key=long-${part/\//-of-}-$hash" >> "$GITHUB_OUTPUT"
+      - name: Look for an earlier pass
+        id: earlier
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: passed.txt
+          key: ${{ steps.inputs.outputs.key }}
+      - name: Play the week
+        if: steps.earlier.outputs.cache-hit != 'true'
+        run: |
+          node scripts/ci-tests.mjs long "${{ matrix.shard }}"
+          echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > passed.txt
+      - name: Show where it passed
+        run: cat passed.txt
+      - name: Remember the pass
+        if: steps.earlier.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: passed.txt
+          key: ${{ steps.inputs.outputs.key }}
   report:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -79,6 +100,16 @@ jobs:
     steps:
       - *checkout
       - uses: ./.github/actions/setup
+      - name: Name the inputs
+        id: inputs
+        run: echo "key=studies-utc-$(node atlas-tools/inputs.mjs atlas-tools/studies.mjs)" >> "$GITHUB_OUTPUT"
+      - name: Look for earlier simulations
+        id: earlier
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: kept-studies
+          key: ${{ steps.inputs.outputs.key }}
       - name: Generate and check the Atlas
         id: check
         run: |
@@ -86,6 +117,13 @@ jobs:
           echo "fingerprint=$(sed -n 's/^Fingerprint //p' check.log)" >> "$GITHUB_OUTPUT"
         env:
           ATLAS_JOBS: 4
+          ATLAS_STUDIES: kept-studies/results
+      - name: Keep the simulations
+        if: steps.earlier.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: kept-studies
+          key: ${{ steps.inputs.outputs.key }}
       - name: Use the Atlas in a browser
         run: npm run atlas:browser
         env:
@@ -101,7 +139,9 @@ jobs:
             atlas-output/playstyles.json
             atlas-output/simulations.json
           if-no-files-found: error
-  # The same report from another machine and timezone. It has to match.
+  # The same report from another machine and timezone. It has to match. Each
+  # timezone keeps its own simulations, so a pull request that reuses them still
+  # compares two that were played apart.
   report-again:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -110,6 +150,16 @@ jobs:
     steps:
       - *checkout
       - uses: ./.github/actions/setup
+      - name: Name the inputs
+        id: inputs
+        run: echo "key=studies-auckland-$(node atlas-tools/inputs.mjs atlas-tools/studies.mjs)" >> "$GITHUB_OUTPUT"
+      - name: Look for earlier simulations
+        id: earlier
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: kept-studies
+          key: ${{ steps.inputs.outputs.key }}
       - name: Generate the Atlas in Auckland
         id: print
         run: |
@@ -118,18 +168,25 @@ jobs:
           echo "fingerprint=$print" >> "$GITHUB_OUTPUT"
         env:
           ATLAS_JOBS: 4
+          ATLAS_STUDIES: kept-studies/results
           TZ: Pacific/Auckland
+      - name: Keep the simulations
+        if: steps.earlier.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: kept-studies
+          key: ${{ steps.inputs.outputs.key }}
   # The one result to require before a merge.
   verify:
     if: always()
-    needs: [build, test, report, report-again]
+    needs: [build, test, long, report, report-again]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
       - name: Every job passed and both reports match
         run: |
           echo "$RESULTS"
-          [[ "$RESULTS" == "success success success success" ]]
+          [[ "$RESULTS" == "success success success success success" ]]
           echo "$FIRST"
           echo "$SECOND"
           [[ "$FIRST" =~ ^[0-9a-f]{64}\ [0-9a-f]{64}$ ]]

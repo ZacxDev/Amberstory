@@ -149,8 +149,9 @@ export async function extract(
     simulations?: Measure[];
     journeys?: { preset: string; quests: string[]; source: string }[];
   } = {},
+  scanned = scan(),
 ): Promise<Graph> {
-  const { files, locations, scaleCode, symbols, riskThresholds } = scan();
+  const { files, locations, scaleCode, symbols, riskThresholds } = scanned;
   const nodes = new Map<string, AtlasNode>(),
     links = new Map<string, AtlasEdge>(),
     findings: Finding[] = [];

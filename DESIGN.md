@@ -647,7 +647,7 @@ Active sentries intercept even with bare hands. Prefer usable weapons, then back
 
 When active defenders, civilians and exposed players are gone, attack reachable structures every eight seconds for five damage. Keep night damage separate from organized raid casualties and loot penalties. Preserve rubble on its footprint through saves, with protected equipment, output, furnishings and workshop XP. Rebuild for half the base wood and stone rounded up plus one wood per additional tier, or confirm clearing for a fraction of the original materials. Repair with a hammer and one wood per ten HP rounded up, up to forty HP. Workers use stored materials under Repair or idle Build. After an incident show the report at dawn, retain it in Defense, and count each affected person and structure once.
 
-A town prepared for a week alone has three armed militia with Rescue first and spare spears, an outer wall, tended lights, a farmer and stored wood. It should last seven days with some losses. The same town without these preparations can still fall. See [seven days alone](town-weeks.ts).
+A town prepared for a week alone has three armed militia with Rescue first and spare spears, an outer wall, tended lights, a farmer and stored wood. It should last seven days with some losses. The same town without these preparations can still fall. See [seven days alone](town-survival.test.ts).
 
 See [watch combat](night-defense.test.ts), [forecast](night-risk.test.ts), [rebuilding](night-damage.test.ts), [reports](night-report.test.ts) and [browser checks](night-watch-preview.mjs).
 

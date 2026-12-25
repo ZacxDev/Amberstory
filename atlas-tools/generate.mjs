@@ -7,6 +7,7 @@ import { runStudies, seeded } from "./studies.mjs";
 import { health } from "./health.ts";
 import { journeys } from "./journeys.ts";
 import { extract } from "./graph.ts";
+import { scan } from "./scan.ts";
 import { journey } from "./journey.ts";
 import { claimView, foundation } from "./foundation.ts";
 
@@ -22,6 +23,7 @@ async function assemble() {
   // Start the long studies first. The rest fits in while they run.
   const running = runStudies();
   const measurements = { ...(await simulate()), journeys: journeys() };
+  const evidenceFiles = scan();
   const studies = await running;
   const run = studies.campaign;
   const file = "atlas-tools/campaign.ts";
@@ -36,10 +38,10 @@ async function assemble() {
     source: file + ":" + line,
     ticks: run.elapsed,
   });
-  const graph = await extract(measurements);
+  const graph = await extract(measurements, evidenceFiles);
   const evidence = claimView(graph.nodes);
   const basis = foundation(evidence);
-  const report = health(graph, run, studies.town);
+  const report = health(graph, run, studies);
   report.checks.push(...basis.checks);
   const data = {
     schemaVersion: 1,

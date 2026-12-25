@@ -9,3 +9,6 @@ runs:
         cache: npm
     - run: npm ci --prefer-offline --no-audit --no-fund
       shell: bash
+    # Runners differ up to twofold in speed. This explains a slow run.
+    - run: grep -m1 "model name" /proc/cpuinfo
+      shell: bash
