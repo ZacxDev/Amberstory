@@ -29,7 +29,7 @@ type Room = {
   saved: number;
 };
 const hash = (s: string) => createHash("sha256").update(s).digest();
-const loopback = (req: IncomingMessage) =>
+export const loopback = (req: IncomingMessage) =>
   ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(
     req.socket.remoteAddress ?? "",
   ) && /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(req.headers.host ?? "");

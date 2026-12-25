@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { canonical, hashSources, root, validate } from "./history.mjs";
+import { canonical, gameSource, root, toolSource, validate } from "./history.mjs";
 import { simulate } from "./simulation.ts";
 import { playstyles, proposals } from "./playstyles.ts";
 import { campaign } from "./campaign.ts";
@@ -13,11 +13,8 @@ export async function generate() {
   const version = JSON.parse(
     readFileSync(join(root, "package.json"), "utf8"),
   ).version;
-  const sourceHash = hashSources(
-    "",
-    /\.(ts|mjs|css|html)$|^package(-lock)?\.json$/,
-  );
-  const generatorHash = hashSources("atlas-tools", /\.(ts|js|mjs|css)$/);
+  const sourceHash = gameSource();
+  const generatorHash = toolSource();
   const originalRandom = Math.random;
   Math.random = () => {
     throw Error("Use a fixed seed in atlas probes");

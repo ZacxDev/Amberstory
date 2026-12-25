@@ -2,7 +2,7 @@
 
 Build a riverside settlement from the first flint flake to a working bronze industry. Recruit residents, equip a night watch and explore six connected regions in an isometric browser RPG. Play solo or host a separate invite-only world.
 
-[Download the offline Mechanics Atlas](https://github.com/ZacxDev/Amberstory/releases/latest/download/Amberstory-Atlas.html) · [Launch snapshot](atlas-history/launch.json) · [How the atlas works](atlas-tools/README.md)
+[Download the offline Mechanics Atlas](https://github.com/ZacxDev/Amberstory/releases/latest/download/Amberstory-Atlas.html) or open **Settings → Atlas** while the game runs · [Launch snapshot](atlas-history/launch.json) · [How the atlas works](atlas-tools/README.md)
 
 [![Amberstory Mechanics Atlas showing how crafting connects to other game systems](docs/mechanics-map.png)](https://github.com/ZacxDev/Amberstory/releases/latest/download/Amberstory-Atlas.html)
 

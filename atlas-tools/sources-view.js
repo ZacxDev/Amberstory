@@ -74,7 +74,12 @@ globalThis.amberSources = (snapshot, ui) => {
       : "") +
     citations(c) +
     (c.check ? "<p>Evidence check · " + e(c.check.summary) + "</p>" : "") +
-    "<p>In the game · " + e(c.departs) + "</p>";
+    "<p>In the game · " + e(c.departs) + "</p>" +
+    // The game server sets this address for its owner. Downloads never have it.
+    (globalThis.atlasDiscuss
+      ? '<p><a class="claim-discuss" href="' + e(globalThis.atlasDiscuss.replace("{id}", encodeURIComponent(c.id))) +
+        '" target="_blank" rel="noopener noreferrer">Discuss this claim ↗</a></p>'
+      : "");
   const progress = () => {
     const n = marks.size;
     return n + (n === 1 ? " claim marked" : " claims marked");
