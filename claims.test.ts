@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { claimDigest, ledger, problems, registries, render } from "./claims-doc.ts";
+import { exportClaims } from "./claims-export.ts";
 import { applyMarks, readReview, reviewFormat, type Mark } from "./claims-review.ts";
 import { claims, coverage } from "./claims.ts";
 import { leaveCarcass, speciesNames, type Species } from "./carcass.ts";
@@ -82,7 +83,7 @@ test("everything taken from an animal is a covered material or good", () => {
 
 test("the game never imports the ledger", () => {
   const dir = new URL("./", import.meta.url);
-  const own = ["claims-doc.ts", "claims-review.ts", "claims.test.ts"];
+  const own = ["claims-doc.ts", "claims-export.ts", "claims-review.ts", "claims.test.ts"];
   const files = readdirSync(dir).filter((f) => f.endsWith(".ts"));
   const users = files.filter((f) =>
     /["'].*\/claims(-doc)?(\.ts)?["']/.test(readFileSync(new URL(f, dir), "utf8")));
@@ -150,4 +151,18 @@ test("SOURCES.md matches the claims", () => {
     readFileSync(new URL("SOURCES.md", import.meta.url), "utf8") === render(),
     "Run node --import tsx claims-doc.ts",
   );
+});
+
+test("the exported ledger carries every claim, its verdict and all its quotes", () => {
+  const out = JSON.parse(JSON.stringify(exportClaims())) as ReturnType<typeof exportClaims>;
+  assert.deepEqual(out.claims.map((c) => c.id), Object.keys(claims));
+  for (const c of out.claims) {
+    const from = claims[c.id];
+    assert.equal(c.reviewed, from.reviewed, c.id);
+    assert.equal(c.verdict, from.check?.verdict, c.id);
+    assert.ok(c.usedBy.length, `${c.id} names what uses it`);
+    const quotes = from.kind === "historical" ? from.cites.map((q) => q.quote) : [];
+    assert.deepEqual(c.sources.flatMap((s) => s.quotes).sort(), quotes.sort(), c.id);
+    assert.ok(c.sources.every((s) => s.title && s.url.startsWith("https://")), c.id);
+  }
 });

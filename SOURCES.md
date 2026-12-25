@@ -42,7 +42,7 @@ Supported, but by an analogy, an older text, an abstract or a single page.
 
 - When and where: Middle Stone Age, before 279,000 years ago · Ethiopia
 - Source: [Sahle et al. 2013, Earliest Stone-Tipped Projectiles from the Ethiopian Rift, PLOS ONE](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0078092), [archived copy](https://web.archive.org/web/20261202164509/https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0078092) (abstract read). “used as projectile weapons (in the form of hafted javelin tips) as early as >279,000 years ago”
-- Source: [Douze et al., reply on the Gademotta and Kulkuletti stone tools (abstract at Europe PMC)](https://europepmc.org/article/MED/29853273) (abstract read). “we address several of what we consider to be inaccuracies and misinterpretations”
+- Source: [Douze et al., reply on the Gademotta and Kulkuletti stone tools (abstract at Europe PMC)](https://europepmc.org/article/MED/29853273) (abstract read). “a critical review of the evidence advanced by Sahle and Braun”
 - Evidence check: **Disputed.** Reworded. Other specialists who studied the same stone tools reject part of the evidence, so the use is an argument, not a fact.
 - In the game: These tips were not flint and the binding does not survive. The game adds a cord and pine resin to its stone, copper and bronze spears.
 - Used by: materials: spearhead, spearPoint; industry: spearhead, stoneSpear; components: spearPoint; assembly: spear
@@ -91,6 +91,18 @@ Supported, but by an analogy, an older text, an abstract or a single page.
 - Options: (1) Keep the stone pickaxe as a readable game shape. (2) Add an antler pick as an alternative first pickaxe.
 - Used by: materials: pickHead; industry: pickHead, stonePickaxe; components: pickHead; assembly: pickaxe
 
+### plant-bowstrings
+
+**historical** · The Shuswap people of British Columbia used Indian hemp, a plant fiber, for bowstrings.
+
+- When and where: British Columbia, Canada
+- Source: [US Forest Service, Ethnobotany: Fibers](https://www.fs.usda.gov/wildflowers/ethnobotany/fibers.shtml), [archived copy](https://web.archive.org/web/20260407160454/https://www.fs.usda.gov/wildflowers/ethnobotany/fibers.shtml) (passages read). “Indian hemp was used to make bridle ropes, bowstrings, and threads for sewing buckskins.”
+- Source: [Native American Ethnobotany Database, Apocynum cannabinum, Shuswap](https://naeb.brit.org/uses/3855/) (passages read). “Stems used to make bridle ropes, bowstrings and thread”
+- Evidence check: **One source.** Narrowed to the people it was recorded for. Both sources seem to repeat one record.
+- In the game: The game string is three units of grass. The Iceman's string was animal fiber, and Mary Rose strings were hemp or linen.
+- Options: (1) Keep fiber strings. (2) Offer sinew cord as an alternative bowstring.
+- Used by: materials: bowstring; industry: bowstring
+
 ### dried-sinew
 
 **historical** · Plains peoples bound arrowheads and blades with wet buffalo sinew, which hardened and shrank as it dried.
@@ -113,6 +125,16 @@ Supported, but by an analogy, an older text, an abstract or a single page.
 - In the game: The source thinks cattle probably drew the cart. The game's version is pulled by hand.
 - Used by: materials: handcart; industry: handcart
 
+### handcart
+
+**historical** · Wheelbarrows pushed by one person were in use in Han China by the second century AD.
+
+- When and where: 2nd century AD · China
+- Source: [Needham, Science and Civilisation in China, volume 4 part 2 (full text)](https://archive.org/download/science-and-civilisation-in-china-volume-4-physics-and-physical-technology-part-/Science%20and%20Civilisation%20in%20China%2C%20%20Volume%204%20Physics%20and%20Physical%20Technology%2C%20Part%202%2C%20Mechanical%20Engineering%20by%20Joseph%20Needham%20%28z-lib.org%29_djvu.txt) (passages read). “shows a man pushing a wheelbarrow with a load, in front of a horse-cart”
+- Evidence check: **One source.** One historian describes several Han tomb images. A Roman cart from Pompeii was dropped, because the site's own sign says animals pulled it.
+- In the game: This is thousands of years later than the game's stone and copper tools. The excavators of the much older Ljubljana wheel allow that its cart was pulled by hand.
+- Used by: materials: handcart; industry: handcart
+
 ### sinew-backed-bows
 
 **historical** · A modern traditional bowyer in Missouri glues sinew to the back of a bow to make it more powerful and durable.
@@ -123,18 +145,18 @@ Supported, but by an analogy, an older text, an abstract or a single page.
 - In the game: This is a craft account, not archaeology. It shows a real way to reinforce a bow that the game does not use.
 - Used by: materials: bowPlate; industry: bowPlate; kit: reinforcedBow
 
-### copper-pick-and-hammer
+### smelting-fuel
 
-**historical** · Copper hammer-axes were made in Copper Age south-eastern Europe, and a copper-alloy pickaxe is known from the Early Bronze Age.
+**historical** · Charcoal was the preferred fuel for smelting copper in the ancient Near East, though wood was sometimes used.
 
-- When and where: From about 4600 to 2000 BC · South-eastern Europe and the Near East
-- Source: [The Rise of Metallurgy in Eurasia, 2021, chapter 4, UCL repository](https://discovery.ucl.ac.uk/id/eprint/10134141/8/Radivojevic_Ch4_The%20Rise%20of%20Metallurgy%20in%20Eurasia.pdf), [archived copy](https://web.archive.org/web/20240630024136/https://discovery.ucl.ac.uk/id/eprint/10134141/8/Radivojevic_Ch4_The%20Rise%20of%20Metallurgy%20in%20Eurasia.pdf) (passages read). “Copper hammer-axe, type Pločnik, c. 4600 BC (from Pločnik, Serbia)”
-- Source: [Copper Shaft-Hole Axes and Early Metallurgy in South-Eastern Europe, Archaeopress](https://www.archaeopress.com/Archaeopress/Products/9781905739905) (passages read). “Copper Hammer-Axes and Axe-Adzes from South-Eastern Europe”
-- Source: [Metropolitan Museum of Art, Pickaxe with crouching lion, copper alloy, about 2500 to 2000 BC](https://www.metmuseum.org/art/collection/search/324583), [archived copy](https://web.archive.org/web/20250316004835/https://www.metmuseum.org/art/collection/search/324583) (passages read). “Pickaxe with crouching lion”
-- Evidence check: **One source.** Our old note said no real example was found, which was wrong. The hammer-axes have two sources, but the pickaxe is one museum piece with no excavation record.
-- In the game: The European pieces are combined hammer-axes, not plain hammers, and the pickaxe is an ornate one. Miners kept using stone and antler after metal arrived.
-- Options: (1) Keep all tools at every tier. (2) Describe the copper pair as the settlement's own experiments.
-- Used by: materials: copperPickHead, copperHammerHead; industry: copperPickHead, copperHammerHead, copperPickaxe, copperHammer
+- When and where: Ancient Near East
+- Source: [Horne 1982, Fuel for the Metal Worker, Expedition 25(1), Penn Museum](https://www.penn.museum/sites/expedition/fuel-for-the-metal-worker/), [archived copy](https://web.archive.org/web/20260930224914/https://www.penn.museum/sites/expedition/fuel-for-the-metal-worker/) (passages read). “wood was some­times used, though the bulk of the evi­dence indicates charcoal as first choice”
+- Source: [Rademakers et al. 2020, Geochemical changes during Egyptian copper smelting?, Leiden University repository](https://scholarlypublications.universiteitleiden.nl/handle/1887/3201159) (abstract read). “inviting a reappraisal of fuel use at ancient metal production contexts in Egypt and elsewhere”
+- Source: [Cavanagh et al. 2022, Fuel exploitation at the Timna copper industry, Scientific Reports](https://pmc.ncbi.nlm.nih.gov/articles/PMC9492654/), [archived copy](https://web.archive.org/web/20250202152111/https://pmc.ncbi.nlm.nih.gov/articles/PMC9492654/) (passages read). “it is assumed that charcoal was produced specifically for the sake of metalworking”
+- Evidence check: **One source.** Only one article states the preference. Newer studies question it, and in Egypt the evidence points to green wood and dung.
+- In the game: The furnace accepts plain wood, so copper can be smelted before the kiln exists. That is defensible for a small smelt but not the usual practice.
+- Options: (1) Keep wood as a slow starter fuel. (2) Say at the furnace that charcoal is the better smelting fuel. (3) Require charcoal for tin and bronze only.
+- Used by: materials: copper; industry: copper; works: furnace 1
 
 ### bronze-helmet
 
@@ -180,54 +202,6 @@ Supported, but by an analogy, an older text, an abstract or a single page.
 - In the game: Bone is a collected material in the game and no recipe uses it yet.
 - Used by: materials: bone
 
-### maple-sap
-
-**historical** · Kanien'kehá:ka people tap maple trees and boil down the sap, which was traditionally caught in birch bark buckets.
-
-- When and where: North-eastern North America
-- Source: [American Indian Magazine (Smithsonian), The Indigenous Origins of Maple Syrup](https://www.americanindianmagazine.org/Indigenous-origins-of-maple-syrup), [archived copy](https://web.archive.org/web/20261118154507/https://www.americanindianmagazine.org/Indigenous-origins-of-maple-syrup) (passages read). “About 40 gallons of sap are needed to produce about a gallon of syrup.”
-- Source: [American Indian Magazine (Smithsonian), The Indigenous Origins of Maple Syrup](https://www.americanindianmagazine.org/Indigenous-origins-of-maple-syrup), [archived copy](https://web.archive.org/web/20261118154507/https://www.americanindianmagazine.org/Indigenous-origins-of-maple-syrup) (passages read). “Gathering the syrup began by hanging birch bark buckets in the tree”
-- Source: [CBC, More precious than gold: maple season among the Haudenosaunee](https://www.cbc.ca/newsinteractives/features/more-precious-than-gold), [archived copy](https://web.archive.org/web/20230327014220/https://www.cbc.ca/newsinteractives/features/more-precious-than-gold) (passages read). “Maple sap must be boiled for hours to make syrup.”
-- Evidence check: **One source.** Reworded. Tapping and boiling have two sources. Bark buckets have one, which describes them as the traditional way.
-- In the game: The game uses raw sap as an ingredient without boiling. How far sugar making goes back before European contact is debated.
-- Used by: goods: sap
-
-### plant-bowstrings
-
-**historical** · Native Americans used Indian hemp, a plant fiber, for bowstrings.
-
-- When and where: North America
-- Source: [US Forest Service, Ethnobotany: Fibers](https://www.fs.usda.gov/wildflowers/ethnobotany/fibers.shtml), [archived copy](https://web.archive.org/web/20260407160454/https://www.fs.usda.gov/wildflowers/ethnobotany/fibers.shtml) (passages read). “Indian hemp was used to make bridle ropes, bowstrings, and threads for sewing buckskins.”
-- Source: [Native American Ethnobotany Database, Apocynum cannabinum, Shuswap](https://naeb.brit.org/uses/3855/) (passages read). “Stems used to make bridle ropes, bowstrings and thread”
-- Evidence check: **Supported.** A documented Shuswap record and separate general accounts agree. It is not a claim about every people.
-- In the game: The game string is three units of grass. The Iceman's string was animal fiber, and Mary Rose strings were hemp or linen.
-- Options: (1) Keep fiber strings. (2) Offer sinew cord as an alternative bowstring.
-- Used by: materials: bowstring; industry: bowstring
-
-### handcart
-
-**historical** · One-person carts and barrows were in use by the first and second centuries AD, in Roman Pompeii and Han China.
-
-- When and where: 1st to 2nd century AD · Italy and China
-- Source: [Needham, Science and Civilisation in China, volume 4 part 2 (full text)](https://archive.org/download/science-and-civilisation-in-china-volume-4-physics-and-physical-technology-part-/Science%20and%20Civilisation%20in%20China%2C%20%20Volume%204%20Physics%20and%20Physical%20Technology%2C%20Part%202%2C%20Mechanical%20Engineering%20by%20Joseph%20Needham%20%28z-lib.org%29_djvu.txt) (passages read). “shows a man pushing a wheelbarrow with a load, in front of a horse-cart”
-- Source: [Imperium Romanum, Remains of hand-cart in Pompeii](https://imperiumromanum.pl/en/curiosities/remains-of-hand-cart-in-pompeii/), [archived copy](https://web.archive.org/web/20260211005227/https://imperiumromanum.pl/en/curiosities/remains-of-hand-cart-in-pompeii/) (passages read). “Remains of a hand-cart in a ruined Pompeii house.”
-- Evidence check: **Supported.** Our old note said no early example was found, which was wrong. Two Chinese tomb images and a Pompeii find back this, though the Pompeii page is short.
-- In the game: These are thousands of years later than the game's stone and copper tools. The excavators of the much older Ljubljana wheel allow that its cart was pulled by hand.
-- Used by: materials: handcart; industry: handcart
-
-### smelting-fuel
-
-**historical** · Charcoal was the preferred fuel for smelting copper in the ancient Near East, though wood was sometimes used.
-
-- When and where: Ancient Near East
-- Source: [Horne 1982, Fuel for the Metal Worker, Expedition 25(1), Penn Museum](https://www.penn.museum/sites/expedition/fuel-for-the-metal-worker/), [archived copy](https://web.archive.org/web/20260930224914/https://www.penn.museum/sites/expedition/fuel-for-the-metal-worker/) (passages read). “wood was some­times used, though the bulk of the evi­dence indicates charcoal as first choice”
-- Source: [Rademakers et al. 2020, Geochemical changes during Egyptian copper smelting?, Leiden University repository](https://scholarlypublications.universiteitleiden.nl/handle/1887/3201159) (abstract read). “inviting a reappraisal of fuel use at ancient metal production contexts in Egypt and elsewhere”
-- Source: [Cavanagh et al. 2022, Fuel exploitation at the Timna copper industry, Scientific Reports](https://pmc.ncbi.nlm.nih.gov/articles/PMC9492654/), [archived copy](https://web.archive.org/web/20250202152111/https://pmc.ncbi.nlm.nih.gov/articles/PMC9492654/) (passages read). “it is assumed that charcoal was produced specifically for the sake of metalworking”
-- Evidence check: **Supported.** Reworded. Egypt was dropped, because the evidence there points to green wood and dung rather than charcoal.
-- In the game: The furnace accepts plain wood, so copper can be smelted before the kiln exists. That is defensible for a small smelt but not the usual practice.
-- Options: (1) Keep wood as a slow starter fuel. (2) Say at the furnace that charcoal is the better smelting fuel. (3) Require charcoal for tin and bronze only.
-- Used by: materials: copper; industry: copper; works: furnace 1
-
 ### tin-smelting
 
 **historical** · Tin metal for bronze was made by smelting tin ore, though some bronze was made by adding the ore directly to copper.
@@ -238,6 +212,20 @@ Supported, but by an analogy, an older text, an abstract or a single page.
 - Evidence check: **Supported.** Reworded to allow for the other method. Sites in Anatolia, Cornwall and Iberia give evidence of tin smelting.
 - In the game: Tin needs the better furnace and takes longer than copper in the game. Tin melts at only 232 °C, so the extra difficulty is progression, not metallurgy.
 - Used by: materials: tin; industry: tin
+
+### copper-pick-and-hammer
+
+**historical** · Copper hammer-axes were made in Copper Age south-eastern Europe, and copper-alloy pickaxes are known from Mesopotamia or western Iran in the third millennium BC.
+
+- When and where: From about 4600 to 2000 BC · South-eastern Europe and the Near East
+- Source: [The Rise of Metallurgy in Eurasia, 2021, chapter 4, UCL repository](https://discovery.ucl.ac.uk/id/eprint/10134141/8/Radivojevic_Ch4_The%20Rise%20of%20Metallurgy%20in%20Eurasia.pdf), [archived copy](https://web.archive.org/web/20240630024136/https://discovery.ucl.ac.uk/id/eprint/10134141/8/Radivojevic_Ch4_The%20Rise%20of%20Metallurgy%20in%20Eurasia.pdf) (passages read). “Copper hammer-axe, type Pločnik, c. 4600 BC (from Pločnik, Serbia)”
+- Source: [Copper Shaft-Hole Axes and Early Metallurgy in South-Eastern Europe, Archaeopress](https://www.archaeopress.com/Archaeopress/Products/9781905739905) (passages read). “Copper Hammer-Axes and Axe-Adzes from South-Eastern Europe”
+- Source: [Metropolitan Museum of Art, Pickaxe with crouching lion, copper alloy, about 2500 to 2000 BC](https://www.metmuseum.org/art/collection/search/324583), [archived copy](https://web.archive.org/web/20250316004835/https://www.metmuseum.org/art/collection/search/324583) (passages read). “Pickaxe with crouching lion”
+- Source: [Los Angeles County Museum of Art, Pickaxe, Luristan, Iran](https://collections.lacma.org/object/5038) (page read). “circa 2350-2100 B.C.”
+- Evidence check: **Supported.** The hammer-axes have two sources. Two museums hold separate copper-alloy pickaxes, though neither has an excavation record.
+- In the game: The European pieces are combined hammer-axes, not plain hammers, and the pickaxe is an ornate one. Miners kept using stone and antler after metal arrived.
+- Options: (1) Keep all tools at every tier. (2) Describe the copper pair as the settlement's own experiments.
+- Used by: materials: copperPickHead, copperHammerHead; industry: copperPickHead, copperHammerHead, copperPickaxe, copperHammer
 
 ### maceheads
 
@@ -262,6 +250,17 @@ Supported, but by an analogy, an older text, an abstract or a single page.
 - Evidence check: **Supported.** The UCL pigment project and the Handbook of Mineralogy agree.
 - In the game: The source treats vivianite as a pigment, not an ore. It offers a real blue, iron-bearing mineral as inspiration only.
 - Used by: materials: ore
+
+### maple-sap
+
+**historical** · Kanien'kehá:ka people tap maple trees and boil down the sap.
+
+- When and where: North-eastern North America
+- Source: [American Indian Magazine (Smithsonian), The Indigenous Origins of Maple Syrup](https://www.americanindianmagazine.org/Indigenous-origins-of-maple-syrup), [archived copy](https://web.archive.org/web/20261118154507/https://www.americanindianmagazine.org/Indigenous-origins-of-maple-syrup) (passages read). “About 40 gallons of sap are needed to produce about a gallon of syrup.”
+- Source: [CBC, More precious than gold: maple season among the Haudenosaunee](https://www.cbc.ca/newsinteractives/features/more-precious-than-gold), [archived copy](https://web.archive.org/web/20230327014220/https://www.cbc.ca/newsinteractives/features/more-precious-than-gold) (passages read). “Maple sap must be boiled for hours to make syrup.”
+- Evidence check: **Supported.** Tapping and boiling have two sources. Birch bark buckets were dropped, because other sources name elm bark for Iroquois sap vessels.
+- In the game: The game uses raw sap as an ingredient without boiling. How far sugar making goes back before European contact is debated.
+- Used by: goods: sap
 
 ### bow-plate
 
@@ -332,7 +331,7 @@ Directly supported, or plainly invented.
 
 ### raw-sinew
 
-**historical** · Animal sinew bound the Iceman's flint blade to its handle and stitched his hide clothing.
+**historical** · Animal sinew bound the Iceman's flint blade to its handle and, with grass fibers and tree bast, stitched his hide clothing.
 
 - When and where: Copper Age · Alps, South Tyrol
 - Source: [South Tyrol Museum of Archaeology, The Iceman's equipment](https://www.iceman.it/en/oetzi/equipment), [archived copy](https://web.archive.org/web/20261213164207/https://www.iceman.it/en/oetzi/equipment) (page read). “The blade was forced into the wooden handle and bound with animal sinew.”
@@ -341,18 +340,6 @@ Directly supported, or plainly invented.
 - Evidence check: **One source.** One find. The museum and a tool study agree on the dagger. Only the museum describes the stitching.
 - In the game: Only boar and deer give sinew in the game.
 - Used by: materials: rawSinew, sinewCord; components: sinewCord
-
-### reed-and-fern-baskets
-
-**historical** · Native basket makers in Oregon used reed or cane, and maidenhair fern stems for dark designs.
-
-- When and where: Oregon, North America
-- Source: [University of Oregon Museum of Natural and Cultural History, Native Plants in Oregon Basketry](https://mnch.uoregon.edu/collections-galleries/native-plants), [archived copy](https://web.archive.org/web/20260718032526/https://mnch.uoregon.edu/collections-galleries/native-plants) (passages read). “and reed or cane ( Phragmites communis )”
-- Source: [University of Oregon Museum of Natural and Cultural History, Native Plants in Oregon Basketry](https://mnch.uoregon.edu/collections-galleries/native-plants), [archived copy](https://web.archive.org/web/20260718032526/https://mnch.uoregon.edu/collections-galleries/native-plants) (passages read). “maidenhair fern stems may be used for contrasting dark designs”
-- Source: [Oregon Department of Education, Siletz Lifeways: Baskets](https://www.oregon.gov/ode/students-and-family/equity/NativeAmericanEducation/Documents/SB13%20Curriculum/Grade%202%20Siletz%20Lifeways%20-%20Baskets%20Lesson%20Plan.pdf), [archived copy](https://web.archive.org/web/20250901205034/https://www.oregon.gov/ode/students-and-family/equity/NativeAmericanEducation/Documents/SB13%20Curriculum/Grade%202%20Siletz%20Lifeways%20-%20Baskets%20Lesson%20Plan.pdf) (passages read). “Maidenhair fern is responsible for the dark color on the baskets.”
-- Evidence check: **One source.** Maidenhair fern has two separate sources. Reed or cane rests on one museum.
-- In the game: Fern was mainly decorative in this source, while the game makes it two fifths of the basket. Drying and splitting are skipped.
-- Used by: materials: reed, fern, basket; industry: basket; kit: basket
 
 ### wooden-wheel
 
@@ -387,28 +374,6 @@ Directly supported, or plainly invented.
 - In the game: Heartwood is a separate regional good in the game, not the inner part of any tree.
 - Used by: industry: bowStave; goods: heartwood; projects: longbow
 
-### copper-ore
-
-**historical** · Bronze Age miners at Great Orme dug copper ores with stone hammers and bone and antler tools.
-
-- When and where: About 1700 to 900 BC · North Wales
-- Source: [Geological Society of London, Great Orme](https://www.geolsoc.org.uk/science-and-policy/100-great-geosites/industrial-and-economic-importance/great-orme/) (passages read). “were stone hammers, animal bones and antler picks”
-- Source: [Boom and bust in Bronze Age Britain: the Great Orme mine, Antiquity](https://www.cambridge.org/core/journals/antiquity/article/boom-and-bust-in-bronze-age-britain-major-copper-production-from-the-great-orme-mine-and-european-trade-c-16001400-bc/356E30145B1F6597D8AAA0DDBE69BD51), [archived copy](https://web.archive.org/web/20261122143323/https://www.cambridge.org/core/journals/antiquity/article/boom-and-bust-in-bronze-age-britain-major-copper-production-from-the-great-orme-mine-and-european-trade-c-16001400-bc/356E30145B1F6597D8AAA0DDBE69BD51) (passages read). “the mine was probably worked for approximately eight centuries (c. 1700–900 BC)”
-- Source: [Boom and bust in Bronze Age Britain: the Great Orme mine, Antiquity](https://www.cambridge.org/core/journals/antiquity/article/boom-and-bust-in-bronze-age-britain-major-copper-production-from-the-great-orme-mine-and-european-trade-c-16001400-bc/356E30145B1F6597D8AAA0DDBE69BD51), [archived copy](https://web.archive.org/web/20261122143323/https://www.cambridge.org/core/journals/antiquity/article/boom-and-bust-in-bronze-age-britain-major-copper-production-from-the-great-orme-mine-and-european-trade-c-16001400-bc/356E30145B1F6597D8AAA0DDBE69BD51) (passages read). “Artefacts recovered include over 2400 hammerstones, over 30 000 pieces of bone”
-- Evidence check: **One source.** Reworded. The tools are well backed from one site's excavations. The old end date of 600 BC was replaced by about 900 BC from radiocarbon dates.
-- In the game: Fire-setting, crushing and sorting are skipped. The game places ore on banks in a fen rather than in rock veins.
-- Used by: materials: copperOre
-
-### copper-smelting
-
-**historical** · Copper oxide ores release droplets of copper when heated with charcoal to about 1100 to 1200 °C.
-
-- Source: [Horne 1982, Fuel for the Metal Worker, Expedition 25(1), Penn Museum](https://www.penn.museum/sites/expedition/fuel-for-the-metal-worker/), [archived copy](https://web.archive.org/web/20260930224914/https://www.penn.museum/sites/expedition/fuel-for-the-metal-worker/) (passages read). “When these ores are heated to a temperature in the range of 1100 to 1200° C, the copper is freed from its compounds and merges into droplets.”
-- Source: [Rostoker 1975, Some Experiments in Prehistoric Copper Smelting, Paléorient 3](https://www.persee.fr/doc/paleo_0153-9345_1975_num_3_1_4209), [archived copy](https://web.archive.org/web/20261206113223/https://www.persee.fr/doc/paleo_0153-9345_1975_num_3_1_4209) (passages read). “Three minerals, malachite, azurite and chrysocolla, are reducible by carbon (charcoal).”
-- Evidence check: **One source.** Reworded to add charcoal, which strips the oxygen from the ore. Only one article gives the full temperature range.
-- In the game: Two ores always make one ingot in 45 seconds. Bellows, slag and crushing for droplets are absent.
-- Used by: materials: copper; industry: copper; works: furnace 1
-
 ### charcoal-burning
 
 **historical** · Charcoal burners in 20th-century Iran took about five to seven days per pit, and experiments near Shiraz yielded only about 14 percent of the wood's weight.
@@ -423,14 +388,14 @@ Directly supported, or plainly invented.
 
 ### bronze-alloy
 
-**historical** · Irish bronzes averaged about 9 percent tin in the Early Bronze Age, and most later ones held about 10 to 15 percent.
+**historical** · Analyzed Irish bronzes, mainly axes, averaged about 9 percent tin in the Early Bronze Age, and most later ones held about 10 to 15 percent.
 
 - When and where: Bronze Age, from about 2000 BC · Ireland
 - Source: [National Museum of Ireland, Bronze Age Handling Box: Copper](https://microsites.museum.ie/BronzeAgeHandlingBox/object-copper.html), [archived copy](https://web.archive.org/web/20260313042411/https://microsites.museum.ie/BronzeAgeHandlingBox/object-copper.html) (page read). “10 - 12% tin was the optimum amount required to produce quality bronze”
 - Source: [Natural History Museum Vienna, Flanged picks from Hallstatt (archived 2024; the live page is gone)](https://web.archive.org/web/20240807224601/https://www.nhm-wien.ac.at/hallstatt/en/salt_mine/hallstatt_period/mining_methods/picks) (page read). “makes the pick considerably harder, but also quite brittle”
 - Source: [New data on Irish Later Bronze Age metallurgy, Queen's University Belfast repository](https://pureadmin.qub.ac.uk/ws/portalfiles/portal/680748438/project_muse_988390.pdf) (passages read). “with mean values narrowly ranging between 8.6–9.4 wt.%”
 - Source: [New data on Irish Later Bronze Age metallurgy, Queen's University Belfast repository](https://pureadmin.qub.ac.uk/ws/portalfiles/portal/680748438/project_muse_988390.pdf) (passages read). “Most samples are tightly clustered within the 10–15 wt.% range”
-- Evidence check: **One source.** Reworded. One set of analyses gives these figures. The museum's rule of 10 to 12 percent is close, but the earliest bronzes held less tin.
+- Evidence check: **One source.** One set of analyses, mainly of axes, gives these figures. The museum's rule of 10 to 12 percent is close, but the earliest bronzes held less tin.
 - In the game: Three copper to one tin is 25 percent tin if ingots weigh the same. Hallstatt picks were already brittle at 10 percent or more. About nine copper to one tin would match.
 - Options: (1) Keep 3:1 and say that a tin ingot is much smaller than a copper one. (2) Change the batch to nine copper and one tin for ten bronze. (3) Keep 3:1 and record it as a game ratio.
 - Used by: materials: bronze; industry: bronze; works: furnace 2
@@ -441,7 +406,7 @@ Directly supported, or plainly invented.
 
 - When and where: Copper Age · Alps, South Tyrol
 - Source: [South Tyrol Museum of Archaeology, The Iceman's equipment](https://www.iceman.it/en/oetzi/equipment), [archived copy](https://web.archive.org/web/20261213164207/https://www.iceman.it/en/oetzi/equipment) (page read). “with birch tar and is tightly bound with leather straps”
-- Source: [Artioli et al. 2017, Long-distance connections in the Copper Age, PLOS ONE](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0179263), [archived copy](https://web.archive.org/web/20261213164154/https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0179263) (passages read). “it never underwent mechanical hardening, and it was repeatedly used in the soft state”
+- Source: [Artioli et al. 2017, Long-distance connections in the Copper Age, PLOS ONE](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0179263), [archived copy](https://web.archive.org/web/20261213164154/https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0179263) (passages read). “hide strips, birch tar, and handle made of yew wood”
 - Evidence check: **One source.** Reworded. The museum says the blade was hammered, but a neutron study found that it never was. The other details agree.
 - In the game: Heads are shaped at a hearth with no mould, crucible or finishing. The game uses woven binding and no glue.
 - Used by: materials: copperAxeHead; industry: copperAxeHead, copperAxe
@@ -610,6 +575,17 @@ Directly supported, or plainly invented.
 - In the game: It lowered fever. It did not close wounds or cure poison, as the game's tonic does.
 - Used by: goods: bark; projects: tonic
 
+### silver-cupellation
+
+**historical** · Silver appeared across the Near East in the fourth millennium BC along with evidence that it was separated from lead by cupellation.
+
+- When and where: Fourth millennium BC · Mesopotamia, Iran, Anatolia and the Levant
+- Source: [Wood, Hsu and Bell 2021, Sending Laurion Back to the Future, Internet Archaeology 56](https://intarch.ac.uk/journal/issue56/9/full-text.html), [archived copy](https://web.archive.org/web/20260308004909/https://intarch.ac.uk/journal/issue56/9/full-text.html) (passages read). “during the fourth millennium BCE silver appeared quite suddenly over a wide area”
+- Source: [Tappeh Shoghali: an early silver production site in Iran, Periodico di Mineralogia](https://rosa.uniroma1.it/rosa04/periodico_di_mineralogia/article/view/15897), [archived copy](https://web.archive.org/web/20250415062305/https://rosa.uniroma1.it/rosa04/periodico_di_mineralogia/article/view/15897) (abstract read). “litharge cakes and fragments, a silver-rich lead ingot, and several crucibles and furnaces”
+- Evidence check: **One source.** One review covers all four regions. An Iranian excavation backs cupellation separately, but not the sudden, wide spread of silver.
+- In the game: The game puts silver ore straight into a lantern, with no smelting or refining.
+- Used by: goods: silver
+
 ### glowing-fungi
 
 **historical** · Some wood-decaying fungi glow, and Olaus Magnus described Scandinavians using glowing bark in winter in 1555.
@@ -629,7 +605,8 @@ Directly supported, or plainly invented.
 - Source: [Saffron Walden Museum, Object of the Month, May 2023](https://www.saffronwaldenmuseum.org/2023/05/10/object-of-the-month-may-2023/), [archived copy](https://web.archive.org/web/20260813125331/https://www.saffronwaldenmuseum.org/2023/05/10/object-of-the-month-may-2023/) (page read). “erosion by rivers released the flint and redeposited it as thick layers of gravel”
 - Source: [Land of the Fanns, Rocks and Soil slides](https://www.landofthefannslearning.org/essex-wildlife-trust/rocks-and-soil-slides/) (passages read). “creating nodules of flint of odd shapes and sizes and sometimes in continuous layers”
 - Source: [Essex geology, Deep Time Story](https://erms.org/essex-geology/deep-time-story/), [archived copy](https://web.archive.org/web/20260807193624/https://erms.org/essex-geology/deep-time-story/) (passages read). “leaving a ‘staircase’ of flinty gravel and sand terraces”
-- Evidence check: **Supported.** A local museum and two Essex geology pages agree. The second basis for river gravel covers the county more widely, not only the north-west.
+- Source: [British Geological Survey, London and the Thames Valley, British regional geology](https://webapps.bgs.ac.uk/Memoirs/docs/B01360.html) (passages read). “with flint, derived from the Chalk, becoming the dominant component”
+- Evidence check: **Supported.** A local museum states it for north-west Essex. The British Geological Survey separately describes Thames gravels full of flint from the chalk.
 - In the game: Loose flint returns to the same spot after 180 to 360 game days. Mining and long-distance trade, the documented large-scale supply, appear only as a small market lot.
 - Used by: materials: flintStone
 
@@ -688,6 +665,43 @@ Directly supported, or plainly invented.
 - Evidence check: **Supported.** A survey of resin on artifacts, a review of pottery repairs and a study of arrow fragments agree.
 - In the game: The source does not limit the resin to spears. The game skips heating it or mixing in a filler, and spears are the only recipe that needs it.
 - Used by: materials: treeResin; industry: stoneSpear, copperSpear, bronzeSpear; assembly: spear
+
+### reed-and-fern-baskets
+
+**historical** · Native basket makers in Oregon used reed or cane, and maidenhair fern stems for dark designs.
+
+- When and where: Oregon, North America
+- Source: [University of Oregon Museum of Natural and Cultural History, Native Plants in Oregon Basketry](https://mnch.uoregon.edu/collections-galleries/native-plants), [archived copy](https://web.archive.org/web/20260718032526/https://mnch.uoregon.edu/collections-galleries/native-plants) (passages read). “and reed or cane ( Phragmites communis )”
+- Source: [University of Oregon Museum of Natural and Cultural History, Native Plants in Oregon Basketry](https://mnch.uoregon.edu/collections-galleries/native-plants), [archived copy](https://web.archive.org/web/20260718032526/https://mnch.uoregon.edu/collections-galleries/native-plants) (passages read). “maidenhair fern stems may be used for contrasting dark designs”
+- Source: [Oregon Department of Education, Siletz Lifeways: Baskets](https://www.oregon.gov/ode/students-and-family/equity/NativeAmericanEducation/Documents/SB13%20Curriculum/Grade%202%20Siletz%20Lifeways%20-%20Baskets%20Lesson%20Plan.pdf), [archived copy](https://web.archive.org/web/20250901205034/https://www.oregon.gov/ode/students-and-family/equity/NativeAmericanEducation/Documents/SB13%20Curriculum/Grade%202%20Siletz%20Lifeways%20-%20Baskets%20Lesson%20Plan.pdf) (passages read). “Maidenhair fern is responsible for the dark color on the baskets.”
+- Source: [Coville 1897, Notes on the Plants Used by the Klamath Indians of Oregon](https://dotycoyote.com/pdfs/sources/coville_plants_klamath.pdf), [archived copy](https://web.archive.org/web/20260216030011/https://www.dotycoyote.com/pdfs/sources/coville_plants_klamath.pdf) (passages read). “are used in the surface finish of some of the finer baskets”
+- Evidence check: **Supported.** Maidenhair fern has two separate sources. Reed has a museum and an 1897 study of Klamath plant use.
+- In the game: Fern was mainly decorative in this source, while the game makes it two fifths of the basket. Drying and splitting are skipped.
+- Used by: materials: reed, fern, basket; industry: basket; kit: basket
+
+### copper-ore
+
+**historical** · Bronze Age miners at Great Orme dug copper ores with stone hammers and bone and antler tools.
+
+- When and where: About 1700 to 900 BC · North Wales
+- Source: [Geological Society of London, Great Orme](https://www.geolsoc.org.uk/science-and-policy/100-great-geosites/industrial-and-economic-importance/great-orme/) (passages read). “were stone hammers, animal bones and antler picks”
+- Source: [Boom and bust in Bronze Age Britain: the Great Orme mine, Antiquity](https://www.cambridge.org/core/journals/antiquity/article/boom-and-bust-in-bronze-age-britain-major-copper-production-from-the-great-orme-mine-and-european-trade-c-16001400-bc/356E30145B1F6597D8AAA0DDBE69BD51), [archived copy](https://web.archive.org/web/20261122143323/https://www.cambridge.org/core/journals/antiquity/article/boom-and-bust-in-bronze-age-britain-major-copper-production-from-the-great-orme-mine-and-european-trade-c-16001400-bc/356E30145B1F6597D8AAA0DDBE69BD51) (passages read). “the mine was probably worked for approximately eight centuries (c. 1700–900 BC)”
+- Source: [Boom and bust in Bronze Age Britain: the Great Orme mine, Antiquity](https://www.cambridge.org/core/journals/antiquity/article/boom-and-bust-in-bronze-age-britain-major-copper-production-from-the-great-orme-mine-and-european-trade-c-16001400-bc/356E30145B1F6597D8AAA0DDBE69BD51), [archived copy](https://web.archive.org/web/20261122143323/https://www.cambridge.org/core/journals/antiquity/article/boom-and-bust-in-bronze-age-britain-major-copper-production-from-the-great-orme-mine-and-european-trade-c-16001400-bc/356E30145B1F6597D8AAA0DDBE69BD51) (passages read). “Artefacts recovered include over 2400 hammerstones, over 30 000 pieces of bone”
+- Source: [Use-wear study of bone tools from Great Orme (preprint, not yet peer reviewed)](https://assets-eu.researchsquare.com/files/rs-8197250/v1/e69a6274-d579-421c-b8b4-26eb6c82e047.pdf) (passages read). “in one case, deer antler”
+- Evidence check: **Supported.** Two accounts of the mine back the stone and bone tools. Antler is backed too, but it was rare: a study of 150 bone tools found one antler piece.
+- In the game: Fire-setting, crushing and sorting are skipped. The game places ore on banks in a fen rather than in rock veins.
+- Used by: materials: copperOre
+
+### copper-smelting
+
+**historical** · Copper oxide ores release droplets of copper when heated with charcoal to about 1100 to 1200 °C.
+
+- Source: [Horne 1982, Fuel for the Metal Worker, Expedition 25(1), Penn Museum](https://www.penn.museum/sites/expedition/fuel-for-the-metal-worker/), [archived copy](https://web.archive.org/web/20260930224914/https://www.penn.museum/sites/expedition/fuel-for-the-metal-worker/) (passages read). “When these ores are heated to a temperature in the range of 1100 to 1200° C, the copper is freed from its compounds and merges into droplets.”
+- Source: [Rostoker 1975, Some Experiments in Prehistoric Copper Smelting, Paléorient 3](https://www.persee.fr/doc/paleo_0153-9345_1975_num_3_1_4209), [archived copy](https://web.archive.org/web/20261206113223/https://www.persee.fr/doc/paleo_0153-9345_1975_num_3_1_4209) (passages read). “Three minerals, malachite, azurite and chrysocolla, are reducible by carbon (charcoal).”
+- Source: [Experimental Smelting of Local Copper Ores from Moravia, EXARC Journal](https://exarc.net/ark:/88735/10862) (passages read). “a large number of small droplets of metallic copper were found inside the balls”
+- Evidence check: **Supported.** One article gives the full temperature range. A separate experiment with charcoal at about 1200 °C also produced droplets.
+- In the game: Two ores always make one ingot in 45 seconds. Bellows, slag and crushing for droplets are absent.
+- Used by: materials: copper; industry: copper; works: furnace 1
 
 ### tin-ore
 
@@ -755,7 +769,8 @@ Directly supported, or plainly invented.
 - When and where: Bronze Age · Europe and the Near East
 - Source: [Childe 1930, The Bronze Age, chapter 3](https://www.marxists.org/archive/childe/1930/bronzeage/ch03.htm), [archived copy](https://web.archive.org/web/20251125234550/https://www.marxists.org/archive/childe/1930/bronzeage/ch03.htm) (passages read). “the hilts were affixed to the blades by rivets”
 - Source: [Metropolitan Museum of Art, Bronze dagger, Minoan, about 1750 to 1450 BC](https://www.metmuseum.org/art/collection/search/252405) (passages read). “The three rivets would have been used to attach a handle of another material, such as wood.”
-- Evidence check: **Supported.** Upgraded from a simplification. Childe's survey and a museum dagger agree on rivets. No source was found for metal pins joining parts.
+- Source: [Portable Antiquities Scheme, Bronze Age rapier, find 519052 (record on Wikimedia Commons)](https://commons.wikimedia.org/wiki/File:Bronze_Age_rapier_(both_fragments)_(FindID_519052).jpg) (passages read). “two bronze (copper alloy) rivets which would have secured the handle”
+- Evidence check: **Supported.** Childe's survey and a museum dagger agree on rivets, and a British rapier has copper-alloy ones. No source was found for metal pins joining parts.
 - In the game: The game's single part of copper and wood stands in for rivets, pins and every other kind of small hardware.
 - Used by: materials: fitting; industry: fitting
 
@@ -829,17 +844,6 @@ Directly supported, or plainly invented.
 - Evidence check: **Supported.** A review of historic leathers, a study of Novgorod leather and the Virginia account agree. Colonial America rests on the last alone.
 - In the game: The game never uses bark for tanning. It goes into a tonic and waterproof soles.
 - Used by: goods: bark
-
-### silver-cupellation
-
-**historical** · Silver appeared across the Near East in the fourth millennium BC along with evidence that it was refined from lead by cupellation.
-
-- When and where: Fourth millennium BC · Mesopotamia, Iran, Anatolia and the Levant
-- Source: [Wood, Hsu and Bell 2021, Sending Laurion Back to the Future, Internet Archaeology 56](https://intarch.ac.uk/journal/issue56/9/full-text.html), [archived copy](https://web.archive.org/web/20260308004909/https://intarch.ac.uk/journal/issue56/9/full-text.html) (passages read). “during the fourth millennium BCE silver appeared quite suddenly over a wide area”
-- Source: [Tappeh Shoghali: an early silver production site in Iran, Periodico di Mineralogia](https://rosa.uniroma1.it/rosa04/periodico_di_mineralogia/article/view/15897), [archived copy](https://web.archive.org/web/20250415062305/https://rosa.uniroma1.it/rosa04/periodico_di_mineralogia/article/view/15897) (abstract read). “litharge cakes and fragments, a silver-rich lead ingot, and several crucibles and furnaces”
-- Evidence check: **Supported.** A review and a separate Iranian excavation agree. The Levant rests on the review alone.
-- In the game: The game puts silver ore straight into a lantern, with no smelting or refining.
-- Used by: goods: silver
 
 ### moonstone
 

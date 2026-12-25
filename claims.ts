@@ -710,12 +710,6 @@ export const sources = {
     url: "https://archive.org/download/science-and-civilisation-in-china-volume-4-physics-and-physical-technology-part-/Science%20and%20Civilisation%20in%20China%2C%20%20Volume%204%20Physics%20and%20Physical%20Technology%2C%20Part%202%2C%20Mechanical%20Engineering%20by%20Joseph%20Needham%20%28z-lib.org%29_djvu.txt",
     read: "passages",
   },
-  pompeiiCart: {
-    title: "Imperium Romanum, Remains of hand-cart in Pompeii",
-    url: "https://imperiumromanum.pl/en/curiosities/remains-of-hand-cart-in-pompeii/",
-    read: "passages",
-    archive: "https://web.archive.org/web/20260211005227/https://imperiumromanum.pl/en/curiosities/remains-of-hand-cart-in-pompeii/",
-  },
   metPickaxe: {
     title: "Metropolitan Museum of Art, Pickaxe with crouching lion, copper alloy, about 2500 to 2000 BC",
     url: "https://www.metmuseum.org/art/collection/search/324583",
@@ -753,6 +747,37 @@ export const sources = {
   metDagger: {
     title: "Metropolitan Museum of Art, Bronze dagger, Minoan, about 1750 to 1450 BC",
     url: "https://www.metmuseum.org/art/collection/search/252405",
+    read: "passages",
+  },
+  bgsThames: {
+    title: "British Geological Survey, London and the Thames Valley, British regional geology",
+    url: "https://webapps.bgs.ac.uk/Memoirs/docs/B01360.html",
+    read: "passages",
+  },
+  coville: {
+    title: "Coville 1897, Notes on the Plants Used by the Klamath Indians of Oregon",
+    url: "https://dotycoyote.com/pdfs/sources/coville_plants_klamath.pdf",
+    read: "passages",
+    archive: "https://web.archive.org/web/20260216030011/https://www.dotycoyote.com/pdfs/sources/coville_plants_klamath.pdf",
+  },
+  exarcCopper: {
+    title: "Experimental Smelting of Local Copper Ores from Moravia, EXARC Journal",
+    url: "https://exarc.net/ark:/88735/10862",
+    read: "passages",
+  },
+  ormeBone: {
+    title: "Use-wear study of bone tools from Great Orme (preprint, not yet peer reviewed)",
+    url: "https://assets-eu.researchsquare.com/files/rs-8197250/v1/e69a6274-d579-421c-b8b4-26eb6c82e047.pdf",
+    read: "passages",
+  },
+  lacmaPickaxe: {
+    title: "Los Angeles County Museum of Art, Pickaxe, Luristan, Iran",
+    url: "https://collections.lacma.org/object/5038",
+    read: "page",
+  },
+  pasRapier: {
+    title: "Portable Antiquities Scheme, Bronze Age rapier, find 519052 (record on Wikimedia Commons)",
+    url: "https://commons.wikimedia.org/wiki/File:Bronze_Age_rapier_(both_fragments)_(FindID_519052).jpg",
     read: "passages",
   },
 } as const satisfies Record<
@@ -796,13 +821,14 @@ export const claims: Record<string, Claim> = {
   "flint-supply": {
     kind: "historical",
     statement: "Flint forms as nodules or layers in chalk, and rivers that erode the chalk redeposit it in gravel.",
-    check: { verdict: "supported", summary: "A local museum and two Essex geology pages agree. The second basis for river gravel covers the county more widely, not only the north-west." },
+    check: { verdict: "supported", summary: "A local museum states it for north-west Essex. The British Geological Survey separately describes Thames gravels full of flint from the chalk." },
     region: "North-west Essex, England",
     confidence: "high",
     cites: [
       { source: "saffronWalden", quote: "erosion by rivers released the flint and redeposited it as thick layers of gravel" },
       { source: "fanns", quote: "creating nodules of flint of odd shapes and sizes and sometimes in continuous layers" },
       { source: "essexGeology", quote: "leaving a ‘staircase’ of flinty gravel and sand terraces" },
+      { source: "bgsThames", quote: "with flint, derived from the Chalk, becoming the dominant component" },
     ],
     departs: "Loose flint returns to the same spot after 180 to 360 game days. Mining and long-distance trade, the documented large-scale supply, appear only as a small market lot.",
     reviewed: false,
@@ -855,7 +881,7 @@ export const claims: Record<string, Claim> = {
     confidence: "medium",
     cites: [
       { source: "sahle", quote: "used as projectile weapons (in the form of hafted javelin tips) as early as >279,000 years ago" },
-      { source: "gademottaReply", quote: "we address several of what we consider to be inaccuracies and misinterpretations" },
+      { source: "gademottaReply", quote: "a critical review of the evidence advanced by Sahle and Braun" },
     ],
     departs: "These tips were not flint and the binding does not survive. The game adds a cord and pine resin to its stone, copper and bronze spears.",
     reviewed: false,
@@ -950,9 +976,9 @@ export const claims: Record<string, Claim> = {
   },
   "plant-bowstrings": {
     kind: "historical",
-    statement: "Native Americans used Indian hemp, a plant fiber, for bowstrings.",
-    check: { verdict: "supported", summary: "A documented Shuswap record and separate general accounts agree. It is not a claim about every people." },
-    region: "North America",
+    statement: "The Shuswap people of British Columbia used Indian hemp, a plant fiber, for bowstrings.",
+    check: { verdict: "single-source", summary: "Narrowed to the people it was recorded for. Both sources seem to repeat one record." },
+    region: "British Columbia, Canada",
     confidence: "medium",
     cites: [
       { source: "usfsFibers", quote: "Indian hemp was used to make bridle ropes, bowstrings, and threads for sewing buckskins." },
@@ -980,7 +1006,7 @@ export const claims: Record<string, Claim> = {
   },
   "raw-sinew": {
     kind: "historical",
-    statement: "Animal sinew bound the Iceman's flint blade to its handle and stitched his hide clothing.",
+    statement: "Animal sinew bound the Iceman's flint blade to its handle and, with grass fibers and tree bast, stitched his hide clothing.",
     check: { verdict: "single-source", summary: "One find. The museum and a tool study agree on the dagger. Only the museum describes the stitching." },
     period: "Copper Age",
     region: "Alps, South Tyrol",
@@ -1031,13 +1057,14 @@ export const claims: Record<string, Claim> = {
   "reed-and-fern-baskets": {
     kind: "historical",
     statement: "Native basket makers in Oregon used reed or cane, and maidenhair fern stems for dark designs.",
-    check: { verdict: "single-source", summary: "Maidenhair fern has two separate sources. Reed or cane rests on one museum." },
+    check: { verdict: "supported", summary: "Maidenhair fern has two separate sources. Reed has a museum and an 1897 study of Klamath plant use." },
     region: "Oregon, North America",
     confidence: "high",
     cites: [
       { source: "oregonBaskets", quote: "and reed or cane ( Phragmites communis )" },
       { source: "oregonBaskets", quote: "maidenhair fern stems may be used for contrasting dark designs" },
       { source: "siletzBaskets", quote: "Maidenhair fern is responsible for the dark color on the baskets." },
+      { source: "coville", quote: "are used in the surface finish of some of the finer baskets" },
     ],
     departs: "Fern was mainly decorative in this source, while the game makes it two fifths of the basket. Drying and splitting are skipped.",
     reviewed: false,
@@ -1073,16 +1100,15 @@ export const claims: Record<string, Claim> = {
   },
   handcart: {
     kind: "historical",
-    statement: "One-person carts and barrows were in use by the first and second centuries AD, in Roman Pompeii and Han China.",
-    check: { verdict: "supported", summary: "Our old note said no early example was found, which was wrong. Two Chinese tomb images and a Pompeii find back this, though the Pompeii page is short." },
-    period: "1st to 2nd century AD",
-    region: "Italy and China",
+    statement: "Wheelbarrows pushed by one person were in use in Han China by the second century AD.",
+    check: { verdict: "single-source", summary: "One historian describes several Han tomb images. A Roman cart from Pompeii was dropped, because the site's own sign says animals pulled it." },
+    period: "2nd century AD",
+    region: "China",
     confidence: "medium",
     cites: [
       { source: "needham", quote: "shows a man pushing a wheelbarrow with a load, in front of a horse-cart" },
-      { source: "pompeiiCart", quote: "Remains of a hand-cart in a ruined Pompeii house." },
     ],
-    departs: "These are thousands of years later than the game's stone and copper tools. The excavators of the much older Ljubljana wheel allow that its cart was pulled by hand.",
+    departs: "This is thousands of years later than the game's stone and copper tools. The excavators of the much older Ljubljana wheel allow that its cart was pulled by hand.",
     reviewed: false,
   },
 
@@ -1136,7 +1162,7 @@ export const claims: Record<string, Claim> = {
   "copper-ore": {
     kind: "historical",
     statement: "Bronze Age miners at Great Orme dug copper ores with stone hammers and bone and antler tools.",
-    check: { verdict: "single-source", summary: "Reworded. The tools are well backed from one site's excavations. The old end date of 600 BC was replaced by about 900 BC from radiocarbon dates." },
+    check: { verdict: "supported", summary: "Two accounts of the mine back the stone and bone tools. Antler is backed too, but it was rare: a study of 150 bone tools found one antler piece." },
     period: "About 1700 to 900 BC",
     region: "North Wales",
     confidence: "high",
@@ -1144,6 +1170,7 @@ export const claims: Record<string, Claim> = {
       { source: "greatOrme", quote: "were stone hammers, animal bones and antler picks" },
       { source: "ormeBoom", quote: "the mine was probably worked for approximately eight centuries (c. 1700–900 BC)" },
       { source: "ormeBoom", quote: "Artefacts recovered include over 2400 hammerstones, over 30 000 pieces of bone" },
+      { source: "ormeBone", quote: "in one case, deer antler" },
     ],
     departs: "Fire-setting, crushing and sorting are skipped. The game places ore on banks in a fen rather than in rock veins.",
     reviewed: false,
@@ -1151,11 +1178,12 @@ export const claims: Record<string, Claim> = {
   "copper-smelting": {
     kind: "historical",
     statement: "Copper oxide ores release droplets of copper when heated with charcoal to about 1100 to 1200 °C.",
-    check: { verdict: "single-source", summary: "Reworded to add charcoal, which strips the oxygen from the ore. Only one article gives the full temperature range." },
+    check: { verdict: "supported", summary: "One article gives the full temperature range. A separate experiment with charcoal at about 1200 °C also produced droplets." },
     confidence: "high",
     cites: [
       { source: "horne", quote: "When these ores are heated to a temperature in the range of 1100 to 1200° C, the copper is freed from its compounds and merges into droplets." },
       { source: "rostoker", quote: "Three minerals, malachite, azurite and chrysocolla, are reducible by carbon (charcoal)." },
+      { source: "exarcCopper", quote: "a large number of small droplets of metallic copper were found inside the balls" },
     ],
     departs: "Two ores always make one ingot in 45 seconds. Bellows, slag and crushing for droplets are absent.",
     reviewed: false,
@@ -1163,7 +1191,7 @@ export const claims: Record<string, Claim> = {
   "smelting-fuel": {
     kind: "historical",
     statement: "Charcoal was the preferred fuel for smelting copper in the ancient Near East, though wood was sometimes used.",
-    check: { verdict: "supported", summary: "Reworded. Egypt was dropped, because the evidence there points to green wood and dung rather than charcoal." },
+    check: { verdict: "single-source", summary: "Only one article states the preference. Newer studies question it, and in Egypt the evidence points to green wood and dung." },
     region: "Ancient Near East",
     confidence: "medium",
     cites: [
@@ -1232,8 +1260,8 @@ export const claims: Record<string, Claim> = {
   },
   "bronze-alloy": {
     kind: "historical",
-    statement: "Irish bronzes averaged about 9 percent tin in the Early Bronze Age, and most later ones held about 10 to 15 percent.",
-    check: { verdict: "single-source", summary: "Reworded. One set of analyses gives these figures. The museum's rule of 10 to 12 percent is close, but the earliest bronzes held less tin." },
+    statement: "Analyzed Irish bronzes, mainly axes, averaged about 9 percent tin in the Early Bronze Age, and most later ones held about 10 to 15 percent.",
+    check: { verdict: "single-source", summary: "One set of analyses, mainly of axes, gives these figures. The museum's rule of 10 to 12 percent is close, but the earliest bronzes held less tin." },
     period: "Bronze Age, from about 2000 BC",
     region: "Ireland",
     confidence: "high",
@@ -1267,7 +1295,7 @@ export const claims: Record<string, Claim> = {
     confidence: "high",
     cites: [
       { source: "icemanEquipment", quote: "with birch tar and is tightly bound with leather straps" },
-      { source: "icemanCopper", quote: "it never underwent mechanical hardening, and it was repeatedly used in the soft state" },
+      { source: "icemanCopper", quote: "hide strips, birch tar, and handle made of yew wood" },
     ],
     departs: "Heads are shaped at a hearth with no mould, crucible or finishing. The game uses woven binding and no glue.",
     reviewed: false,
@@ -1328,8 +1356,8 @@ export const claims: Record<string, Claim> = {
   },
   "copper-pick-and-hammer": {
     kind: "historical",
-    statement: "Copper hammer-axes were made in Copper Age south-eastern Europe, and a copper-alloy pickaxe is known from the Early Bronze Age.",
-    check: { verdict: "single-source", summary: "Our old note said no real example was found, which was wrong. The hammer-axes have two sources, but the pickaxe is one museum piece with no excavation record." },
+    statement: "Copper hammer-axes were made in Copper Age south-eastern Europe, and copper-alloy pickaxes are known from Mesopotamia or western Iran in the third millennium BC.",
+    check: { verdict: "supported", summary: "The hammer-axes have two sources. Two museums hold separate copper-alloy pickaxes, though neither has an excavation record." },
     period: "From about 4600 to 2000 BC",
     region: "South-eastern Europe and the Near East",
     confidence: "medium",
@@ -1337,6 +1365,7 @@ export const claims: Record<string, Claim> = {
       { source: "plocnikAxe", quote: "Copper hammer-axe, type Pločnik, c. 4600 BC (from Pločnik, Serbia)" },
       { source: "shaftHoleAxes", quote: "Copper Hammer-Axes and Axe-Adzes from South-Eastern Europe" },
       { source: "metPickaxe", quote: "Pickaxe with crouching lion" },
+      { source: "lacmaPickaxe", quote: "circa 2350-2100 B.C." },
     ],
     departs: "The European pieces are combined hammer-axes, not plain hammers, and the pickaxe is an ornate one. Miners kept using stone and antler after metal arrived.",
     options: ["Keep all tools at every tier.", "Describe the copper pair as the settlement's own experiments."],
@@ -1513,13 +1542,14 @@ export const claims: Record<string, Claim> = {
   fitting: {
     kind: "historical",
     statement: "Metal rivets, including copper-alloy ones, fastened blades to handles on Bronze Age weapons such as daggers.",
-    check: { verdict: "supported", summary: "Upgraded from a simplification. Childe's survey and a museum dagger agree on rivets. No source was found for metal pins joining parts." },
+    check: { verdict: "supported", summary: "Childe's survey and a museum dagger agree on rivets, and a British rapier has copper-alloy ones. No source was found for metal pins joining parts." },
     period: "Bronze Age",
     region: "Europe and the Near East",
     confidence: "high",
     cites: [
       { source: "childeWeapons", quote: "the hilts were affixed to the blades by rivets" },
       { source: "metDagger", quote: "The three rivets would have been used to attach a handle of another material, such as wood." },
+      { source: "pasRapier", quote: "two bronze (copper alloy) rivets which would have secured the handle" },
     ],
     departs: "The game's single part of copper and wood stands in for rivets, pins and every other kind of small hardware.",
     reviewed: false,
@@ -1711,13 +1741,12 @@ export const claims: Record<string, Claim> = {
   },
   "maple-sap": {
     kind: "historical",
-    statement: "Kanien'kehá:ka people tap maple trees and boil down the sap, which was traditionally caught in birch bark buckets.",
-    check: { verdict: "single-source", summary: "Reworded. Tapping and boiling have two sources. Bark buckets have one, which describes them as the traditional way." },
+    statement: "Kanien'kehá:ka people tap maple trees and boil down the sap.",
+    check: { verdict: "supported", summary: "Tapping and boiling have two sources. Birch bark buckets were dropped, because other sources name elm bark for Iroquois sap vessels." },
     region: "North-eastern North America",
     confidence: "medium",
     cites: [
       { source: "maple", quote: "About 40 gallons of sap are needed to produce about a gallon of syrup." },
-      { source: "maple", quote: "Gathering the syrup began by hanging birch bark buckets in the tree" },
       { source: "cbcMaple", quote: "Maple sap must be boiled for hours to make syrup." },
     ],
     departs: "The game uses raw sap as an ingredient without boiling. How far sugar making goes back before European contact is debated.",
@@ -1792,8 +1821,8 @@ export const claims: Record<string, Claim> = {
   },
   "silver-cupellation": {
     kind: "historical",
-    statement: "Silver appeared across the Near East in the fourth millennium BC along with evidence that it was refined from lead by cupellation.",
-    check: { verdict: "supported", summary: "A review and a separate Iranian excavation agree. The Levant rests on the review alone." },
+    statement: "Silver appeared across the Near East in the fourth millennium BC along with evidence that it was separated from lead by cupellation.",
+    check: { verdict: "single-source", summary: "One review covers all four regions. An Iranian excavation backs cupellation separately, but not the sudden, wide spread of silver." },
     period: "Fourth millennium BC",
     region: "Mesopotamia, Iran, Anatolia and the Levant",
     confidence: "high",

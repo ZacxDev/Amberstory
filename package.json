@@ -28,6 +28,7 @@
     "atlas:test": "node --import tsx --test atlas-tools/*.test.ts",
     "atlas:check": "npm run typecheck -- -p atlas-tools/tsconfig.json && npm run atlas:test && node --import tsx atlas-tools/cli.mjs check",
     "claims:review": "node --import tsx claims-review.ts",
+    "claims:export": "node --import tsx claims-export.ts",
     "atlas:browser": "node atlas-tools/viewer-smoke.mjs atlas-output/index.html"
   },
   "keywords": [],
