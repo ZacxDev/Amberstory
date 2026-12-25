@@ -5,8 +5,9 @@ import { removeGathered } from "./companion-gather.ts";
 import { personalSlots } from "./exchanges.ts";
 import { region, regions, route, trails } from "./geography.ts";
 import { trackSpending } from "./needs.ts";
+import { acrossGate } from "./night.ts";
 import { approach, workCrew, type Resident } from "./residents.ts";
-import { containers, syncStorage } from "./storage.ts";
+import { containers, homeMeals, syncStorage, takeMeal } from "./storage.ts";
 import {
   dist,
   interactionReach,
@@ -71,6 +72,8 @@ export function cross(w: World,p: Player, r: Resident, to: string) {
   return true;
 }
 
+// No rescue starts or continues this close to an enemy.
+const rescueDanger = 180;
 function outdoors(p: Player, z: string) {
   return z === p.name || regions.some((k) => k !== "town" && k === z);
 }
@@ -80,6 +83,19 @@ export function rescueDuty(w: World, p: Player, r: Resident): boolean {
     return false;
   const from = zoneOf(p, r);
   if (!outdoors(p, from)) return false;
+  // An enemy close by comes first. Defenders fight it and others shelter,
+  // then the rescue goes on.
+  if (
+    from === p.name &&
+    w.mobs.some(
+      (m) =>
+        m.hp > 0 &&
+        m.zone === from &&
+        dist(m, r) < rescueDanger &&
+        !acrossGate(p, m, r),
+    )
+  )
+    return false;
   const crew = workCrew(p);
   let target: Resident | undefined,
     best = Infinity;
@@ -88,7 +104,7 @@ export function rescueDuty(w: World, p: Player, r: Resident): boolean {
     const zone = zoneOf(p, other);
     if (!outdoors(p, zone)) continue;
     // Do not send an unescorted medic into a fight at the casualty.
-    if (w.mobs.some((m) => m.hp > 0 && m.zone === zone && dist(m, other) < 180))
+    if (w.mobs.some((m) => m.hp > 0 && m.zone === zone && dist(m, other) < rescueDanger))
       continue;
     const path = route(from, zone,undefined,w);
     if (!path.length) continue;
@@ -103,7 +119,7 @@ export function rescueDuty(w: World, p: Player, r: Resident): boolean {
     bag?.some((s) => s?.id === "food" && s.amount > 0),
   );
   if (!slots) {
-    if (!p.storage.food) return false;
+    if (!homeMeals(p)) return false;
     const bag = (r.personal ??= Array(personalSlots).fill(null));
     const free = bag.findIndex((s) => !s);
     if (free < 0) return false;
@@ -115,10 +131,14 @@ export function rescueDuty(w: World, p: Player, r: Resident): boolean {
     );
     const site =
       p.buildings.find((b) => b.uid === store?.uid) ??
-      (!p.campaign ? p.buildings[0] : undefined);
-    if (!site || !p.storage.food) return false;
+      (!p.campaign ? p.buildings[0] : undefined) ??
+      // Nothing holds food any more. Take a meal from the ruins it was in.
+      p.rubble.find((b) => b.kind === "storehouse") ??
+      p.rubble[0] ??
+      p.buildings[0];
+    if (!site || !homeMeals(p)) return false;
     if (approach(p, r, site, interactionReach - 1)) {
-      p.storage.food--;
+      takeMeal(p);
       trackSpending(p, 1);
       syncStorage(p);
       bag[free] = { id: "food", amount: 1 };

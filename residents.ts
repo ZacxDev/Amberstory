@@ -84,7 +84,7 @@ import {
 import { materials, type Material } from "./inventory.ts";
 import { specialists, stations } from "./rooms.ts";
 import { onLand } from "./terrain.ts";
-import { waypoint } from "./resident-routing.ts";
+import { besideWaypoint, openSide, waypoint } from "./resident-routing.ts";
 import { emit } from "./feedback.ts";
 
 import { repairTarget, repairCost, mend } from "./night-damage.ts";
@@ -882,7 +882,14 @@ export function approach(p: Player, r: Resident, target: Point, stop: number) {
   const zone = r.escort?.zone ?? p.name;
   const wilderness = zone !== p.name;
   const map = wilderness ? defaultPaths(zone) : p.paths;
-  const goal = arrived ? target : waypoint(p, r, target, map, stop, wilderness, zone);
+  // A visitor or a casualty can end up against a building, where no route
+  // ends. Anyone who can act from a few steps away stops on clear ground.
+  const goal = arrived
+    ? target
+    : waypoint(p, r, target, map, stop, wilderness, zone) ??
+      (stop > 20 && !wilderness
+        ? besideWaypoint(p, r, target, stop - 2, openSide(p, target), map)
+        : undefined);
   if (!goal) return false;
   const d = dist(r, goal);
   if (d > 1) {

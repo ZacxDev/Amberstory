@@ -267,6 +267,16 @@ export function storageRoom(p: Player, k: Kind) {
   syncStorage(p);
   return layout(p).reduce((n, c) => n + containerRoom(c, k), 0);
 }
+// Food waiting for space is still food. Losing the storehouse costs shelves,
+// so residents can eat and carry rescue meals from what was inside.
+export const homeMeals = (p: Player) =>
+  p.storage.food + (p.pending?.food ?? 0);
+export function takeMeal(p: Player) {
+  if (p.storage.food > 0) p.storage.food--;
+  else if (p.pending?.food > 0) p.pending.food--;
+  else return false;
+  return true;
+}
 export function storageSite(p: Player, k: Material): Site | undefined {
   if (!p.campaign)
     return (

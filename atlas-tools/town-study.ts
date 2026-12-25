@@ -2,8 +2,49 @@ import { dayTicks, hungry } from "../clock.ts";
 import { preset } from "../playtest.ts";
 import { maintenance } from "./maintenance.ts";
 import { exerciseDiplomacy } from "./diplomacy.ts";
-import { addSoloNeighbor, tick, type World } from "../world.ts";
+import { addSoloNeighbor, command, tick, type World } from "../world.ts";
+import { lightCoverage } from "../lighting.ts";
+import { syncStorage } from "../storage.ts";
 import type { CampaignCheck } from "./campaign.ts";
+
+// Leave on a later day. The first two nights are gentler than the rest.
+export function startLater(w: World, days: number) {
+  const p = w.players[0], ticks = Math.round(days * dayTicks);
+  w.t += ticks;
+  p.nextMeal += ticks;
+  p.arrival += ticks;
+}
+
+// What a player can do before leaving the town preset for a week. The parts
+// and extra wood stand in for a morning of gathering, and everything else goes
+// through the same commands as the buttons.
+export function prepareTown(w: World) {
+  const p = w.players[0];
+  const watch = p.residents.filter((r) => r.job === "idle").map((r) => r.id);
+  p.storage.wood += 40;
+  p.storage.spearShaft += 6;
+  p.storage.plantCord += 6;
+  syncStorage(p);
+  for (const i of watch) {
+    command(w, p, { op: "militia", i });
+    command(w, p, { op: "rescuePriority", i, key: "on" });
+  }
+  for (let n = 0; n < 6; n++) command(w, p, { op: "kitCraft", key: "woodenSpear" });
+  command(w, p, { op: "wall" });
+  for (const [x, y] of [[-60, 60], [180, 110], [-430, 110], [-200, 220], [330, -10], [0, -200]])
+    command(w, p, { op: "placeLight", key: "campfire", x, y });
+  command(w, p, { op: "priorities", i: watch[0], key: "lamp" });
+  const ready = {
+    militia: p.residents.filter((r) => r.militia && r.rescue).length,
+    spears: p.orders.length,
+    wall: p.wallHP,
+    lights: p.lighting.fixtures.length,
+    coverage: lightCoverage(w, p),
+    tender: p.residents.some((r) => r.job === "lamp"),
+    farmer: p.residents.some((r) => r.job === "farm"),
+  };
+  return ready;
+}
 
 // A finite endurance test. Starting supplies alone cannot earn a pass.
 export function unattended(w: World, days = 7) {
@@ -16,6 +57,7 @@ export function unattended(w: World, days = 7) {
     shortage = 0,
     unsafe = 0,
     lost = 0;
+  const standing = p.buildings.length;
   const daily = [],
     events = [];
   for (let day = 1; day <= days; day++) {
@@ -76,7 +118,9 @@ export function unattended(w: World, days = 7) {
       meals,
       fallen: Number(p.controlledCharacterId===undefined ? p.dead : !!p.founder?.fallen) +
         p.residents.filter(r=>r.fallen).length,
+      able: p.residents.filter((r) => r.hp > 0 && !r.fallen && !r.wounded).length,
       food: p.storage.food,
+      buildings: p.buildings.length,
       breaks,
       replacements,
       toolRepairs,
@@ -85,7 +129,7 @@ export function unattended(w: World, days = 7) {
     });
   }
   const sustained = daily.at(-1)?.sustained ?? false;
-  return { start, roster, shortage, unsafe, lost, daily, events, sustained };
+  return { start, standing, roster, shortage, unsafe, lost, daily, events, sustained };
 }
 export function townStudy() {
   const fixture = preset("town").world;

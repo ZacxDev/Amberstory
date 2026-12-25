@@ -32,7 +32,7 @@ import { deployed, engageGuard, homeDefender } from "./military.ts";
 import { grantSpear, kitStats, wearKit } from "./armory.ts";
 import { fight } from "./combat.ts";
 import { emit } from "./feedback.ts";
-import { waypoint } from "./resident-routing.ts";
+import { besideWaypoint, waypoint } from "./resident-routing.ts";
 import { postSite } from "./regional.ts";
 import { randomLoot } from "./gear.ts";
 import { syncStorage } from "./storage.ts";
@@ -337,18 +337,16 @@ export function nightTick(w: World, force = false) {
 // Town movement is constrained to the settlement side of an intact eastern
 // wall. Use the same paths as workers and only steal from physical storage.
 function stalk(p: Player, m: Mob, target: Point, speed: number) {
-  let toward = waypoint(p, m, target);
   // A sleeper may be inside the home's avoidance ring. Route to striking
   // distance on its perimeter when the resident's own position is blocked.
-  if (!toward) {
-    const bearing = Math.atan2((m.y - target.y) * 1.45, m.x - target.x);
-    for (let i = 0; i < 8 && !toward; i++) {
-      const angle = bearing + i * Math.PI / 4;
-      const edge = onLand(target.x + 54 * Math.cos(angle), target.y + 54 * Math.sin(angle) / 1.45);
-      if (dist(edge, target) <= 56 && !acrossGate(p, m, edge))
-        toward = waypoint(p, m, edge);
-    }
-  }
+  const toward =
+    waypoint(p, m, target) ??
+    besideWaypoint(
+      p, m, target, 54,
+      Math.atan2((m.y - target.y) * 1.45, m.x - target.x),
+      undefined,
+      (edge) => !acrossGate(p, m, edge),
+    );
   if (!toward) return;
   const f = Math.min(1, speed / Math.max(1, dist(m, toward)));
   Object.assign(
