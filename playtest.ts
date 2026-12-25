@@ -16,7 +16,8 @@ import {validThrows} from "./thrown.ts";
 import {restoreWeapons, validWeapons} from "./weapons.ts";
 import {setPriorities} from "./residents.ts";
 import {firstFree} from "./inventory.ts";
-import {retireBenchForging,returnOldAlloy,validIndustry,validIndustryOutput} from "./industry.ts";
+import { updateMetalwork } from "./metal-saves.ts";
+import {retireBenchForging,validIndustry,validIndustryOutput} from "./industry.ts";
 import {smithOutput} from "./smith.ts";
 import {isWorks,works} from "./works.ts";
 import {growthExample} from "./resource-calendar.ts";
@@ -1860,7 +1861,7 @@ export function decodeRun(raw: string): Run {
       throw Error("Invalid night watch state.");
     const sites=[...p.buildings,...p.rubble];
     retireBenchForging(p);
-    returnOldAlloy(p);
+    updateMetalwork(p);
     const cutting = p.craft;
     if (cutting?.id === "plank" && !p.buildings.some(b => b.kind === "bench" && b.uid === cutting.station))
       throw Error("Missing woodworking bench.");

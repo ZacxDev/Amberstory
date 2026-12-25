@@ -286,7 +286,7 @@ export function metalGoal(p: Player) {
   if (!("firstCopper" in q))
     return goal(
       "First pour",
-      "Queue copper at the furnace. Light it twice with wood, or once with charcoal. Auto refills while you stay nearby.",
+      "Queue copper at the furnace. Light it with wood or charcoal. Auto refills while you stay nearby.",
       "copper",
       [step("Smelt copper")],
       {
@@ -920,6 +920,19 @@ export function objective(
       );
     if (missing.length) {
       const lumber = missing.includes("plank") ? plankGuidance(p) : undefined;
+      // An iron bar is made, not found. Gather everything else first.
+      const loose = missing.filter((k) => k !== "ironBar");
+      if (!loose.length) {
+        const next = ironGuidance(p);
+        return goal(
+          "Iron for a " + name.toLowerCase(),
+          "Smelt ironstone and charcoal into a bloom at the Bloomery, then hammer it into a bar at Ember’s forge.",
+          kind,
+          supplies(cost),
+          { reward, hint: next.hint, tip: next.tip, gather: next.gather, plan: next.plan,
+            action: !atHome(p) && !next.gather.length ? "home" : next.plan ? "build" : "" },
+        );
+      }
       return goal(
         "Gather for a " + name.toLowerCase(),
         lumber
@@ -935,7 +948,7 @@ export function objective(
           reward,
           action: p.workers ? "town" : "",
           hint: lumber?.hint,
-          gather: missing,
+          gather: loose,
           tip: lumber
             ? lumber.tip
             : kind === "weaver"
@@ -1660,7 +1673,7 @@ export function objective(
           tip: "Trade your iron with Ember.",
         },
       );
-    if (!("ore" in p.questHistory) && ore < 4)
+    if (!("ore" in p.questHistory) && ore + 2 * (blooms + bars) < 4)
       return goal(
         "Gather ironstone",
         "Travel through the Maplewilds to Whisperwood. Mine the rusty deposits and collect the drops.",
@@ -1682,7 +1695,14 @@ export function objective(
         step("Iron blooms", Math.min(2, blooms + bars), 2),
         step("Iron bars", bars, 2),
       ],
-      { reward: "blade", hint: next.hint, tip: next.tip, gather: next.gather },
+      {
+        reward: "blade",
+        hint: next.hint,
+        tip: next.tip,
+        gather: next.gather,
+        plan: next.plan,
+        action: !atHome(p) && !next.gather.length ? "home" : next.plan ? "build" : "",
+      },
     );
   }
   // The raid takes precedence while it is active. A guaranteed beret recipe

@@ -23,7 +23,8 @@ import { pauseCraft, holdComponent, releaseLoom } from "./active-craft.ts";
 import { awardStation } from "./station-xp.ts";
 import { woodwork } from "./woodworking.ts";
 import {miningNodes,isMineOre,flintWorkplace} from "./mining.ts";
-import {handoffWork,industryCommand,retireBenchForging,returnOldAlloy,tickIndustry,type IndustryState} from "./industry.ts";
+import { updateMetalwork } from "./metal-saves.ts";
+import {handoffWork,industryCommand,retireBenchForging,tickIndustry,type IndustryState} from "./industry.ts";
 import {beforeSleepTick,afterSleepTick,restState,restoreRest,tickRest,sleepCommand} from "./sleep.ts";
 import {rates,dayTicks,daylightTicks} from "./clock.ts";
 import {aidResident,finishWatch,type Watch} from "./night-report.ts";
@@ -1572,7 +1573,7 @@ export function restoreWorld(saved: World) {
     restoreTown(p);
     restoreStorage(p);
     retireBenchForging(p);
-    returnOldAlloy(p);
+    updateMetalwork(p);
     ensureResidents(p);
     migrateQuests(p);
     if (p.xp === undefined) {

@@ -23,7 +23,7 @@ export function destination(q: Goal): Region {
   )
     return "Willowfen";
   if (q.picture === "ridge-mine") return "Ridge";
-  if (q.reward === "ore") return "Deepwood";
+  if (q.reward === "ore" || q.gather.includes("ore")) return "Deepwood";
   if (q.hint === "meetfarm" || q.hint === "Crossroads" || q.reward === "pip")
     return "Crossroads";
   if (

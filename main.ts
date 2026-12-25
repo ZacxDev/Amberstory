@@ -547,7 +547,7 @@ function questGoal(): Goal {
       ? "Crossroads"
       : q.hint === "Outskirts" || q.hint === "rescue"
         ? "Outskirts"
-        : q.reward === "ore" && p.zone !== "Ridge"
+        : (q.reward === "ore" || q.gather.includes("ore")) && p.zone !== "Ridge"
           ? "Deepwood"
           : undefined;
   const to =

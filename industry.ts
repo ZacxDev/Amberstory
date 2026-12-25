@@ -296,20 +296,6 @@ export function retireBenchForging(p: Player) {
     if (!st.queue.length) st.manual = false;
   }
 }
-// Bronze was once four ingots from three copper and one tin. A batch already in
-// the fire holds that load, so hand it back and let it start again.
-export function returnOldAlloy(p: Player) {
-  // Saves from before the change have no mix recorded, or 3 while loading.
-  if (p.alloyMix === 9) return;
-  p.alloyMix = 9;
-  for (const b of [...p.buildings, ...(p.rubble ?? [])]) {
-    const o = b.industry?.queue[0];
-    if (o?.key !== "bronze" || !o.elapsed) continue;
-    p.storage.copper += 3;
-    p.storage.tin += 1;
-    o.elapsed = 0;
-  }
-}
 export const manualOnly = (key: string) =>
   key === "bow" || key === "arrow" || industryRecipes[key]?.kind === "forge";
 export const orderCost = (p: Player, key: string) =>
@@ -619,7 +605,10 @@ function fuelReason(
   delegate: boolean,
 ) {
   const n = delegate ? p.storage[fuel] : available(p, fuel);
-  if (!n) return "Need " + fuel + (delegate ? " in town storage" : "");
+  const o = st.queue[0];
+  const kept = o && !o.elapsed ? (industryRecipes[o.key].cost[fuel] ?? 0) : 0;
+  if (n <= kept)
+    return "Need " + (kept ? kept + 1 + " " : "") + fuel + (delegate ? " in town storage" : "");
   if (fuel === "wood" && n <= st.reserve) return "Wood held in reserve";
   return "";
 }

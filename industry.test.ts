@@ -447,3 +447,44 @@ test("nine copper pile up in one tray slot, and a full pile starts another", () 
   assert.deepEqual(decodeRun(encodeRun(run)).world.players[0].buildings[0].finished, b.finished);
   assert.ok(!validIndustryOutput(b, { id: "copper", amount: 21 }));
 });
+
+test("a save with copper past the new smelting time still loads and finishes", () => {
+  for (const elapsed of [449, 450, 899]) {
+    const { run, p, send } = fixture();
+    Object.assign(p, { copperOre: 2, wood: 2 });
+    send("industryQueue", "copper");
+    send("industryFuel", "wood");
+    p.copperOre = 0;
+    p.bag = p.bag.map((s) => (s?.id === "copperOre" ? null : s));
+    p.buildings[0].industry!.queue[0].elapsed = elapsed;
+    for (const w of [decodeRun(encodeRun(run)).world, restoreWorld(JSON.parse(JSON.stringify(run.world)))]) {
+      const q = w.players[0];
+      runFor(w, q, 2);
+      assert.deepEqual(q.buildings[0].finished?.[0], { id: "copper", amount: 1 }, String(elapsed));
+    }
+  }
+});
+
+test("automatic fuel leaves the charcoal a bloom is made from", () => {
+  const { w, p, b, send } = fixture("furnace", 3);
+  Object.assign(p, { ore: 2, charcoal: 1 });
+  send("industryAuto", "charcoal", 1, 1);
+  send("industryQueue", "ironBloom");
+  runFor(w, p, 50);
+  assert.equal(p.charcoal, 1);
+  assert.equal(industryStatus(p, b), "Need 2 charcoal");
+  p.charcoal = 2;
+  runFor(w, p, 1801);
+  assert.deepEqual([b.finished?.[0], p.charcoal, p.ore], [{ id: "ironBloom", amount: 1 }, 0, 0]);
+});
+
+test("a jeweler's bench paid for with old ore keeps its value", () => {
+  for (const [ore, bar, back] of [[3, 1, 0], [2, 0, 2]]) {
+    const { w, p } = fixture();
+    p.projects.push({ uid: p.nextSite++, kind: "jeweler", x: 200, y: 0, scaled: true, stage: 0, paid: { wood: 10, stone: 6, ore }, progress: 20 });
+    const q = restoreWorld(JSON.parse(JSON.stringify(w))).players[0];
+    assert.deepEqual(q.projects[0].paid, { wood: 10, stone: 6, ...(bar ? { ironBar: 1 } : {}) });
+    assert.equal(q.storage.ore + q.pending.ore, back);
+    assert.equal(q.projects[0].progress, 20);
+  }
+});

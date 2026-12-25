@@ -5,7 +5,7 @@ import { assemblyCost, cords,toolNames } from "./axe-model.ts";
 import {Compass} from "lucide";
 import {icon} from "./icons";
 import { awaitingPickup } from "./craft-site.ts";
-import type { Cost } from "./construction.ts";
+import { supplied, type Cost } from "./construction.ts";
 import { looseDirection, plankGuidance } from "./journal.ts";
 import type { Goal } from "./field-book.ts";
 import { materialName, materials, available, atHome, type Material } from "./inventory.ts";
@@ -103,23 +103,49 @@ export function guideButton(key: string) {
   );
 }
 // Iron goes from ironstone to a bloom in the Bloomery, then to a bar at the forge.
-export function ironGuidance(p: Player, bar = true): { hint: "forge" | "furnace" | "kiln" | undefined; tip: string; gather: Material[] } {
-  const go = (hint: "forge" | "furnace" | "kiln" | undefined, tip: string, gather: Material[] = []) => ({ hint, tip, gather });
+// Counts town storage from anywhere, so a trip never asks for what is at home.
+type IronStep = {
+  hint?: "forge" | "furnace" | "kiln" | `work-${number}`;
+  tip: string;
+  gather: Material[];
+  plan?: "furnace" | "kiln";
+};
+export function ironGuidance(p: Player, bar = true): IronStep {
+  const have = (k: Material) => p[k] + p.storage[k];
+  const go = (hint: IronStep["hint"], tip: string): IronStep => ({ hint, tip, gather: [] });
+  const build = (plan: "furnace" | "kiln", tip: string): IronStep => ({ tip, gather: [], plan });
   if (bar && awaitingPickup(p, "ironBar")) return go("forge", "Collect the iron bar at Ember’s forge.");
-  if (bar && available(p, "ironBloom")) return go("forge", "Hammer an iron bloom into a bar at Ember’s forge.");
+  if (bar && have("ironBloom")) return go("forge", "Hammer an iron bloom into a bar at Ember’s forge.");
+  if (awaitingPickup(p, "ironBloom")) return go("furnace", "Collect the bloom from the Bloomery.");
   const hearths = p.buildings.filter((b) => b.kind === "furnace");
-  if (hearths.some((b) => b.finished?.some((s) => s?.id === "ironBloom")))
-    return go("furnace", "Collect the bloom from the Bloomery.");
-  if (hearths.some((b) => b.industry?.queue.some((o) => o.key === "ironBloom")))
-    return go("furnace", "Keep the Bloomery lit until the bloom is ready.");
-  if (!hearths.some((b) => b.level >= 3))
-    return available(p, "bronze") < 3
-      ? go("furnace", "Cast 3 bronze ingots to raise the furnace to a Bloomery.")
-      : go("furnace", "Use the upgrade arrow to raise the furnace to a Bloomery with 3 bronze.");
-  if (available(p, "ore") < 2)
-    return go(undefined, toolError(p, "pickaxe") ? "Equip a working pickaxe to mine ironstone." : "Mine the rusty ironstone in Whisperwood.", ["ore"]);
-  if (!available(p, "charcoal"))
+  const batch = hearths.map((b) => b.industry).find((st) => st?.queue[0]?.key === "ironBloom" && st.queue[0].elapsed);
+  if (batch)
+    return go("furnace", batch.paused ? "Resume work at the Bloomery." : "Keep the Bloomery lit until the bloom is ready.");
+  const tier = Math.max(0, ...hearths.map((b) => b.level));
+  const site = p.projects.find((j) => (j.kind === "furnace" && tier < 3) || (j.kind === "kiln" && tier >= 3));
+  if (site)
+    return go(`work-${site.uid!}`, supplied(site) ? "Hammer the site or assign a builder." : "Deliver supplies to the marked site.");
+  if (!tier) return build("furnace", "Build a smelting furnace. It becomes a Bloomery at Tier 3.");
+  if (tier < 2)
+    return go("furnace", "Smelt 2 copper, then use the upgrade arrow to raise the furnace to Tier 2 for bronze.");
+  if (tier < 3) {
+    if (have("bronze") >= 3)
+      return go("furnace", "Use the upgrade arrow to raise the furnace to a Bloomery with 3 bronze.");
+    return go("furnace", awaitingPickup(p, "bronze")
+      ? "Collect the bronze from the furnace."
+      : "Cast bronze from 9 copper and 1 tin. The Bloomery needs 3 ingots.");
+  }
+  if (have("ore") < 2)
+    return {
+      tip: toolError(p, "pickaxe") ? "Equip a working pickaxe to mine ironstone." : "Mine the rusty ironstone in Whisperwood.",
+      gather: ["ore"],
+    };
+  if (!have("charcoal")) {
+    if (awaitingPickup(p, "charcoal")) return go("kiln", "Collect the charcoal from the kiln.");
+    if (!p.buildings.some((b) => b.kind === "kiln"))
+      return build("kiln", "Build a charcoal kiln. The Bloomery needs one charcoal for each bloom.");
     return go("kiln", "Burn wood into charcoal at the kiln. The Bloomery needs one for each bloom.");
+  }
   return go("furnace", "Smelt 2 ironstone and 1 charcoal into a bloom at the Bloomery.");
 }
 export function recipeGoal(p: Player, target: RecipeTarget, w?: import("./world.ts").World): Goal {
