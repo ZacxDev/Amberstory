@@ -11,6 +11,11 @@ permissions:
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
+env:
+  # With this many jobs a checkout sometimes stalls for minutes. Give up after ten
+  # silent seconds. The action then tries again by itself.
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 10
 defaults:
   run:
     shell: bash # Fails when any part of a pipe does.
