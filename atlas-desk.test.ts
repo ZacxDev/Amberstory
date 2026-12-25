@@ -8,7 +8,7 @@ import test, { type TestContext } from "node:test";
 import { applyChange, chatService, desk, readFeedback, reviewFormat } from "./atlas-desk.ts";
 import { atlasServer } from "./atlas-serve.ts";
 import { claimDigest } from "./claims-doc.ts";
-import { readReview, reviewFormat as reviewed } from "./claims-review.ts";
+import { readReview } from "./claims-review.ts";
 import { claims } from "./claims.ts";
 
 const mine = { "X-Atlas": "1" };
@@ -52,7 +52,6 @@ test("marks and notes are saved, changed and removed, and the file is a review a
   const saved = readFeedback(file);
   assert.deepEqual(saved.marks.map((m) => [m.id, m.verdict, m.note]), [["flax", "revise", "Say how it is spun"], ["yew-bow", "revise", "Use elm"]]);
   assert.deepEqual(saved.notes.map((n) => [n.id, n.page, n.text]), [[1, "quests/stop-14", "Too slow"]]);
-  assert.equal(reviewFormat, reviewed);
   assert.deepEqual(readReview(readFileSync(file, "utf8")).map((m) => m.id), ["flax", "yew-bow"]);
 });
 

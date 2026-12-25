@@ -14,9 +14,9 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { Readable } from "node:stream";
-import type { Mark } from "./claims-review.ts";
 
-// As in claims-review.ts, which a hosted copy may not have.
+// One review of a claim, and the file that holds them. claims-review.ts applies it.
+export type Mark = { id: string; digest: string; verdict: "approved" | "revise"; note: string };
 export const reviewFormat = "amberstory-claim-review";
 
 export type SavedMark = Mark & { at: string };
