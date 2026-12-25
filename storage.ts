@@ -250,8 +250,7 @@ function settled(p: Player) {
           if (unmatched.get(s.stockKey) !== s.id) return false;
           unmatched.delete(s.stockKey);
         } else {
-          if (!isMaterial(s.id) || !(uncounted[s.id] > 0) || s.amount > uncounted[s.id])
-            return false;
+          if (!isMaterial(s.id) || !(uncounted[s.id] > 0)) return false;
           if (p.pending[s.id] && s.amount !== maxStack(s.id)) return false;
           uncounted[s.id] -= s.amount;
         }
