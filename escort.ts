@@ -138,11 +138,11 @@ export function attackEscort(
       continue;
     for (const r of workCrew(owner)) {
       if (
+        !r.escort ||
+        r.escort.zone !== m.zone ||
         (interceptor && interceptor !== r) ||
         (owner.bot && !r.assignment) ||
         (owner.offline && !activePost(w,owner,r)) ||
-        !r.escort ||
-        r.escort.zone !== m.zone ||
         !r.hp ||
         w.t < r.escort.protectedUntil ||
         w.t < (r.aidedUntil ?? 0) ||

@@ -294,7 +294,7 @@ export function militaryDuty(w: World, p: Player, r: Resident): boolean {
   // A reachable night intruder calls up the militia without changing their
   // assigned jobs or sacrificing cargo. Daytime raids retain the breach rule.
   if (r.militia && r.job !== "guard" && r.job !== "archer") {
-    const threat = closest(r,w.mobs.filter(m => m.hp > 0 && nocturnal(m) &&
+    const threat = closest(r,w.mobs.filter(m => m.hp > 0 && m.zone === p.name && nocturnal(m) &&
       !acrossGate(p,m,r)),p.name);
     if (threat && (!p.underAttack || p.wallHP > 0))
       return fightAtHome(w,p,r,threat);

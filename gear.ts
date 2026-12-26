@@ -509,9 +509,8 @@ export function equipReason(p: Player, g: Gear) {
   return "";
 }
 
-function emptyStats() {
-  return Object.fromEntries(stats.map((s) => [s, 0])) as Record<Stat, number>;
-}
+const noStats = Object.fromEntries(stats.map((s) => [s, 0])) as Record<Stat, number>;
+const emptyStats = () => ({ ...noStats });
 function add(total: Record<Stat, number>, bonus: Affix) {
   total[bonus.stat] += bonus.value;
 }

@@ -1,0 +1,14 @@
+name: Set up Node
+description: Node 24 and the locked packages
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 24
+        cache: npm
+    - run: npm ci --prefer-offline --no-audit --no-fund
+      shell: bash
+    # Runners differ up to twofold in speed. This explains a slow run.
+    - run: grep -m1 "model name" /proc/cpuinfo
+      shell: bash

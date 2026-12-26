@@ -970,11 +970,22 @@ const searchTicks = 120;
 // Reserve separate negative keys alongside the nonnegative deposit indices.
 const searchKey = (i: number) => -2 - i;
 
+// A forager looks over a hundred spots at a time. Only a few of the world's
+// deposits are near town, and a deposit never changes zone.
+const deposits = new WeakMap<World["nodes"], { total: number; zones: Map<string, World["nodes"]> }>();
+function nodesIn(w: World, zone: string) {
+  let known = deposits.get(w.nodes);
+  if (known?.total !== w.nodes.length)
+    deposits.set(w.nodes, (known = { total: w.nodes.length, zones: new Map() }));
+  let local = known.zones.get(zone);
+  if (!local) known.zones.set(zone, (local = w.nodes.filter((n) => n.zone === zone)));
+  return local;
+}
 function emptyGround(w: World, p: Player, spot: Point) {
   return (
     !p.buildings.some((b) => dist(b, spot) < 85) &&
     !p.projects.some((j) => dist(j, spot) < 85) &&
-    !w.nodes.some((n) => n.zone === p.name && dist(n, spot) < 48)
+    !nodesIn(w, p.name).some((n) => Math.abs(n.x - spot.x) < 48 && dist(n, spot) < 48)
   );
 }
 function openGround(w: World, p: Player, r: Resident, spot: Point) {
@@ -1382,7 +1393,8 @@ export function rest(p: Player, r: Resident, sleep: boolean) {
     base.x + 85 * Math.cos(angle),
     base.y + 66 + 48 * Math.sin(angle),
   );
-  if ([...p.buildings, ...p.projects].some((site) => dist(site, point) < 55)) {
+  const crowded = (site: Point) => dist(site, point) < 55;
+  if (p.buildings.some(crowded) || p.projects.some(crowded)) {
     // A neighboring building can occupy the usual resting spot.
     point = onLand(base.x, base.y + 40);
   }
@@ -1579,9 +1591,9 @@ export function tickResidents(w: World, p: Player, online = true) {
   for (const k of [...p.specialists]) {
     if (!(k === "flint" ? flintWorkplace(p) : p.buildings.some((b) => b.kind === k))) unassignExpert(p, k);
   }
-  const farms = p.buildings
-    .filter(workingFarm)
-    .flatMap((b) => Array<Site>(b.level).fill(b));
+  const farms: Site[] = [];
+  for (const b of p.buildings)
+    if (workingFarm(b)) for (let i = 0; i < b.level; i++) farms.push(b);
   let farmIndex = 0;
   // Single-role farmers keep their places even if a list owner comes first.
   const maySwitch = (r: Resident) =>

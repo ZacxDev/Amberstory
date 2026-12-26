@@ -64,6 +64,14 @@ Run from the game root after `npm ci` on Node 24.
 
 Commit the named JSON and `latest` together. The launch milestone is the earliest source-controlled reference. Future commits can be checked out to regenerate any intermediate version. The workflow builds and compares a report for each pull request and push to main. Only a named milestone changes the long-term reference.
 
+Set `ATLAS_JOBS=2` to run the long simulations side by side. The report is the same. The default of one leaves the rest of the computer alone.
+
+## In CI
+
+[The workflow](../.github/workflows/atlas.yml) runs the build, tests and reports on separate machines, and [ci-tests.mjs](../scripts/ci-tests.mjs) shares out the tests. Two machines in different timezones each generate a report. The last job, **verify**, fails unless every job passed and both reports have the same fingerprint.
+
+Simulations that play a week take longest. A pull request plays them again only if [their inputs](inputs.mjs) changed since they last passed: every file they import, the locked packages or the version of Node. The code that builds and shows the report always runs. A push to main plays everything.
+
 ## Reproducibility
 
 The source fingerprint includes the game root’s TypeScript, browser journeys, CSS, HTML and package manifests. The generator fingerprint covers atlas code, tests and styling. Both use sorted file names and LF line endings. Keep scratch scripts outside the game root. The snapshot includes no timestamps, local paths, branch names, credentials or machine stats. Images are part of the HTML fingerprint. The JSON and report intentionally differ when inputs or the comparison milestone change. The CLI compares canonical node contents including source positions. Moving a declaration alone can change a record. Link counts compare endpoints, relationship type and evidence, independent of line positions.

@@ -7,7 +7,7 @@ const path = process.argv[2];
 assert.ok(path, "Pass the generated HTML path");
 const browser = await chromium.launch({ executablePath: chromePath() });
 try {
-  for (const width of [1340, 390]) {
+  const visit = async (width) => {
     const errors = [];
     const page = await browser.newPage({
       viewport: { width, height: 840 },
@@ -420,7 +420,9 @@ try {
       "Offline atlas navigation, filters, source review, chart and map SVGs, history at",
       width,
     );
-  }
+  };
+  // Each has its own page and storage, so desktop and phone go side by side.
+  await Promise.all([1340, 390].map(visit));
 } finally {
   await browser.close();
 }

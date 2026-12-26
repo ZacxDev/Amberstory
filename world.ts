@@ -721,7 +721,7 @@ export function world(seed?: number, campaign = false, geography?: TerrainState)
       if (
         !dryRoots(x, y, 80) ||
         exits[zone].some((d) => dist(d, { x, y }) < 116) ||
-        nodes.some((n) => n.zone === zone && dist(n, { x, y }) < 64)
+        nodes.some((n) => Math.abs(n.x - x) < 64 && n.zone === zone && dist(n, { x, y }) < 64)
       )
         continue;
       nodes.push({ zone, x, y, kind, level: 1, ready: 0, hits: 0 });
@@ -1622,10 +1622,11 @@ export function restoreWorld(saved: World) {
 }
 function regrow(w:World,frozen?:Set<string>){
       for(const n of w.nodes){
+        if (!n.ready) continue;
         // Spent flint used to be marked with a bare 1. Give it a real date.
         if (n.kind === "flintStone" && n.ready === 1) n.ready = flintReturn(w, w.nodes.indexOf(n));
-        if (n.ready && frozen?.has(n.zone)) { if (n.ready>=w.t)n.ready++; continue; }
-        if(!n.ready||n.ready>w.t||covered(w,n))continue;
+        if (frozen?.has(n.zone)) { if (n.ready>=w.t)n.ready++; continue; }
+        if(n.ready>w.t||covered(w,n))continue;
         n.ready=n.hits=0;
         delete n.loose;
       }
@@ -2632,7 +2633,8 @@ export function tick(w: World, connected?: Set<number>) {
     if (p.bot) {
       const hostile = soloBot(w, p) && p.relations[0] < 0;
       if (accessible(p)) {
-        for (const k of materials) if (!hostile || k !== "food") deposit(p, k);
+        if (p.bag.some((s) => s && isMaterial(s.id)))
+          for (const k of materials) if (!hostile || k !== "food") deposit(p, k);
         // Keep one raid ration in the solo guard's pack. Residents can
         // still eat from town stores and successful attacks pay full cost.
         if (hostile) {
