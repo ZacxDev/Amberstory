@@ -481,7 +481,7 @@ class Planner {
     const { p } = this;
     const [kind, at] = id.split("-") as [Kind, string], index = Number(at);
     if ((!another && met(p, { furniture: id })) || !this.once("furnish-" + id)) return;
-    if (id === "farm-2") return this.quest("produce");
+    if (id === "farm-2" && !Object.hasOwn(p.questHistory, "produce")) return this.quest("produce");
     this.built(kind);
     this.gates(roomGates[id]);
     const entry = recipeBook().byId.get("room-" + id), name = furnishings[kind][index];

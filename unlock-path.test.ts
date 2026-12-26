@@ -280,3 +280,9 @@ test("each of those can also be the first and only goal", () => {
   assert.ok(forge.ironBar + forge.storage.ironBar > 0);
   assert.ok(contactRules.forge.quest! in forge.questHistory);
 });
+
+test("another Produce shelf can still be a goal after the farm lesson", () => {
+  const p = preset("forge").world.players[0];
+  assert.ok("produce" in p.questHistory);
+  assert.equal(resolvePath(p, "room-farm-2").steps.at(-1)?.id, "furnish-farm-2");
+});
