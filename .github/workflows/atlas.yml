@@ -181,7 +181,9 @@ jobs:
           key: ${{ steps.inputs.outputs.key }}
   # The one result to require before a merge.
   verify:
-    if: always()
+    # Still reports when a job fails. After a cancel it would only wait for a
+    # runner and hold up the run that replaced this one.
+    if: ${{ !cancelled() }}
     needs: [build, test, long, report, report-again]
     runs-on: ubuntu-latest
     timeout-minutes: 2
