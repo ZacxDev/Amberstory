@@ -34,7 +34,9 @@
   margin-left: 6px;
   white-space: nowrap;
 }
-/* The summary paints its icons pale, which hid this one on its pale button. */
-#craft-tracker > summary [data-op="stopGuide"] svg {
+/* The theme paints everything in a summary cream, which hid this one on its pale
+   button. The theme's rule names an ID, so this needs both. */
+.woodland #ui #craft-tracker summary [data-op="stopGuide"],
+.woodland #ui #craft-tracker summary [data-op="stopGuide"] svg {
   color: #783c22;
 }
