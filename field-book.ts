@@ -165,6 +165,9 @@ export function activities(p: Player, t: number, main: Goal, w?: World) {
   }
   return all;
 }
+// Finished, or offered somewhere in the journal.
+export const questSeen = (p: Player, items: Quest[], id: QuestId) =>
+  Object.hasOwn(p.questHistory, id) || items.some((q) => q.goal.reward === id);
 const tabs = ["Active", "Quest lines", "Completed", "Recruitment"];
 export const book = {
   page: 0,
@@ -175,6 +178,9 @@ export function questTools(items: Quest[], pin: string, key: string) {
   const q = items.find((item) => item.key === key);
   if (!q) return "";
   const c = q.goal.reward && chapterFor(q.goal.reward);
+  // Someone the player has met, or a quest that is under way.
+  const person = /^invite-(reed|moss|farm|forge|market|tower|flint)$/.exec(key)?.[1];
+  const goal = person ? "person-" + person : q.goal.reward && "quest-" + q.goal.reward;
   return (
     '<div class="book-tools">' +
     (c
@@ -190,7 +196,9 @@ export function questTools(items: Quest[], pin: string, key: string) {
     q.key +
     '">' +
     (pin === q.key ? "Unpin quest" : "Track quest") +
-    "</button></div>"
+    "</button>" +
+    (goal ? '<button data-op="path:' + goal + '">Show the steps</button>' : "") +
+    "</div>"
   );
 }
 
@@ -253,8 +261,7 @@ export function fieldBook(
   const chapter = chapters[book.chapter];
   const lineRows = chapter.ids
     .flatMap((id, i) => {
-      const visible = (id: QuestId) =>
-        done.includes(id) || items.some((q) => q.goal.reward === id);
+      const visible = (id: QuestId) => questSeen(p, items, id);
       if (visible(id)) return [link(id)];
       if (i && !visible(chapter.ids[i - 1])) return [];
       let count = 1;

@@ -194,6 +194,16 @@ export const requiredTool = (kind: string): Tool | undefined =>
     : kind === "rock" || kind === "ore" || isMineOre(kind)
       ? "pickaxe"
       : undefined;
+// What ends up in the pack, by hand or with a tool.
+export const nodeYield = (kind: string): Material =>
+  handYield(kind) ??
+  (kind === "tree"
+    ? "wood"
+    : kind === "rock"
+      ? "stone"
+      : kind === "ore" || kind === "copperOre" || kind === "tinOre"
+        ? kind
+        : "food");
 export const workerTool = (job: string, p?: Player): Tool | undefined =>
   job === "wood" || (job === "plank" && !(p && woodworkingBench(p)?.bronzeSaw))
     ? "axe"

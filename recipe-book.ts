@@ -1,3 +1,4 @@
+import { catalogGates, closed, cobbleGate, locked, roomGates } from "./unlock-rules";
 import { indexRecipes, type Formula } from "./recipe-index";
 import { plans, type Player, type Kind, type Site } from "./world";
 import {
@@ -31,9 +32,7 @@ import {
   generalCraft,
 } from "./industry";
 import { isWorks, works } from "./works";
-import { knowsRecipe } from "./unlocks";
 import { arrowParts } from "./workshop-parts";
-import { knowsPart } from "./gear";
 import { arrowReason } from "./tutorial";
 import { carriedWheels } from "./cart";
 import { plankYield, sawCost, sawReason } from "./woodworking";
@@ -74,7 +73,6 @@ import {
 } from "./field-data";
 import { regions, valley } from "./geography";
 import { availableGood, patternCost } from "./regional";
-import { townLevel } from "./town";
 import { surfaces } from "./paths";
 import { cobbleUnlocked } from "./path-build";
 
@@ -577,35 +575,8 @@ export function inspectRecipe(
   if (r.family === "station") {
     if (site?.finished?.some((s) => matchesOutput(r, s)))
       return state("pickup", "Collect the finished item from the tray.");
-    if (
-      (key === "arrow" || Object.hasOwn(arrowParts, key)) &&
-      !knowsRecipe(p, "arrow")
-    )
-      return lock(
-        "Complete Reed’s patrol, build a Trestle Bench and rescue Moss in the northwest Maplewilds.",
-      );
-    if (key === "basket" && !p.workers)
-      return lock("Welcome Fern to your town.");
-    if (key === "fieldAxe" && !p.crafted.axe)
-      return lock("Make a flint axe by hand first.");
-    if (key === "fitting" && !knowsPart(p, key))
-      return lock(
-        "Upgrade the Hafting Bench or Leatherworker’s Frame to Tier 2.",
-      );
-    if (
-      r.site === "bench" &&
-      !p.tutorial.legacy &&
-      !("patrol" in p.questHistory)
-    )
-      return lock("Finish Reed’s patrol.");
-    if (manualOnly(key) && !knowsRecipe(p, key))
-      return lock(
-        key === "bow"
-          ? "Wait for the first farm delivery."
-          : "Find this pattern in treasure.",
-      );
-    if (r.site === "forge" && !p.specialists.includes("forge"))
-      return lock("Recruit Ember to work the forge.");
+    const gate = closed(p, catalogGates(key, r.site!, manualOnly(key)));
+    if (gate) return lock(gate.book ?? gate.say + ".");
   }
   if (r.site) {
     if (!site)
@@ -668,8 +639,7 @@ export function inspectRecipe(
       break;
     }
     case "room":
-      if (r.site === "storehouse" && r.slot === 1 && townLevel(p) < 3)
-        return lock("Reach town level 3.");
+      if (closed(p, roomGates[key])) return lock(locked(p, roomGates[key]) + ".");
       if (site)
         issue =
           p.zone !== p.name + "/" + site.kind
@@ -691,7 +661,7 @@ export function inspectRecipe(
       if (p.zone !== p.name && !isRegion(p.zone))
         issue = "Stand outside to lay paths.";
       if (key === "cobble" && !cobbleUnlocked(p))
-        return need("Build a Trestle Bench.");
+        return need(cobbleGate.say + ".");
       break;
     case "region":
       if (

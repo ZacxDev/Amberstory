@@ -88,7 +88,7 @@ export const domains = {
   progression: [
     "Progression",
     "Levels, skills, quest rewards and unlocks",
-    "progression quest-rewards chapters journal tutorial field-book unlocks experience",
+    "progression quest-rewards chapters journal tutorial field-book unlocks unlock-rules unlock-path experience",
     "skillProgress playerProgress",
   ],
   multiplayer: [

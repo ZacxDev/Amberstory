@@ -246,6 +246,10 @@ export const contentTables: Record<string, TableEntry> = {
     inventory.ts:packs inventory.ts:carryingMilestones regional.ts:postCosts tools.ts:repairCost
     tools.ts:upgradeCost axe-craft.ts:axeTicks
     construction.ts:hammerTicks lighting.ts:nightFuel regional.ts:marketCycle treasure.ts:refillTicks treasure.ts:zoneLoot treasure.ts:lootTables colonies.ts:hive lighting.ts:townSamples`),
+  ...none("which quest, person or building opens what", `
+    unlock-rules.ts:planGates unlock-rules.ts:cobbleGate unlock-rules.ts:sawGate
+    unlock-rules.ts:rescueNeed unlock-rules.ts:practiceNeed unlock-rules.ts:jobGates unlock-rules.ts:workplaces
+    unlock-rules.ts:kitGates unlock-rules.ts:serviceGates unlock-rules.ts:contactRules unlock-rules.ts:questRules`),
   ...none("invented places, people, quests and stories", `
     chapters.ts:chapters field-book.ts:book field-data.ts:provinces field-data.ts:partNames
     field-data.ts:skins field-data.ts:specialties field-guide.ts:guide geography.ts:names

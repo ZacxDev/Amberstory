@@ -1,3 +1,4 @@
+import { locked, sawGate } from "./unlock-rules.ts";
 import { axeTemplate } from "./axe-model.ts";
 import { awardStation } from "./station-xp.ts";
 import { finishAt, outputReason, outputSite } from "./craft-site.ts";
@@ -37,7 +38,8 @@ export function sawReason(p: Player) {
   const bench = stationSite(p);
   if (bench?.kind !== "bench") return "Visit your workbench";
   if (bench.bronzeSaw) return "Bronze saw already installed";
-  if (!("firstBronze" in p.questHistory)) return "Cast bronze first";
+  const lock = locked(p, [sawGate]);
+  if (lock) return lock;
   if (p.craft) return "Finish or cancel the current craft";
   return (
     toolError(p, "hammer") ||
