@@ -1,3 +1,14 @@
+import {recipeBrowser,catalogLink,catalogShell} from "./recipe-browser";
+import {stationFor,type Entry} from "./recipe-book";
+import {catalogGoal,nextCraft} from "./catalog-guide";
+import {nearestRecovery} from "./thrown";
+import {kitLife,kitName} from "./armory";
+import "./field-hud.css";
+import {agreed,raidBlock} from "./diplomacy";
+import {diplomacyPanel} from "./diplomacy-ui";
+import {isFern} from "./civilian-state";
+import {socialTabs,socialPage,socialPanel,socialLink} from "./social-ui";
+import {actorId,person,residentId,merchantId} from "./social-identity";
 import {publicPlacement,isRegion,publicTitle,type PublicKind} from "./public-works";
 import {publicPanel,publicPlans} from "./public-works-ui";
 import {staffPanel} from "./regional-staff-ui";
@@ -15,7 +26,7 @@ import { axeIcon } from "./axe-art";
 import "./craft-catalog.css";
 import { updateAxeMotion } from "./axe-motion";
 import { axeGuide } from "./axe-guide";
-import { axePanel, chooseBinding, loadPartChoices, chooseAxePart, assemblyCord, selectSlot, selectedSlot } from "./axe-panel";
+import { selectAssemblyCord, axePanel, chooseBinding, loadPartChoices, chooseAxePart, assemblyCord, selectSlot, selectedSlot } from "./axe-panel";
 import { isCarcass, nearbyCarcass } from "./carcass";
 import { resinPanel, paintResin } from "./resin-ui";
 import { currentPine } from "./pine-resin";
@@ -42,7 +53,7 @@ import {applyWorldPatch} from "./world-wire";
 import {namesOnline,playerName} from "./multiplayer-client";
 import { recipePicture, bindRecipePreview } from "./recipe-preview.ts";
 import { working } from "./activity";
-import {equippedMelee, isHaftWeapon} from "./weapons";
+import {issuedWeapon,equippedMelee, isHaftWeapon} from "./weapons";
 import {weaponSkills, throwStatus} from "./weapon-ui";
 import {paintWork,craftMeter,workMeter,seconds} from "./craft-progress";
 import {stationTicks} from "./station-xp";
@@ -66,6 +77,7 @@ import {calendarDate,timeText} from "./clock";
 import { lightingPanel, lightingLink, lightingMenu, lightingHint } from "./lighting-ui";
 import { placementReason } from "./lighting";
 import {
+  arrowBench,
   recipeTarget,
   guideButton,
   recipeGoal,
@@ -121,7 +133,7 @@ import {
   canService,
   type GearStation,
 } from "./stations";
-import { selectArrowPart,stationTitle, workshopPanel, workshopLink } from "./workshop-ui";
+import { arrowCard, selectArrowPart,stationTitle, workshopPanel, workshopLink } from "./workshop-ui";
 import { activeChest, lootChance } from "./chests";
 import { canPlaceChest, cartReason } from "./cart";
 import {
@@ -452,7 +464,7 @@ const { render, highlightHome, gamepadAim, gamepadUse, resetTarget, aim, cancelA
         } else if (
           p.basket &&
           currentGoal().hint === "assign-basket" &&
-          p.residents.find((r) => r.id === selectedResident)?.name === "Fern"
+          isFern(p,p.residents.find((r) => r.id === selectedResident))
         ) {
           residentTab = "inventory";
           followResident = true;
@@ -465,7 +477,12 @@ const { render, highlightHome, gamepadAim, gamepadUse, resetTarget, aim, cancelA
         guide.zone = region(p.zone);
         guide.page = 5;
         show("nature");
-      } else send("go", key, networkId ?? -1, a.x, a.y);
+      } else {
+        const before = p.interacted;
+        send("go", key, networkId ?? -1, a.x, a.y);
+        // A nearby interaction can complete without another simulation tick.
+        if (run?.paused && p.interacted !== before) paint();
+      }
     },
     trace.log,
     () => send("stop"),
@@ -528,7 +545,7 @@ function tracked() {
   const list = activeQuests();
   return list.find((a) => a.key === pin) ?? list[0];
 }
-let collecting: RecipeTarget | undefined;
+let collecting: (RecipeTarget & { arrowsBeforePickup?: number; catalogEntry?: Entry }) | undefined;
 function beginGuide(target: RecipeTarget) {
   collecting = target;
   show();
@@ -537,6 +554,7 @@ function beginGuide(target: RecipeTarget) {
   craftingGuide.scrollTop = 0;
 }
 function currentGoal(): Goal {
+  if(collecting?.catalogEntry)return catalogGoal(p,w,collecting.catalogEntry,recipeCord(collecting.catalogEntry));
   return collecting ? recipeGoal(p, collecting, w) : questGoal();
 }
 function questGoal(): Goal {
@@ -737,6 +755,8 @@ function toolBelt() {
       .map((id) => {
         const item = p.equipped[id];
         const melee = p.wornGear[id];
+        const issued=id==="spear" && issuedWeapon(p,"spear");
+        if(issued)return `<div class="slot" data-issued="true" data-tool-slot="spear" data-tip="Issued to ${activeResident(p)?.name}">${art("kit-"+issued.id)}<div><b>${kitName(issued)}</b><small>${kitLife(issued)}</small></div></div>`;
         if (item && isHaftWeapon(item) && melee?.maxDurability) {
           const hp=melee.durability??0,max=melee.maxDurability;
           return `<div data-tool-slot="spear" class="slot" data-item="${item}" data-amount="1" ${gearAttributes(melee)}>
@@ -811,9 +831,10 @@ function rangedSlot(guide: boolean) {
     return `<div data-tool-slot="ranged" class="slot ranged-slot" data-tip="Switch modes to throw · Recover with Pick up">${art(selected==="spear"?"avatar-spear":selected)}<div><b>Ranged</b><small>${label} · ${selected==="spear"?throwStatus(w,p).count:p[selected]}</small></div></div>`;
   }
   const bow = p.equipped.ranged;
-  return `<div data-tool-slot="ranged" data-slot="ranged" class="slot ranged-slot ${guide ? "suggested" : ""}"
+  const issued=issuedWeapon(p,"bow");
+  return `<div data-tool-slot="ranged" data-slot="ranged" data-issued="${!!issued}" class="slot ranged-slot ${guide ? "suggested" : ""}"
     ${bow ? `data-item="bow" data-amount="1" ${gearAttributes(p.wornGear.ranged)}` : ""}>
-    ${thumb("bow")}<div><b>Ranged</b><small>${bow ? catalog.bow.name : hasBow(p) ? "Issued bow" : "Empty"}</small></div>
+    ${issued?art("kit-"+issued.id):thumb("bow")}<div><b>Ranged</b><small>${issued?kitName(issued)+" · "+kitLife(issued):bow ? catalog.bow.name : "Empty"}</small></div>
     ${symbolFor("arrow")}<b aria-label="Arrows carried">${ammo(p)}</b></div>`;
 }
 function showBasketRecipe() {
@@ -894,12 +915,11 @@ function craftPanel() {
     ammunitionRecipes(!residentGuide && quest.reward === "arrowCraft");
   const tools = '<div class="craft-family">Hand tools</div><div class="craft-catalog">' + cards + '</div>';
   const supplies = other ? '<div class="craft-family">Supplies</div>' + other : "";
-  return meter + fieldRepairs() + (quest.reward === "basketCraft" || quest.reward === "arrowCraft"
-    ? supplies + tools : tools + supplies) + campCookingPanel(w,p);
+  return catalogLink + meter + fieldRepairs() + (quest.reward === "basketCraft" || quest.reward === "arrowCraft"
+    ? supplies + tools : tools + supplies) + campCookingPanel(w,p,true);
 }
 function ammunitionRecipes(guide: boolean) {
   const cost = bowCost;
-  const known = knowsRecipe(p, "arrow");
   const replace =
     knowsRecipe(p, "bow") &&
     !p.equipped.ranged &&
@@ -908,11 +928,7 @@ function ammunitionRecipes(guide: boolean) {
     !p.tutorial.bowPending;
   const busy = p.craft ? "Finish or cancel the current craft" : "";
   return (
-    (known
-      ? `<section class="ammo-recipe ${guide ? "guided-action" : ""}">${art("kit-arrows")}<div><b>Arrows ×10</b><small>Make parts and assemble at the Trestle Bench</small>
-    <div class="tool-action">${btn("arrowRecipe", "Visit Trestle Bench", "Visit bench")}${guideButton("arrow")}</div>
-    </div></section>`
-      : "") +
+    arrowCard(p, btn, guide) +
     (replace
       ? row(
           recipePicture("bow","Replacement bow",thumb("bow")),
@@ -1051,6 +1067,7 @@ function characterTabs() {
   const choices: [string, string, string][] = [
     ["bags", "Equipment", thumb("scout")],
     ["crafting", "Craft", art("avatar-hammer")],
+    ["catalog", "Recipe catalog", art("fieldbook")],
     ["skills", "Skills", art("fieldbook")],
   ];
   if (container) choices.push(["storage", container.label, art("crate")]);
@@ -1350,6 +1367,7 @@ function diplomacyLock(other: Player, action: string) {
     return secs(p.pacts[other.id]) ? "Truce active" : "";
   }
   if (action === "Attack") {
+    const reason=raidBlock(w,p,other);if(reason)return reason;
     if (
       secs(p.pacts[other.id]) ||
       secs(p.raid) ||
@@ -1363,8 +1381,9 @@ function diplomacyLock(other: Player, action: string) {
   }
   if (p.gold < 10) return "Need 10 gold";
   if (action === "Trade") {
-    if (other.bot && other.storage.wood < 10) return "They need more timber";
-    if (!hasStorage(p) && roomFor(p, "wood") < 10)
+    const amount=agreed(w,p.id,other.id,"trade")?11:10;
+    if (other.bot && other.storage.wood < amount) return "They need more timber";
+    if (!hasStorage(p) && roomFor(p, "wood") < amount)
       return "Make room in your pack";
   }
   return "";
@@ -1378,6 +1397,23 @@ function pipObjective() {
     : "Follow the southeast path from the Maplewilds to King’s Crossing.";
 }
 function recipeTracker(q: Goal, target: RecipeTarget) {
+  if(collecting?.catalogEntry){
+    const r=collecting.catalogEntry;
+    const step=nextCraft(p,r,recipeCord(r)).step;
+    return `<div class="gathering-guide"><strong>${r.name}</strong>
+      <small>${q.tip}</small>${btn("catalogStep","Open "+step.name)}${btn("catalog","Recipe catalog")}</div>`;
+  }
+  if (target.action === "craftArrows") {
+    const button = q.action === "build" ? "Open Build"
+      : q.action === "map" ? "Maplewilds map"
+      : q.action === "questlog" ? "Quest journal"
+      : q.action === "home" ? "Home map"
+      : q.picture === "flake" ? "Open knapping"
+      : q.hint === "inventory" ? "Open Character" : "Visit bench";
+    const cost = q.plan ? price(q.plan) : q.action === "guideRecipe" ? target.cost : undefined;
+    return `<div class="gathering-guide"><strong>${q.title}</strong>
+      ${cost ? requirements(p, cost) : ""}<small>${q.tip}</small>${btn("viewRecipe", button)}</div>`;
+  }
   return `<div class="gathering-guide">
     <strong>${q.title}</strong>
     ${requirements(p, target.cost)}
@@ -1420,10 +1456,11 @@ function inspectedFlower() {
 }
 function actorPortrait(){
   const actor=activeResident(p);
-  return face(actor?residentProfile(actor.sprite).look:p.look,p.equipped);
+  return face(actor?residentProfile(actor.sprite).look:p.look,actor?{...residentProfile(actor.sprite).equipped,...p.equipped}:p.equipped);
 }
 function panel() {
   switch (tab) {
+    case "catalog":return catalogShell;
     case "resin": return resinPanel(w,p);
     case "carcass": return carcassPanel(w,p);
     case "hive":
@@ -1456,12 +1493,13 @@ function panel() {
         cartStatus(p, btn) +
         btn("respawn", "Emergency recovery at home")
       );
+    case "social": return socialPanel(w,p);
     case "meet":
-      return invitationPanel(p, w.t, btn);
+      return invitationPanel(p, w.t, btn)+socialLink(w,p,p.activePerson);
     case "lighting":
       return lightingPanel(w, p);
     case "public": return publicPanel(w,p,p.activePublic);
-    case "commerce": return commercePanel(w,p,counterId);
+    case "commerce": return (counterId===-1?socialLink(w,p,merchantId(w)):"")+commercePanel(w,p,counterId);
     case "staff": return staffPanel(w,p,counterId,staffRole);
     case "build":
       return buildPanel();
@@ -1472,7 +1510,7 @@ function panel() {
           (p.residents.some((a) => a.id === selectedResident)
             ? ""
             : townTabs(townPage, btn)) +
-          (who ? switchButton(who,btn) : btn("roster","Switch character")) +
+          (who ? switchButton(who,btn)+socialLink(w,p,residentId(p,who)) : btn("roster","Switch character")) +
           residentPanel(
             p,
             w.t,
@@ -1567,7 +1605,7 @@ function panel() {
       );
     case "diplomacy":
       return (
-        "<p>Gift 10 gold for 20 friendship. Trade 10 gold for 10 wood. A two-minute truce prevents raids. AI requires 20 friendship.</p>" +
+        socialTabs("diplomacy")+"<p>Gift 10 gold for 20 friendship. Trade 10 gold for 10 wood, or 11 with a timber agreement. A two-minute truce prevents raids. AI requires 20 friendship.</p>" +
         (w.players[2]?.bot ? "<p>Only hostile neighbors can send raiders. Attacking sets friendship to −30. Gifts and trade can restore peace.</p>" : "") +
         w.players
           .filter((a) => a !== p)
@@ -1585,7 +1623,7 @@ function panel() {
                   : "Town HP " + a.health) +
                 "<br>" +
                 (a.tradeWith===p.id ?
-                  "<p>Offer · Sell 10 wood for 10 gold?</p>"+btn("acceptTrade::"+a.id,"Accept trade")+btn("declineTrade::"+a.id,"Decline trade")+"<br>":"")+
+                  "<p>Offer · Sell "+(agreed(w,p.id,a.id,"trade")?11:10)+" wood for 10 gold?</p>"+btn("acceptTrade::"+a.id,"Accept trade")+btn("declineTrade::"+a.id,"Decline trade")+"<br>":"")+
                 ["Gift", "Trade", "Pact", "Attack"]
                   .map((k) =>
                     k==="Trade" && p.tradeWith===a.id ? btn("cancelTrade","Cancel offer") : btn(
@@ -1595,7 +1633,7 @@ function panel() {
                       diplomacyLock(a, k),
                     ),
                   )
-                  .join(" "),
+                  .join(" ")+diplomacyPanel(w,p,a),
             ),
           )
           .join("") +
@@ -1750,7 +1788,7 @@ function panel() {
       if (owner !== p.name)
         return (
           row(residentPortrait(host.sprite), "Welcome to " + owner + ".") +
-          btn("diplomacy", "Meet the council")
+          socialLink(w,p,p.activePerson)+btn("diplomacy", "Meet the council")
         );
       const action =
         kind === "forge"
@@ -1787,9 +1825,9 @@ function panel() {
       return (
         row(
           residentPortrait(host.sprite),
-          "<b>" + host.name + "</b><br>" + host.words,
+          "<b>" + (person(w,p.activePerson)?.name??host.name) + "</b><br>" + host.words,
         ) +
-        action +
+        socialLink(w,p,p.activePerson)+action +
         (kind === "forge" ? workshopLink(p, btn) : "")
       );
     }
@@ -1924,6 +1962,8 @@ function update(sel: string, html: string) {
             "afterbegin",
             questCue(residentGuide.picture),
           );
+      } else if (collecting?.action === "craftArrows") {
+        panelCue(modal, tab, currentGoal(), p);
       } else if (collecting) {
         if(tab==="workshop" && (collecting.axeSlot || collecting.action.startsWith("industryQueue:")) && currentGoal().hint==="bench")
           panelCue(modal,tab,currentGoal(),p);
@@ -1953,7 +1993,9 @@ const gear = gearControls(
     if (collecting?.inspect) collecting = undefined;
   },
 );
-const controls = packControls(modal, gear.inspect, send, () => p, refreshPanel);
+const controls = packControls(modal, gear.inspect, send, () => p, refreshPanel, key=>{
+  show("catalog");browserRecipes.material(key);
+});
 let townPage: TownPage = "roster";
 const ranking = priorityControls(modal, send, refreshPanel);
 let rosterPage = 0,
@@ -2055,6 +2097,7 @@ function show(
   if (!modal.open) modal.showModal();
   refreshPanel();
   modal.scrollTop = 0;
+  focusStationRecipe();
   if(repairReturn){gear.repair.open(repairReturn);return;}
   // On narrow screens a recipe or its action can start below the fold.
   // Scroll only when opening the panel, never during live updates.
@@ -2072,7 +2115,22 @@ function show(
     modal.querySelector(".guided-action")?.scrollIntoView({ block: "center" });
 }
 let counterId=-1,staffRole:"guard"|"merchant"="guard";
+function openPerson(id:string){
+  socialPage.id=id;
+  socialPage.mode="profile";
+  socialPage.confirm=undefined;
+  socialPage.detail=false;
+  show("social");
+}
+modal.addEventListener("input",e=>{
+ if(!(e.target instanceof HTMLInputElement)||!e.target.matches(".soc-search"))return;
+ const term=e.target.value.toLowerCase().trim();
+ for(const row of modal.querySelectorAll<HTMLElement>("[data-social-record]"))
+   row.hidden=!row.textContent.toLowerCase().includes(term);
+});
 function refreshPanel() {
+  if(tab==="catalog"&&modal.querySelector(".recipe-book")){browserRecipes.mount();return;}
+  if(tab==="social"&&modal.querySelector(".soc-search:focus"))return;
   if(tab==="commerce"&&modal.querySelector("input:focus,select:focus"))return;
   if (!tab || controls.busy() || ranking.busy()) return;
   // Live room and playtest updates must not replace a slider mid-drag.
@@ -2092,7 +2150,7 @@ function refreshPanel() {
     nav.find(([k]) => k === tab)?.[1] ||
     (
       {
-        public:"Site",commerce:"Trade",staff:"Assign workers",
+        catalog:"Recipe catalog",public:"Site",commerce:"Trade",staff:"Assign workers",
         resin: "Gather pine resin",
         carcass: "Field dressing",
         hive: "Wild beehive",
@@ -2111,6 +2169,7 @@ function refreshPanel() {
         settings: "Settings",
         controls: "Controls",
         interior: "Conversation",
+        social: socialPage.mode==="journal"?"Social journal":"Relationships",
         roster: "Switch character", death: "Emergency recovery",
         meet: "A new neighbor",
       } as Record<string, string>
@@ -2128,6 +2187,7 @@ function refreshPanel() {
       panel() +
       (tab === "town" ? "" : '<div id="feedback"></div>'),
   );
+  if(tab==="catalog"){browserRecipes.mount();return;}
   paintStationUpgrade(modal,p);
   if (tab === "resin") paintResin(modal,w,p);
   if (tab === "carcass") paintCarcass(modal,w,p);
@@ -2211,6 +2271,7 @@ function paint(impacts: Impact[] = drain(w), initial = false) {
         (matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 320);
     } else if (lastInteraction >= 0 && p.interaction === "weaver" && !p.dead)
       show("weaver");
+    else if(lastInteraction>=0 && p.interaction==="social"&&!p.dead){openPerson(p.activePerson);}
     else if(lastInteraction>=0 && p.interaction==="traveler"&&!p.dead){counterId=-1;show("commerce");}
     else if (lastInteraction >= 0 && p.interaction && !p.dead)
       show(
@@ -2256,6 +2317,13 @@ function paint(impacts: Impact[] = drain(w), initial = false) {
   if (pin && !activeQuests().some((a) => a.key === pin)) {
     pin = "";
     localStorage.removeItem(notesKey + ".quest");
+  }
+  if (collecting?.action === "craftArrows") {
+    // A rejected transfer (for example a full pack) must keep the guide open.
+    if (awaitingPickup(p, "arrow")) collecting.arrowsBeforePickup = p.arrow;
+    else if (collecting.arrowsBeforePickup !== undefined && p.arrow > collecting.arrowsBeforePickup)
+      collecting = undefined;
+    else delete collecting.arrowsBeforePickup;
   }
   const quest = currentGoal();
   render(w, p, tab, building, zoom, impacts, quest, planFlip);
@@ -2313,11 +2381,6 @@ function paint(impacts: Impact[] = drain(w), initial = false) {
       " / 100</small></div>" +
       hungerHud(p)+restMeter(p) + statusCue(p,initial) +
       '</div></div><div class="buttons">' +
-      btn(
-        "inventory",
-        keyHint("inventory") ? "Character ("+keyHint("inventory")+")" : "Character",
-        icon(Backpack) + "<small>" + load(p) + "/" + capacity(p) + "</small>",
-      ) +
       (run ? "" : btn("online", "Multiplayer", icon(Users)+(room?"<small>"+online.count+"</small>":""))) +
       btn("settings", "Settings and field guide", icon(Settings)) +
       "</div>",
@@ -2343,6 +2406,7 @@ function paint(impacts: Impact[] = drain(w), initial = false) {
     maintenanceWarning(p),
   );
   const drop = nearestDrop(w, p);
+  const recovery=nearestRecovery(w,p);
   // Bind the displayed drop ID, even if a second item moves closer before the click.
   const pickupPrompt = (label:string) => drop && label.startsWith("F ·")
     ? `<button class="nearby-pickup" data-op="pickup::${drop.id}">${label}</button>`
@@ -2358,6 +2422,7 @@ function paint(impacts: Impact[] = drain(w), initial = false) {
           ? (building.endsWith(":1") ? "Free" : "Grid") +
             " · G to switch · R to turn · Esc cancels"
           : `Click when green to place ${plans[building as Kind][0]} · ${btn("flipPlan", keyHint("flip")?"Flip ("+keyHint("flip")+")":"Flip")} · Esc cancels`
+      : recovery?.kind==="arrow" && !p.dead && !p.target && p.harvest<0 ? `<button class="nearby-pickup" data-op="pickup::${recovery.id}">F · Recover arrow</button>`
       : drop && !p.dead && !p.target && p.harvest < 0
         ? (p.until > w.t && p.notice.startsWith("Found · ")
             ? '<small class="loot-receipt">' + p.notice + "</small>"
@@ -2818,8 +2883,8 @@ function guideHome(){
   (el("#quest-tracker") as HTMLDetailsElement).open=true;
   paint();
 }
-function visitBench() {
-  const preferred = collecting?.action === "saw"
+function visitBench(arrows = false) {
+  const preferred = arrows ? arrowBench(p) : collecting?.action === "saw"
     ? awaitingPickup(p, "plank") ??
       (p.craft?.id === "plank" ? craftSite(p, "plank", p.craft.station) : woodworkingBench(p))
     : undefined;
@@ -2839,6 +2904,97 @@ document.addEventListener("keydown", (e) => {
     if (!e.repeat) show("calendar");
   }
 }, true);
+let pendingRecipe:Entry|undefined;
+const recipeCord=(r:Entry)=>r.family==="hand"&&isTool(r.key)?assemblyCord(p,r.key):undefined;
+
+function highlightRecipe(selector:string){
+  const node=modal.querySelector<HTMLElement>(selector);
+  if(!node)return;
+  const card=node.closest<HTMLElement>(".station-recipe,section,.fixture-card,.fixture-row,.ec-card")??node;
+  card.classList.add("book-target");
+  card.scrollIntoView({block:"center"});
+}
+function openCatalogRecipe(r:Entry,track=false){
+  const key=r.key;
+  pendingRecipe=undefined;
+  if(track){
+    if(key==="arrow")return beginGuide(recipeTarget("arrow",p)!);
+    const focus={catalogEntry:r,name:r.name,cost:{},action:"catalogStep"};
+    beginGuide(focus);
+    return;
+  }
+  function build(kind:string){
+    if(p.zone!==p.name){atlas.selected="town";atlas.zoom=1;show("map");return;}
+    show("build");
+    highlightRecipe('[data-op="place:'+kind+'"]');
+  }
+  if(r.family==="plan")return build(key);
+  if(r.family==="lighting"){
+    show("lighting");
+    return highlightRecipe('[data-op="'+(key.startsWith("make")?key:"lightPlan:"+key)+'"]');
+  }
+  if(r.family==="public"||r.family==="road"){
+    if(r.key==="bridge"&&p.zone!=="Crossroads"){atlas.selected="Crossroads";atlas.zoom=1;return show("map");}
+    if(!isRegion(p.zone)&&p.zone!==p.name)return show("map");
+    show("build");
+    return highlightRecipe('[data-op="'+(r.family==="road"?"paths":"publicPlan:"+key)+'"]');
+  }
+  if(r.family==="region"||r.family==="set"){
+    const set=r.family==="set";
+    guide.zone=set?key.split("-")[0] as Region:region(p.zone);
+    guide.page=set?2:3;guide.owned=false;
+    show("nature");
+    return highlightRecipe('[data-op="'+(set?"fieldCraft:"+guide.zone+":"+r.slot:"fieldMake:"+key)+'"]');
+  }
+  if(r.family==="hand"||r.family==="component"||r.family==="camp"){
+    show("inventory",-1,false,undefined,"crafting");
+    if(r.family==="camp")return highlightRecipe('[data-camp="'+key+'"]');
+    if(p.craft&&(isComponent(p.craft.id)||p.craft.cord))return;
+    assemblyTool=isTool(key)?key:isHead(key)?headTool[key]:"axe";
+    assembling=true;
+    selectSlot(r.family==="hand"?undefined:key.endsWith("Cord")?"cord":"head");
+    if(key==="sinewCord"||key==="plantCord") selectAssemblyCord(assemblyTool,key);
+    if(isComponent(key))chooseAxePart("partStep",key,1);
+    refreshPanel();
+    return highlightRecipe(r.family==="hand"?".axe-plan":'[data-op^="makeComponent:'+key+':"]');
+  }
+  const site=key==="arrow"?arrowBench(p):stationFor(p,r);
+  if(!site&&r.site)return build(r.site);
+  if(!site)return;
+  if(r.family==="room"&&p.zone===p.name+"/"+site.kind){
+    show("build");return highlightRecipe('[data-op="furniture:'+r.slot+'"]');
+  }
+  if(p.zone!==p.name&&!(site.kind==="forge"&&p.zone===p.name+"/forge")){
+    atlas.selected="town";atlas.zoom=1;show("map");return;
+  }
+  pendingRecipe=r;
+  if(stationSite(p)===site&&r.family!=="room")show(isWorks(site.kind)?"industry":"workshop");
+  else {show();send("go",site.kind,-1,site.x,site.y);}
+}
+
+function focusStationRecipe(){
+  const r=pendingRecipe;
+  if(!r||!workspaceTabs.includes(tab)||tab==="inventory")return;
+  const b=viewedStation();
+  if(!b||b.kind!==r.site){pendingRecipe=undefined;return;}
+  pendingRecipe=undefined;
+  if(tab==="industry"&&r.tier>b.level){openStationUpgrade(p,b);refreshPanel();return;}
+  if(tab==="industry"&&r.tier<=b.level){
+    metalMenu.handle(p,"orderTier","",String(r.tier),send,b);
+    refreshPanel();
+  }
+  if(tab==="workshop"&&["arrow","arrowPoint","arrowShaft","fletching"].includes(r.key)){
+    selectArrowPart(p,r.key==="arrow"?undefined:r.key);
+    refreshPanel();
+    return highlightRecipe(".arrow-project,.arrow-guide");
+  }
+  const selector=r.family==="saw"?'[data-op="installSaw"]':r.key==="bow"?'[data-op="replaceBow"]':
+    '[data-recipe="'+r.key+'"],[data-queue-key="'+r.key+'"],[data-op="craftPart:'+r.key+'"],[data-op="craftGear:'+r.key+'"]';
+  highlightRecipe(selector);
+}
+
+const browserRecipes=recipeBrowser(modal,()=>p,openCatalogRecipe,()=>show("inventory",-1,false,undefined,"crafting"));
+
 document.onclick = (e) => {
   if (gear.active()) return;
   const target = e.target as HTMLElement;
@@ -2860,6 +3016,34 @@ document.onclick = (e) => {
   if (!data) return;
   if(commerceAction(data,send)){refreshPanel();return;}
   const [op, k, i] = data.split(":");
+  if(op==="catalog"){show("catalog");return;}
+  if(op==="catalogStep"&&collecting?.catalogEntry){
+    const r=collecting.catalogEntry;
+    openCatalogRecipe(nextCraft(p,r,recipeCord(r)).step);return;
+  }
+  if(op==="socialTab"){
+    if(k==="diplomacy"){show("diplomacy");return;}
+    socialPage.mode=k==="journal"?"journal":"people";socialPage.confirm=undefined;
+    show("social");return;
+  }
+  if(op==="socialDetails"){socialPage.detail=!socialPage.detail;refreshPanel();return;}
+  if(op==="person"){openPerson(k.replaceAll("/",":"));return;}
+  if(tab==="social"&&(op.startsWith("social")||op.startsWith("civilian"))){
+    const id=k.replaceAll("/",":");
+    const target=person(w,id);
+    if(id!==socialPage.id||!target||target.id===actorId(p))return;
+    if(op==="socialWalk"){show();send("go","social:"+id,-1,target.x,target.y);return;}
+    if(op==="socialConfirm"){
+      socialPage.confirm=target.hp?"civilianAttack":"civilianFinish";
+      refreshPanel();modal.querySelector(".soc-danger")?.scrollIntoView({block:"nearest"});return;
+    }
+    if(op==="socialCancel"){socialPage.confirm=undefined;refreshPanel();return;}
+    if((op==="civilianAttack"||op==="civilianFinish")&&socialPage.confirm!==op)return;
+    socialPage.confirm=undefined;
+    send(op,id,op==="civilianFinish"?1:Number(i??-1));
+    if(op==="civilianAttack"||op==="civilianFinish")show();else refreshPanel();
+    return;
+  }
   if(op==="inspectPublic"){
     const site=w.publicWorks.sites.find(s=>s.zone===p.zone&&s.id===Number(i));
     if(site){show();send("go","inspect-"+site.id,-1,site.x,site.y);}
@@ -3047,10 +3231,39 @@ document.onclick = (e) => {
     return;
   }
   if(op==="arrowPart"){selectArrowPart(p,k);refreshPanel();return;}
-  if (op === "arrowRecipe") {
+  if (op === "arrowRecipe" || (op === "viewRecipe" && collecting?.action === "craftArrows")) {
+    const goal = op === "viewRecipe" ? currentGoal() : undefined;
+    if (goal?.action === "questlog") return show("questlog");
+    if (goal?.action === "map" || goal?.action === "home") {
+      atlas.selected = goal.action === "map" ? "Outskirts" : "town";
+      atlas.zoom = 1;
+      return show("map");
+    }
+    if (goal?.hint === "inventory") {
+      show("inventory");
+      if (goal.picture === "flake" && !p.craft) {
+        assemblyTool = "axe";
+        assembling = true;
+        selectSlot("head");
+        chooseAxePart("partStep", "flake", 1);
+        refreshPanel();
+        modal.querySelector('[data-op^="makeComponent:flake:"]')?.scrollIntoView({ block: "center" });
+      }
+      return;
+    }
+    if (p.zone !== p.name) return guideHome();
+    if (!p.buildings.some(b => b.kind === "bench")) {
+      show("build");
+      const project = p.projects.find(j => j.kind === "bench");
+      const plan = unlock(p, "bench") ? unlock(p, "tent") ? "rack" : "tent" : "bench";
+      const action = project ? (supplied(project) ? "help:" : "supply::") + project.uid : "place:" + plan;
+      const row = modal.querySelector('[data-op="' + action + '"]')?.closest("section");
+      row?.classList.add("guided-recipe");
+      row?.scrollIntoView({ block: "center" });
+      return;
+    }
     selectArrowPart(p);
-    if(p.zone!==p.name)return guideHome();
-    visitBench();
+    visitBench(true);
     modal.querySelector(".arrow-project")?.scrollIntoView({block:"nearest"});
     return;
   }
@@ -3472,7 +3685,7 @@ document.onclick = (e) => {
     op === "replaceBow"
   ) {
     send(op, k);
-    if (collecting?.action === data) collecting = undefined;
+    if (op !== "craftArrows" && collecting?.action === data) collecting = undefined;
     if (op === "craftTool" && !matchMedia("(any-pointer: coarse)").matches) show();
     else {
       if (tab === "inventory" && p.craft) {

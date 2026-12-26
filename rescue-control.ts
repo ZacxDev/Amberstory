@@ -1,3 +1,5 @@
+import { socialEvent } from "./social.ts";
+import { actorId,residentId } from "./social-identity.ts";
 // A rescue is a detour, not a new assignment. Leave priorities and cargo intact.
 import { dayTicks,daylightTicks } from "./clock.ts";
 import { chargeResident } from "./character-control.ts";
@@ -28,7 +30,8 @@ export function fallResident(w: World, p: Player, r: Resident) {
     note(w, p, r.name + " fell · Bring 1 food to revive");
   }
 }
-function revive(w: World, p: Player, r: Resident) {
+export function revive(w: World, p: Player, r: Resident, actor=actorId(p)) {
+  socialEvent(w,"rescue",actor,residentId(p,r),{x:r.x,y:r.y,zone:r.escort?.zone??p.name,room:r.body?.roomId??0});
   r.hp = 50;
   r.wounded = false;
   delete r.fallen;
@@ -152,7 +155,7 @@ export function rescueDuty(w: World, p: Player, r: Resident): boolean {
     const i = slots.findIndex((s) => s?.id === "food" && s.amount > 0);
     if (!--slots[i]!.amount) slots[i] = null;
     removeGathered(r, "food", 1);
-    revive(w, p, target);
+    revive(w, p, target, residentId(p,r));
   }
   return true;
 }

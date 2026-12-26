@@ -21,6 +21,7 @@ export function packControls(
   send: (op: string, key: string, i: number, x: number, y: number) => void,
   player: () => Player,
   refresh: () => void,
+  showMaterial: (key:string) => void,
 ) {
   let drag:
     | {
@@ -325,6 +326,13 @@ export function packControls(
       refresh();
     };
     box.querySelector("button")!.onclick = () => box.close();
+    if (isMaterial(id) && modal.dataset.panel === "inventory") {
+      const uses = document.createElement("button");
+      uses.type = "button";
+      uses.textContent = "Used in recipes";
+      uses.onclick = () => { box.close(); showMaterial(id); };
+      box.append(uses);
+    }
     const input = box.querySelector("input")!;
     box.querySelector("form")!.onsubmit = (e) => {
       e.preventDefault();
@@ -387,6 +395,7 @@ export function packControls(
     if (modal.dataset.containerOpen !== "true") {
       const row = matchingRecipes(source.dataset.item!)[0];
       if (row) selectRecipe(row);
+      else if (modal.dataset.panel==="inventory" && isMaterial(source.dataset.item??"")) showMaterial(source.dataset.item!);
       return;
     }
     if (!isMaterial(source.dataset.item ?? "") || !currentContainer(player()))

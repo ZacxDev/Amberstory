@@ -39,7 +39,7 @@ const click = (op) =>
     .locator('[data-op="' + op + '"]:visible')
     .first()
     .click();
-const inv = () => page.locator('header [data-op="inventory"]').click();
+const inv = () => page.locator('footer [data-op="inventory"]').click();
 const state = () =>
   page.evaluate((key) => {
     window.dispatchEvent(new Event("pagehide"));
@@ -153,14 +153,14 @@ try {
     onward,
   );
   await next.goto(url);
-  await next.locator("header [data-op=inventory]").waitFor();
+  await next.locator("footer [data-op=inventory]").waitFor();
   await advance(next, 3);
   const op = (k) => next.locator('[data-op="' + k + '"]:visible').first();
-  await next.locator('header [data-op="inventory"]').click();
+  await next.locator('footer [data-op="inventory"]').click();
   await op("crafting").click();
   await batch(next);
   await next.locator('dialog [data-op="close"]').click();
-  await next.locator('header [data-op="inventory"]').click();
+  await next.locator('footer [data-op="inventory"]').click();
   const delivery = next.locator('.guided-action [data-op="deliverArrows"]');
   await delivery.waitFor();
   await next.screenshot({ path: "/tmp/bow-town-supply.png" });

@@ -190,7 +190,7 @@ try {
   assert.equal(await first.locator("#places .hunt:visible").count(), 0);
   assert.equal(await first.locator("aside .checklist b").count(), 3);
   assert.equal(await first.locator("#places .quest-target:visible").count(), 3);
-  await first.locator('header [data-op="inventory"]').click();
+  await first.locator('footer [data-op="inventory"]').click();
   await first.locator('[data-op="bags"]').click();
   await first.locator(".worn .mirror").waitFor();
   assert.equal(await first.locator("[data-equip-slot]").count(), 6);

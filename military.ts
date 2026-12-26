@@ -1,3 +1,4 @@
+import {looseArrow} from "./thrown.ts";
 import {arrowKeys,arrowCost} from "./workshop-parts.ts";
 import { recordNightWound, recordBreak } from "./night-report.ts";
 import { awardStation, stationRate } from "./station-xp.ts";
@@ -390,6 +391,8 @@ export function residentStrike(
   r.lastStrike = w.t;
   if (ranged) r.quiver--;
   const hit = !ranged || randomLoot(p) < 0.78 + 0.04 * level;
+  if(ranged&&!p.bot)
+    looseArrow(w,p,{x:r.x,y:r.y,zone:target.zone},{x:target.x,y:target.y+(hit?0:-42)},hit?target:undefined);
   if (ranged)
     emit(w, {
       type: "arrow",

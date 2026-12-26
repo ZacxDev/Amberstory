@@ -34,7 +34,7 @@ Grow from hand gathering into a town that can work independently. Teach each new
 
 ## Character control
 
-A seat owns one settlement. The controlled character uses the existing command interface. Keep their physical items, XP, abilities, health, hunger, movement and craft with that character. Pause background work on the selected resident. Run the founder through the town or field work list while someone else leads, without adding a recruit or consuming an extra bed. Switching cannot transfer items, start a duplicate craft, move the original character to the new one or grant a quest twice.
+A seat owns one settlement. The controlled character uses the existing command interface. Keep their physical items, XP, abilities, health, hunger, movement and craft with that character. Pause background work on the selected resident. Run the founder through the town or field work list while someone else leads, without adding a recruit or consuming an extra bed. An idle founder without orders waits at the handoff location. Keep personal outfits cosmetic and show issued kit with its actual durability, separately from transferable gear. Switching cannot transfer items, start a duplicate craft, move the original character to the new one or grant a quest twice.
 
 At zero HP charge carried losses once. Keep the casualty at their location, remove them from work and target selection and transfer control to the nearest eligible member. Prefer the same area, then fewer regional crossings, then proximity to the arrival point and stable ID. A carried meal restores 50 HP and 60 ticks of protection. Stay with the rescuer. If nobody can take over, emergency recovery returns the founder home at 70 HP with 120 protected ticks and no additional charge. Background rescue uses outdoor trails. Indoor aid requires entering the same room.
 
@@ -68,7 +68,11 @@ At physical workstations, click Make to append one batch. Merge consecutive matc
 
 Render missing work tools with the item sprite and a warning triangle. Provide a descriptive accessible name and tooltip. The same blocking priority must remain visible in the roster and resident sheet while another job runs. Keep each distinct blocker actionable across the resident tabs. Use the existing crafting, storage, armory and assignment flows.
 
+The Recipe catalog opens from Character and Craft. Keep hand assembly, workstation orders and construction in their existing interfaces. The [catalog adapters](recipe-book.ts) read each recipe family and assign stable identifiers per method. A component may have several production routes. Register a gathering source for every raw ingredient. The [index](recipe-index.ts) checks dependencies and supports search by name, action, workstation and indirect material. Use the [catalog checks](recipe-book.test.ts), [browser journey](recipe-browser-preview.mjs) and [5,000-variant browser exercise](recipe-scale-preview.mjs) when adding a family. Keep the generated variants out of gameplay and saves.
+
 Offer temporary guidance on tool, basket, ammunition, part and forge recipes in a standalone Crafting guide section. Its cancel control stays available even while folded. Preserve the quest tracker’s entries and open state independently. Show the live counts, respect personal drop ownership and accessible storage, and restore the tracked quest when guidance stops. Keep basic repair, ore repair and reinforcement in the selected pack or equipped item’s details. Validate the selected slot and tool type again before spending. Never apply basic maintenance to generated gear.
+
+Keep Arrows ×10 visible under Character → Craft → Supplies and at the Trestle Bench before the rescue. Explain the recipe lock and offer Track arrows. Follow Reed’s patrol, the bench plan, Moss’s rescue, individual parts and final assembly in the independent Crafting guide. Show the relevant bench when work or output is waiting. Finish guidance after the player collects the arrows. See the [arrow walkthrough](arrow-bench-preview.mjs).
 
 See [guide checks](craft-guide.test.ts), [the guided browser journey](craft-guide-preview.mjs) and [the repair shortcut](repair-preview.mjs).
 
@@ -100,7 +104,7 @@ After Reed’s patrol and the first handmade axe, the Trestle Bench accepts orde
 
 Only an explicit attack should target ordinary game. Leave livestock, rare sightings and insects outside hunting. Use separate movement for rabbits and deer, regional wildlife and boars. Increase detection distance for movement and sudden actions. A nearby strike startles the group. Preserve wounds and delay respawning in settled regions. Bucks have visible antlers and a stable identity. Use [wildlife checks](hunting.test.ts) and [the hunting journey](hunting-preview.mjs).
 
-Preserve the equipped weapon and its identity when changing modes. Prefer a selected ranged item, then an equipped bow, then a throwable melee weapon. Give sticks and pebbles separate physical stacks that count once toward wood and stone. A shot or throw spends an item even on a miss. Check accuracy at launch and award Throwing or Archery only on hits. Increase speed and damage with training. Rank usable fallback throws by actual damage and require another attack input. Track the preferred drop by character until recovered or overridden. Render thrown items in flight for six simulation ticks before allowing pickup. Keep ownership, wear and rolled gear through recovery, switching and save restoration. See [throwing checks](throwing.test.ts) and [browser controls](throwing-preview.mjs).
+Preserve the equipped weapon and its identity when changing modes. Prefer a selected ranged item, then an equipped bow, then a throwable melee weapon. Give sticks and pebbles separate physical stacks that count once toward wood and stone. A shot or throw spends an item even on a miss. Each physical arrow stays in the world until retrieved. Misses land on the ground, hits travel with the target, and field dressing lets the owner retrieve arrows separately from the animal’s other yields. Uncollected arrows fall to the ground when their target or carcass disappears. Recovery gear can automatically pick up eligible arrows in reach. See [recovery and switching tests](arrow-recovery.test.ts). Check accuracy at launch and award Throwing or Archery only on hits. Increase speed and damage with training. Rank usable fallback throws by actual damage and require another attack input. Track the preferred drop by character until recovered or overridden. Render thrown items in flight for six simulation ticks before allowing pickup. Keep ownership, wear and rolled gear through recovery, switching and save restoration. See [throwing checks](throwing.test.ts) and [browser controls](throwing-preview.mjs).
 
 Field dressing gives one bone, two for boars and goats, and three for deer. Only bucks yield an antler. Birds yield two feathers. Keep older partial claims intact. Play the material sound during a hold and stop it on release. Bone, antler and feathers have no crafting cost or recipe yet.
 
@@ -426,6 +430,12 @@ From solo play, open **Settings → Playtest** or press **F8**. Choose Campaign,
 | `crossing-build` | Build the southern bridge in three stages. |
 | `crossing-trade` | List goods and staff a market stall. |
 | `crossing-night` | Protect a stocked stall after sunset. |
+| `social-meeting` | Talk, share a meal or make a promise, then switch characters and compare opinions. |
+| `social-rumor` | Follow one report and get independent confirmation. |
+| `social-repair` | Offer restitution to someone the founder harmed. |
+| `social-merchant` | Compare quotes and opinions when switching at the traveling merchant. |
+| `social-conflict` | Test deliberate hostility, protection and rescue in a separate solo world. |
+| `social-treaty` | Negotiate with a neighbor using real stocks and agreements. |
 | `marketday` | Delivery supplies at King’s Crossing. |
 | `tailoring` | Regional supplies and a home forge. |
 | `fall-near`, `fall-away`, `fall-all` | Practice a rescue in the clearing, from another region or after the entire group falls. |
@@ -706,3 +716,23 @@ Run commands from the repository root with Node 24, ImageMagick 7 and Playwright
 - For art changes follow the [sheet workflow](art-source/README.md). Inspect `.art-review/{compare,slots,facing,clearing,craft,plans,work,garrison}.png` and the affected action in motion. Check style, small-size readability, silhouettes and alignment in both directions. Passing hashes and texture checks alone cannot establish artistic fit.
 
 For art-only changes preserve rules, balance and save formats. For intentional design changes update the spec and an independent regression case together.
+
+### Exploration HUD and movement
+
+Show animal health only during the same eight-second combat window used by monsters. Keep flight free of alert icons and hide routine resident and visitor labels until interaction. Retain urgent aid and equipment warnings. The traveling merchant stands beside the cart and shares its trade interaction. Use the Character button in the footer, put desktop secondary actions beside Settings and keep touch actions in reach. Anchor short notices at the left. Zoom out to 50% where the terrain covers the viewport, clamping both axes after any camera adjustment.
+
+Measure the distance each creature moves on the rendered terrain between frames, including interpolation. Keep planted feet at ground level and overlap the near and far leg layers of horses and pack mules. Check the [browser journey](field-hud-preview.mjs) on wide and narrow screens.
+
+## People, news and settlement diplomacy
+
+Use Diplomacy → Relationships to choose a person or open their profile from Town, an invitation or the traveling merchant. The current leader’s journal and promises follow that person across a switch. Show descriptions first and exact values on request. Ordinary conversation is safe. In solo worlds only, hostile actions require a separate confirmation. A fallen civilian can be revived for one carried meal. Permanent death requires a second deliberate choice, and an intervening guard can prevent it. Founders retain emergency recovery. Essential vacancies receive a new person without inheriting the deceased person’s relationships.
+
+[Identities](social-identity.ts) are local to the world. Use the stable town and individual ID, never an array index, display name or current job. The traveler is shared. Each town has its own recruitment contacts and gate visitors. Keep the same identity from first meeting through recruitment and specialist work. An inactive person can have a distinct location and inventory.
+
+[Social events](social.ts) record one actor, one affected person, location and time. The two parties remember direct experience. A witness must be standing nearby in the same room. Personal affinity, trust, respect and fear are directional, with a seeded starting opinion and personality. Record only changed pairs. Repeated minor favors give diminishing returns. Fear fades over days, and restitution can help rebuild trust. Sharing food with a hungry person counts as help. Companions may refuse a leader they distrust or fear. Food requests draw on actual personal supplies. A promise follows its maker for one day even if the player switches. Private obligations pause with an offline town.
+
+At 400-tick intervals a rotating set of speakers considers nearby people in spatial buckets. An account carries its original witness, so circular retellings do not count as corroboration. Trust affects credibility. A second independent account upgrades an existing memory. Keep up to 32 recent memories per person and 512 incidents per world, prioritizing major events. The room sends the current character’s journal, commitments and relevant opinions. Never send another character’s complete history.
+
+[Settlement decisions](diplomacy.ts) keep existing friendship and truce rules. Track political trust, threat, reliance and grievances in each direction. Personal wrongdoing can lead to a complaint when the affected town’s founder has credible evidence. Acknowledgment and compensation are settlement choices. A private attack alone never orders a raid. Timber agreements exchange 11 wood for 10 gold, mutual defense provides arrows when available, joint works permit help on construction, and guest access covers field camps and workshops. Town supplies stay private. Merchant adjustments depend on the individual customer and the seller’s knowledge.
+
+Use [social tests](social.test.ts), [civilian tests](civilian.test.ts), [diplomacy tests](diplomacy.test.ts), the [social browser journey](social-preview.mjs) and [agreement browser journey](accord-preview.mjs). The [Atlas social study](atlas-tools/social-study.ts) isolates social time for a month with fixed encounter positions. It measures information flow and directed relations separately from full survival simulations.

@@ -56,6 +56,66 @@ const flap: Record<string, number[]> = {
   shardwing: [0.5, 0.4],
 };
 
+// Split the painted lower limbs along the gaps between hooves. Each pair
+// gives the cut at the knee and the hoof. The tail stays on the body layer.
+const legs: Record<string, [number, ...[number, number][]]> = {
+  horse: [0.72, [0.374, 0.344], [0.55, 0.516], [0.72, 0.691], [0.931, 0.875]],
+  mule: [0.758, [0.413, 0.39], [0.578, 0.56], [0.743, 0.713], [0.895, 0.89]],
+  timberwolf: [
+    0.76,
+    [0.308, 0.25],
+    [0.48, 0.47],
+    [0.648, 0.618],
+    [0.82, 0.824],
+  ],
+  stag: [0.8, [0.409, 0.368], [0.6, 0.54], [0.815, 0.764], [1, 1]],
+  goat: [0.809, [0.41, 0.39], [0.62, 0.585], [0.79, 0.766], [1, 1]],
+};
+
+function stepLegs(
+  skin: string,
+  frame: number,
+  w: number,
+  h: number,
+  src: Uint32Array,
+  out: Uint32Array,
+) {
+  const model = legs[skin];
+  const [pivot, ...cuts] = model;
+  const top = Math.ceil(h * pivot);
+  const edge = (i: number, y: number) => {
+    if (i < 0) return 0;
+    const [upper, lower] = cuts[i];
+    return Math.round(
+      w * (upper + (lower - upper) * Math.min(1, (y - top) / (h - top))),
+    );
+  };
+  // Clear only the legs. Draw the far pair first so the near hooves
+  // naturally pass in front of them, without clipping at a strip boundary.
+  for (let y = top; y < h; y++) out.fill(0, y * w, y * w + edge(3, y));
+  for (const i of [0, 2, 1, 3]) {
+    const cycle = (frame / 16 + [0, 0.5, 0.75, 0.25][i]) % 1;
+    const swing = Math.max(0, Math.sin((cycle - 0.5) * 2 * Math.PI));
+    const reach = 0.054 * h * (1 - Math.abs(4 * cycle - 2));
+    const rise = Math.round(swing * 0.046 * h);
+    const bottom = h - 1 - rise;
+    for (let y = top; y <= bottom; y++) {
+      const depth = (y - top) / (bottom - top);
+      const sy = Math.min(h - 1, Math.round(y + rise * depth));
+      const bend =
+        Math.sin(depth * Math.PI) * swing * h * (i < 2 ? -0.023 : 0.019);
+      const dx = Math.round(reach * depth + bend);
+      const limit = edge(i, sy);
+      for (let x = edge(i - 1, sy); x < limit; x++) {
+        const dest = x + dx;
+        if (dest < 0 || dest >= w) continue;
+        const pixel = src[sy * w + x];
+        if (pixel >>> 24 > 12) out[y * w + dest] = pixel;
+      }
+    }
+  }
+}
+
 // Assemble small, reusable cutout frames from each original sprite's pixels.
 // Keep the moving silhouette as the pointer mask, including mirrored poses.
 export function creatureFrames(
@@ -112,7 +172,8 @@ export function creatureFrames(
         }
       }
     }
-    if (flap[skin]) {
+    if (legs[skin]) stepLegs(skin, frame - 1, w, h, src, output);
+    else if (flap[skin]) {
       const [x, y] = flap[skin],
         px = Math.round(x * w),
         py = Math.round(y * h);
@@ -133,8 +194,10 @@ export function creatureFrames(
           r,
           (x + r) / 2,
           py,
-          gait * 0.21,
-          Math.max(0, gait) * h * 0.052,
+          gait * 0.29,
+          Math.max(0, (i % 2 ? -1 : 1) * Math.cos((frame * Math.PI) / 4)) *
+            h *
+            0.057,
           false,
         );
         x = r;
@@ -180,18 +243,28 @@ export function locomotion() {
           skin,
         };
         history.set(id, prev);
-      } else if (prev.tick !== t) {
+      } else if (prev.tick !== t || at.x !== prev.x || at.y !== prev.y) {
         const dx = at.x - prev.x,
           dist = Math.hypot(dx, at.y - prev.y);
-        prev.moving = dist > 0.02 && dist < 100;
+        if (dist > 0 && dist < 0.012 && t === prev.tick) return prev;
+        prev.moving = dist >= 0.012 && dist < 100;
         if (prev.moving) {
-          if (Math.abs(dx) > 0.06) prev.left = dx < 0;
-          const stride =
-            skin === "duskrat" || skin === "nightcrawler"
-              ? 0.45
-              : skin === "golem" || skin === "titan"
-                ? 0.89
-                : 0.68;
+          if (Math.abs(dx) > 0.012) prev.left = dx < 0;
+          const stride = legs[skin]
+            ? 0.218
+            : // Twice the foot sweep per cycle. Keep the support leg
+              // traveling backwards at roughly the speed of the body.
+              feet[skin]
+              ? Math.max(0.2, (1 - feet[skin][0]) * 1.16)
+              : skin === "boar" || skin === "deer"
+                ? 0.73
+                : skin === "rabbit"
+                  ? 0.95
+                  : skin === "duskrat" || skin === "nightcrawler"
+                    ? 0.45
+                    : skin === "golem" || skin === "titan"
+                      ? 0.89
+                      : 0.68;
           prev.phase = (prev.phase + dist / (height * stride)) % 1;
         } else prev.phase = 0;
         Object.assign(prev, { x: at.x, y: at.y, tick: t });
@@ -263,10 +336,11 @@ export function creaturePose(
       lift = jump * (skin === "frog" ? 13 : 8);
       scale += 0.09 * jump - 0.15 * Math.max(0, Math.cos(phase * 2 * Math.PI));
     } else {
-      frame = Math.floor(phase * 8);
+      frame = legs[skin] ? 1 + Math.floor(phase * 16) : Math.floor(phase * 8);
       const heavy = skin === "titan" || skin === "golem";
       sway = pulse * (heavy ? 0.085 : 0.038);
-      lift = pulse * pulse * (heavy ? 3 : 1.5);
+      lift = 0;
+      scale -= pulse * pulse * (heavy ? 0.032 : 0.019);
     }
   } else if (["hollow", "thornvine", "briarking"].includes(skin))
     sway = 0.042 * breath;

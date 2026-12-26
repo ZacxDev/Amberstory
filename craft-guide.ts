@@ -1,12 +1,13 @@
-import {arrowCost,arrowParts,partNames} from "./workshop-parts.ts";
+import {arrowCost,arrowKeys,arrowParts,partNames} from "./workshop-parts.ts";
 import { bowCost, partStation } from "./workshop-parts.ts";
 import { axeGuideGoal, type AxeSlot } from "./axe-guide.ts";
 import { assemblyCost, cords,toolNames } from "./axe-model.ts";
 import {Compass} from "lucide";
 import {icon} from "./icons";
-import { awaitingPickup } from "./craft-site.ts";
-import { supplied, type Cost } from "./construction.ts";
-import { looseDirection, plankGuidance } from "./journal.ts";
+import { knowsRecipe } from "./unlocks.ts";
+import { awaitingPickup, craftSite } from "./craft-site.ts";
+import { needed, price, supplied, unlock, type Cost } from "./construction.ts";
+import { looseDirection, objective, plankGuidance } from "./journal.ts";
 import type { Goal } from "./field-book.ts";
 import { materialName, materials, available, atHome, type Material } from "./inventory.ts";
 import { isTool, catalog } from "./equipment.ts";
@@ -23,7 +24,7 @@ import {workingEnds} from "./smith-patterns.ts";
 import { industryRecipes } from "./industry.ts";
 import { works, isWorks, type WorksKind } from "./works.ts";
 import { nextExit } from "./geography.ts";
-import type { Player } from "./world.ts";
+import type { Player, World } from "./world.ts";
 export type RecipeTarget = {
   repair?:import("./maintenance").RepairTarget;
   assemblyTool?:import("./equipment.ts").Tool;
@@ -148,6 +149,82 @@ export function ironGuidance(p: Player, bar = true): IronStep {
   }
   return go("furnace", "Smelt 2 ironstone and 1 charcoal into a bloom at the Bloomery.");
 }
+const arrowPartOrder = arrowKeys.filter((k): k is keyof typeof arrowParts => Object.hasOwn(arrowParts, k));
+
+// The guide follows the same unlocks and physical trays as the bench. It
+// never claims a recipe, grants a quest, or starts a job on the player's behalf.
+export function arrowBench(p: Player) {
+  const finished = awaitingPickup(p, "arrow");
+  if (finished) return finished;
+  const job = p.craft;
+  if (job && (job.id === "arrow" || Object.hasOwn(arrowParts, job.id)))
+    return craftSite(p, job.id, job.station);
+  const part = arrowPartOrder.find(k => !available(p, k));
+  return (part && awaitingPickup(p, part)) || craftSite(p, "arrow");
+}
+
+function arrowStep(p: Player, w?: World): (Partial<Goal> & Pick<Goal, "tip">) | undefined {
+  const known = knowsRecipe(p, "arrow");
+  const home = p.zone === p.name;
+  const back = () => ({
+    hint: nextExit(p.zone, "town", w) as Goal["hint"],
+    tip: "Follow the marked trail home to the Trestle Bench.",
+    action: "home",
+  });
+  if (!known && !Object.hasOwn(p.questHistory, "patrol")) {
+    const next = objective(p, w?.t ?? 0, w?.drops, w, "settlement");
+    return { ...next, title: "Arrows ×10 · " + next.title, action: "questlog" };
+  }
+  if (!p.buildings.some(b => b.kind === "bench")) {
+    if (!home) return { ...back(), tip: "Return home to build a Trestle Bench." };
+    const project = p.projects.find(j => j.kind === "bench");
+    if (project) {
+      const gather = materials.filter(k => needed(project, k) > available(p, k));
+      return { action: "build", hint: `work-${project.uid}`, gather,
+        tip: supplied(project)
+          ? "Finish the Trestle Bench with a hammer or assign a builder."
+          : "Deliver wood and stone to the Trestle Bench plan." };
+    }
+    const locked = unlock(p, "bench");
+    if (locked) return { action: "build", plan: unlock(p, "tent") ? "rack" : "tent",
+      tip: (unlock(p, "tent") || locked) + " before building the Trestle Bench." };
+    const cost = price("bench");
+    return { action: "build", plan: "bench",
+      gather: materials.filter(k => (cost[k] ?? 0) > available(p, k)),
+      tip: `Place a Trestle Bench plan. Deliver ${cost.wood} wood and ${cost.stone} stone.` };
+  }
+  if (!known) {
+    const fighting = p.rescue.phase === "fighting";
+    return { action: "map", hint: p.zone === "Outskirts" ? "rescue" : nextExit(p.zone, "Outskirts", w) as Goal["hint"],
+      tip: fighting ? "Defeat both waves near Moss. Leaving resets the fight."
+        : "Rescue Moss in the northwest Maplewilds to learn the arrow recipe." };
+  }
+  if (!home) return back();
+  if (awaitingPickup(p, "arrow"))
+    return { hint: "bench", tip: "Collect the finished arrows from the Trestle Bench tray." };
+  const job = p.craft;
+  if (job && (job.id === "arrow" || Object.hasOwn(arrowParts, job.id)))
+    return { hint: "bench", tip: job.paused || "Stay at the Trestle Bench until the batch is ready." };
+  for (const part of arrowPartOrder) {
+    if (available(p, part)) continue;
+    const name = partNames[part].toLowerCase();
+    if (awaitingPickup(p, part))
+      return { hint: "bench", tip: "Collect " + name + " from the Trestle Bench tray." };
+    if (part === "arrowPoint" && !available(p, "flake") && available(p, "flintStone"))
+      return { hint: "inventory", picture: "flake", tool: "axe",
+        tip: "Hold Knap to make one flint flake. Use it for points at the Trestle Bench." };
+    const sub = recipeGoal(p, recipeTarget(part, p)!, w);
+    return { hint: sub.hint, gather: sub.gather,
+      tip: sub.hint === "bench" ? "Make " + name + " at the Trestle Bench."
+        : part === "arrowShaft" ? "Gather one wood for arrow shafts." : sub.tip };
+  }
+  if (available(p, "fiber") && available(p, "treeResin"))
+    return { hint: "bench", tip: "Assemble ten arrows at the Trestle Bench." };
+  if (available(p, "treeResin"))
+    return { gather: ["fiber"], tip: "Gather one fiber from grass to bind the arrows." };
+  // Use the regular material guide for pine resin and the required axe.
+}
+
 export function recipeGoal(p: Player, target: RecipeTarget, w?: import("./world.ts").World): Goal {
   if (target.axeSlot) return axeGuideGoal(p, target, w);
   const { name, cost, station } = target;
@@ -159,6 +236,14 @@ export function recipeGoal(p: Player, target: RecipeTarget, w?: import("./world.
       current: Math.min(available(p, k), cost[k]!),
       total: cost[k]!,
     }));
+  if (target.action === "craftArrows") {
+    const next = arrowStep(p, w);
+    if (next) return {
+      title: "Arrows ×10", picture: "kit-arrows", action: "guideRecipe", steps,
+      detail: next.tip, gather: [], hint: undefined,
+      plan: undefined, tool: undefined, reward: undefined, ...next,
+    };
+  }
   const missing = steps.filter((s) => s.current < s.total).map((s) => s.label);
   const gather: Material[] = missing.filter((k) =>
     ["wood", "stone", "fiber", "reed", "fern", "ore", "food", "hide"].includes(
@@ -212,11 +297,6 @@ export function recipeGoal(p: Player, target: RecipeTarget, w?: import("./world.
       tip=hint==="haft"?"Shape the "+head.name+" at the Hafting Bench, then collect it.":sub.tip;
       seekingOre=hint==="Willowfen" || sub.gather.some(k=>k==="tinOre"||k==="copperOre");
     }
-  } else if(missing.some(k=>Object.hasOwn(arrowParts,k))){
-    const k=missing.find(k=>Object.hasOwn(arrowParts,k)) as keyof typeof arrowParts;
-    const sub=recipeGoal(p,recipeTarget(k,p)!,w);
-    if(awaitingPickup(p,k)){hint="bench";tip="Collect "+partNames[k]+" from the bench tray.";}
-    else{hint=sub.hint;gather.push(...sub.gather);tip=hint==="bench"?"Make "+partNames[k]+" at the Trestle Bench.":sub.tip;}
   } else if(missing.includes("flightFeather")){
     tip=p.tutorial.featherPending?"Collect Moss’s gift from Character.":"Collect feathers from a hunted bird. Moss also gives a feather with the bow.";
     hint=p.tutorial.featherPending?"inventory":undefined;

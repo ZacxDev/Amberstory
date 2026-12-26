@@ -12,8 +12,8 @@ function control(target: EventTarget | null) {
   const el = target.closest<HTMLElement>(
     'button[aria-label], [data-tip], [role="button"][aria-label]',
   );
-  // Equipment already has its own full comparison on hover.
-  if (!el || el.closest("[data-inspect],[data-recipe-preview]") || el.classList.contains("worksite")) return;
+  // These controls already show their own labels or previews.
+  if (!el || el.closest("[data-inspect],[data-recipe-preview]") || el.matches(".worksite, .trail-sign")) return;
   return el;
 }
 

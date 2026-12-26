@@ -34,6 +34,7 @@ Every view has its own address, so Back, reload and bookmarks work. Breadcrumbs 
 
 - **Quests** opens first. It shows the main route as a trail of stops. Choose a stop to see its goals, the raw materials it takes and what it introduces: buildings, tools, materials and more. Choose any of those to see how to get it, what it leads to and how it compares with the real world. The small numbers are stops, so you can follow a material forward or back. The left and right arrow keys move between stops. The trail comes from the scripted route in [journey.ts](journey.ts).
 - **Map** starts at Crafting. Select a system, then a record to see its inputs, outputs and evidence. Export the current diagram as an SVG.
+- **Social** shows who trusts whom, the events of a simulated month, individual opinions behind each town reputation, and how witnesses share news. Select a resident on the graph, a day in Events, or a name in Reputation. [Study design](VALIDATION.md#social-simulation).
 - **Health** shows campaign requirements, quest pacing, where a new player runs short, town endurance, the [progression rules](../progression-rules.ts), supply dependencies and recovery after mistakes.
 - [**Playstyles**](PLAYSTYLES.md) compares fresh runs, checks recruitment and shows proposed specialist goals.
 - **Experiment** edits production chains offline. Compare drafts side by side and share JSON files. See [validation criteria and a worked example](VALIDATION.md).

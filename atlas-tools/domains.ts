@@ -43,6 +43,12 @@ export const domains = {
     "construction residents resident-routing recruitment town settlement rooms tent worksite",
     "townLevel skillLevel workRate",
   ],
+  social: [
+    "Relationships",
+    "How people remember incidents, share reports and form opinions",
+    "social social-state social-identity social-command social-ui civilian civilian-state diplomacy diplomacy-ui",
+    "opinion reputation",
+  ],
   survival: [
     "Survival",
     "Food, rest, injuries and the day cycle",
@@ -102,6 +108,7 @@ export const upstream: Record<Domain, Domain[]> = {
   travel: ["terrain", "crafting"],
   trade: ["travel", "gathering"],
   town: ["equipment", "crafting", "survival"],
+  social: ["town", "trade", "military"],
   industry: ["town", "gathering"],
   wildlife: ["terrain", "survival"],
   survival: ["gathering", "town"],
@@ -208,10 +215,17 @@ export const presetGroups: Record<keyof typeof scenarioGroups, Domain> = {
   Equipment: "equipment",
   "Town and defense": "military",
   "Field tests": "progression",
+  Relationships: "social",
   HUD: "town",
   Rewards: "progression",
 };
 export const presetThemes: Partial<Record<Scenario, Domain>> = {
+  "social-meeting": "social",
+  "social-rumor": "social",
+  "social-repair": "social",
+  "social-merchant": "social",
+  "social-conflict": "social",
+  "social-treaty": "social",
   riverbank: "terrain",
   "flint-trail": "terrain",
   "night-watch": "night",

@@ -1,3 +1,4 @@
+import {isFern} from "./civilian-state.ts";
 import {weapons} from "./kit-weapons.ts";
 import { bowCost } from "./workshop-parts.ts";
 import { wearCondition,headTool,toolNames } from "./axe-model.ts";
@@ -580,7 +581,7 @@ export function basketReason(p: Player, r: Resident) {
     !("explore" in p.questHistory) &&
     !("basketGift" in p.questHistory)
   ) {
-    if (r.name !== "Fern") return "Give the first basket to Fern";
+    if (!isFern(p,r)) return "Give the first basket to Fern";
     if (!("basketCraft" in p.questHistory)) return "Weave Fern’s first basket";
   }
   const old = r.kit.tool;

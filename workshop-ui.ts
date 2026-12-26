@@ -1,5 +1,5 @@
 import { industryRecipes, queueCapacity } from "./industry";
-import { arrowParts, partNames, partStation } from "./workshop-parts";
+import { arrowCost, arrowParts, partNames, partStation } from "./workshop-parts";
 import { makeAction } from "./order-picker";
 import { orderRows } from "./industry-ui";
 import { recipePicture } from "./recipe-preview.ts";
@@ -25,7 +25,7 @@ import { craftSite } from "./craft-site";
 import { craftMeter, plankPace } from "./craft-progress";
 import { stationTicks } from "./station-xp";
 import { rates } from "./clock";
-import { recipes, type Cost } from "./construction";
+import { describe, price, recipes, type Cost } from "./construction";
 import { art } from "./icons";
 import { catalog, isTool, type Item } from "./equipment";
 import { itemName } from "./pack-controls";
@@ -46,6 +46,30 @@ export function workshopLink(p: Player, btn: Button) {
   const station = gearStation(p);
   return station ? btn("workshop", stationTitle[station]) : "";
 }
+// Show the destination before the recipe is learned, including at the bench
+// itself. The actual work controls still require the original recipe unlock.
+export function arrowCard(p: Player, btn: Button, guided = false, atBench = false) {
+  const known = knowsRecipe(p, "arrow");
+  const bench = p.buildings.some(b => b.kind === "bench");
+  const project = p.projects.some(j => j.kind === "bench");
+  const patrol = "patrol" in p.questHistory;
+  const unlockText = !patrol ? "Complete Reed’s patrol, then rescue Moss in the Maplewilds."
+    : !bench ? "Finish a Trestle Bench to unlock Moss’s rescue."
+    : "Rescue Moss in the northwest Maplewilds to learn this recipe.";
+  const station = p.zone !== p.name ? "Return home"
+    : !bench ? project ? "Finish bench" : "Build bench" : "Visit bench";
+  const visit = !atBench && (known || !bench)
+    ? btn("arrowRecipe", station === "Visit bench" ? "Visit Trestle Bench" : station, station)
+    : "";
+  return `<section class="ammo-recipe arrow-guide ${guided ? "guided-action" : ""}">
+    ${art("kit-arrows")}<div><b>Arrows ×10</b> · ${known ? "" : "Locked · "}Trestle Bench
+    <small>${known ? "Make shafts from wood, points from a flint flake and fletching from a feather. Assemble with fiber and pine resin." : unlockText}</small>
+    ${!bench ? '<small>Bench · ' + (project ? "Under construction" : describe(price("bench"))) + '</small>' : ""}
+    ${known ? requirements(p, arrowCost) : ""}
+    <div class="tool-action">${visit}${btn("guideRecipe:arrow", "Track arrows")}</div>
+    </div></section>`;
+}
+
 function bench(p: Player, btn: Button, thumb: Thumb) {
   const plank = recipes.plank;
   const site = stationSite(p)!;
@@ -79,7 +103,7 @@ function bench(p: Player, btn: Button, thumb: Thumb) {
         )
       : "");
   if (!Object.hasOwn(p.questHistory, "patrol"))
-    return lumber + "<p>Finish Reed’s patrol to learn equipment work.</p>";
+    return lumber + "<p>Finish Reed’s patrol to learn equipment work.</p>" + arrowCard(p, btn, false, true);
   const spare = needsPractice(p);
   const lesson =
     !practiceUnlocked(p) || Object.hasOwn(p.questHistory, "salvage")
@@ -117,7 +141,7 @@ function bench(p: Player, btn: Button, thumb: Thumb) {
         "fieldAxe",
       )
     : "";
-  const arrows = knowsRecipe(p, "arrow") ? arrowProject(p) : "";
+  const arrows = knowsRecipe(p, "arrow") ? arrowProject(p) : arrowCard(p, btn, false, true);
   const first = !("arrowCraft" in p.questHistory);
   return (
     `<div class="station-recipes">${first ? arrows : ""}${lumber}<h3 class="craft-family">Parts</h3>${parts}${ammo || axe ? '<h3 class="craft-family">Assembly</h3>' : ""}${ammo}${axe}${first ? "" : arrows}</div>` +

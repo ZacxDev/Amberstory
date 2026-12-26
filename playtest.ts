@@ -2,6 +2,10 @@ import {ensureCrossing} from "./regional.ts";
 import {publicStages} from "./public-works.ts";
 import {assignRegional,restoreStaff} from "./regional-staff.ts";
 import {restoreCommerce} from "./commerce.ts";
+import {restoreSocial,socialEvent,tell} from "./social.ts";
+import {actorId,merchantId,residentId} from "./social-identity.ts";
+import {restoreCivilians} from "./civilian-state.ts";
+import {restoreDiplomacy} from "./diplomacy.ts";
 import {restorePublicWorks} from "./public-works.ts";
 import { restoreResin } from "./pine-resin.ts";
 import { leaveCarcass, isCarcass, restoreCarcasses } from "./carcass.ts";
@@ -155,6 +159,12 @@ export const scenarios = {
   "crossing-build":["Bridge the river","Open Build, choose Timber bridge and place it at the southern marker. Deliver supplies and hold to hammer each stage.","plank"],
   "crossing-trade":["Open a stall","Select your stall, manage it and list a lot for sale. Assign a merchant to keep selling when you leave.","produce-stall"],
   "crossing-night":["Keep watch","Protect the stocked stall until dawn. Add light or assist the guard.","lamppost"],
+  "social-meeting":["First impressions","Open Relationships in Diplomacy. Talk with a nearby resident.","npc5"],
+  "social-rumor":["News travels","Ask a witness what happened, then compare the accounts in your journal.","fieldbook"],
+  "social-repair":["Make amends","Visit the person you wronged and offer restitution.","gold"],
+  "social-merchant":["A wary merchant","Compare the merchant’s response to the founder and another member.","handcart"],
+  "social-conflict":["Protect the peace","Inspect a resident and review the consequences of hostility.","kit-woodenSpear"],
+  "social-treaty":["Neighbors","Review agreements and offer a trade accord.","fieldbook"],
   marketday: [
     "Market Day",
     "Open B → Trade. Deliver supplies and choose a reward under Sets.",
@@ -430,6 +440,7 @@ export const scenarios = {
 export type Scenario = keyof typeof scenarios;
 // Keep public links and existing checkpoints stable while grouping the F8 menu.
 export const scenarioGroups = {
+  Relationships:["social-meeting","social-rumor","social-repair","social-merchant","social-conflict","social-treaty"],
   "First steps": [
     "fresh",
     "flint-axe",
@@ -547,6 +558,31 @@ export function preset(scenario: Scenario): Run {
   return run;
 }
 function makePreset(scenario: Scenario): Run {
+  if(scenario.startsWith("social-")){
+    const run=preset(scenario==="social-merchant"?"marketday":"town"),w=run.world,p=w.players[0];
+    run.scenario=scenario;
+    run.paused=true;
+    p.gold=Math.max(35,p.gold);p.food=Math.max(5,p.food);
+    if(scenario==="social-treaty"){const neighbor=w.players[1]; const n=Math.min(20,neighbor.wood); neighbor.wood-=n;neighbor.storage.wood+=n;command(w,p,{op:"gift",i:1});return run;}
+    const shop=scenario==="social-merchant";
+    if(shop){p.x=-80;p.y=78;w.habitats.crossingSeeded=true}
+    else {p.x=0;p.y=65;}
+    const [a,b,c]=p.residents;
+    for(const [i,r] of p.residents.entries()){
+      // Keep both escorts in trading range, clear of the merchant and cart.
+      r.x=shop?p.x-10:p.x-55+53*i;
+      r.y=shop?p.y+(i===0?40:-40):p.y+32;
+      if(shop)r.escort={zone:p.zone,protectedUntil:0};
+    }
+    const actor=actorId(p),target=shop?merchantId(w):residentId(p,a);
+    if(scenario==="social-repair"||shop)socialEvent(w,"harm",actor,target,p,[]);
+    if(scenario==="social-rumor"){
+      const id=socialEvent(w,"harm",residentId(p,c),target,aZone(),[residentId(p,b)]);
+      tell(w,id,residentId(p,b),actor);
+    }
+    function aZone(){return {x:a.x,y:a.y,zone:p.zone}}
+    return run;
+  }
   if(scenario!=="crossing-exits"&&scenario.startsWith("crossing-")){
     const run=preset("marketday"),w=run.world,p=w.players[0];
     run.scenario=scenario;
@@ -2048,6 +2084,8 @@ export function decodeRun(raw: string): Run {
   if (!validCamps(w)) throw Error("Invalid abandoned tent state.");
   if (!validChests(w, validInstance))
     throw Error("Invalid shared chest or duplicate equipment.");
+  for(const p of w.players){restoreCivilians(p);p.activePerson??="";}
+  restoreSocial(w);restoreDiplomacy(w);
   restorePublicWorks(w);
   restoreCommerce(w,validInstance);
   restoreStaff(w,validInstance);
@@ -2107,6 +2145,7 @@ export function exercise(
   const [title, description, picture] = scenarios[scenario];
  if(scenario!=="crossing-exits"&&scenario.startsWith("crossing-"))return guide(description);
  if(scenario.startsWith("fall-") && !p.poisonTicks) return;
+ if(scenario.startsWith("social-"))return guide(description);
  if(scenarioGroups["Time and light"].some(k=>k===scenario))return guide(description);
   function guide(
     tip: string,

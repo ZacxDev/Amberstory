@@ -1,3 +1,4 @@
+import {bindCarcass} from "./thrown.ts";
 import { processingSpeedBonus, processingYieldChance } from "./progression.ts";
 import { working } from "./activity.ts";
 import { hasHuntingKnife, wearHuntingKnife } from "./camp-cooking.ts";
@@ -136,7 +137,7 @@ function parts(species: Species, meat: number, hides = 2, legacy = false) {
   if (species === "buck") portions.push(part("antler", 1));
   return portions;
 }
-export function leaveCarcass(w: World, p: Player, at: Point, species: Species) {
+export function leaveCarcass(w: World, p: Player, at: Point, species: Species, quarry?:import("./thrown.ts").Thrown["quarry"]) {
   const id = w.nextDrop++;
   // Roll once per animal without consuming the gear or harvesting RNG streams.
   const roll = (Math.imul(w.terrain.seed ^ id, 0x9e3779b1) >>> 0) / 4294967296;
@@ -158,6 +159,8 @@ export function leaveCarcass(w: World, p: Player, at: Point, species: Species) {
     portions: parts(species, meat),
   };
   w.drops.push(drop);
+  if(species==="boar")quarry={group:"boar",index:w.boars.indexOf(at as World["boars"][number])};
+  if(quarry)bindCarcass(w,p.zone,quarry,at,p.id,id);
 }
 export function restoreCarcasses(w: World) {
   for (const p of w.players) p.activeCarcass = 0;

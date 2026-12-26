@@ -11,7 +11,7 @@ import {
   listingReason,
   merchantAt,
   nearStall,
-  purchaseReason,
+  purchaseReason,stallTerms,quotePrice,
   stallFor,
   stallSite,
   stallSlots,
@@ -90,9 +90,11 @@ export function commercePanel(w: World, p: Player, id: number) {
     : nearStall(seller, site)
       ? "Owner present"
       : "Unstaffed";
+  const terms=stallTerms(w,site,p);
   const list = store.listings
     .map((l) => {
-      const { stack, price } = l;
+      const {stack}=l;
+      const price=own?l.price:quotePrice(l,terms.adjustment);
       return `<div class="counter-row">${item(stack, suggestedPrice(w, site.zone, stack))}
     <div class="counter-actions">${
       own
@@ -106,7 +108,7 @@ export function commercePanel(w: World, p: Player, id: number) {
         : action(
             "stallBuy:" + id + ":" + l.id + ":" + price,
             "Buy · " + coin(price),
-            closed || purchaseReason(p, l),
+            closed || terms.reason || purchaseReason(p, {...l,price}),
           )
     }
     </div></div>`;
@@ -128,7 +130,8 @@ export function commercePanel(w: World, p: Player, id: number) {
     : "";
   return `<div class="counter" data-scroll="stall-panel">
  <div class="counter-head">${art("produce-stall")}<span><b>${escape(seller.name)} · ${escape(place(site.zone))}</b><small>${hoursText(store)} · ${staff}</small></span>${coin(p.gold)}</div>
- <p class="counter-status" data-closed="${!!closed}">${closed || "Open for trade"}</p>
+ <p class="counter-status" data-closed="${!!closed}">${closed || (!own && terms.reason) || "Open for trade"}</p>
+ ${!own && terms.adjustment ? "<p>"+(terms.adjustment>0?"Merchant is wary · 10% premium":"Merchant trusts you · 10% discount")+" rounded up to whole gold.</p>":""}
  ${own ? `<div class="counter-actions counter-till"><b>Proceeds ${coin(store.gold)}</b>${action("stallCollect:" + id, "Collect", lock || (!store.gold ? "No proceeds" : ""))}</div>` : ""}
  <h3>For sale · ${store.listings.length}/${stallSlots}</h3>
  ${list || "<p>Nothing listed yet.</p>"}

@@ -35,6 +35,14 @@ Run `npm run checkpoints` to record the Traditional route and verify the continu
 
 [The food study](simulation.ts) compares a single worker’s first minute of foraging or farming with the time to dress the meat and roast it from one animal in each size class. The campfire is already lit. The reported hunting rates exclude finding, fighting and transporting game. Treat these as limits on processing capacity. They cannot establish long-term food sustainability.
 
+## Social simulation
+
+The [social study](social-study.ts) opens a disposable copy of the town preset on seed 5174. The five residents stand within speaking distance. The founder stays across the clearing and takes no actions. Advance only the social clock every 400 ticks for 30 game days. Count each incident between those residents once when it occurs, before normal memory limits can remove it. Events displays this full trace. The graph and reputation scores use end-of-month opinions. This measures what proximity allows under the social rules. It does not predict how often residents will meet while doing their jobs.
+
+The Gossip view starts a separate copy. Two residents witness harm while others are away. The study brings a listener into range, passes a report to another resident, checks that a returning rumor and a repeated report do not increase confidence, then introduces the second witness. It switches control to the first witness, saves and reloads, and compares the listener’s opinions of the founder and that witness.
+
+The eight checks appear in Health. One compares the retained social state before and after saving a full month of activity. The daily totals also appear in Simulations. Run `node --import tsx --test atlas-tools/social-study.test.ts` for the focused regression cases. The offline report uses only generated examples. No personal saves, multiplayer rooms or review files enter this study.
+
 ## Running and comparing
 
 - Run `npm run atlas:health` to regenerate a report and inspect the campaign requirements. A confirmed failure exits 1. If there is no failure but campaign goals remain unresolved, it exits 2. A verified campaign with no failed checks exits 0. See `atlas-output/health.json` for individual results.

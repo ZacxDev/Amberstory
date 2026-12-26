@@ -1,3 +1,4 @@
+import {isFern} from "./civilian-state.ts";
 import type { Player, World, Kind } from "./world.ts";
 import type { Skill } from "./progression.ts";
 import { roomFor, addStack, space, type Material } from "./inventory.ts";
@@ -230,7 +231,7 @@ export function migrateQuests(p: Player) {
   if (
     p.questHistory.forage !== undefined &&
     p.questHistory.basketCraft === undefined &&
-    p.residents.some((r) => r.name === "Fern" && r.kit.tool?.id === "basket")
+    p.residents.some((r) => isFern(p,r) && r.kit.tool?.id === "basket")
   )
     p.questHistory.basketGift ??= -1;
   if (existing) return;

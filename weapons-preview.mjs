@@ -53,7 +53,7 @@ try {
     await advance();
   };
   const enter = async () => {
-    await page.locator('header [data-op="inventory"]').waitFor();
+    await page.locator('footer [data-op="inventory"]').waitFor();
     await page.keyboard.press("i");
     await page.locator(".melee-selector").waitFor();
   };

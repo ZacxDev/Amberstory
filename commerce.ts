@@ -1,3 +1,6 @@
+import { agreed, politicalEvent, standing, vendorAdjustment } from "./diplomacy.ts";
+import { actorId, residentId } from "./social-identity.ts";
+import { civilianContact } from "./civilian-state.ts";
 import { dayTicks, hourTicks, timeAt } from "./clock.ts";
 import { isSpecial, validSlots } from "./chests.ts";
 import { catalog, type Condition } from "./equipment.ts";
@@ -68,7 +71,9 @@ export function stallSite(w: World, id: number) {
   return w.publicWorks.sites.find((s) => s.id === id && s.kind === "stall");
 }
 export function travelerAt(w: World) {
-  return timeAt(w.t).night ? undefined : { zone: "Crossroads", x: -145, y: 72 };
+  if (!timeAt(w.t).night) return {
+   zone:"Crossroads", ...civilianContact(w.players[0],"traveler",{x:-145,y:72,name:"Traveling merchant"})
+  };
 }
 function intact(s: PublicSite) {
   return s.built && !s.rubble && s.hp > 0;
@@ -176,6 +181,18 @@ export function listingReason(stack: Stack) {
   if (stack.id === "bow" && !stack.gear) return "Keep Moss’s bow";
   return "";
 }
+// A player-set price is binding. Staff may refuse someone they fear when
+// the owner is absent. AI merchants quote their own price before purchase.
+export function stallTerms(w:World,s:PublicSite,buyer:Player){
+ const seller=w.players[s.owner], worker=merchantAt(w,s);
+ const id=worker?residentId(seller,worker):actorId(seller);
+ const adjustment=vendorAdjustment(w,id,buyer);
+ const denied=adjustment>0 && !seller.bot && !!worker && !nearStall(seller,s);
+ return {id, adjustment:seller.bot?adjustment:0, reason:denied?"Merchant distrusts this buyer · Return when the owner is here":""};
+}
+export function quotePrice(l:Listing,adjustment:number){
+ return Math.max(1,l.price+Math.sign(adjustment)*Math.ceil(l.price*.1));
+}
 export function purchaseReason(p: Player, l: Listing, pay = true) {
   if (pay && p.gold < l.price) return "Not enough gold";
   if (roomFor(p, l.stack.id) < l.stack.amount)
@@ -228,8 +245,9 @@ function sale(
   store: Stall,
   l: Listing,
   buyer: Player,
+  price=l.price,
 ) {
-  if (buyer.gold < l.price || !Number.isSafeInteger(store.gold + l.price))
+  if (buyer.gold < price || !Number.isSafeInteger(store.gold + price))
     return;
   const item = l.stack;
   if (buyer.bot) {
@@ -237,13 +255,14 @@ function sale(
     buyer.storage[item.id] += item.amount;
     syncStorage(buyer);
   } else {
-    if (purchaseReason(buyer, l)) return;
+    if (purchaseReason(buyer, {...l,price})) return;
     receive(buyer, item);
   }
-  buyer.gold -= l.price;
-  store.gold += l.price;
+  buyer.gold -= price;
+  store.gold += price;
   store.listings.splice(store.listings.indexOf(l), 1);
   record(w, s.zone, item.id, item.amount);
+  politicalEvent(w,buyer,w.players[s.owner],"trade",stallTerms(w,s,buyer).id,s);
   return true;
 }
 function receive(p: Player, s: Stack) {
@@ -279,11 +298,14 @@ export function commerceCommand(w: World, p: Player, c: Command): boolean {
     const closed = closedReason(w, site);
     if (closed) return say(closed);
     const l = store?.listings.find((l) => l.id === x);
-    if (!l || l.price !== y)
+    const terms=stallTerms(w,site,p);
+    if(terms.reason)return say(terms.reason);
+    if (!l || quotePrice(l,terms.adjustment) !== y)
       return say("Listing changed · Check the price again");
-    const reason = purchaseReason(p, l);
+    const quote={...l,price:y};
+    const reason = purchaseReason(p, quote);
     if (reason) return say(reason);
-    return sale(w, site, store, l, p)
+    return sale(w, site, store, l, p, y)
       ? say("Purchased · " + y + " gold")
       : say("Owner must collect proceeds first");
   }
@@ -364,6 +386,10 @@ function botOrder(w: World, p: Player) {
         closedReason(w, site)
       )
         return [];
+      const terms=stallTerms(w,site,p);
+      const politics=standing(w,p.id,site.owner);
+      if(terms.reason || politics.grievances>=20 || vendorAdjustment(w,actorId(p),w.players[site.owner])>0)return [];
+      const premium=agreed(w,p.id,site.owner,"trade")?.25:0;
       const store = stallFor(w, site.id)!;
       return store.listings.flatMap((l) => {
         const id = l.stack.id;
@@ -374,7 +400,7 @@ function botOrder(w: World, p: Player) {
         )
           return [];
         const fair = suggestedPrice(w, site.zone, l.stack);
-        if (l.price > Math.ceil(fair * 1.25)) return [];
+        if (l.price > Math.ceil(fair * (1.25+premium))) return [];
         return [{ site, store, l, ratio: l.price / fair }];
       });
     })

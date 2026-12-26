@@ -55,7 +55,7 @@ async function visit(mode) {
       mode,
   );
   if (mode === "shelf") {
-    await page.locator('header [data-op="inventory"]').click();
+    await page.locator('footer [data-op="inventory"]').click();
     await click("townPage:storage");
     await click("townPage:roster");
   } else await click("town");

@@ -8,6 +8,7 @@ import { names, dist, type Player, type Point, type World } from "./world.ts";
 
 type Species = "rabbit" | "deer";
 const health = { rabbit: 12, deer: 24 };
+export const preyHealth=(kind:Species)=>health[kind];
 export type Prey = Point & Hunted & {
   zone: string;
   kind: Species;

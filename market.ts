@@ -1,3 +1,7 @@
+import {actorId,merchantId} from "./social-identity.ts";
+import {socialEvent} from "./social.ts";
+import {vendorAdjustment} from "./diplomacy.ts";
+import {travelerAt} from "./commerce.ts";
 import { dayTicks } from "./clock.ts";
 import { roomFor, available, materialName } from "./inventory.ts";
 import { bonuses } from "./gear.ts";
@@ -53,6 +57,19 @@ export function validFreight(p: Player) {
 }
 export const priceFor = (p: Player, k: Staple) =>
   Math.round(lots[k].buy * (1 - bonuses(p).trade / 100));
+export function supplierTerms(w:World,p:Player){
+ const trader=travelerAt(w);
+ if(!trader)return {adjustment:0,reason:""};
+ if(trader.hp<=0)return {adjustment:0,reason:"Merchant unavailable · Aid them or return for standing orders after dusk"};
+ return {adjustment:vendorAdjustment(w,merchantId(w),p),reason:""};
+}
+export function supplierPrice(w:World,p:Player,k:Staple){
+ return Math.max(lots[k].sell+1,priceFor(p,k)+supplierTerms(w,p).adjustment);
+}
+function supplierDeal(w:World,p:Player){
+ const trader=travelerAt(w);
+ if(trader)socialEvent(w,"trade",actorId(p),merchantId(w),trader);
+}
 export const canUseFreight = (p: Player) =>
   p.cart.built && !p.cart.cargo && (p.cart.hitched || nearCart(p));
 export function freightAmount(p: Player, k: Staple, load: boolean) {
@@ -128,9 +145,11 @@ export function marketCommand(w: World, p: Player, op: string, key: string) {
     );
   }
   if (p.zone !== "Crossroads") return note(w, p, "Visit King’s Crossing");
+  const blocked=supplierTerms(w,p).reason;
+  if(blocked)return note(w,p,blocked);
   const supplier=w.commerce.supplier=supplierAt(w);
   const lot = lots[k],
-    price = priceFor(p, k);
+    price = supplierPrice(w,p,k);
   if (op === "fieldSell") {
     if (p[k] < lot.amount)
       return note(w, p, "Bring a full trade bundle in your pack");
@@ -139,6 +158,7 @@ export function marketCommand(w: World, p: Player, op: string, key: string) {
     supplier.lots[k]++;
     p[k] -= lot.amount;
     p.gold += lot.sell;
+    supplierDeal(w,p);
     return note(
       w,
       p,
@@ -165,6 +185,7 @@ export function marketCommand(w: World, p: Player, op: string, key: string) {
   supplier.lots[k]--;
   supplier.gold+=price;
   p.gold -= price;
+  supplierDeal(w,p);
   note(
     w,
     p,

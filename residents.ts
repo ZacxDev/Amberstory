@@ -1,3 +1,6 @@
+import {civilianDuty} from "./civilian.ts";
+import { returningContact } from "./civilian-state.ts";
+import { contactId } from "./social-identity.ts";
 import {arrowKeys} from "./workshop-parts.ts";
 import {tickRegionalStaff} from "./regional-staff.ts";
 import { inheritParts } from "./axe-model.ts";
@@ -110,6 +113,7 @@ export type Job = keyof typeof workerJobs;
 type Gather = "wood" | "stone" | "food" | "fiber";
 export type Resident = Point &
   ReturnType<typeof kitState> & {
+    personId?: string;
     controlled?: boolean;
     assignment?: import("./regional-staff.ts").Assignment;
     fallen?: boolean;
@@ -431,6 +435,7 @@ const surnames = [
 ];
 export function nextSettler(p: Player) {
   const taken = new Set(p.residents.map((r) => r.name));
+  for (const lost of p.civilian?.lost ?? []) taken.add(lost.name);
   for (let index = 0; ; index++) {
     const first = names[index % names.length];
     if (index === 1 && p.tutorial.guardId >= 0) continue;
@@ -498,7 +503,13 @@ export function rescueMoss(p: Player) {
   const r = createResident(p, "", "archer");
   p.workers++;
   p.tutorial.mossId = r.id;
-  r.name = "Moss";
+  const contact=p.civilian?.contacts.moss;
+  r.personId=contactId(p,"moss");
+  r.name = contact?.name ?? "Moss";
+  if (contact) {
+    r.hp=contact.hp;
+    delete p.civilian.contacts.moss;
+  }
   r.sprite = "npc8";
   r.preferred = "archer";
   r.quiver = 20;
@@ -865,6 +876,13 @@ export function loseResident(p: Player, r: Resident, t: number) {
     inheritParts(p, r.body);
   }
   p.residents.splice(i, 1);
+  if (p.civilian?.fern===r.id)delete p.civilian.fern;
+  if (r.personId) {
+    const key=r.personId.split(":")[2];
+    const base=specialists.find(n=>n.kind===key) ?? (key==="settler"?gate:key==="reed"?{x:-170,y:-80}:undefined);
+    if (base && (key!=="settler" || !p.civilian.contacts.settler))
+      returningContact(p,r,key,base);
+  }
   if (r.specialty) {
     p.specialists = p.specialists.filter((k) => k !== r.specialty);
     p.recruits = p.recruits.filter((k) => k !== r.specialty);
@@ -1578,6 +1596,7 @@ export function tickResidents(w: World, p: Player, online = true) {
   for (const r of crew) {
     r.moving = false;
     if (r.fallen) continue;
+    if(civilianDuty(w,p,r))continue;
     if(r.assignment){tickRegionalStaff(w,p,r);continue;}
     if (r.rescue && r.hp && rescueDuty(w, p, r)) {
       r.rescueBusy = true;
@@ -1785,6 +1804,7 @@ export function tickResidents(w: World, p: Player, online = true) {
     }
     if (r.job === "guard" || r.job === "archer") continue;
     if (r.job === "idle") {
+      if(r===p.founder && !r.priorities?.length){r.status="Waiting";continue;}
       rest(p, r, false);
       if (r.priorities) r.status = "Waiting for work";
       continue;

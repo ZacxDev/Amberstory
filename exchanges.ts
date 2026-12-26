@@ -1,3 +1,4 @@
+import {isFern} from "./civilian-state.ts";
 import { restingPlaces, hammerHandoff } from "./residents.ts";
 import { transfer } from "./chests.ts";
 import { atStation } from "./craft-site.ts";
@@ -65,7 +66,7 @@ export function exchange(w: World, p: Player, c: Command) {
     }
     if (s.id === "basket" && issueBasket(p, r!)) {
       subtract(p, i, 1);
-      if (r!.name === "Fern") completeQuest(w, p, "basketGift");
+      if (isFern(p,r!)) completeQuest(w, p, "basketGift");
       note(w, p, r!.name + " equipped the basket · +1 food per trip");
       return true;
     }

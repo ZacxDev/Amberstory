@@ -1,0 +1,133 @@
+.social-tabs a,
+.social-roster a,
+.social-days a {
+  color: var(--link);
+  text-decoration: none;
+  text-align: center;
+}
+.social-tabs [aria-current],
+.social-roster [aria-current],
+.social-days [aria-current] {
+  background: var(--selected);
+  color: #fff6dd;
+  border-color: var(--selected-stroke);
+}
+.social-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.social-direction {
+  padding: 14px 0;
+  border-top: 1px solid var(--rule);
+}
+.social-direction .badge {
+  margin-inline-start: 10px;
+}
+.social-network {
+  max-width: 410px;
+  margin: 0 auto;
+  font: bold 15px system-ui;
+}
+.social-network a rect {
+  fill: var(--badge);
+  stroke: var(--node-stroke);
+}
+.social-network a text {
+  fill: var(--link);
+}
+.social-network a:hover rect,
+.social-network a:focus-visible rect {
+  stroke: var(--focus);
+  stroke-width: 3;
+}
+.social-network .focus rect {
+  fill: var(--selected);
+  stroke: var(--selected-stroke);
+  stroke-width: 2;
+}
+.social-network .focus text {
+  fill: #fff6dd;
+}
+.social-days {
+  display: grid;
+  grid-template-columns: repeat(15, 1fr);
+  gap: 6px;
+}
+.social-days a {
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  align-items: center;
+  gap: 3px;
+  padding: 5px;
+  height: 68px;
+  border: 1px solid var(--control);
+  border-radius: 7px;
+  font-size: 13px;
+}
+.social-days span {
+  width: 66%;
+  background: currentColor;
+  border-radius: 3px;
+}
+.social-days a:hover {
+  outline: 2px solid var(--focus);
+}
+.social-chain {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.social-chain li {
+  border-top: 3px solid var(--incoming);
+  background: var(--glow);
+  padding: 14px;
+  border-radius: 5px;
+  counter-increment: step;
+}
+.social-chain strong::before {
+  content: counter(step) ". ";
+}
+.social-chain dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px;
+  margin-bottom: 0;
+}
+.social-chain dd {
+  margin: 0;
+  font-weight: bold;
+  text-align: right;
+}
+@media (max-width: 920px) {
+  .social-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .social-chain {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .social-days {
+    grid-template-columns: repeat(10, 1fr);
+  }
+}
+@media (max-width: 580px) {
+  .social-chain {
+    grid-template-columns: 1fr;
+  }
+  .social-days {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .social-roster,
+  .social-tabs {
+    gap: 6px;
+  }
+  .social-roster a,
+  .social-tabs a {
+    font-size: 13px;
+    padding: 7px;
+  }
+}

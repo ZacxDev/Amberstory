@@ -152,7 +152,7 @@ try {
   await page.locator("dialog").evaluate((d) => (d.scrollTop = 0));
   await shot("roster");
   await click("close");
-  await page.locator('header [data-op="inventory"]').click();
+  await page.locator('footer [data-op="inventory"]').click();
   await click("chest");
   await page.locator('.cell[data-cell="0"]').click();
   const after = await state();

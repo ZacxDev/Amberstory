@@ -31,6 +31,20 @@ test("game graph is reproducible, grounded, and complete over audited registries
   const linked = (a: string, b: string, k: string) =>
     graph.edges.some((e) => e.from === a && e.to === b && e.kind === k);
   assert.ok(linked("preset:fresh", "quest:gather_axe", "starts at"));
+  for (const preset of [
+    "social-meeting",
+    "social-rumor",
+    "social-repair",
+    "social-merchant",
+    "social-conflict",
+    "social-treaty",
+  ])
+    assert.ok(
+      linked("system:social", "preset:" + preset, "has scenario"),
+      preset,
+    );
+  for (const rule of ["opinion", "reputation"])
+    assert.ok(linked("system:social", "rule:" + rule, "scales via"), rule);
   assert.ok(linked("material:flake", "recipe:hand:axeHead", "consumed by"));
   assert.ok(linked("recipe:hand:axeHead", "material:axeHead", "produces"));
   assert.ok(linked("quest:forage", "job:wood", "enables in a preset"));

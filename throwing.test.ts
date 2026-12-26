@@ -37,7 +37,7 @@ test("switching chooses the occupied ranged slot before a throwable spear", () =
   assert.equal(p.arrow, 1);
   assert.equal(p.skills.archery, 1);
   assert.equal(p.skills.throwing, 0);
-  assert.equal(w.throws.length, 0);
+  assert.deepEqual(w.throws.map(d=>d.kind), ["arrow"]);
 });
 test("a missed forged spear retains its exact gear and wear through recovery and save", () => {
   const run = preset("smelting"),

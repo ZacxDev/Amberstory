@@ -48,7 +48,7 @@ try {
   );
   await page.locator("#playtest-bar").waitFor();
   await advance(1);
-  await page.locator("header [data-op=inventory]").click();
+  await page.locator("footer [data-op=inventory]").click();
   await op("bagView:weaver").click();
   await op("craftBasket").click();
   const job = (s) =>

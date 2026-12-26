@@ -168,7 +168,7 @@ function putDown(p: Player, r: Resident) {
   r.controlled = false;
   r.fallen = p.dead;
   r.wounded = p.dead && p.zone === p.name && !r.companion;
-  if (p.zone !== p.name || r.companion)
+  if (p.zone !== p.name || r.companion || r.assignment)
     r.escort = { zone: p.zone, protectedUntil: 0 };
   else delete r.escort;
   r.status = p.dead ? "Fallen" : "Idle";
@@ -177,7 +177,8 @@ function takeOver(p: Player, r: Resident) {
   const body = r.body;
   p.controlledCharacterId = r.id === founderId ? undefined : r.id;
   r.controlled = true;
-  delete r.assignment;
+  if(r.id===founderId)delete r.companion;
+  if(r.assignment)r.assignment.arrived=false;
   p.zone = r.escort?.zone ?? p.name;
   p.bag = [...(r.personal ?? []), ...(body?.reserve ?? [])];
   while (p.bag.length > (body?.length ?? 0) && !p.bag.at(-1)) p.bag.pop();
@@ -284,7 +285,7 @@ function takeOver(p: Player, r: Resident) {
       delete r.kit[k];
     }
   }
-  if (!r.companion) delete r.escort;
+  if (!r.companion && !r.assignment) delete r.escort;
   delete r.body;
 }
 function transfer(w: World, p: Player, target: Resident) {

@@ -39,7 +39,7 @@ export async function generate() {
     const evidence = claimView(graph.nodes);
     const basis = foundation(evidence);
     const report = health(graph, run);
-    report.checks.push(...basis.checks);
+    report.checks.push(...basis.checks, ...measurements.social.checks);
     const data = {
       schemaVersion: 1,
       name: "Amberstory",

@@ -26,7 +26,7 @@ import {
   throwingLevel,
 } from "./throw-choice.ts";
 import { onLand } from "./terrain.ts";
-import type { Thrown } from "./thrown.ts";
+import {looseArrow,type Thrown} from "./thrown.ts";
 export { recoverThrow, validThrows, type Thrown } from "./thrown.ts";
 
 function archer(p: Player) {
@@ -261,11 +261,9 @@ export function rangedHit(w: World, p: Player, m: Target) {
       weaponDamage(p, "bow", stats.damage) + (p.field.crafted.longbow ? 3 : 0);
     const bow = issuedWeapon(p, "bow");
     if (bow) bow.hp--;
-    if (!stats.recover || randomLoot(p) * 100 >= stats.recover) {
-      const r = archer(p);
-      if (r?.quiver) r.quiver--;
-      else p.arrow--;
-    }
+    const r = archer(p);
+    if(r?.quiver)r.quiver--;else p.arrow--;
+    looseArrow(w,p,p,to,hit?m:undefined,!!stats.recover && randomLoot(p)*100<stats.recover);
     const privateShot = p.rescue.enemies.some(enemy => enemy === m);
     emit(w, { type: "arrow", zone: p.zone, x: p.x, y: p.y, to,
       ...(privateShot ? { owner: p.id } : {}) });

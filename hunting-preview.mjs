@@ -51,10 +51,7 @@ try {
     const x = 620 + (spear ? 180 : 190),
       y = 730 * 0.51 - (spear ? 10 : 24);
     await page.mouse.move(x, y);
-    await page
-      .locator("#places .door")
-      .filter({ hasText: spear ? /Rabbit · \d+% hit/ : /Buck · \d+% hit/ })
-      .waitFor();
+    assert.equal(await page.locator("#places .door:visible").filter({hasText:/Rabbit|Buck/}).count(),0);
     await page.screenshot({ path: "/tmp/amber-" + name + ".png" });
     await page.mouse.click(x, y);
     const w = await advance(2),
@@ -65,6 +62,9 @@ try {
       assert.equal(w.drops.find((d) => d.carcass)?.species, "rabbit");
     } else {
       assert.equal(p.skills.archery, 1);
+      assert.equal(w.throws[0].kind,"arrow");
+      await page.locator("#places .enemy-health").filter({hasText:"Buck"}).waitFor();
+      assert.equal(await page.locator("#places .hunt:visible").filter({hasText:"!"}).count(),0);
       assert.ok(w.prey.some((a) => a.buck && a.hp < 24 && a.fleeUntil > w.t));
     }
   }
@@ -80,7 +80,7 @@ try {
   );
   assert.deepEqual(errors, []);
   console.log(
-    "Weapon toggle, rabbit and buck accuracy labels, hunting, escape and save isolation passed",
+    "Weapon toggle, combat-only animal labels, hunting, escape and save isolation passed",
   );
 } finally {
   await browser.close();

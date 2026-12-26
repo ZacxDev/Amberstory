@@ -63,6 +63,9 @@ export function loadPartChoices(scope: string) {
 let picked: Slot | undefined;
 let step: ComponentKey | undefined;
 
+export function selectAssemblyCord(tool:Tool,cord:Cord) {
+  choices.set(tool,cord);
+}
 export function assemblyCord(p: Player, tool: Tool): Cord {
   if (p.craft?.id === "plantCord" || p.craft?.id === "sinewCord")
     return p.craft.id;

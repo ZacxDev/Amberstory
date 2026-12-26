@@ -6,6 +6,7 @@ import type { Player, World } from "./world.ts";
 type Game = Quarry | "boar" | "deer" | "rabbit";
 type Hunter = { seat: number; member: number };
 export type Hunted = {
+  visibleUntil?:Record<number,number>;
   hp: number;
   hunt?: { minimum: number; hunters: Hunter[] };
 };
@@ -89,6 +90,8 @@ export function damageGame(
   const damage = Math.min(amount, target.hp);
   const hunt = (target.hunt ??= { minimum: target.hp, hunters: [] });
   target.hp -= damage;
+  if(!assisted&&target.hp)(target.visibleUntil??={})[p.id]=w.t+160;
+  if(!target.hp)delete target.visibleUntil;
   // Only new wounds count. Healing and hitting the same HP again cannot
   // create an unlimited source of hit XP.
   if (target.hp < hunt.minimum) {

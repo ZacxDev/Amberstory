@@ -8,7 +8,9 @@ test("Distance controls stride, including duplicate renders, pauses and zone cha
   const walk = (x: number, t: number) =>
     track.sample("m0", "wolf", { x, y: 0 }, t, 50, true);
   assert.equal(walk(100, 1).moving, false);
-  assert.equal(walk(108.5, 2).phase, 0.25);
+  const phase = walk(108.5,2).phase;
+  assert.ok(Math.abs(phase - 8.5/(50*.28*1.16)) < .0001);
+  assert.equal(walk(108.5,2).phase,phase);
   assert.equal(walk(108.5, 2).left, false);
   assert.equal(walk(108.5, 3).phase, 0);
   assert.equal(walk(104, 4).left, true);
