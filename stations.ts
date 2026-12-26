@@ -1,3 +1,4 @@
+import { met, practiceNeed } from "./unlock-rules.ts";
 import {isHaftWeapon} from "./weapons.ts";
 import {
   dist,
@@ -81,17 +82,7 @@ export function stationSite(p: Player) {
   return selected ?? near.sort((a, b) => dist(a, p) - dist(b, p))[0];
 }
 
-export function practiceUnlocked(p: Player) {
-  const q = p.questHistory;
-  return (
-    "patrol" in q &&
-    (!p.campaign ||
-      "firstGear" in q ||
-      "rescue" in q ||
-      "practice" in q ||
-      "repair" in q)
-  );
-}
+export const practiceUnlocked = (p: Player) => met(p, practiceNeed);
 export function needsPractice(p: Player) {
   return (
     !Object.hasOwn(p.questHistory, "practice") &&

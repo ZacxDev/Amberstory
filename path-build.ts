@@ -1,3 +1,4 @@
+import { cobbleGate, met } from "./unlock-rules.ts";
 import {
   defaultPaths,
   pathsFor,
@@ -25,7 +26,7 @@ import {
 
 export type Brush = "dirt" | "cobble" | "erase";
 export const cobbleUnlocked = (p: Player) =>
-  p.buildings.some((b) => b.kind === "bench");
+  met(p, cobbleGate.need);
 const price = surfaces.cobble.stone;
 const legalId = (id: number) =>
   Number.isSafeInteger(id) && id >= 0 && id < 128 * 96;

@@ -1,3 +1,4 @@
+import { contactRules, met } from "./unlock-rules.ts";
 import { civilianContact } from "./civilian-state.ts";
 import { contactId } from "./social-identity.ts";
 import { startEscort } from "./escort.ts";
@@ -119,25 +120,9 @@ export function metContact(p: Player, key: string) {
 
 // A known contact stays visible if the town temporarily loses a requirement.
 export function canMeet(p: Player, key: string) {
-  if (key === "reed")
-    return (
-      guardVacancy(p) && ("forage" in p.questHistory || metContact(p, key))
-    );
-  if (metContact(p, key) || p.civilian?.contacts[key]?.hp===0) return true;
-  switch (key) {
-    case "flint":
-      return true;
-    case "farm":
-      return p.tutorial.legacy || "patrol" in p.questHistory;
-    case "forge":
-      return p.specialists.includes("farm") || p.recruits.includes("farm");
-    case "market":
-      return p.residents.length >= 3;
-    case "tower":
-      return p.wallHP > 0 || p.buildings.some((b) => b.kind === "tower");
-    default:
-      return false;
-  }
+  const ready = Object.hasOwn(contactRules, key) && met(p, contactRules[key].meet);
+  if (key === "reed") return guardVacancy(p) && (ready || metContact(p, key));
+  return ready || metContact(p, key) || p.civilian?.contacts[key]?.hp === 0;
 }
 
 function requirement(
@@ -209,8 +194,7 @@ export function pendingInvitations(p: Player, t: number) {
 }
 
 function foodGift(p: Player, key: string) {
-  if (key === "reed") return 10;
-  return key !== "settler" ? 6 : p.workers ? 10 : 3;
+  return contactRules[key]?.food ?? (p.workers ? 10 : 3);
 }
 
 // The same checklist drives the invitation card and the simulation. Presence

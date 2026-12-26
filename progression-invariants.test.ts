@@ -5,7 +5,9 @@ import { forgeItems, rarities, rollGear, salvageValue } from "./gear.ts";
 import { industryRecipes, recipeReason, retireBenchForging } from "./industry.ts";
 import { lots } from "./market.ts";
 import { decodeRun, encodeRun, preset } from "./playtest.ts";
-import { blockedRecipes, gained, metalFaults, progressionRules, smeltingFaults, without } from "./progression-rules.ts";
+import { blockedRecipes, closure, gained, metalFaults, progressionRules, smeltingFaults, without } from "./progression-rules.ts";
+import { questIds } from "./quest-rewards.ts";
+import { contactRules, questRules } from "./unlock-rules.ts";
 import { resources } from "./resource-calendar.ts";
 import { smithRecipes } from "./smith-patterns.ts";
 import { handYield } from "./tools.ts";
@@ -18,6 +20,32 @@ test("every recipe and workshop tier can be reached from bare hands", () => {
   const stuck = without((r) => r.makes === "t:pickaxe").blocked;
   for (const id of ["mine:copperOre", "bronze", "ironPoint", "build:haft:3"])
     assert.ok(stuck.includes(id), id);
+});
+
+test("quests and people count: a lock that nothing opens is noticed", () => {
+  const { facts, blocked } = closure(progressionRules());
+  assert.deepEqual(blocked, []);
+  for (const id of questIds) assert.ok(facts.has("q:" + id), id);
+  // Controls. Without Reed's patrol there are no workshops, and without Ember no iron.
+  const never = { any: [] };
+  const stuck = () => closure(progressionRules()).blocked;
+  const patrol = questRules.patrol, ember = contactRules.forge;
+  try {
+    questRules.patrol = { ...patrol, needs: [never] };
+    const without = stuck();
+    for (const id of ["build:haft:1", "bronzeAxe", "copper", "arrow", "ironBar", "quest:rescue:"]) assert.ok(without.includes(id), id);
+    for (const id of ["build:tent:1", "basket", "assemble:axe:plantCord"]) assert.ok(!without.includes(id), id);
+  } finally {
+    questRules.patrol = patrol;
+  }
+  try {
+    contactRules.forge = { ...ember, meet: never };
+    const without = stuck();
+    for (const id of ["ironBar", "ironPoint", "build:jeweler:1", "quest:blade:"]) assert.ok(without.includes(id), id);
+    for (const id of ["bronzeAxe", "ironBloom", "arrow"]) assert.ok(!without.includes(id), id);
+  } finally {
+    contactRules.forge = ember;
+  }
 });
 
 test("metal follows smelting: furnace before copper, tin before bronze, bronze and charcoal before iron", () => {

@@ -1,6 +1,9 @@
 import {recipeBrowser,catalogLink,catalogShell} from "./recipe-browser";
 import {stationFor,type Entry} from "./recipe-book";
-import {catalogGoal,nextCraft} from "./catalog-guide";
+import {catalogId,guideGoal} from "./catalog-guide";
+import {pathGuide,recipeBook,targetName} from "./unlock-path";
+import {beyondReach,goalTracker,nextAction,pathSteps,toggleSteps} from "./goal-tracker";
+import {destination} from "./field-book";
 import {nearestRecovery} from "./thrown";
 import {kitLife,kitName} from "./armory";
 import "./field-hud.css";
@@ -80,7 +83,6 @@ import {
   arrowBench,
   recipeTarget,
   guideButton,
-  recipeGoal,
   type RecipeTarget,
 } from "./craft-guide";
 import { explored, paintFog, visibleRegions } from "./fog";
@@ -545,17 +547,29 @@ function tracked() {
   const list = activeQuests();
   return list.find((a) => a.key === pin) ?? list[0];
 }
-let collecting: (RecipeTarget & { arrowsBeforePickup?: number; catalogEntry?: Entry }) | undefined;
-function beginGuide(target: RecipeTarget) {
+let collecting: (RecipeTarget & { arrowsBeforePickup?: number; path?: string; made?: number; done?: boolean }) | undefined;
+function beginGuide(target: NonNullable<typeof collecting>) {
   collecting = target;
   show();
   paint();
   craftingGuide.open = true;
   craftingGuide.scrollTop = 0;
 }
+// Any goal at all, worked out from what is still in the way.
+function beginPath(id:string){
+  const name=targetName(id);
+  if(name)beginGuide({path:id,name,cost:{},action:"path",made:goalCount(id)});
+}
+const pathCord=(id:string)=>{const r=recipeBook().byId.get(id);return r&&recipeCord(r)};
+function goalCount(id:string){
+  const r=recipeBook().byId.get(id);
+  if(r?.family==="plan")return p.buildings.filter(b=>b.kind===r.key).length;
+  if(r&&isMaterial(r.output))return p[r.output]+p.storage[r.output];
+}
 function currentGoal(): Goal {
-  if(collecting?.catalogEntry)return catalogGoal(p,w,collecting.catalogEntry,recipeCord(collecting.catalogEntry));
-  return collecting ? recipeGoal(p, collecting, w) : questGoal();
+  if(collecting?.done)return questGoal();
+  if(collecting?.path)return pathGuide(w,p,collecting.path,pathCord(collecting.path)).goal;
+  return collecting ? guideGoal(p, collecting, w) : questGoal();
 }
 function questGoal(): Goal {
   const selected = pin ? tracked() : undefined;
@@ -1397,12 +1411,9 @@ function pipObjective() {
     : "Follow the southeast path from the Maplewilds to King’s Crossing.";
 }
 function recipeTracker(q: Goal, target: RecipeTarget) {
-  if(collecting?.catalogEntry){
-    const r=collecting.catalogEntry;
-    const step=nextCraft(p,r,recipeCord(r)).step;
-    return `<div class="gathering-guide"><strong>${r.name}</strong>
-      <small>${q.tip}</small>${btn("catalogStep","Open "+step.name)}${btn("catalog","Recipe catalog")}</div>`;
-  }
+  if(collecting?.done)return `<div class="gathering-guide goal-tracker"><strong>${collecting.name}</strong><small>Goal reached.</small>${btn("stopGuide","Close the guide","Close")}</div>`;
+  if(collecting?.path)return goalTracker(w,p,collecting.path,btn,pathCord(collecting.path));
+  const id=catalogId(target),far=!!id&&!target.action.startsWith("craftTool:")&&beyondReach(w,p,id);
   if (target.action === "craftArrows") {
     const button = q.action === "build" ? "Open Build"
       : q.action === "map" ? "Maplewilds map"
@@ -1412,8 +1423,9 @@ function recipeTracker(q: Goal, target: RecipeTarget) {
       : q.hint === "inventory" ? "Open Character" : "Visit bench";
     const cost = q.plan ? price(q.plan) : q.action === "guideRecipe" ? target.cost : undefined;
     return `<div class="gathering-guide"><strong>${q.title}</strong>
-      ${cost ? requirements(p, cost) : ""}<small>${q.tip}</small>${btn("viewRecipe", button)}</div>`;
+      ${far?pathSteps(w,p,id,btn):""}${cost ? requirements(p, cost) : ""}<small>${q.tip}</small>${btn("viewRecipe", button)}</div>`;
   }
+  if(far)return goalTracker(w,p,id,btn);
   return `<div class="gathering-guide">
     <strong>${q.title}</strong>
     ${requirements(p, target.cost)}
@@ -2318,6 +2330,11 @@ function paint(impacts: Impact[] = drain(w), initial = false) {
     pin = "";
     localStorage.removeItem(notesKey + ".quest");
   }
+  if(collecting?.path&&!collecting.done){
+    const {next}=pathGuide(w,p,collecting.path);
+    const count=goalCount(collecting.path);
+    if(!next||(count!==undefined&&count>(collecting.made??count)))collecting.done=true;
+  }
   if (collecting?.action === "craftArrows") {
     // A rejected transfer (for example a full pack) must keep the guide open.
     if (awaitingPickup(p, "arrow")) collecting.arrowsBeforePickup = p.arrow;
@@ -2914,14 +2931,36 @@ function highlightRecipe(selector:string){
   card.classList.add("book-target");
   card.scrollIntoView({block:"center"});
 }
+function openStep(){
+  const id=collecting&&(collecting.path??catalogId(collecting));
+  if(!id)return;
+  const {next,goal}=pathGuide(w,p,id,pathCord(id));
+  if(next?.entry)return openCatalogRecipe(next.entry);
+  const [op]=nextAction(next,goal);
+  if(op.startsWith("visit:")){
+    const kind=op.slice(6),site=p.buildings.filter(b=>b.kind===kind).sort((a,b)=>b.level-a.level)[0];
+    if(site&&p.zone===p.name){show();send("go",kind,-1,site.x,site.y);return;}
+    atlas.selected="town";atlas.zoom=1;return show("map");
+  }
+  const place=goal.action||(goal.hint?"map":"questlog");
+  if(place==="map"||place==="home"){
+    atlas.selected=place==="home"?"town":next?.zone??destination(goal);
+    atlas.zoom=1;
+    return show("map");
+  }
+  if(place.startsWith("townPage:")){
+    show("town");
+    townPage=place.slice(9) as TownPage;
+    return refreshPanel();
+  }
+  show(["town","inventory","build","nature"].includes(place)?place:"questlog");
+}
 function openCatalogRecipe(r:Entry,track=false){
   const key=r.key;
   pendingRecipe=undefined;
   if(track){
     if(key==="arrow")return beginGuide(recipeTarget("arrow",p)!);
-    const focus={catalogEntry:r,name:r.name,cost:{},action:"catalogStep"};
-    beginGuide(focus);
-    return;
+    return beginPath(r.id);
   }
   function build(kind:string){
     if(p.zone!==p.name){atlas.selected="town";atlas.zoom=1;show("map");return;}
@@ -3017,10 +3056,9 @@ document.onclick = (e) => {
   if(commerceAction(data,send)){refreshPanel();return;}
   const [op, k, i] = data.split(":");
   if(op==="catalog"){show("catalog");return;}
-  if(op==="catalogStep"&&collecting?.catalogEntry){
-    const r=collecting.catalogEntry;
-    openCatalogRecipe(nextCraft(p,r,recipeCord(r)).step);return;
-  }
+  if(op==="path"){beginPath(k);return;}
+  if(op==="pathSteps"){toggleSteps();paint();return;}
+  if((op==="openStep"||op==="visit")&&collecting){openStep();return;}
   if(op==="socialTab"){
     if(k==="diplomacy"){show("diplomacy");return;}
     socialPage.mode=k==="journal"?"journal":"people";socialPage.confirm=undefined;

@@ -6,28 +6,30 @@ import { campRecipes } from "./camp-cooking.ts";
 import { stages } from "./construction.ts";
 import { toolSlots } from "./equipment.ts";
 import { craftedGear, forgeItems, forgeRecipes, rarities, rollGear, salvageValue } from "./gear.ts";
-import { industryRecipes } from "./industry.ts";
+import { industryRecipes, manualOnly } from "./industry.ts";
 import { isMaterial } from "./inventory.ts";
 import { smithRecipes } from "./smith-patterns.ts";
 import { requiredTool } from "./tools.ts";
+import { buildQuests, questIds } from "./quest-rewards.ts";
+import { catalogGates, contactRules, kitGates, planGates, questRules, tierGates, type Gate, type Need } from "./unlock-rules.ts";
 import { isWorks, works, type WorksKind } from "./works.ts";
 import { plans, type Kind, type Player } from "./world.ts";
 
 // Facts are "m:" materials, "t:" working tools and "s:" stations at a tier.
-// Quest gates count as granted and quantities are ignored. The quantity walk
-// covers those along the main route.
-export type Rule = { id: string; needs: string[]; makes: string };
+// Gates add "q:" finished quests, "p:" people in town and "w:" people at work.
+// Quantities are ignored. The quantity walk covers those along the main route.
+export type Rule = { id: string; needs: string[]; makes: string; gates?: Need[] };
 export type Amounts = Record<string, number | undefined>;
 const inputs = (cost: object) =>
   Object.entries(cost).filter(([, n]) => n).map(([k]) => "m:" + k);
 // Read the tables on every call, so a changed recipe is never missed.
 export function progressionRules() {
   const rules: Rule[] = [];
-  const rule = (id: string, needs: string[], makes: string) =>
-    rules.push({ id, needs, makes });
+  const rule = (id: string, needs: string[], makes: string, gates: readonly Gate[] = []) =>
+    rules.push({ id, needs, makes, ...(gates.length && { gates: gates.map((g) => g.need) }) });
   for (const [k, r] of Object.entries(industryRecipes))
     rule(k, [...inputs(r.cost), `s:${r.kind}:${r.level}`],
-      (isMaterial(r.id) ? "m:" : "t:") + r.id);
+      (isMaterial(r.id) ? "m:" : "t:") + r.id, catalogGates(k, r.kind, manualOnly(k)));
   for (const [k, r] of Object.entries(componentRecipes))
     rule("hand:" + k, inputs(r.cost), "m:" + k);
   for (const [k, r] of Object.entries(campRecipes))
@@ -36,7 +38,7 @@ export function progressionRules() {
     for (const cord of cords)
       rule(`assemble:${t}:${cord}`, inputs(assemblyCost(cord, undefined, t)), "t:" + t);
   for (const [k, r] of Object.entries(kitRecipes))
-    rule("kit:" + k, [...inputs(r.cost), ...(r.station ? [`s:${r.station}:1`] : [])], "k:" + k);
+    rule("kit:" + k, [...inputs(r.cost), ...(r.station ? [`s:${r.station}:1`] : [])], "k:" + k, [kitGates[k]]);
   rule("tan", ["m:hide", "s:rack:1"], "m:leather");
   rule("dry", ["m:rawSinew", "s:rack:1"], "m:driedSinew");
   for (const k of Object.keys(plans) as Kind[]) {
@@ -45,7 +47,7 @@ export function progressionRules() {
       rule(`build:${k}:${level + 1}`,
         [...stages(k, level).flatMap((s) => inputs(s.cost)), "t:hammer",
           ...(level ? [`s:${k}:${level}`] : [])],
-        `s:${k}:${level + 1}`);
+        `s:${k}:${level + 1}`, level ? tierGates[k]?.[level + 1] : planGates[k]);
   }
   for (const kind of ["ore", "copperOre", "tinOre"] as const)
     rule("mine:" + kind, ["t:" + requiredTool(kind)], "m:" + kind);
@@ -54,8 +56,62 @@ export function progressionRules() {
 const wild = ["wood", "stone", "fiber", "reed", "fern", "flintStone", "food", "treeResin",
   "hide", "rawSinew", "rawMeat","flightFeather"].map((k) => "m:" + k);
 
-export function closure(list: Rule[]) {
-  const facts = new Set(wild), done = new Set<string>();
+// Quests and people as rules of their own, so a lock that nothing opens shows.
+// Patterns come from treasure and town levels from work, neither of which runs out.
+function gateRules(list: Rule[]) {
+  const out: Rule[] = [], named = new Set<string>();
+  const rule = (id: string, needs: string[], makes: string) => out.push({ id, needs, makes });
+  function facts(need: Need): string[] | undefined {
+    if ("quest" in need) return ["q:" + need.quest];
+    if ("built" in need) return [`s:${need.built}:${need.tier ?? 1}`];
+    if ("person" in need) {
+      if (["fern", "reed", "moss"].includes(need.person)) return ["q:" + need.person];
+      if (need.person === "fletcher") return ["q:moss", "q:arrowDelivery"];
+      return [(need.working ? "w:" : "p:") + need.person];
+    }
+    if ("made" in need) return ["t:" + need.made];
+    if ("delivery" in need) return ["q:harvest"];
+    if ("beds" in need) return ["q:bedroll"];
+    if ("openBed" in need) return ["s:tent:1", "m:leather"];
+    if ("furniture" in need) return [`s:${need.furniture.split("-")[0]}:1`];
+    if ("residents" in need) return ["q:fletcher"];
+    if ("lamp" in need) return ["m:wood", "m:stone"];
+    if ("townLevel" in need) return ["q:fern"];
+    if ("pattern" in need || "home" in need) return [];
+    if ("wall" in need) return ["m:stone"];
+    if ("flag" in need) return need.flag === "story" || need.flag === "campaign" ? [] : undefined;
+    if ("all" in need) {
+      const parts = need.all.map(facts);
+      return parts.every((f) => f) ? parts.flatMap((f) => f!) : undefined;
+    }
+    const name = "any:" + JSON.stringify(need.any);
+    if (!named.has(name)) {
+      named.add(name);
+      need.any.forEach((n, i) => {
+        const f = facts(n);
+        if (f) rule(name + i, f, name);
+      });
+    }
+    return [name];
+  }
+  const all = (needs: readonly Need[]) => needs.flatMap((n) => facts(n) ?? ["never"]);
+  for (const id of questIds) {
+    const kinds = (Object.keys(buildQuests) as Kind[]).filter((k) => buildQuests[k] === id);
+    const { needs, cost } = questRules[id];
+    const base = [...all(needs), ...(cost ? inputs(cost) : [])];
+    for (const k of kinds.length ? kinds : [""]) rule(`quest:${id}:${k}`, k ? [`s:${k}:1`] : base, "q:" + id);
+  }
+  for (const [key, c] of Object.entries(contactRules)) {
+    if (key === "reed") continue;
+    rule("invite:" + key, [...all([c.meet, ...c.needs]), "m:food", c.home ? "s:house:1" : "s:tent:1"], "p:" + key);
+    if (key === "flint") for (const k of Object.keys(works)) rule("assign:flint:" + k, ["p:flint", `s:${k}:1`], "w:flint");
+    else rule("assign:" + key, ["p:" + key, `s:${key}:1`], "w:" + key);
+  }
+  return [...list.map((r) => (r.gates ? { ...r, needs: [...r.needs, ...all(r.gates)] } : r)), ...out];
+}
+
+export function closure(plain: Rule[]) {
+  const facts = new Set(wild), done = new Set<string>(), list = gateRules(plain);
   for (let size = -1; size !== done.size; ) {
     size = done.size;
     for (const r of list)
@@ -64,7 +120,7 @@ export function closure(list: Rule[]) {
         facts.add(r.makes);
       }
   }
-  return { facts, blocked: list.filter((r) => !done.has(r.id)).map((r) => r.id) };
+  return { facts, blocked: list.filter((r) => !done.has(r.id) && !r.id.startsWith("any:")).map((r) => r.id) };
 }
 export const without = (skip: (r: Rule) => boolean) => closure(progressionRules().filter((r) => !skip(r)));
 
