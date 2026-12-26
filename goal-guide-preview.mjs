@@ -49,6 +49,8 @@ async function journey(width, height) {
     assert.match(text, /\d\d steps to go/);
     assert.ok(await page.locator("#places .quest-target:visible").count(), "gold markers for the first supplies");
     assert.equal(await quest.innerText(), before, "the quest tracker stays as it was");
+    assert.equal(await page.locator('#craft-tracker [data-op="stopGuide"] svg').evaluate((e) => getComputedStyle(e).color),
+      "rgb(120, 60, 34)", "the close icon stands out from its button");
     await shot("bronze");
     await click("pathSteps");
     const list = await guide.locator(".goal-steps").innerText();
