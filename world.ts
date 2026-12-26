@@ -1,7 +1,14 @@
+import {people,person,actorId,contactId,merchantId,inReach} from "./social-identity.ts";
+import {socialCommand,witnessedDefense} from "./social-command.ts";
+import {civilianCommand,tickCivilians} from "./civilian.ts";
+import {newSocial} from "./social-state.ts";
+import {tickSocial,restoreSocial} from "./social.ts";
+import {civilianContact,restoreCivilians,civilianState} from "./civilian-state.ts";
+import {newDiplomacy,politicalEvent,raidBlock,restoreDiplomacy,diplomacyCommand,tickDiplomacy} from "./diplomacy.ts";
 import {newPublicWorks,publicCommand,tickPublicWorks,publicBlocked,publicAction,publicFootprint,crossingStep,crossingLand,crossingBlocked,crossingExit,restorePublicWorks} from "./public-works.ts";
 import {travelerAt,newCommerce,commerceCommand,tickCommerce,restoreCommerce} from "./commerce.ts";
 import {staffCommand,restoreStaff} from "./regional-staff.ts";
-import { followSpears, nearestRecovery } from "./thrown.ts";
+import { followSpears, nearestRecovery,recoverArrows } from "./thrown.ts";
 import { inspectPine, closePine, startResin, tickResin, restoreResin, type ResinSpot } from "./pine-resin.ts";
 import { isCarcass, openCarcass, processCarcass, restoreCarcasses, stopProcessing, tickProcessing, type Portion, type Species as CarcassSpecies } from "./carcass.ts";
 import {startCampCraft} from "./camp-cooking.ts";
@@ -274,6 +281,7 @@ export type Site = Point & {
   raidDamage?: number;
 };
 export type Mob = Point & {
+  arrowAnchor?:number;
   stolen?:{owner:number;stack:import("./inventory.ts").Stack};
   // Supplied by the room server so a press can follow a mob across snapshots.
   networkId?: number;
@@ -312,7 +320,7 @@ export const plans = {
     "Weave reeds and ferns into gathering baskets",
   ],
   wagonshop: ["Wagon workshop", 8, 4, "Make wheels and assemble a handcart"],
-  bench: ["Trestle Bench", 8, 4, "Split wood into planks and tie bindings"],
+  bench: ["Trestle Bench", 8, 4, "Make planks, bindings and arrows"],
   haft: ["Hafting Bench",4,2,"Shape tools and hunting weapons"],
   leatherworks: ["Leatherworker’s Frame",4,0,"Stitch Wildwood armor"],
   furnace: ["Smelting Furnace",3,8,"Smelt copper and unlock alloys"],
@@ -366,6 +374,7 @@ export function player(
     name,
     bot,
     campaign,
+    civilian:civilianState(),
     ...restState(),lighting:newLighting(),field: newField(),
     cart: cartState(),
     paths: defaultPaths("town") as PathMap,
@@ -400,6 +409,7 @@ export function player(
     attacker: "",
     nextRaid: 0,
     specialists: bot ? specialists.filter(a=>a.kind!=="flint").map((a) => a.kind) : ([] as string[]),
+    activePerson:"",
     activePublic: 0,
     interaction: "",
     activeCarcass: 0,
@@ -747,6 +757,7 @@ export function world(seed?: number, campaign = false, geography?: TerrainState)
     terrain,
     seed,
     publicWorks:newPublicWorks(), commerce:newCommerce(),
+    social:newSocial(),diplomacy:newDiplomacy(),
     t: 0,
     chests: createChests(players),
     camps: {} as Record<string, Camp>,
@@ -856,6 +867,7 @@ export function hitMob(
     const index = w.mobs.indexOf(m);
     if (index < 0) return;
     w.mobs.splice(index, 1);
+    if(!tower)witnessedDefense(w,attacker,m,resident);
     awardDefense(w,m);
     deathInField(w, m);
     for (const id of m.contributors) {
@@ -1004,6 +1016,7 @@ export function travel(p: Player, zone: string, x = 0, y = 60) {
     y,
     target: null,
     focus: "",
+    activePerson:"",
     activePublic: 0,
     interaction: "",
     harvest: -1,
@@ -1015,7 +1028,7 @@ export function hostActive(owner: Player, kind: string) {
   return (
     kind === "hall" ||
     (owner.specialists.includes(kind) &&
-      !owner.residents.some((r) => r.specialty === kind && (r.escort || r.controlled || r.fallen)))
+      !owner.residents.some((r) => r.specialty === kind && (r.escort || r.controlled || r.fallen || !r.hp || r.wounded)))
   );
 }
 export function interactions(w: World, p: Player) {
@@ -1048,16 +1061,15 @@ export function interactions(w: World, p: Player) {
         !p.recruits.includes(n.kind),
     )
     .map((n) => ({
-      x: n.x,
-      y: n.y,
+      ...civilianContact(p,n.kind,n),
       key: "meet" + n.kind,
-      label: n.name + " · " + n.role,
+      label: civilianContact(p,n.kind,n).name + " · " + n.role,
     }));
   if (p.zone === p.name && p.rescue.phase === "saved" && p.tutorial.mossId < 0)
-    list.push({ ...mossCamp, key: "moss", label: "Moss · Archer" });
+    list.push({ ...civilianContact(p,"moss",{...mossCamp,name:"Moss"}), key: "moss", label: civilianContact(p,"moss",{...mossCamp,name:"Moss"}).name+" · Archer" });
   const guest = p.zone === p.name && visitor(p, w.t);
   if (guest)
-    list.push({ ...gate, key: "settler", label: guest.name + " · Settler" });
+    list.push({ ...civilianContact(p,"settler",{...gate,name:guest.name}), key: "settler", label: guest.name + " · Settler" });
   return list;
 }
 function interact(w: World, p: Player, key: string, hone = false) {
@@ -1068,6 +1080,16 @@ function interact(w: World, p: Player, key: string, hone = false) {
     key === "settler" ||
     key.startsWith("meet")
   ) {
+    if(key==="talk"){
+      const host=people(w).find(n=>n.zone===p.zone&&n.room===p.roomId&&n.role===k&&n.id!==actorId(p));
+      p.activePerson=host?.id??"";
+    }else{
+      const contact=contactId(p,key.startsWith("meet")?key.slice(4):key);
+      const target=person(w,contact);
+      if(!target||!inReach(p,target))return;
+      p.activePerson=target.id;
+      if(!target.hp){p.interaction="social";p.interacted++;return;}
+    }
     p.interaction = key;
     // Gate visitors share a conversation key. Track this particular
     // invitation separately without paying another discovery bonus.
@@ -1590,6 +1612,8 @@ export function restoreWorld(saved: World) {
   restoreChests(saved);
   restoreCamps(saved);
   restoreTents(saved);
+  for(const p of saved.players){restoreCivilians(p);p.activePerson="";}
+  restoreSocial(saved);restoreDiplomacy(saved);
   restorePublicWorks(saved);
   restoreCommerce(saved);
   restoreStaff(saved);
@@ -1733,6 +1757,14 @@ function trackEnemy(w: World, p: Player) {
   else if (m) attackMob(w, p, m, ranged);
 }
 function use(w: World, p: Player, focus = "", dest?: Point & {siteUid?:number}) {
+  if(focus.startsWith("social:")){
+    const target=person(w,focus.slice(7));
+    if(target&&target.id!==actorId(p)&&inReach(p,target)&&(!target.contact||target.town<0||target.town===p.id)){
+      p.activePerson=target.id;
+      p.interaction="social";p.interacted++;
+    }
+    return;
+  }
   if(focus.startsWith("inspect-")){
     const site=w.publicWorks.sites.find(s=>s.zone===p.zone&&s.id===Number(focus.slice(8)));
     if(site&&dist(site,p)<=interactionReach){
@@ -1742,7 +1774,10 @@ function use(w: World, p: Player, focus = "", dest?: Point & {siteUid?:number}) 
   }
   if(focus==="traveler"){
     const trader=travelerAt(w);
-    if(trader?.zone===p.zone&&dist(trader,p)<interactionReach){p.interaction="traveler";p.interacted=w.t;}
+    if(trader?.zone===p.zone&&dist(trader,p)<interactionReach){
+      p.activePerson=merchantId(w);
+      p.interaction=person(w,p.activePerson)?.hp?"traveler":"social";p.interacted++;
+    }
     return;
   }
   if(focus.startsWith("public-"))return publicAction(w,p,Number(focus.slice(7)));
@@ -1961,10 +1996,10 @@ export function isBuildable(
 export function command(w: World, p: Player, c: Command) {
   if (p.offline || (c.member !== undefined && c.member !== (p.controlledCharacterId??founderId))) return;
   if (visiting(w,p) && c.op === "go" && typeof c.key === "string" && c.key &&
-      !c.key.startsWith("public-") && !c.key.startsWith("loot-") && !c.key.startsWith("revive-") && !doors(p,w).some(d=>d.kind === c.key)) {
+      !c.key.startsWith("social:") && !c.key.startsWith("public-") && !c.key.startsWith("loot-") && !c.key.startsWith("revive-") && !doors(p,w).some(d=>d.kind === c.key)) {
     return note(w,p,"Visiting · Only the owner can use town supplies");
   }
-  if (["go","use","attack","jump","roll","home","pickup"].includes(c.op)) {
+  if (["go","use","attack","jump","roll","home","pickup","civilianAttack","civilianFinish"].includes(c.op)) {
     stopService(p);
     stopProcessing(p);
     closePine(p);
@@ -2015,6 +2050,7 @@ function execute(w: World, p: Player, c: Command) {
     }
     return;
   }
+  if(socialCommand(w,p,c)||civilianCommand(w,p,c)||diplomacyCommand(w,p,c))return;
   if(publicCommand(w,p,c)||commerceCommand(w,p,c)||staffCommand(w,p,c))return;
   if (op === "gatherResin") return startResin(w,p,i,key);
   if (op === "processCarcass") return processCarcass(w,p,i,key);
@@ -2113,6 +2149,7 @@ function execute(w: World, p: Player, c: Command) {
     return craftTool(w, p, op, key, i);
   if (op === "toggleWeapon") return toggleWeapon(w,p);
   if (op === "readyWeapon") return readyWeapon(w,p,key);
+  if(op==="recoverArrows")return recoverArrows(w,p,i);
   if (op === "recoverThrow") { recoverThrow(w,p,i); return; }
   if (op === "selectMelee") {
 
@@ -2345,7 +2382,7 @@ function execute(w: World, p: Player, c: Command) {
       return huntAnimal(w,p,key);
     }
     if (
-      (key.startsWith("inspect-") || key.startsWith("public-") || key==="traveler" || key.startsWith("resin-") || key.startsWith("work-") ||
+      (key.startsWith("social:") || key.startsWith("inspect-") || key.startsWith("public-") || key==="traveler" || key.startsWith("resin-") || key.startsWith("work-") ||
         key.startsWith("demolish-") ||
         [
           "handcart",
@@ -2517,6 +2554,7 @@ function execute(w: World, p: Player, c: Command) {
     if (r.bot && p.relations[i] < 20) return fail("Reach 20 friendship first");
     if (r.bot || p.offers[i] > w.t) {
       if (p.pacts[i] <= w.t) {
+        politicalEvent(w,p,r,"pact");
         p.xp += 5;
         r.xp += 5;
       }
@@ -2530,6 +2568,8 @@ function execute(w: World, p: Player, c: Command) {
     }
   }
   if (op === "attack") {
+    const refusal=raidBlock(w,p,r);
+    if(refusal)return fail(refusal);
     if (soloBot(w,p) && !(p.relations[i] < 0))
       return fail("Only hostile towns can be raided");
     if (!p.bot && !r.bot && !w.pvp) return fail("Player attacks are disabled in this world");
@@ -2542,6 +2582,7 @@ function execute(w: World, p: Player, c: Command) {
     p.raid = w.t + 1800;
     p.xp += 3;
     r.relations[p.id] = p.relations[i] = -30;
+    politicalEvent(w,p,r,"raid");
 
     note(w, p, "Guards sent to " + r.name);
   }
@@ -2558,6 +2599,7 @@ export function tick(w: World, connected?: Set<number>) {
   fieldTick(w, connected);
   tickPublicWorks(w,connected);
   tickCommerce(w);
+  tickSocial(w);tickDiplomacy(w);
   if (w.throws.length) followSpears(w);
   for (const p of w.players) {
     if (p.offline) continue;
@@ -2652,6 +2694,11 @@ export function tick(w: World, connected?: Set<number>) {
     )
       trackEnemy(w, p);
     else if (!p.dead && hunting(p.focus)) trackBoar(w, p);
+    if(p.target&&p.focus.startsWith("social:")){
+      const meeting=person(w,p.focus.slice(7));
+      if(meeting?.zone===p.zone&&meeting.room===p.roomId)p.target={x:meeting.x,y:meeting.y};
+      else {p.target=null;p.focus="";}
+    }
     if (p.target && p.focus.startsWith("escort-")) {
       const r = p.residents.find((r) => r.id === Number(p.focus.slice(7)));
       if (r?.escort?.zone === p.zone) p.target = { x: r.x, y: r.y };
@@ -2776,6 +2823,7 @@ export function tick(w: World, connected?: Set<number>) {
       } else if (owner && building) raidHit(w, owner, building);
     }
   }
+  tickCivilians(w);
   for (const p of w.players) {
     if (p.offline) continue;
     if (p.dead && p.rescue.phase==="fighting") p.rescue=rescueState();

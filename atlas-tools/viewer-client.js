@@ -28,6 +28,7 @@
     "travel",
     "trade",
     "town",
+    "social",
     "military",
     "multiplayer",
     "companions",
@@ -53,7 +54,7 @@
       "</a>"
     );
   };
-  // Four tabs for exploring. The rest sit in two menus.
+  // Main tabs for exploring. The rest sit in two menus.
   const menus = {
     Balance: ["Playstyles", "Insights", "Depth", "Scaling", "Simulations", "Experiment"],
     Checks: ["Health", "Audit", "History"],
@@ -335,7 +336,8 @@
     basis: sourcesView.basis,
     claimCards: sourcesView.cards,
   });
-  const views = [...(quests ? ["Quests"] : []), "Map", "Catalog", "Sources"];
+  const social = globalThis.amberSocial(snapshot.social, {e, link, badge, panel, table, stats, num, source});
+  const views = [...(quests ? ["Quests"] : []), "Map", ...(social ? ["Social"] : []), "Catalog", "Sources"];
   if (quests) {
     view = "Quests";
     stop = quests.stops[0].id;
@@ -351,6 +353,7 @@
     if (view === "Quests") return "quests/" + stop + (chosen ? "/" + clean(chosen) : "");
     if (view === "Map") return "map/" + clean(selected.id) + withQuery({ from: origin });
     if (view === "Sources") return sourcesView.address();
+    if (view === "Social") return social.address();
     if (view === "Catalog") return "catalog" + withQuery({ q: query, group, kind });
     if (view === "Scaling") return "scaling/" + clean(curves[selectedCurve].id);
     if (view === "Simulations") return "simulations/" + clean(simulations[selectedSim].id);
@@ -368,7 +371,11 @@
   // Read an address into the state. An unknown one leaves the opening view.
   function open(text) {
     const { name, parts, params } = parse(text);
-    if (!name) return;
+    if (!name) {
+      view = quests ? "Quests" : "Map";
+      if (quests) { stop = quests.stops[0].id; chosen = ""; }
+      return;
+    }
     view = name;
     query = group = kind = evidence = "";
     if (name === "Quests") {
@@ -379,6 +386,7 @@
       const from = params.get("from") ?? "";
       origin = ["Quests", "Sources", "Catalog"].includes(parse(from).name) ? from : "";
     } else if (name === "Sources") sourcesView.apply(parts, params);
+    else if (name === "Social") social.apply(parts);
     else if (name === "Catalog") {
       query = params.get("q") ?? "";
       group = byGroup.has(params.get("group")) ? params.get("group") : "";
@@ -411,6 +419,7 @@
       }
       return list;
     }
+    if (name === "Social") return [["social", "Social"], [text, social.title()]];
     const menu = menuOf(name), study = { Scaling: curves[selectedCurve], Simulations: simulations[selectedSim] }[name];
     return [...(menu ? [["", menu]] : []), [name.toLowerCase(), name], ...(study ? [[text, study.title]] : [])];
   }
@@ -621,6 +630,7 @@
         "</p><small>" +
         source(selected.source) +
         "</small>" +
+        (social && selected.id === "system:social" ? "<p>"+link("social/relationships/0","Explore resident relationships")+"</p>" : "") +
         productionPlan(selected.details?.production) +
         sourcesView.record(selected.id) +
         (selected.depth ? "<h3>Depth</h3>" + dl(selected.depth) : "") +
@@ -1400,6 +1410,9 @@
             ),
           )
         : "") +
+      (social ? "<h3>Relationships and reputation</h3>" +
+        link("social/relationships/0", "Explore the social simulation") +
+        cards(checks.filter(c => c.id.startsWith("social-"))) : "") +
       "<h3>Supply and coverage</h3>" +
       cards(
         checks.filter(
@@ -1407,6 +1420,7 @@
             !c.id.startsWith("campaign-") &&
             !c.id.startsWith("recovery-") &&
             !c.id.startsWith("fixture-") &&
+            !c.id.startsWith("social-") &&
             c.id !== "delegator" &&
             !c.id.startsWith("control-"),
         ),
@@ -1713,6 +1727,7 @@
             ["Simulations", simulations.length],
             ["Findings", findings.length],
           ]) + diagram()
+        : view === "Social" ? social.view()
         : view === "Playstyles"
           ? stylesView()
           : view === "Health"
@@ -1829,6 +1844,7 @@
         view = arg ?? "Catalog";
         origin = "";
         if (view === "Sources") sourcesView.apply([], new URLSearchParams());
+        if (view === "Social") social.apply([]);
         query = "";
         group = command === "catalog" ? selected.group : "";
         kind = "";

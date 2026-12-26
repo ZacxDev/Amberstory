@@ -80,7 +80,7 @@ const url = "http://127.0.0.1:" + (process.env.PORT || 5174);
 const station = async (kind) => {
   await page.evaluate((kind) => (sessionStorage.fixtureStation = kind), kind);
   await page.reload();
-  await page.locator('header [data-op="inventory"]').click();
+  await page.locator('footer [data-op="inventory"]').click();
   await click("workshop");
   await page.locator('[data-station="' + kind + '"]').waitFor();
 };
@@ -123,7 +123,7 @@ try {
     localStorage["maple.world.7"] = JSON.stringify(world);
   }, w);
   await page.goto(url);
-  await page.locator('header [data-op="inventory"]').click();
+  await page.locator('footer [data-op="inventory"]').click();
   await click("bags");
   await item(3).waitFor();
   const borders = await page
@@ -231,7 +231,7 @@ try {
   await page.locator('.worn [data-gear="' + g.uid + '"]').click();
   await click("removeGear");
   await page.reload();
-  await page.locator('header [data-op="inventory"]').click();
+  await page.locator('footer [data-op="inventory"]').click();
   await click("bags");
   const chestpiece = (await state()).bag.findIndex(
     (s) => s?.gear?.uid === g.uid,
@@ -306,7 +306,7 @@ try {
     { timeout: 25000 },
   );
   await page.goto(url + "/?playtest=repair-lesson");
-  await page.locator('header [data-op="inventory"]').click();
+  await page.locator('footer [data-op="inventory"]').click();
   await click("workshop");
   await click("practice");
   await page.screenshot({ path: "/tmp/gear-lesson.png" });
@@ -331,7 +331,7 @@ try {
     null,
     { timeout: 25000 },
   );
-  await page.locator('header [data-op="inventory"]').click();
+  await page.locator('footer [data-op="inventory"]').click();
   await click("workshop");
   const practice = page
     .locator(".pack-pane .cell")

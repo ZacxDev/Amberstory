@@ -1,3 +1,4 @@
+import { socialStudy } from "./social-study.ts";
 import {leaveCarcass,isCarcass} from "../carcass.ts";
 // Offline measurements. The only inputs are shipped rules, synthetic fixtures
 // and the fixed seeds below. Never read browser storage or diagnostics.
@@ -529,7 +530,7 @@ function foodSources():Simulation{
   }
   return {id:"sim:food-sources",system:"system:survival",title:"Food from labor and game",source:source("carcass","tickProcessing"),seeds:[seed],
     description:"Resident food delivered in one minute and player output per minute of meat processing and cooking.",
-    assumptions:["One general worker on the town preset with a level 1 furnished farm. Counts net storage changes over 1,200 ticks.",
+    assumptions: ["One general worker on the town preset with a level 1 furnished farm. Counts net storage changes over 1,200 ticks.",
       "For each species, one seeded carcass at a lit campfire, fresh knife and level 1 Processing. Only meat is taken.",
       "Hunting rates exclude searches, combat, travel and setup. They measure processing capacity, not sustainable daily income."],rows};
 }
@@ -801,8 +802,11 @@ function smelting(): Simulation {
 export async function simulate(): Promise<{
   curves: Curve[];
   simulations: Simulation[];
+  social: ReturnType<typeof socialStudy>;
 }> {
+  const social = socialStudy();
   return {
+    social,
     curves: curvesFromRules(),
     simulations: [
       workshop(),
@@ -814,6 +818,22 @@ export async function simulate(): Promise<{
       gathering(),
       settlements(),
       smelting(),
+      {
+        id: "sim:social-month",
+        system: "system:social",
+        title: "A month of resident interactions",
+        source: source("social", "tickSocial"),
+        seeds: [social.seed],
+        description: "Count new incidents between the residents of a single settlement.",
+        assumptions: [
+          "The town preset starts with residents in speaking range and the founder across the clearing.",
+          "Only the social clock advances. Positions, food, jobs and threats stay fixed. No player commands run.",
+          "Daily counts include each locally generated incident once, even when several people discuss it.",
+        ],
+        rows: social.days.map(d => ({
+          Day: d.day, Incidents: d.events, Participants: d.participants,
+        })),
+      },
     ],
   };
 }

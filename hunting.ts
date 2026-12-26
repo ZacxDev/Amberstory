@@ -205,13 +205,16 @@ export function huntAnimal(w: World, p: Player, key: string) {
   scatter(w, p, at);
   if (!damage) return;
   if (!p.field.seen.includes(id)) p.field.seen.push(id);
+  const shot=w.throws.at(-1);
+  if(ranged&&p.action==="bow"&&shot?.kind==="arrow"&&shot.at===w.t&&shot.owner===p.id)
+    shot.quarry={group:prey?"prey":"wild",index:i};
   const prior = prey?.hp ?? w.habitats.game[p.zone + "-" + i].hp;
   let remaining = 0;
   if (prey) {
     hitPrey(w, p, prey, damage);
     remaining = prey.hp;
     if (!remaining)
-      leaveCarcass(w, p, at, isBuck(prey, i) ? "buck" : prey.kind);
+      leaveCarcass(w, p, at, isBuck(prey, i) ? "buck" : prey.kind,{group:"prey",index:i});
   } else if (huntable(id)) {
     const mark = p.zone + "-" + i;
     const wild = w.habitats.game[mark];
@@ -220,7 +223,7 @@ export function huntAnimal(w: World, p: Player, key: string) {
     if (!remaining) {
       delete w.habitats.game[mark];
       w.habitats.due[mark] = w.t + dayTicks;
-      leaveCarcass(w, p, at, id);
+      leaveCarcass(w, p, at, id,{group:"wild",index:i});
     }
   }
   const projectile = w.throws.at(-1);

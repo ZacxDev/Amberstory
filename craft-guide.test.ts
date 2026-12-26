@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { command, world, site } from "./world.ts";
-import { recipeGoal, recipeTarget } from "./craft-guide.ts";
+import { arrowBench, recipeGoal, recipeTarget } from "./craft-guide.ts";
 import { questTargets } from "./journal.ts";
 import { rollGear } from "./gear.ts";
 import { residentAlerts, priorityBlocker } from "./resident-help.ts";
@@ -93,4 +93,57 @@ test("Workplace, supply and weapon blockers show the relevant action", () => {
       status,
     );
   }
+});
+
+test("Track arrows follows patrol, bench construction, Moss and the route home without granting progress", () => {
+  const w = preset("archery").world, p = w.players[0];
+  const guide = () => recipeGoal(p, recipeTarget("arrow", p)!, w);
+  const bench = p.buildings.find(b => b.kind === "bench")!;
+  p.buildings = p.buildings.filter(b => b !== bench);
+  delete p.questHistory.rescue;
+  p.rescue.phase = "waiting";
+  delete p.questHistory.patrol;
+  assert.equal(guide().action, "questlog");
+  p.questHistory.patrol = 11;
+  assert.equal(guide().plan, "bench");
+  assert.match(guide().tip, /8 wood and 4 stone/);
+  const project = { kind: "bench" as const, x: 0, y: 0, uid: 99, paid: {}, stage: 0, progress: 0 };
+  p.projects.push(project);
+  assert.equal(guide().hint, "work-99");
+  assert.match(guide().tip, /Deliver/);
+  project.paid = { wood: 8, stone: 4 };
+  assert.match(guide().tip, /hammer/);
+  p.projects.pop();
+  p.buildings.push(bench);
+  assert.equal(guide().hint, "Outskirts");
+  p.zone = "Outskirts";
+  assert.equal(guide().hint, "rescue");
+  assert.equal(p.questHistory.rescue, undefined);
+  p.questHistory.rescue = w.t;
+  assert.equal(guide().hint, "Home");
+});
+
+test("The arrow guide finds finished parts at a different bench and keeps the final batch visible", () => {
+  const w = preset("archery").world, p = w.players[0];
+  const guide = () => recipeGoal(p, recipeTarget("arrow", p)!, w);
+  const remote = site("bench", -490, 0);
+  p.buildings.push(remote);
+  assert.match(guide().tip, /Make arrow shafts/);
+  remote.finished = [{ id: "arrowShaft", amount: 1 }];
+  assert.equal(arrowBench(p), remote);
+  assert.match(guide().tip, /Collect arrow shafts/);
+  remote.finished = [];
+  p.arrowShaft = 1;
+  p.flake = 0;
+  p.flintStone = 1;
+  assert.match(guide().tip, /Knap/);
+  assert.equal(guide().picture, "flake");
+  p.arrowPoint = 1;
+  p.flightFeather = 0;
+  assert.match(guide().tip, /feather/);
+  p.fletching = 1;
+  assert.match(guide().tip, /Assemble ten/);
+  remote.finished = [{ id: "arrow", amount: 10 }];
+  assert.equal(arrowBench(p), remote);
+  assert.match(guide().tip, /Collect the finished arrows/);
 });

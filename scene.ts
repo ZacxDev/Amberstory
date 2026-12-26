@@ -1,4 +1,5 @@
 import {publicAsset,publicTitle,publicProgress,publicPlacement,bridgeSite,crossingBlocked,type PublicKind} from "./public-works";
+import {residentId} from "./social-identity";
 import {travelerAt} from "./commerce";
 import {signPosition} from "./paths";
 import {toolSlots} from "./equipment";
@@ -26,7 +27,7 @@ import {drawLights,drawCoverage} from "./lighting-view";
 import {depositFrame,growthSprites} from "./growth";
 import { visibleStatus } from "./resident-help";
 import {
-  animals, airborne,
+  animals, airborne, huntable, quarry,
   artFor,
   beasts,
   dens,
@@ -43,6 +44,7 @@ import {isPreferredThrow, recoveryLabel} from "./thrown";
 import { travelFade } from "./travel-fade";
 import "./trail-sign.css";
 import { enemyTarget, pinTarget } from "./held-target";
+import { arrowBench } from "./craft-guide";
 import { awaitingPickup, craftSite } from "./craft-site";
 import { woodworkingBench, plankYield } from "./woodworking";
 import { activeBadges, craftBadge, type CraftBadge } from "./craft-badge";
@@ -51,7 +53,7 @@ import { canPlaceChest } from "./cart";
 import { buildingHeight, buildingWidth } from "./footprints";
 import "./loot-hud.css";
 import "./home-locator.css";
-import { isBuck } from "./prey";
+import { preyHealth,isBuck } from "./prey";
 import { accuracy, bowRange, canShoot, rangedWeapon } from "./archery";
 import { rescueHud } from "./rescue-hud";
 import { enemiesFor, mossSpot, mossSprite, mossVisible } from "./rescue";
@@ -198,6 +200,16 @@ export async function scene(
     const mask = masks.get(alias);
     if (mask) masks.set(name, mask);
   }
+  const arrowCanvas=document.createElement("canvas");
+  arrowCanvas.width=14;arrowCanvas.height=38;
+  const ctxArrow=arrowCanvas.getContext("2d")!;
+  ctxArrow.fillStyle="#432819";ctxArrow.fillRect(5,4,4,34);
+  ctxArrow.fillStyle="#ffcf66";ctxArrow.fillRect(6,4,2,32);
+  ctxArrow.fillStyle="#bd4927";ctxArrow.strokeStyle="#49241a";
+  const flight=new Path2D("M7 4L1 1L2 10L7 14L12 10L13 1Z");
+  ctxArrow.fill(flight);ctxArrow.stroke(flight);
+  ctxArrow.fillStyle="#fff2bb";ctxArrow.fillRect(6,3,2,13);
+  textures["landed-arrow"]=Texture.from(arrowCanvas);
   await app.init({
     resizeTo: window,
     resolution: Math.min(2, devicePixelRatio),
@@ -282,6 +294,7 @@ export async function scene(
     (gatheringForLoom && (kind === "grass" || kind === "tree"));
   let activeReward = "";
   let plankBench: Site | undefined;
+  let arrowSite: Site | undefined;
   let targets: ReturnType<typeof questTargets> = new Map();
   let w: World,
     p: Player,
@@ -919,8 +932,8 @@ export async function scene(
     fx.frame(w.players, p.zone);
     const sun=timeAt(w.t);
     const scale = Math.max(
-      innerWidth / 2260,
-      innerHeight / 1430,
+      (innerWidth+2) / bg.texture.width,
+      (innerHeight+2) / bg.texture.height,
       Math.min(
         1.45,
         Math.max(0.82, Math.min(innerWidth / 1240, innerHeight / 730)),
@@ -1041,6 +1054,12 @@ export async function scene(
         );
       }
     }
+    if(!indoor){
+      // Clamp last, after all trail, portrait and guardian camera adjustments.
+      const halfW=bg.texture.width*sx/2-1,halfH=bg.texture.height*sy/2-1;
+      root.x=Math.max(innerWidth-halfW,Math.min(halfW,root.x));
+      root.y=Math.max(innerHeight-halfH,Math.min(halfH,root.y));
+    }
     for (const hit of numbers) {
       if (hit.zone !== p.zone || performance.now() - hit.start >= 920) {
         hit.el.remove();
@@ -1061,6 +1080,14 @@ export async function scene(
       badges = badges.filter((job) => !job.handheld || job.progress < 1);
     }
     const handCraft = badges.find((job) => job.handheld);
+    // Measure exactly the same displacement as draw(), including interpolation
+    // between simulation snapshots. A stopped foot shouldn't finish a timed loop.
+    function gait(key:string,skin:string,at:Point,h:number,left:boolean){
+      const last=sprites.get(key);
+      const pos=last?.visible&&dist(last,at)<190
+        ?{x:last.x+(at.x-last.x)*blend,y:last.y+(at.y-last.y)*blend}:at;
+      return stride.sample(key,skin,pos,w.t,h,left);
+    }
     function draw(
       id: string,
       k: string,
@@ -1618,7 +1645,10 @@ export async function scene(
               "station",
               art("forge-0"),
             );
-          if (hint === "bench" && plankBench) {
+          if (hint === "bench" && arrowSite) {
+            if (b === arrowSite)
+              tag("dservice" + i, "Visit the Trestle Bench", b, offset, "station quest-target", art("kit-arrows"));
+          } else if (hint === "bench" && plankBench) {
             if (b === plankBench && !craft)
               tag(
                 "dsite" + i,
@@ -1679,8 +1709,7 @@ export async function scene(
               : "Assign job";
       // Keep the clearing usable as the roster grows. All residents still
       // have clickable sprites, but distant nameplates stay in the Town list.
-      const crowded = owner.residents.length > 12;
-      let nameplates = 0;
+
       for (const r of owner.offline ? [] : workCrew(owner)) {
         if (r.escort) continue;
         const key = (r.fallen?"revive-":"resident-") + r.id;
@@ -1725,7 +1754,7 @@ export async function scene(
           r.sprite,
           r,
           70,
-          p === owner ? key : "",
+          p === owner ? key : "social:"+residentId(owner,r),
           pose,
           r.cargo || (r.job==="craft" && r.status!=="Crafting" && owner.buildings.some(b=>{const load=b.industry?.queue[0]?.load;return load?.worker===r.id && Object.keys(load.items).length;})) ? 1 : 0,
           r,
@@ -1744,13 +1773,7 @@ export async function scene(
         if (owner.underAttack && serving) s.zIndex += 180;
         if (r.wounded) s.tint = 0xf49381;
         const idle = r.status === "Idle";
-        if (
-          !placing &&
-          (broken || needsAid || !crowded ||
-            r === jobTarget ||
-            (nameplates < 8 && (dist(r, mouse) < 45 || dist(r, p) < 110)))
-        ) {
-          nameplates++;
+        if (!placing && (broken || needsAid || r===jobTarget)) {
           const offset=labelOffset(s,74,42,39);
           const status=owner===p?visibleStatus(p,r):r.status;
           const accessible=r.name+" · "+(r===jobTarget?assignment+" · ":"")+status+(r.wounded||serving?" · "+r.hp+" HP":"")+(r.job==="archer"?" · "+r.quiver+"/30 arrows":"");
@@ -1777,7 +1800,7 @@ export async function scene(
           "",
           pose,
         );
-        tag("welcome", coming.name + " · Arriving", s, 72, "resident duty-icon",statusArt("Walking home","idle"));
+
       }
       owner.rubble?.forEach((b,i)=>{
         const own=owner===p;
@@ -1865,7 +1888,7 @@ export async function scene(
           r.sprite,
           r,
           70,
-          self ? key : "",
+          self ? key : "social:"+residentId(town,r),
           pose,
           0,
           r,
@@ -1895,7 +1918,7 @@ export async function scene(
               r, offset, "resident duty-icon broken-kit", brokenKitIcon(broken));
             continue;
           }
-          if (r.companion && dist(mouse,r)>60) continue;
+          if (r.hp && assignmentGuide(p,hint)?.id!==r.id) continue;
           const guided = !r.companion && self && assignmentGuide(p, hint)?.id === r.id;
           tag(
             (self ? "act" : "traveller-"+town.id+"-") + key,
@@ -1950,6 +1973,11 @@ export async function scene(
           spot.key,
           pose,
         );
+        if("hp" in spot && spot.hp===0){
+          agent.rotation=1.25;agent.anchor.y=.62;agent.tint=0xe9b598;
+          if(!placing)tag("act"+spot.key,"Needs help",spot,46,"resident duty-icon wounded-aid",art("status-heal"));
+          continue;
+        }
         if (spot.key === "moss") agent.zIndex += 100;
         at = agent;
       } else if (interior?.placed) {
@@ -2011,13 +2039,21 @@ export async function scene(
           spot,
           at,
           offset,
-          hint === "meetreed" ? "Talk to Reed" : "Talk to Pip",
+          "Talk",
         );
+        continue;
+      }
+      if(npc){
+        // Keyboard access without a permanent nameplate or a second hitbox.
+        const name=spot.key==="talk"?npc.name:spot.label.split(" · ")[0];
+        const label=tag("act"+spot.key,name,at,0,"person-target","<b>"+name+"</b>");
+        label.style.pointerEvents="none";
+        label.style.height=h*sy+"px";
         continue;
       }
       tag(
         "act" + spot.key,
-        npc && indoor ? npc.name + " · Talk" : spot.label,
+        spot.label,
         at,
         offset,
         slot >= 0
@@ -2094,14 +2130,7 @@ export async function scene(
           left: target.x < mossSpot.x,
         },
       );
-      if (!placing)
-        tag(
-          waiting ? "actrescue" : "moss-cover",
-          waiting ? "Moss · Help!" : !arrived ? (wave===1 ? "Moss · Wolves incoming!" : "Moss · Regroup!") : "Moss · Covering fire",
-          sprite,
-          labelOffset(sprite, 81, 148),
-          waiting && hint === "rescue" ? "resident quest-target" : "resident",
-        );
+      if(!placing&&waiting&&hint==="rescue")expeditionMarker("actrescue",mossSpot,sprite,labelOffset(sprite,81,120),"Help");
     }
     const caches = treasures(p, w);
     const landscape: [string, number, number, number][] =
@@ -2126,8 +2155,14 @@ export async function scene(
     }
     const trader=travelerAt(w);
     if(trader?.zone===p.zone){
-      draw("traveler","handcart",trader,58,"traveler");
-      if(!placing)tag("acttraveler","Traveling merchant",trader,62,"field-marker",art("gold"));
+      draw("traveler","handcart",{x:trader.x-31,y:trader.y-5},55,"traveler");
+      const seller=residentSprite("trader-npc","npc4",{x:trader.x+18,y:trader.y+4},69,"traveler",{left:p.x<trader.x,frame:{view:"front",step:0,action:"",phase:0}});
+      if(!trader.hp){seller.rotation=1.25;seller.anchor.y=.62;seller.tint=0xe9b598;}
+      if(!placing&&!trader.hp)tag("acttraveler","Needs help",trader,46,"resident duty-icon wounded-aid",art("status-heal"));
+      else if(!placing){
+        const label=tag("acttraveler",trader.name,seller,0,"person-target","<b>"+trader.name+"</b>");
+        label.style.pointerEvents="none";label.style.height=69*sy+"px";
+      }
     }
     for (const [i, [sprite, x, y, h]] of landscape.entries()) {
       const prop = draw("decor-region-" + i, sprite, { x, y }, h);
@@ -2196,23 +2231,19 @@ export async function scene(
         if (a.id === "bee" || a.zone !== z || !animalPresent(w, i, p.zone)) return;
         const at = animalPoint(i, w.t, w,p.zone),
           key = "wild-" + i;
-        const track=stride.sample(key,a.id,at,w.t,a.size,true);
+        const track=gait(key,a.id,at,a.size,true);
         const pose=creaturePose(a.id,w.t,i,track.phase,track.moving,fx.reduced.matches);
         const animal=draw(key,creatureTexture(pose.texture,pose.frame),at,a.size,key,true);
         poseBody(animal,sprites.get("s"+key),pose,track.left);
         const flight = (w.habitats.game[p.zone+"-"+i]?.fleeUntil ?? 0) - w.t;
         if (flight > 0 && airborne(a.id) && !fx.reduced.matches)
           animal.y -= Math.sin(Math.PI * Math.min(1,flight/16))*18;
-        if (!placing && (dist(p, at) < 85 || dist(mouse, at) < 35 || selected?.k===key))
-          tag(
-            "act" + key,
-            a.hunt ? huntLabel(a.name,at,flight>0) : a.name,
-            at,
-            labelOffset(at, a.size + pose.lift + 6, 115),
-            "door",
-          );
-        else if (!placing && flight>0)
-          tag("alert"+key,"!",at,labelOffset(at,a.size+24),"hunt");
+        const state=w.habitats.game[p.zone+"-"+i];
+        const expiry=state?.visibleUntil?.[p.id]??0;
+        if(!placing && huntable(a.id) && state?.hp && expiry>w.t){
+          const label=tag("act"+key,a.name,at,labelOffset(animal,a.size+pose.lift+6,115),"enemy");
+          healthBar(label,state.hp,quarry[a.id],expiry);
+        }
       });
       patchKeys.forEach((k, i) => {
         const [zone, x, y, sprite] = patches[k]!;
@@ -2441,20 +2472,17 @@ export async function scene(
       if (a.zone !== p.zone || !a.hp) return;
       const key = "animal" + i;
       const rabbit = a.kind === "rabbit";
-      const cycle = rabbit ? 8 : 12;
-      const pose = animalPose(
-        a.kind,
-        a.left,
-        (a.stride % cycle) / cycle,
-        fx.reduced.matches,
-      );
+      const h=rabbit?35:60;
+      const track=gait(key,a.kind,a,h,a.left);
+      const pose=animalPose(a.kind,track.left,track.phase,fx.reduced.matches);
       const doe = !rabbit && !isBuck(a,i);
       const texture = doe ? pose.texture.replace("deer","doe") : pose.texture;
-      const animal = draw(key, texture, a, rabbit ? 35 : 60, key, true);
-      if (!placing && (dist(mouse,a)<40 || selected?.k===key))
-        tag("act"+key,huntLabel(rabbit?"Rabbit":doe?"Doe":"Buck",a,a.stride>0 || a.fleeUntil>w.t),a,labelOffset(a,rabbit?48:70),"door");
-      else if(!placing && a.fleeUntil>w.t)
-        tag("alert"+key,"!",a,labelOffset(a,rabbit?48:70),"hunt");
+      const animal = draw(key, texture, a, h, key, true);
+      const expiry=a.visibleUntil?.[p.id]??0;
+      if(!placing&&expiry>w.t){
+        const label=tag("act"+key,rabbit?"Rabbit":doe?"Doe":"Buck",a,labelOffset(animal,h+8,100),"enemy");
+        healthBar(label,a.hp,preyHealth(a.kind),expiry);
+      }
       animal.scale.x *= pose.scaleX;
       // The body lifts while its shadow and depth stay at ground level.
       animal.anchor.y = 1 + pose.lift / animal.height;
@@ -2521,12 +2549,8 @@ export async function scene(
     w.boars.forEach((b, i) => {
       if (b.zone !== p.zone || !b.hp) return;
       const key = "boar-" + i;
-      const pose = animalPose(
-        "boar",
-        b.left,
-        b.moving ? ((w.t / 2 + i) % 4) / 4 : 0,
-        fx.reduced.matches,
-      );
+      const track=gait(key,"boar",b,49,b.left);
+      const pose=animalPose("boar",track.moving?track.left:b.left,track.phase,fx.reduced.matches);
       const animal = draw(key, pose.texture, b, 49, key, true);
       animal.scale.x *= pose.scaleX;
       animal.anchor.y = 1;
@@ -2545,26 +2569,11 @@ export async function scene(
       }
       if (placing) return;
       const engaged = showEnemyHealth(b, p, w.t);
-      const hunt = hint === "hunt" && dist(b, p) < 235;
-      const volley = activeReward === "volley" && rangedWeapon(p)==="bow" && canShoot(p) && dist(b, p) <= bowRange;
-      const aiming = canShoot(p) && (dist(mouse,b)<38 || selected?.k===key);
-      if (!engaged && !hunt && !volley && !aiming) return;
-      const label = tag(
-        "act" + key,
-        aiming ? huntLabel("Boar",b,b.target>=0) : engaged ? "Boar · Lv " + b.level + (b.threat ? " · " + b.threat.move : "")
-          : hunt ? "Hunt" : "Shoot",
-        b,
-        labelOffset(b, 56, 145),
-        engaged ? "enemy" : "hunt",
-      );
-      label.dataset.boar = key;
-      if (engaged) {
-        label.dataset.level = String(b.level);
-        healthBar(label, b.hp, boarHealth(b.zone), b.visibleUntil![p.id]);
-      } else {
-        label.style.opacity = "";
-        delete label.dataset.level;
-      }
+      if(!engaged)return;
+      const label=tag("act"+key,"Boar · Lv "+b.level+(b.threat?" · "+b.threat.move:""),b,labelOffset(animal,56,145),"enemy");
+      label.dataset.boar=key;
+      label.dataset.level=String(b.level);
+      healthBar(label,b.hp,boarHealth(b.zone),b.visibleUntil![p.id]);
     });
     if (owner) {
       const farm = farmSite(owner);
@@ -2606,7 +2615,7 @@ export async function scene(
             : 57;
       const skin = m.species ? artFor(m.species) : m.kind;
       const id = "m" + i;
-      const track = stride.sample(id, skin, m, w.t, h, p.x < m.x);
+      const track = gait(id,skin,m,h,p.x<m.x);
       const pose = creaturePose(
         skin,
         w.t,
@@ -2655,7 +2664,7 @@ export async function scene(
       if (m.threat) showThreat(m.threat, enemy);
       const aiming = canShoot(p) && (dist(mouse,m)<38 || selected?.k===enemyKey);
       const visible = showEnemyHealth(m,p,w.t);
-      if (!visible && !aiming) return;
+      if (!visible) return;
       const name = m.species
         ? beasts[m.species][0]
         : m.kind === "npc3"
@@ -2831,7 +2840,7 @@ export async function scene(
         textures[key] = costume(
           a.id,
           actor ? residentProfile(actor.sprite).look : a.look,
-          { pack: a.pack, ember: a.quest >= 2, equipped: a.equipped,worn:a.wornGear, cords:Object.fromEntries(toolSlots.map(id=>[id,a.toolCondition[id]?.parts?.cord.id])) },
+          { pack: a.pack, ember: a.quest >= 2, equipped:actor?{...residentProfile(actor.sprite).equipped,...a.equipped}:a.equipped,worn:a.wornGear, cords:Object.fromEntries(toolSlots.map(id=>[id,a.toolCondition[id]?.parts?.cord.id])) },
           frame,
         );
         const height = indoor ? 123 : 75;
@@ -2887,7 +2896,18 @@ export async function scene(
       }
     let slot = 0;
     for (const d of w.throws) {
-      if (d.zone!==p.zone || d.owner!==p.id || d.resident!==p.controlledCharacterId) continue;
+      if (d.zone!==p.zone || d.owner!==p.id || (d.kind!=="arrow" && d.resident!==p.controlledCharacterId)) continue;
+      if(d.kind==="arrow"){
+        if(w.t<d.at+6)continue;
+        const embedded=!!(d.monster||d.quarry||d.carcassId);
+        const key="throw-"+d.id;
+        const at={x:d.x+(embedded?((d.id%5)-2)*2:0),y:d.y-(d.carcassId?10:embedded?17:0)};
+        const arrow=draw(key,"landed-arrow",at,embedded?21:32,"",false,false);
+        arrow.rotation=(d.from.x<=d.x?-1:1)*(embedded?1.04:.38);
+        arrow.zIndex=d.y+2;
+        if(!embedded)hits.push({a:d,k:key,h:36,width:36});
+        continue;
+      }
       const t = fx.reduced.matches ? 1 : Math.min(1, Math.max(0,(w.t-d.at)/6));
       const at = {x:d.from.x+(d.x-d.from.x)*t, y:d.from.y+(d.y-d.from.y)*t-65*Math.sin(t*Math.PI)};
       const key = "throw-"+d.id;
@@ -3175,6 +3195,7 @@ export async function scene(
       finished = undefined;
     hint = quest.hint;
     activeReward = quest.reward ?? "";
+    arrowSite = hint === "bench" && quest.picture === "kit-arrows" ? arrowBench(hero) : undefined;
     plankBench = hint === "bench" && (quest.picture === "plank" || quest.gather.includes("plank"))
       ? awaitingPickup(hero, "plank") ??
         (hero.craft?.id === "plank" ? craftSite(hero, "plank", hero.craft.station) : woodworkingBench(hero))

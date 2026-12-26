@@ -1475,7 +1475,7 @@ dialog[data-panel="tanning"] .cells small:only-child {
   font-size: 13px;
   text-transform: capitalize;
 }
-.tool-belt .slot:not([data-item]) > img {
+.tool-belt .slot:not([data-item]):not([data-issued=true]) > img {
   opacity: 0.4;
   filter: grayscale(1);
 }

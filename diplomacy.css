@@ -1,0 +1,109 @@
+.woodland dialog[open][data-panel="diplomacy"] {
+  width: min(95vw, 680px);
+  max-width: 95vw;
+  max-height: 90dvh;
+  overflow: auto;
+  scroll-padding-block: 75px 58px;
+}
+.woodland dialog[data-panel="diplomacy"] > section {
+  align-items: flex-start;
+}
+.woodland dialog[data-panel="diplomacy"] > section > div {
+  min-width: 0;
+}
+.town-terms {
+  margin: 8px 0;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid #b88951;
+  color: #4e301a;
+  background: linear-gradient(#fff7de, #f7e3ba);
+  font-size: 14px;
+}
+.town-terms dl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  margin: 8px 0;
+}
+.town-terms dl > div {
+  background: #6c461116;
+  text-align: center;
+  padding: 5px 0;
+  border-radius: 7px;
+}
+.town-terms dt {
+  font-size: 12px;
+}
+.town-terms dd {
+  margin: 0;
+  font:
+    bold 17px Lora,
+    serif;
+}
+.town-terms small {
+  display: block;
+  line-height: 1.4;
+  font-size: 12px;
+}
+.town-terms .treaty {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  border-top: 1px solid #bd955f;
+  margin-top: 5px;
+  padding-top: 5px;
+}
+.town-terms .treaty > div {
+  flex: 1 1 160px;
+}
+.town-terms .treaty > span {
+  display: flex;
+  gap: 5px;
+}
+.town-terms .treaty em {
+  color: #225e37;
+  font-size: 13px;
+}
+.town-terms .treaty-lock {
+  color: #863b12;
+  font-weight: bold;
+}
+.town-claim {
+  padding: 8px;
+  background: #ffe7bf;
+  border-radius: 8px;
+  margin-top: 6px;
+}
+@media (max-width: 540px) {
+  .woodland dialog[open][data-panel="diplomacy"] {
+    padding: 10px;
+  }
+  .woodland dialog[data-panel="diplomacy"] > section {
+    display: block;
+  }
+  .woodland dialog[data-panel="diplomacy"] > section > img {
+    float: left;
+    margin: 0 8px 4px 0;
+  }
+  .town-terms {
+    clear: both;
+  }
+  .town-terms dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.woodland dialog[open][data-panel="diplomacy"] > h2 {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.woodland dialog[data-panel="diplomacy"] .town-terms strong {
+  font-size: 15px;
+}
+.woodland dialog[data-panel="diplomacy"] .town-terms button {
+  min-height: 36px;
+  padding: 4px 9px;
+}

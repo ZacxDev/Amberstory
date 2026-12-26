@@ -15,7 +15,10 @@ import { strongest, usableSpear } from "./throw-choice.ts";
 import type { Throwable } from "./weapons.ts";
 
 export type Thrown = Point & {
-  kind: Throwable;
+  kind: Throwable | "arrow";
+  carcassId?: number;
+  monster?: number;
+  autoRecover?: boolean;
   id: number;
   zone: string;
   owner: number;
@@ -33,6 +36,23 @@ export type Thrown = Point & {
 // Keep the landing coordinates as a fallback when the animal falls or leaves.
 export function followSpears(w: World) {
   for (const d of w.throws) {
+    if (d.monster) {
+      const alive = (m: import("./world.ts").Mob) =>
+        m.arrowAnchor === d.monster && m.hp > 0 && m.zone === d.zone;
+      const m =
+        w.mobs.find(alive) ?? w.players[d.owner]?.rescue.enemies.find(alive);
+      if (m) {
+        d.x = m.x;
+        d.y = m.y;
+      } else {
+        delete d.monster;
+        d.from = { x: d.x, y: d.y };
+      }
+    }
+    if (d.carcassId && !w.drops.some((c) => c.id === d.carcassId)) {
+      delete d.carcassId;
+      d.from = { x: d.x, y: d.y };
+    }
     if (!d.quarry) continue;
     const { group, index } = d.quarry;
     const a =
@@ -49,6 +69,117 @@ export function followSpears(w: World) {
     d.x = a.x;
     d.y = a.y;
   }
+  // Recovery gear retrieves a settled shot when the archer is in reach.
+  for (let i = w.throws.length - 1; i >= 0; i--) {
+    const d = w.throws[i],
+      p = w.players[d.owner];
+    if (
+      !d.autoRecover ||
+      d.kind !== "arrow" ||
+      d.monster ||
+      d.quarry ||
+      d.at + 6 > w.t ||
+      !p ||
+      p.dead ||
+      p.offline ||
+      p.zone !== d.zone ||
+      dist(p, d) > interactionReach ||
+      !roomFor(p, "arrow")
+    )
+      continue;
+    addStack(p, "arrow", 1);
+    w.throws.splice(i, 1);
+  }
+}
+
+// An arrow has one physical record throughout flight, impact and retrieval.
+type Quarry = NonNullable<Thrown["quarry"]>;
+export function looseArrow(
+  w: World,
+  p: Player,
+  from: Point & { zone?: string },
+  to: Point,
+  hit?: Point,
+  autoRecover = false,
+) {
+  const d: Thrown = {
+    id: w.nextDrop++,
+    kind: "arrow",
+    owner: p.id,
+    zone: from.zone ?? p.zone,
+    at: w.t,
+    from: { x: from.x, y: from.y },
+    x: to.x,
+    y: to.y,
+  };
+  if (autoRecover) d.autoRecover = true;
+  if (hit) {
+    const index = w.boars.indexOf(hit as World["boars"][number]);
+    if (index >= 0) d.quarry = { group: "boar", index };
+    else if ("level" in hit) {
+      const m = hit as import("./world.ts").Mob;
+      d.monster = m.arrowAnchor ??= d.id;
+    }
+  }
+  w.throws.push(d);
+  return d;
+}
+export function bindCarcass(
+  w: World,
+  zone: string,
+  quarry: Quarry,
+  at: Point,
+  owner: number,
+  carcassId: number,
+) {
+  for (const d of w.throws) {
+    if (
+      d.kind !== "arrow" ||
+      d.zone !== zone ||
+      d.owner !== owner ||
+      d.quarry?.group !== quarry.group ||
+      d.quarry.index !== quarry.index
+    )
+      continue;
+    delete d.quarry;
+    d.x = at.x;
+    d.y = at.y;
+    d.carcassId = carcassId;
+  }
+}
+export function lodged(d: Thrown) {
+  return d.kind === "arrow" && !!(d.monster || d.quarry || d.carcassId);
+}
+export function recoverArrows(w: World, p: Player, id: number) {
+  const c = w.drops.find(
+    (c) => c.id === id && "carcass" in c && c.carcass && c.owner === p.id,
+  );
+  if (
+    !c ||
+    c.zone !== p.zone ||
+    dist(c, p) > interactionReach ||
+    p.dead ||
+    p.offline
+  )
+    return;
+  const room = roomFor(p, "arrow");
+  let count = 0;
+  w.throws = w.throws.filter((d) => {
+    if (
+      d.kind !== "arrow" ||
+      d.owner !== p.id ||
+      d.carcassId !== id ||
+      d.at + 6 > w.t ||
+      count >= room
+    )
+      return true;
+    count++;
+    return false;
+  });
+  if (count) {
+    addStack(p, "arrow", count);
+    note(w, p, "Recovered " + count + (count === 1 ? " arrow" : " arrows"));
+  } else if (!room) note(w, p, "Pack full");
 }
 
 export function isPreferredThrow(p: Player, d: Thrown) {
@@ -77,7 +208,8 @@ export function nearestRecovery(w: World, p: Player, reach = interactionReach) {
       drop.owner !== p.id ||
       drop.zone !== p.zone ||
       w.t < drop.at + 6 ||
-      drop.resident !== p.controlledCharacterId ||
+      lodged(drop) ||
+      (drop.kind !== "arrow" && drop.resident !== p.controlledCharacterId) ||
       dist(drop, p) > reach
     )
       continue;
@@ -99,7 +231,8 @@ export function recoverThrow(w: World, p: Player, id: number) {
   if (
     !d ||
     d.owner !== p.id ||
-    d.resident !== p.controlledCharacterId ||
+    lodged(d) ||
+    (d.kind !== "arrow" && d.resident !== p.controlledCharacterId) ||
     d.zone !== p.zone ||
     p.dead ||
     p.offline ||
@@ -164,7 +297,7 @@ export function recoverThrow(w: World, p: Player, id: number) {
     else addStack(p, d.kind, 1);
   }
   w.throws.splice(i, 1);
-  if (preferred) {
+  if (preferred && d.kind !== "arrow") {
     p.preferredDrop = 0;
     if (
       !stored &&
@@ -174,7 +307,7 @@ export function recoverThrow(w: World, p: Player, id: number) {
       p.readyThrow = d.kind;
       p.weaponMode = "ranged";
     }
-  } else if (p.preferredDrop) {
+  } else if (d.kind !== "arrow" && p.preferredDrop) {
     const next = strongest(p);
     if (next) {
       p.readyThrow = next;
@@ -242,14 +375,49 @@ export function validThrows(
         typeof d.zone !== "string" ||
         (d.quarry !== undefined
           ? !d.quarry ||
-            d.kind !== "spear" ||
+            (d.kind !== "spear" && d.kind !== "arrow") ||
             !Number.isSafeInteger(d.quarry.index) ||
             d.quarry.index < 0 ||
             !["wild", "prey", "boar"].includes(d.quarry.group)
-          : dist(d, d.from) > 320)
+          : d.kind !== "arrow" && dist(d, d.from) > 320)
       )
         return false;
       ids.add(d.id);
+      if (d.kind === "arrow") {
+        if (
+          d.tool ||
+          d.gear ||
+          d.issued ||
+          d.stockUid ||
+          d.slot ||
+          d.resident !== undefined ||
+          (d.autoRecover !== undefined && typeof d.autoRecover !== "boolean") ||
+          [d.quarry, d.carcassId, d.monster].filter((v) => v !== undefined)
+            .length > 1
+        )
+          return false;
+        if (
+          d.monster !== undefined &&
+          (!Number.isSafeInteger(d.monster) ||
+            d.monster < 1 ||
+            d.monster > d.id)
+        )
+          return false;
+        if (
+          d.carcassId !== undefined &&
+          (!Number.isSafeInteger(d.carcassId) ||
+            d.carcassId < 1 ||
+            d.carcassId >= w.nextDrop)
+        )
+          return false;
+        return true;
+      }
+      if (
+        d.monster !== undefined ||
+        d.carcassId !== undefined ||
+        d.autoRecover !== undefined
+      )
+        return false;
       if (d.issued !== undefined) {
         const item = d.issued;
         const p = w.players[d.owner];

@@ -249,7 +249,7 @@ function showNext() {
       const r = prize(event.id);
       if (r.gold) trail('header [title="gold"]', "#ffdf55");
       if (r.supplies) trail('footer [data-op="town"]', "#ffda67");
-      if (r.unlock) trail('header [data-op="inventory"]', "#ffd971");
+      if (r.unlock) trail('footer [data-op="inventory"]', "#ffd971");
     }
   }
   timeout = window.setTimeout(clearBanner, duration);

@@ -233,6 +233,8 @@ export const contentTables: Record<string, TableEntry> = {
     tent.ts:tent hive-ui.ts:flowerNames`),
   ...none("test worlds for playtesting", "playtest.ts:scenarios playtest.ts:scenarioGroups playtest.ts:speeds"),
   ...none("controls, labels and menus", `
+    recipe-book.ts:labels recipe-book.ts:statusNames recipe-book.ts:acquisition
+    social.ts:descriptions social-ui.ts:socialPage
     commerce.ts:stallActions armory.ts:kitSlots civic-ui.ts:workNotes control-map.ts:actions control-map.ts:actionList
     control-map.ts:slots control-map.ts:padKeys equipment.ts:clothingSlots equipment.ts:slots
     party.ts:fieldLabels party.ts:fieldJobs regional.ts:postLabels stations.ts:serviceNames workshop-ui.ts:stationTitle

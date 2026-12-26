@@ -1,3 +1,4 @@
+import { civilianContact } from "./civilian-state.ts";
 import { arrowCost, bowCost } from "./workshop-parts.ts";
 import { startEscort } from "./escort.ts";
 import {
@@ -60,6 +61,7 @@ export function rescueVictory(w: World, p: Player) {
   note(w, p, "Moss shared a bow, 20 arrows, a feather and the arrow recipe · Press I");
 }
 export function mossReason(p: Player) {
+  if (p.civilian?.contacts.moss?.hp===0)return "Bring one meal to revive";
   if (p.rescue.phase !== "saved" || p.tutorial.mossId >= 0)
     return "Rescue Moss first";
   return housing(p) <= p.residents.length ? "Provide a free bed" : "";
@@ -110,9 +112,10 @@ export function finishArrows(w: World, p: Player, id: "arrow" | "bow") {
 export function tutorialCommand(w: World, p: Player, { op }: Command) {
   switch (op) {
     case "inviteMoss": {
+      const at=civilianContact(p,"moss",{...mossCamp,name:"Moss"});
       if (
         p.zone !== p.name ||
-        dist(p, mossCamp) >= interactionReach ||
+        dist(p, at) >= interactionReach ||
         p.interaction !== "moss"
       )
         return true;
@@ -121,7 +124,7 @@ export function tutorialCommand(w: World, p: Player, { op }: Command) {
       else {
         const moss = rescueMoss(p);
         if (!moss) return true;
-        startEscort(moss, p.name, mossCamp);
+        startEscort(moss, p.name, at);
         awardTown(p, "recruit");
         completeQuest(w, p, "moss");
         p.arrival = w.t + 600;

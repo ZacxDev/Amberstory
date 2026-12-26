@@ -28,6 +28,10 @@ try {
   await out.click();
   const home = page.locator(".door:visible").filter({ hasText: "Home" });
   await home.waitFor();
+  await home.hover();
+  await page.waitForTimeout(500);
+  assert.ok(await home.locator("b").isVisible());
+  assert.equal(await page.locator("#control-tip:popover-open").count(), 0);
   await shot("arrival");
   await home.click();
   await out.waitFor();

@@ -1,3 +1,4 @@
+import { defenseAid } from "./diplomacy.ts";
 export { repairBuilding } from "./night-damage.ts";
 import { dayTicks } from "./clock.ts";
 import { nocturnal } from "./night.ts";
@@ -86,6 +87,7 @@ export function schedule(w: World, p: Player, attacker = "Monsters") {
   p.raidAt = w.t + 400;
   p.attacker = attacker;
   planAssault(p);
+  defenseAid(w,p);
   return true;
 }
 

@@ -29,10 +29,10 @@ type Button = (
 const zoomKey = "maple.zoom";
 export function loadZoom() {
   const n = Number(localStorage.getItem(zoomKey));
-  return n >= 0.82 && n <= 1.55 ? n : 1;
+  return n >= 0.5 && n <= 1.55 ? n : 1;
 }
 export function saveZoom(n: number) {
-  const level = Math.min(1.55, Math.max(0.82, n));
+  const level = Math.min(1.55, Math.max(0.5, n));
   localStorage.setItem(zoomKey, String(level));
   return level;
 }
@@ -136,7 +136,7 @@ export function settingsPanel(
   <div class="settings-box">
     <h3>Display</h3>
     <div class="camera-row">Zoom
-      ${btn("adjustZoom:out", "Zoom out", "−", percentage <= 82 ? "Minimum zoom" : "")}
+      ${btn("adjustZoom:out", "Zoom out", "−", percentage <= 50 ? "Minimum zoom" : "")}
       ${btn("adjustZoom:reset", "Reset zoom", percentage + "%")}
       ${btn("adjustZoom:in", "Zoom in", "+", percentage >= 155 ? "Maximum zoom" : "")}
       ${document.fullscreenEnabled ? btn("fullscreen", document.fullscreenElement ? "Exit fullscreen" : "Fullscreen", icon(document.fullscreenElement ? Minimize : Maximize)) : ""}

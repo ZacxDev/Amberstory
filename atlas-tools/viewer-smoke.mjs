@@ -102,9 +102,15 @@ try {
       await check();
     }
     // An unknown address shows the opening view instead of an error.
-    await page.goto(pathToFileURL(path).href + "#/map/%zz?from=javascript:1");
-    await page.goto(pathToFileURL(path).href + "#/quests/none/<b>");
+    // Wait for the router to finish canonicalizing each fragment. A same-document
+    // goto can otherwise race the following reload in Chromium.
+    for (const invalid of ["#/map/%zz?from=javascript:1", "#/quests/none/<b>"]) {
+      await page.evaluate(text=>{location.hash=text},invalid);
+      await page.waitForFunction(()=>location.hash==="#/quests/stop-1");
+      await page.locator('.stop-dot.here[href="#/quests/stop-1"]').waitFor();
+    }
     await page.reload();
+    await page.locator('.stop-dot.here[href="#/quests/stop-1"]').waitFor();
     assert.equal(await at(), "#/quests/stop-1");
     // The menus close on Escape and on a click elsewhere.
     await page.locator("#views .menu summary").first().click();
@@ -148,6 +154,27 @@ try {
       .getByText("Bronze axe from a fresh start", { exact: true })
       .waitFor();
     await shot("health");
+    await tab("Social");
+    await page.locator(".social-network").waitFor();
+    await check();
+    await shot("social");
+    await page.locator('.social-network a').first().click();
+    const selectedSocial=await at();
+    assert.notEqual(selectedSocial,"#/social/relationships/0");
+    await page.reload();
+    assert.equal(await at(),selectedSocial);
+    await page.locator(".social-tabs a",{hasText:"Events"}).click();
+    assert.equal(await page.locator(".social-days a").count(),30);
+    await page.locator(".social-days a").last().click();
+    assert.equal(await at(),"#/social/events/30");
+    await check();
+    await page.locator(".social-tabs a",{hasText:"Reputation"}).click();
+    await page.locator(".social-standing").waitFor();
+    await check();
+    await page.locator(".social-tabs a",{hasText:"Gossip"}).click();
+    assert.equal(await page.locator(".social-chain li").count(),4);
+    await check();
+    await shot("social-gossip");
     await tab("Playstyles");
     await page.getByText("Different choices on the way to bronze").waitFor();
     await check();

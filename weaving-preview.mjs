@@ -53,7 +53,7 @@ try {
   await shot("clearing");
   const loom = (p) => p.buildings.find((b) => b.kind === "weaver");
   const elapsed = (p) => loom(p).industry.queue[0].elapsed;
-  await page.locator("header [data-op=inventory]").click();
+  await page.locator("footer [data-op=inventory]").click();
   await page.locator(".bag-tabs [data-op='bagView:weaver']").click();
   const make = page.locator('[data-op="craftBasket"]:visible');
   assert.equal(await make.innerText(), "Queue basket");

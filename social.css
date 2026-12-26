@@ -1,0 +1,226 @@
+.woodland dialog[open][data-panel="social"] {
+  width: min(95vw, 620px);
+  max-width: 95vw;
+  max-height: 88dvh;
+  overflow: auto;
+}
+.soc-tabs,
+.soc-actions,
+.soc-meta,
+.soc-id,
+.soc-bottom,
+.soc-danger,
+.soc-rep {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.soc-tabs {
+  margin: 0 0 10px;
+  padding: 4px;
+  border-radius: 13px;
+  background: #5d3a2050;
+}
+.woodland dialog .soc-tabs button {
+  margin: 0;
+  flex: 1;
+  font-size: 14px;
+  min-width: 0;
+  padding: 8px 4px;
+}
+.woodland dialog .soc-tabs button:not(.current) {
+  background: #fff0cb;
+  color: #593116;
+  box-shadow: none;
+  border: 1px solid #b17a47;
+}
+.soc-body {
+  color: #48270f;
+  font:
+    600 14px/1.4 Nunito,
+    sans-serif;
+}
+.soc-body small,
+.soc-record span {
+  display: block;
+  color: #744724;
+  font-size: 12px;
+}
+.soc-body h4,
+.soc-id h3 {
+  font:
+    700 18px Lora,
+    serif;
+  margin: 14px 0 7px;
+  color: #583116;
+}
+.soc-id h3 {
+  margin: 0;
+}
+.soc-you {
+  border-bottom: 1px solid #ba8f54;
+  padding: 0 0 9px;
+  margin-bottom: 10px;
+}
+.soc-rep > div,
+.soc-record,
+.soc-scores > div,
+.soc-talk {
+  background: #fff3d3;
+  padding: 8px 10px;
+  border: 1px solid #c89b5f;
+  border-radius: 11px;
+}
+.soc-rep > div {
+  flex: 1;
+}
+.soc-list {
+  display: grid;
+  gap: 6px;
+}
+.woodland dialog .soc-list button,
+.woodland dialog .social-link button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  text-align: left;
+  background: #fff1cf;
+  color: #4b2b15;
+  box-shadow: 0 2px #bd8b4e;
+  border: 1px solid #c19152;
+  padding: 7px 9px;
+  white-space: normal;
+}
+.woodland dialog .soc-list button:hover,
+.woodland dialog .social-link button:hover {
+  background: #ffe3a0;
+}
+.soc-list img,
+.soc-id img {
+  width: 44px;
+  height: 48px;
+  object-fit: contain;
+}
+.soc-id > div,
+.soc-list button span {
+  flex: 1;
+  min-width: 0;
+}
+.soc-list button em,
+.soc-id > b {
+  font:
+    800 12px Nunito,
+    sans-serif;
+  background: #ebd599;
+  color: #523210;
+  padding: 4px 7px;
+  border-radius: 12px;
+}
+.soc-id {
+  margin: 10px 0;
+}
+.soc-scores {
+  display: grid;
+  gap: 5px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.soc-scores > div {
+  font-size: 12px;
+}
+.soc-scores b {
+  float: right;
+}
+.soc-scores i,
+.soc-scores em {
+  display: block;
+  height: 5px;
+  border-radius: 4px;
+}
+.soc-scores i {
+  background: #80461b30;
+  margin-top: 5px;
+}
+.woodland dialog .soc-body button {
+  font-size: 13px;
+  margin: 0;
+  padding: 7px 10px;
+}
+.soc-meta,
+.soc-actions,
+.soc-talk,
+.soc-bottom {
+  margin: 9px 0;
+}
+.soc-meta {
+  justify-content: space-between;
+  font-size: 12px;
+}
+.soc-talk {
+  background: #f6e4b8;
+  font-size: 16px;
+  font-family: Lora, serif;
+}
+.soc-record {
+  margin: 6px 0;
+}
+.soc-bottom {
+  border-top: 1px solid #b58648;
+  padding-top: 12px;
+}
+.soc-danger {
+  background: #f8d9b9;
+  color: #833b26;
+  border: 2px solid #a14d2c;
+  padding: 10px;
+  border-radius: 12px;
+  margin-top: 10px;
+}
+.soc-danger p {
+  margin: 0;
+  flex-basis: 100%;
+}
+.woodland dialog .soc-body button.danger {
+  background: #8a3624;
+  color: #fff3d3;
+}
+.social-link {
+  margin: 8px 0;
+}
+.social-link span {
+  margin-left: auto;
+}
+.soc-search {
+  width: 100%;
+  box-sizing: border-box;
+  background: #fff9e7;
+  border: 1px solid #a37743;
+  border-radius: 10px;
+  color: #46290f;
+  font:
+    600 15px Nunito,
+    sans-serif;
+  padding: 9px;
+}
+@media (max-width: 460px) {
+  .woodland dialog .soc-tabs button {
+    font-size: 12px;
+  }
+  .soc-list img,
+  .soc-id img {
+    width: 33px;
+    height: 40px;
+  }
+  .soc-list button em {
+    max-width: 92px;
+  }
+  .soc-body .soc-scores > div {
+    padding: 6px;
+  }
+  .soc-body .soc-scores b {
+    display: block;
+    float: none;
+  }
+}

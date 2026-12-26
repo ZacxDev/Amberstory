@@ -49,7 +49,7 @@ try {
   await page.goto(
     "http://127.0.0.1:" + (process.env.PORT || 5174) + "/?playtest=storage",
   );
-  await page.locator('header [data-op="inventory"]').click();
+  await page.locator('footer [data-op="inventory"]').click();
   await shelf("wood").waitFor();
   const initial = await read();
   assert.equal(initial.wood, 8);

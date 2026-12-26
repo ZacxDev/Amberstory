@@ -1,3 +1,4 @@
+import { agreed } from "./diplomacy";
 import type { World, Player } from "./world";
 import { dist, interactionReach } from "./world";
 import { materialArt, materialName, roomFor } from "./inventory";
@@ -62,7 +63,7 @@ export function publicPlans(w: World, p: Player) {
       .join("")}</div>`;
   const current = w.publicWorks.sites.filter(
     (s) =>
-      s.zone === p.zone && !s.built && (s.owner === p.id || sharedWork(s.kind)),
+      s.zone === p.zone && !s.built && (s.owner === p.id || sharedWork(s.kind) || agreed(w,p.id,s.owner,"works")),
   );
   return `<div class="public-catalog">
     ${current
@@ -103,13 +104,14 @@ export function publicPanel(w: World, p: Player, id: number) {
   const action = (op: string, label: string, why = "") =>
     `<button data-op="${op}::${id}" ${why ? 'disabled data-tip="' + why + '"' : ""}>${label}</button>`;
   const shared = sharedWork(s.kind);
+  const help=mine || shared || agreed(w,p.id,s.owner,"works");
   const title = `<div class="public-heading">${art(publicAsset[s.kind])}<div><h3>${publicTitle[s.kind]}</h3>${shared ? "Community project" : w.players[s.owner].name} · ${s.built ? s.hp + "/" + s.maxHP + " HP" : s.rubble ? "Rebuilding" : "Under construction"}</div></div>`;
   if (!s.built) {
     const step = publicStages[s.kind][s.stage];
     return (
       title +
       `<p>${step.name} · ${Math.floor(100 * publicProgress(s))}%</p><div class="public-cost">${bill(step.cost, s.paid)}</div>` +
-      (mine || shared
+      (help
         ? action(
             "publicWork",
             publicSupplied(s) ? "Hammer" : "Deliver from pack",
@@ -125,8 +127,8 @@ export function publicPanel(w: World, p: Player, id: number) {
     body += `<button data-op="openCommerce:${id}">${mine ? "Manage stall" : "Shop"}</button>`;
     if (mine) body += action("publicMerchant", "Assign merchant");
   }
-  if (mine) {
-    if (s.kind === "storage") body += supplies(s, p);
+  if (mine || agreed(w,p.id,s.owner,"access")) {
+    if (mine && s.kind === "storage") body += supplies(s, p);
     if (s.kind === "workshop")
       body += action(
         "publicUse",
@@ -152,7 +154,7 @@ export function publicPanel(w: World, p: Player, id: number) {
               : "",
       );
   }
-  if ((mine || shared) && s.hp < s.maxHP)
+  if (help && s.hp < s.maxHP)
     body += action(
       "publicRepair",
       "Repair · 1 wood per 10 HP",

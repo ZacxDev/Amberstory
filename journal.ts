@@ -1,3 +1,5 @@
+import {contacts} from "./rooms.ts";
+import {isFern} from "./civilian-state.ts";
 import {arrowKeys} from "./workshop-parts.ts";
 import {rescueProgress} from "./rescue.ts";
 import { regions, route as trailRoute, nextExit, valley } from "./geography.ts";
@@ -557,6 +559,29 @@ export function looseDirection(
 }
 
 export function objective(
+  p: Player,
+  t: number,
+  drops: Drop[] = [],
+  world?: World,
+  route: "auto" | "settlement" = "auto",
+) {
+  const result=currentObjective(p,t,drops,world,route);
+  if (!p.civilian?.lost.length) return result;
+  // Rewrite live directions only. Historical records retain their original names.
+  const replacements:Record<string,string|undefined>={
+    Fern:p.residents.find(r=>isFern(p,r))?.name??p.civilian.contacts.settler?.name,
+    Reed:p.residents.find(r=>r.id===p.tutorial.guardId)?.name??p.civilian.contacts.reed?.name,
+    Moss:p.residents.find(r=>r.id===p.tutorial.mossId)?.name??p.civilian.contacts.moss?.name,
+  };
+  for(const n of contacts)if(n.kind!=="reed")
+    replacements[n.name]=p.residents.find(r=>r.specialty===n.kind)?.name??p.civilian.contacts[n.kind]?.name;
+  const current=(text:string)=>text.replace(/\b(Fern|Reed|Moss|Pip|Ember|Rowan|Saffron|Flint)\b/g,(name)=>{
+    if(name==="Flint" && !["flint","keeper"].includes(result.reward??""))return name;
+    return p.civilian.lost.some(a=>a.name===name)?replacements[name]??name:name;
+  });
+  return {...result,title:current(result.title),detail:current(result.detail),tip:current(result.tip),steps:result.steps.map(step=>({...step,label:current(step.label)}))};
+}
+function currentObjective(
   p: Player,
   t: number,
   drops: Drop[] = [],
@@ -1216,7 +1241,7 @@ export function objective(
         },
       );
     }
-    const fern = p.residents.find((r) => !r.specialty && r.name === "Fern");
+    const fern = p.residents.find((r) => !r.specialty && isFern(p,r));
     if (
       story &&
       p.campaign &&

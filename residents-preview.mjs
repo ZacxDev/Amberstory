@@ -145,7 +145,7 @@ try {
     .waitFor();
   await page.screenshot({ path: "/tmp/needs-spare.png" });
   await click("close");
-  await page.locator('header [data-op="inventory"]').click();
+  await page.locator('footer [data-op="inventory"]').click();
   await click("crafting");
   await click("openAxe");
   const finishAssembly = await beginPart(page,"craftTool:axe");
@@ -153,7 +153,7 @@ try {
   await page.locator(".craft-status").waitFor({ state: "hidden" });
   await finishAssembly();
   await click("close");
-  await page.locator('header [data-op="inventory"]').click();
+  await page.locator('footer [data-op="inventory"]').click();
   await click("chest");
   await page.locator('.cell[data-item="axe"]').click();
   await click("close");

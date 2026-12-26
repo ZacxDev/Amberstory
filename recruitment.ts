@@ -1,3 +1,5 @@
+import { civilianContact } from "./civilian-state.ts";
+import { contactId } from "./social-identity.ts";
 import { startEscort } from "./escort.ts";
 import { housing, playerHome } from "./construction.ts";
 import { mossReason } from "./tutorial.ts";
@@ -53,6 +55,7 @@ function candidate(p: Player) {
   const fletcher = fletcherVacancy(p);
   return {
     ...person,
+    ...civilianContact(p,"settler",{...gate,name:person.name}),
     preferred: fletcher ? ("fletcher" as const) : person.preferred,
     role: "Settler",
     bonus: !p.workers
@@ -76,6 +79,11 @@ export function visitor(p: Player, t: number) {
 
 export function tickVisitors(w: World, p: Player) {
   if (p.bot || !p.arrival) return;
+  // A casualty stays at the gate until aided or the role passes on.
+  if (p.civilian?.contacts.settler?.hp===0 && p.arrival<=w.t) {
+    p.arrival=w.t;
+    return;
+  }
   // Time spent learning a prerequisite never consumes a visitor's stay.
   if (!gateOpen(p)) {
     if (p.arrival <= w.t) p.arrival = w.t + 1;
@@ -87,10 +95,10 @@ export function tickVisitors(w: World, p: Player) {
       note(
         w,
         p,
-        nextSettler(p).name + " left the gate and will return in a minute.",
+        candidate(p).name + " left the gate and will return in a minute.",
       );
   } else if (p.arrival === w.t) {
-    note(w, p, nextSettler(p).name + " is waiting at your east gate");
+    note(w, p, candidate(p).name + " is waiting at your east gate");
   }
 }
 
@@ -115,7 +123,7 @@ export function canMeet(p: Player, key: string) {
     return (
       guardVacancy(p) && ("forage" in p.questHistory || metContact(p, key))
     );
-  if (metContact(p, key)) return true;
+  if (metContact(p, key) || p.civilian?.contacts[key]?.hp===0) return true;
   switch (key) {
     case "flint":
       return true;
@@ -171,14 +179,14 @@ export function pendingInvitations(p: Player, t: number) {
         !p.specialists.includes(n.kind) &&
         !p.recruits.includes(n.kind),
     )
-    .map((n) => ({ ...n, checks: invitation(p, t, n.kind).checks }));
+    .map((n) => ({ ...n, ...civilianContact(p,n.kind,n), checks: invitation(p, t, n.kind).checks }));
   if (
     p.discoveries.includes(p.name + ".moss") &&
     p.rescue.phase === "saved" &&
     p.tutorial.mossId < 0
   )
     pending.push({
-      name: "Moss",
+      name: p.civilian?.contacts.moss?.name ?? "Moss",
       kind: "moss",
       role: "Archer",
       zone: "Home camp",
@@ -209,7 +217,7 @@ function foodGift(p: Player, key: string) {
 // is checked separately so players can plan for a recruit from anywhere.
 export function invitation(p: Player, t: number, key: string) {
   const specialist = contacts.find((n) => n.kind === key);
-  const person = specialist ? { ...specialist, until: 0 } : candidate(p);
+  const person = specialist ? { ...specialist, ...civilianContact(p,key,specialist), until: 0 } : candidate(p);
   const checks: InvitationCheck[] = [];
   if (
     specialist &&
@@ -319,15 +327,14 @@ export function invitation(p: Player, t: number, key: string) {
   return {
     ...person,
     checks,
-    reason: unavailable || checks.find((c) => !c.met)?.label || "",
+    reason: unavailable || (!person.hp ? "Bring one meal to revive" : "") || checks.find((c) => !c.met)?.label || "",
   };
 }
 
 export function invite(w: World, p: Player, key: string) {
   const settler = key === "settler";
-  const at = settler
-    ? { ...gate, zone: p.name }
-    : contacts.find((n) => n.kind === key);
+  const base = settler ? {...gate,zone:p.name,name:candidate(p).name} : contacts.find(n=>n.kind===key);
+  const at = base && {...base,...civilianContact(p,key,base)};
   if (
     !at ||
     p.zone !== at.zone ||
@@ -342,6 +349,7 @@ export function invite(w: World, p: Player, key: string) {
   const guard = key === "reed";
   const fletcher = settler && fletcherVacancy(p);
   const id = p.nextResident;
+  const identity=contactId(p,key);
   if (settler || guard) {
     if (!spend(p, { food })) return;
     if (p.workers) p.gold -= 15;
@@ -358,10 +366,15 @@ export function invite(w: World, p: Player, key: string) {
     p.xp += 10;
   }
   ensureResidents(p);
+  const recruit=p.residents.find(r=>r.id===id)!;
+  recruit.personId=identity;
+  recruit.name=at.name;
+  recruit.hp=at.hp;
+  if(settler && p.workers===1)p.civilian.fern=id;
+  delete p.civilian.contacts[key];
   if (guard || fletcher) {
     const r = p.residents.find((a) => a.id === id)!;
     if (guard) {
-      r.name = reed.name;
       r.sprite = reed.sprite;
       p.tutorial.guardId = id;
       r.preferred = "guard";

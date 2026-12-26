@@ -58,9 +58,12 @@ export function applyWorldPatch(previous: World, patch: Patch): World {
   return next;
 }
 
+import {socialView} from "./social.ts";
+import {projectDiplomacy} from "./diplomacy.ts";
 export function viewFor(w: World, id: number) {
   return {
     ...w,
+    social:socialView(w,id),diplomacy:projectDiplomacy(w,id),
     publicWorks: {
       ...w.publicWorks,
       sites: w.publicWorks.sites.map(s => s.owner === id ? s : { ...s, stock: {} }),
@@ -78,6 +81,7 @@ export function viewFor(w: World, id: number) {
         ? p
         : {
             ...p,
+            activePerson:"",
             rescue: undefined,
             pathUndo: undefined,
             rubble: p.rubble.map(({kind,x,y,level,uid,flip,raidDamage})=>({kind,x,y,level,uid,flip,raidDamage})),

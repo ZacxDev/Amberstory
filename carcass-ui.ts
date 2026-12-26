@@ -32,6 +32,7 @@ const materials = {
 export function carcassPanel(w: World, p: Player) {
   const drop = nearbyCarcass(w, p);
   if (!drop) return "";
+  const arrows=w.throws.filter(d=>d.kind==="arrow"&&d.carcassId===drop.id&&d.owner===p.id&&w.t>=d.at+6).length;
   const knife = hasHuntingKnife(p);
   const rate = processingRate(p);
   const { wear, xp } = profileFor(drop.species);
@@ -72,6 +73,7 @@ export function carcassPanel(w: World, p: Player) {
       <div class="harvest-action">${art(knife ? "flint-knife" : "flake")}<i></i></div>
     </div>
     <div class="harvest-kit">${knife ? art("flint-knife") + "<b>Hunting knife</b> · " + p.huntingKnife + "/20 · −" + wear + " per part" : "By hand"} · ${Number(rate.toFixed(3))}× speed</div>
+    ${arrows?`<button data-op="recoverArrows::${drop.id}">${art("kit-arrows")} Recover ${arrows} ${arrows===1?"arrow":"arrows"}</button>`:""}
     ${rows}
     <div class="harvest-hint">${size[0].toUpperCase() + size.slice(1)} game · +${xp} Processing XP per part · Release to pause</div>
   </div>`;

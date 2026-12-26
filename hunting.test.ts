@@ -129,7 +129,8 @@ test("hunting presets exercise real inputs, including misses and physical recove
     if (scenario === "deer-hunt") {
       assert.equal(p.skills.archery, 1);
       assert.equal(p.arrow, 23);
-      assert.equal(w.throws.length, 0);
+      assert.equal(w.throws.length, 1);
+      assert.equal(w.throws[0].kind, "arrow");
     } else {
       assert.equal(p.skills.throwing, 1);
       assert.equal(

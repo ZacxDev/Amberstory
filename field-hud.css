@@ -1,0 +1,136 @@
+/* Keep room for the clock and profile. Touch actions still follow handedness. */
+#ui #places .person-target {
+  width: 38px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+#ui #places .person-target b {
+  display: none;
+}
+#ui #places .person-target:focus-visible b {
+  display: block;
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px 8px;
+  background: #402619e8;
+  color: #fff4d6;
+  border-radius: 9px;
+  white-space: nowrap;
+}
+body:not(.touch-mode) #ui #moves {
+  left: 18px;
+  right: auto;
+  bottom: 36px;
+  flex-flow: row nowrap;
+  max-width: none;
+}
+body #game + #ui #tools {
+  left: auto;
+  right: 86px;
+  top: 20px;
+  bottom: auto;
+  grid-auto-flow: column;
+  gap: 5px;
+}
+body #game + #ui:has(header [data-op="online"]) #tools {
+  right: 146px;
+}
+#ui #moves > button[data-secondary] {
+  width: 49px;
+  height: 49px;
+  padding: 1px;
+  gap: 0;
+}
+#ui #moves [data-secondary] svg {
+  height: 17px;
+}
+#ui #moves [data-secondary] small:not(:empty) {
+  font-size: 10px;
+}
+body #game + #ui #toast:not(:empty) {
+  transform: none;
+  left: 18px;
+  right: auto;
+  bottom: 104px;
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.34;
+  max-width: min(300px, 44vw);
+  width: fit-content;
+  padding: 6px 10px;
+  border: 1px solid #e6cb8754;
+  border-radius: 10px;
+  background: #392414d6;
+  box-shadow: 0 2px 5px #27130228;
+  color: #fff4d6;
+}
+#ui #toast .nearby-pickup {
+  font-size: 12px;
+}
+.personal-kit {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 6px;
+  font-size: 12px;
+}
+.personal-kit span {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.personal-kit img,
+.harvest-panel [data-op^="recoverArrows"] img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+/* When the footer fills the bottom row, stack shortcuts and notices above it. */
+@media (max-width: 1040px) {
+  body:not(.touch-mode) #ui #moves {
+    left: 10px;
+    bottom: 104px;
+  }
+  body:not(.touch-mode) #game + #ui #toast:not(:empty) {
+    left: 10px;
+    bottom: 176px;
+  }
+}
+@media (max-width: 960px) {
+  body #game + #ui #tools {
+    right: 64px;
+  }
+  body #game + #ui:has(header [data-op="online"]) #tools {
+    right: 116px;
+  }
+  #ui #moves > button[data-secondary] {
+    width: 44px;
+    height: 44px;
+  }
+}
+@media (max-width: 740px) {
+  body #game + #ui #tools,
+  body #game + #ui:has(header [data-op="online"]) #tools {
+    top: 103px;
+    right: 10px;
+  }
+  body:not(.touch-mode) #game + #ui:has(#cart-hud:not(:empty)) #toast:not(:empty) {
+    bottom: 228px;
+  }
+  body #game + #ui #toast:not(:empty) {
+    left: 10px;
+    max-width: 60vw;
+    bottom: 95px;
+  }
+  body.touch-mode #game + #ui #toast:not(:empty) {
+    bottom: calc(
+      min(var(--touch-bottom), 42vh) + min(var(--touch-size) * 2, 40vw, 32vh) +
+        12px
+    );
+  }
+}

@@ -1,3 +1,5 @@
+import {forgetSocialTown} from "./social.ts";
+import {agreed,forgetTown,politicalEvent} from "./diplomacy.ts";
 import { activePost } from "./regional-defense.ts";
 import {closePine} from "./pine-resin.ts";
 import { stopProcessing } from "./carcass.ts";
@@ -29,7 +31,9 @@ export function forHosting(source: World): World {
   if (source.pvp !== undefined || source.players?.length !== 3 ||
       town?.id !== 2 || town.bot !== true || town.name !== names[2]) return source;
   const w = structuredClone(source);
+  forgetSocialTown(w,2);
   w.players.pop();
+  forgetTown(w,2);
   // The retiring AI seat cannot leave its counter or stock to a new guest.
   // Preserve shared infrastructure and road surfaces in the copied valley.
   if (w.publicWorks) {
@@ -85,6 +89,7 @@ export function joinTown(w: World, id: number): Player {
   w.pvp ??= false;
   if (w.players[id]) return w.players[id];
   const p = player(id, false, undefined, true);
+  forgetTown(w,id);
   w.players.push(p);
   linkTerrain([p], w.terrain);
   w.habitats.colonies[p.name] = newColony(p.name, w.t);
@@ -236,6 +241,10 @@ export function freezeTowns(w: World) {
     const zone = k.startsWith("g:") ? k.split(":")[1] : k.split("-")[0];
     if (frozen.has(zone) && w.habitats.due[k] > t) w.habitats.due[k]++;
   }
+  for (const offer of w.diplomacy.treaties) {
+    if (!offer.active && offer.expires > t &&
+        (w.players[offer.from].offline || w.players[offer.to].offline)) offer.expires++;
+  }
   for (const a of w.players)
     for (const b of w.players) {
       if (!a.offline && !b.offline) continue;
@@ -262,32 +271,34 @@ export function tradeCommand(w: World, p: Player, other: Player, op: string) {
   if (buyer.gold < 10 || buyer.dead)
     return note(w, p, "The buyer needs 10 gold");
   if (op !== "gift") {
+    const amount=agreed(w,buyer.id,seller.id,"trade")?11:10;
     if (
       (hasStorage(buyer)
         ? storageRoom(buyer, "wood")
-        : roomFor(buyer, "wood")) < 10
+        : roomFor(buyer, "wood")) < amount
     )
-      return note(w, p, "The buyer needs room for 10 wood");
+      return note(w, p, "The buyer needs room for "+amount+" wood");
     if (!accepting && !seller.bot) {
       buyer.tradeWith = seller.id;
       note(w, buyer, "Offer sent to " + seller.name);
-      note(w, seller, buyer.name + " offers 10 gold for 10 wood");
+      note(w, seller, buyer.name + " offers 10 gold for "+amount+" wood");
       return;
     }
-    if (seller.storage.wood < 10)
-      return note(w, p, "The seller needs 10 stored wood");
-    seller.storage.wood -= 10;
-    if (hasStorage(buyer)) buyer.storage.wood += 10;
-    else buyer.wood += 10;
+    if (seller.storage.wood < amount)
+      return note(w, p, "The seller needs "+amount+" stored wood");
+    seller.storage.wood -= amount;
+    if (hasStorage(buyer)) buyer.storage.wood += amount;
+    else buyer.wood += amount;
     syncStorage(buyer);
     syncStorage(seller);
     delete buyer.tradeWith;
-    note(w, buyer, "Received 10 wood for 10 gold");
-    note(w, seller, "Received 10 gold for 10 wood");
+    note(w, buyer, "Received "+amount+" wood for 10 gold");
+    note(w, seller, "Received 10 gold for "+amount+" wood");
   }
   buyer.gold -= 10;
   seller.gold += 10;
   buyer.relations[seller.id] += op === "gift" ? 20 : 5;
   seller.relations[buyer.id] = buyer.relations[seller.id];
   buyer.xp += 2;
+  politicalEvent(w,buyer,seller,op==="gift"?"gift":"trade");
 }

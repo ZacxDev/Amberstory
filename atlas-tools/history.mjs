@@ -122,6 +122,100 @@ export function validate(s) {
     for (const row of s[key])
       assert.ok(typeof row.id === "string" && row.id.length);
   }
+  if (s.social) {
+    const {
+      residents,
+      relationships,
+      standing,
+      history,
+      days,
+      gossip,
+      start,
+      dayTicks,
+      retained,
+    } = s.social;
+    assert.ok(
+      Number.isSafeInteger(retained) &&
+        retained >= 0 &&
+        retained <= history.length,
+      "Invalid retained incident count",
+    );
+    const people = index(residents);
+    assert.ok(
+      people.size >= 2 && people.size === residents.length,
+      "Invalid social roster",
+    );
+    const validPair = (a, b) => people.has(a) && people.has(b) && a !== b;
+    assert.equal(
+      relationships.length,
+      people.size * (people.size - 1),
+      "Missing personal opinion",
+    );
+    assert.equal(
+      new Set(relationships.map((r) => JSON.stringify([r.observer, r.subject])))
+        .size,
+      relationships.length,
+      "Duplicate personal opinion",
+    );
+    assert.equal(
+      new Set(standing.map((r) => r.subject)).size,
+      people.size,
+      "Missing reputation",
+    );
+    assert.equal(standing.length, people.size);
+    for (const r of relationships)
+      assert.ok(
+        validPair(r.observer, r.subject),
+        "Unknown relationship endpoint",
+      );
+    for (const r of [...relationships, ...standing])
+      assert.ok(
+        people.has(r.subject) &&
+          ["trust", "affection", "respect", "fear"].every((k) =>
+            Number.isFinite(r[k]),
+          ),
+        "Invalid opinion",
+      );
+    assert.equal(
+      index(history).size,
+      history.length,
+      "Duplicate social incident",
+    );
+    assert.equal(days.length, 30, "Expected one social month");
+    let previous = start;
+    for (const event of history) {
+      assert.ok(
+        validPair(event.actor, event.target) &&
+          Number.isSafeInteger(event.tick) &&
+          event.tick >= previous &&
+          event.day >= 1 &&
+          event.day <= days.length &&
+          Math.ceil((event.tick - start) / dayTicks) === event.day,
+        "Invalid social incident",
+      );
+      previous = event.tick;
+    }
+    days.forEach((row, i) =>
+      assert.ok(
+        row.day === i + 1 &&
+          row.events === history.filter((a) => a.day === row.day).length,
+        "Inconsistent social timeline",
+      ),
+    );
+    assert.ok(
+      Number.isFinite(gossip.relay.confidence) &&
+        gossip.relay.confidence >= 0 &&
+        gossip.relay.confidence <= 100 &&
+        gossip.stages.length === 4 &&
+        gossip.stages.every(
+          (m) =>
+            Number.isFinite(m.confidence) &&
+            m.confidence >= 0 &&
+            m.confidence <= 100,
+        ),
+      "Invalid report confidence",
+    );
+  }
   if (s.playstyles) {
     assert.equal(
       index(s.playstyles).size,

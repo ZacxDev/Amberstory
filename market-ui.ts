@@ -7,7 +7,7 @@ import {
   freightLimit,
   freightWeight,
   lots,
-  priceFor,
+  supplierPrice,supplierTerms,
   recoveryNeeds,
   staples, supplierAt,
 } from "./market";
@@ -57,12 +57,13 @@ export function cargoControls(p: Player) {
 }
 export function commerce(w: World, p: Player) {
   const supplier=supplierAt(w);
-  const here = p.zone === "Crossroads",
+  const terms=supplierTerms(w,p);
+  const here = p.zone === "Crossroads" && !terms.reason,
     relief = recoveryNeeds(w, p);
   const rows = staples
     .map((k) => {
       const n = lots[k].amount,
-        buy = priceFor(p, k),
+        buy = supplierPrice(w,p,k),
         gold = p.gold >= buy;
       return (
         '<div class="freight-row">' +
@@ -103,6 +104,7 @@ export function commerce(w: World, p: Player) {
         )
       : "") +
     cargoControls(p) +
+    (terms.reason?"<p>"+terms.reason+"</p>":terms.adjustment?"<p>"+(terms.adjustment>0?"Wary merchant · +1 gold per purchase":"Trusted buyer · Save up to 1 gold per purchase")+"</p>":"")+
     "<h3>Trade bundles · " +
     p.gold +
     " gold</h3><small>King’s Crossing · "+supplier.gold+" gold to spend. Shared bundles restock at dawn. Nearby carts can receive purchases directly.</small>" +

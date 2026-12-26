@@ -1,3 +1,4 @@
+import {isFern} from "./civilian-state.ts";
 import { holdComponent } from "./active-craft.ts";
 import { craftSite, finishAt, outputReason } from "./craft-site.ts";
 import { basketCost } from "./weaving-data.ts";
@@ -69,7 +70,7 @@ export function weavingCommand(w: World, p: Player, { op, i }: Command) {
   else if (!issueBasket(p, r)) note(w, p, basketReason(p, r));
   else {
     p.basket--;
-    if (r.name === "Fern") completeQuest(w, p, "basketGift");
+    if (isFern(p,r)) completeQuest(w, p, "basketGift");
     note(w, p, r.name + " equipped the basket · +1 food per trip");
   }
   return true;

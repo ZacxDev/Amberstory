@@ -1,3 +1,4 @@
+import {isFern} from "./civilian-state.ts";
 import { companionPanel } from "./party-ui";
 import { settlementArt } from "./settlement";
 import { flintWorkplace } from "./mining";
@@ -131,19 +132,19 @@ export function assignmentGuide(
     case "assign-job":
       return {
         id:
-          p.residents.find((r) => !r.specialty && r.name === "Fern")?.id ??
+          p.residents.find((r) => !r.specialty && isFern(p,r))?.id ??
           p.residents.find((r) => !r.specialty)?.id,
         job: "food",
         tip: "Gather food for town storage.",
       };
     case "assign-basket": {
-      const fern = p.residents.find((r) => !r.specialty && r.name === "Fern");
+      const fern = p.residents.find((r) => !r.specialty && isFern(p,r));
       if (!fern) return;
       if (fern.job !== "food")
         return {
           id: fern.id,
           job: "food",
-          tip: "Choose Forager so Fern can use her basket.",
+          tip: "Choose Forager so "+fern.name+" can use the basket.",
         };
       return {
         id: fern.id,
@@ -237,15 +238,16 @@ export function recruitmentJournal(
 export function invitationPanel(p: Player, t: number, btn: Button) {
   if (p.interaction === "moss") {
     const reason = mossReason(p);
+    const name = p.civilian?.contacts.moss?.name ?? "Moss";
     const checks = [mossCheck(p)];
     return `<div class="invitation">
       <div class="visitor-intro">${residentPortrait("npc8")}
-      <div><small>Rescued traveler</small><strong>Moss</strong>
+      <div><small>Rescued traveler</small><strong>${name}</strong>
       <p>“I thought we were safe after the first pair. You held the trail through both waves. Is there room for an archer here?”</p></div></div>
       <h3>To move in</h3>
       ${invitationChecks(checks)}
       <p>No welcome gift needed. Equip the bow in Ranged and carry arrows to shoot a monster from a distance.</p>
-      ${inviteAction(btn("inviteMoss", "Invite Moss to settle", undefined, reason), checks)}${btn("viewRecruitment:moss", "View in Quest Journal")}</div>`;
+      ${inviteAction(btn("inviteMoss", "Invite "+name+" to settle", undefined, reason), checks)}${btn("viewRecruitment:moss", "View in Quest Journal")}</div>`;
   }
   const gate = p.interaction === "settler";
   if (gate && !visitor(p, t))

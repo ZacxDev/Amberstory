@@ -80,6 +80,12 @@ export function founderField(w: World, p: Player, r: Resident) {
     r.status = "Waiting indoors";
     return true;
   }
+  // An unassigned founder stays where the player left them. An existing
+  // field trip still finishes its return leg when orders are cleared.
+  if(!r.fieldJobs?.length&&!r.companion){
+    r.status="Waiting";
+    return true;
+  }
   r.companion ??= { mode: "follow" };
   if (r.fieldJobs?.length && r.rest >= 15 && r.hunger > 10) {
     // Preserve references to shared town state while keeping leadership and
@@ -96,6 +102,6 @@ export function founderField(w: World, p: Player, r: Resident) {
       return true;
     if (gatherWithCompanion(w, origin, r)) return true;
   }
-  walkHome(p, r);
+  walkHome(p,r,w);
   return true;
 }

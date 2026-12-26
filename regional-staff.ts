@@ -196,7 +196,6 @@ export function restoreStaff(
         !a ||
         !s ||
         !r.escort ||
-        r.controlled ||
         r.companion ||
         r.specialty ||
         (a.role !== "guard" &&

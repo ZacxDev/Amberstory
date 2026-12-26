@@ -1,3 +1,4 @@
+import { agreed, recordWorks } from "./diplomacy.ts";
 import { isDefendedOffline } from "./commerce.ts";
 import { names, regions, region, bridgeSite, bridgeOpen } from "./geography.ts";
 import { onLand, terrainAt } from "./terrain.ts";
@@ -357,6 +358,7 @@ function advance(w: World, p: Player, s: PublicSite, amount: number) {
     s.built = true;
     s.hp = s.maxHP;
     s.rubble = false;
+    recordWorks(w,p,w.players[s.owner],s);
   }
 }
 function work(w: World, p: Player, s: PublicSite, bot = false) {
@@ -411,7 +413,7 @@ export function publicAction(w: World, p: Player, id: number) {
   )
     return;
   if (!s.built) {
-    if (s.owner !== p.id && !sharedWork(s.kind))
+    if (s.owner !== p.id && !sharedWork(s.kind) && !agreed(w,p.id,s.owner,"works"))
       return note(w, p, "Only the owner can build here");
     return work(w, p, s);
   }
@@ -568,7 +570,9 @@ export function publicCommand(w: World, p: Player, c: Command) {
     publicAction(w, p, s.id);
     return true;
   }
-  if (s.owner !== p.id && !(sharedWork(s.kind) && c.op === "publicRepair")) {
+  const partnerRepair = c.op==="publicRepair" && (sharedWork(s.kind) || agreed(w,p.id,s.owner,"works"));
+  const guestUse = c.op==="publicUse" && (s.kind==="camp" || s.kind==="workshop") && agreed(w,p.id,s.owner,"access");
+  if (s.owner !== p.id && !partnerRepair && !guestUse) {
     note(w, p, "Only the owner can do that");
     return true;
   }

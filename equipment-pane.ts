@@ -1,6 +1,6 @@
 import { activeResident } from "./character-control";
 import { residentProfile } from "./resident-ui";
-import { kitName } from "./armory";
+import { kitName,kitLife } from "./armory";
 import { meleeSelector } from "./weapon-ui";
 import { encodeLook } from "./appearance";
 import { finishKey, renderAvatar } from "./avatar";
@@ -41,7 +41,7 @@ function mirror(p: Player) {
     portrait = renderAvatar(look, undefined, {
       pack: p.pack,
       ember: p.quest >= 2,
-      equipped: p.equipped,
+      equipped: actor?{...residentProfile(actor.sprite).equipped,...p.equipped}:p.equipped,
       worn: p.wornGear,
     }).toDataURL();
     mirrorKey = key;
@@ -54,6 +54,12 @@ function socket(p: Player, slot: ClothingSlot) {
   const [label, silhouette] = sockets[slot],
     id = p.equipped[slot],
     g = p.wornGear[slot];
+  const actor=activeResident(p);
+  const uniform=!id&&actor?residentProfile(actor.sprite).equipped[slot]:undefined;
+  if(uniform){
+    const caption=catalog[uniform].name+" · Personal outfit · Equip gear here to replace its appearance";
+    return `<div class="slot doll-piece" data-equip-slot="${slot}" data-uniform="true" role="img" tabindex="0" data-tip="${caption}" aria-label="${caption}">${thumb(uniform)}<small>${label}</small></div>`;
+  }
   const sprite = smithArt(g) ?? setIcon(g);
   const attributes = id
     ? `data-item="${id}" data-amount="1" ${gearAttributes(g)} ${g ? "" : `aria-label="${label} · ${catalog[id].name}"`}`
@@ -71,9 +77,8 @@ function socket(p: Player, slot: ClothingSlot) {
 // Keep the tool belt markup intact for quest cues and drag-and-drop.
 export function equipmentPane(p: Player, belt: string) {
   const actor=activeResident(p);
-  const issued=actor?[actor.kit.weapon,actor.kit.backup,actor.kit.tool]
-    .map(item=>item && "uid" in item?kitName(item)+" · Durability "+item.hp:"")
-    .filter(Boolean).join(" / "):"";
+  const issued=actor ? [actor.kit.tool,actor.priorityTool,actor.kit.backup,actor.kit.weapon]
+    .map(item=>item?`<span>${"uid" in item?art("kit-"+item.id):""}${kitName(item)} <small>${kitLife(item)}</small></span>`:"").join(""):"";
   const defense = armor(p.equipped) + bonuses(p).armor;
   const { level } = playerProgress(p.xp);
   return `<div class="worn equipment-pane">
@@ -87,6 +92,7 @@ export function equipmentPane(p: Player, belt: string) {
  <div class="doll-divider"><span>Tool belt</span></div>
  ${belt}
  ${meleeSelector(p)}
- ${issued?"<small>Issued · "+issued+"</small>":""}
+ ${issued?`<div class="personal-kit"><b>${actor!.name} · Issued</b>${issued}</div>`:""}
+ ${actor?.cargo?`<small>Work delivery · ${actor.cargo.amount} ${actor.cargo.kind}</small>`:""}
  </div>`;
 }

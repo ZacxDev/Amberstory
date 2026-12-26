@@ -10,10 +10,10 @@ import { requirements } from "./material-ui";
 import type { Player, World } from "./world";
 import "./camp-cooking.css";
 
-export function campCookingPanel(_w: World, p: Player) {
+export function campCookingPanel(_w: World, p: Player, browse = false) {
   const fire = p.lighting.fixtures.some((f) => (f.zone ?? p.name) === p.zone && f.kind === "campfire");
   if (
-    !fire &&
+    !browse && !fire &&
     !p.crafted.spear &&
     !p.equipped.spear &&
     !("hunt" in p.questHistory) &&
