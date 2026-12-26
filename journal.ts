@@ -24,6 +24,7 @@ import {
   repairCost,
   requiredTool,
   handYield,
+  nodeYield,
 } from "./tools.ts";
 import { catalog, type Tool } from "./equipment.ts";
 import {
@@ -558,12 +559,14 @@ export function looseDirection(
   };
 }
 
+// The main path, the settlement alone, or one piece of work on the way there.
+type Route = "auto" | "settlement" | { tool: Tool } | { build: Kind } | { cottage: 0 | 1 };
 export function objective(
   p: Player,
   t: number,
   drops: Drop[] = [],
   world?: World,
-  route: "auto" | "settlement" = "auto",
+  route: Route = "auto",
 ) {
   const result=currentObjective(p,t,drops,world,route);
   if (!p.civilian?.lost.length) return result;
@@ -586,7 +589,7 @@ function currentObjective(
   t: number,
   drops: Drop[] = [],
   world?: World,
-  route: "auto" | "settlement" = "auto",
+  route: Route = "auto",
 ) {
   const home = () =>
     goal(
@@ -1106,6 +1109,12 @@ function currentObjective(
       },
     );
   }
+  if (typeof route === "object")
+    return "tool" in route
+      ? needTool(route.tool)
+      : "build" in route
+        ? gather(route.build)
+        : cottageItem(route.cottage);
   // An active blade quest takes precedence for established campaigns.
   if (!p.quest) {
     if (
@@ -1846,17 +1855,8 @@ export function questTargets(
         !toolError(p, hand === "wood" ? "axe" : "pickaxe")
       )
         continue;
-      const yieldKind =
-        hand ??
-        (n.kind === "tree"
-          ? "wood"
-          : n.kind === "rock"
-            ? "stone"
-            : n.kind === "ore" || n.kind === "copperOre" || n.kind === "tinOre"
-              ? n.kind
-              : "food");
       if (
-        yieldKind !== material ||
+        nodeYield(n.kind) !== material ||
         (best && dist(p, best) <= dist(p, n)) ||
         covered(w, n)
       )

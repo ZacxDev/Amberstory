@@ -138,7 +138,7 @@ export function foundation(view: ClaimView) {
       detail: faults.length ? faults.join(". ") + "." : holds,
     });
   check("gated-recipes", "Workshops and tools", blockedRecipes().map((id) => "No way to reach " + id),
-    `All ${progressionRules().length} recipes, tools and building tiers can be reached from bare hands when stations, tiers and tools count as inputs. Quest gates count as granted and quantities are ignored.`);
+    `All ${progressionRules().length} recipes, tools and building tiers can be reached from bare hands when stations, tiers, tools, quests and people count as inputs. Quantities are ignored.`);
   check("smelting-order", "Smelting order", smeltingFaults(),
     "Copper, tin and bronze need a furnace, bronze needs tin, iron needs bronze and charcoal first, and raw ore only goes into a furnace.");
   check("metal-balance", "Metal is never created", metalFaults(preset("build").world.players[0]),

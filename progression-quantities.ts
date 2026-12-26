@@ -29,7 +29,7 @@ import { contacts, hostSpot } from "./rooms.ts";
 import { openContainer } from "./storage.ts";
 import { tanTicks } from "./tanning.ts";
 import { withTools } from "./tool-fixture.ts";
-import { handYield, requiredTool, tickCraft, tickService, toolError } from "./tools.ts";
+import { handYield, nodeYield, requiredTool, tickCraft, tickService, toolError } from "./tools.ts";
 import { mossCamp, mossReason, rescueVictory } from "./tutorial.ts";
 import { rescueUnlocked } from "./unlocks.ts";
 import { isWorks } from "./works.ts";
@@ -92,12 +92,7 @@ export function freshWorld(seed = 5174) {
   return w;
 }
 
-export const materialOf = (n: Node): Material =>
-  handYield(n.kind) ??
-  (n.kind === "tree" ? "wood"
-    : n.kind === "rock" ? "stone"
-    : n.kind === "ore" || n.kind === "copperOre" || n.kind === "tinOre" ? n.kind
-    : "food");
+export const materialOf = (n: Node): Material => nodeYield(n.kind);
 
 type After = (row: Row, p: World["players"][number]) => void;
 export function walker(w: World, after?: After) {

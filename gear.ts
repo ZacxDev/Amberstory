@@ -1,4 +1,5 @@
-import { arrowParts,benchParts,forgeParts,isWorkshopPart,partNames,partStation } from "./workshop-parts.ts";
+import { locked, met, partGates, serviceGates } from "./unlock-rules.ts";
+import { benchParts,forgeParts,isWorkshopPart,partNames,partStation } from "./workshop-parts.ts";
 import { clearWorkSlot } from "./work-slot.ts";
 import {isHaftWeapon} from "./weapons.ts";
 import { awardStation } from "./station-xp.ts";
@@ -696,14 +697,8 @@ export const isPart = (id: string): id is Part =>
   Object.hasOwn(partRecipes, id);
 type Cost = Partial<Record<Material, number>>;
 export function stationReason(p: Player, station: GearStation, level = 1) {
-  if (station === "bench" && !Object.hasOwn(p.questHistory, "patrol"))
-    return "Complete First patrol";
-  if (station === "forge" && p.residents.some(r=>r.specialty==="forge" && r.companion))
-    return "Bring Ember home first";
-  if (station === "forge" && !p.specialists.includes("forge"))
-    return "Recruit Ember";
-  if (station === "jeweler" && !Object.hasOwn(p.questHistory, "blade"))
-    return "Complete Ember blade";
+  const lock = locked(p, serviceGates[station]);
+  if (lock) return lock;
   if (gearStation(p) === station) {
     const building = stationSite(p)!;
     if (level <= serviceCap(station, building.level)) return "";
@@ -727,33 +722,16 @@ function missingParts(p: Player, cost: Cost) {
     if (available(p, id as Material) < n) return "Need " + n + " " + materialName(id as Material).toLowerCase();
   return "";
 }
-// Older worlds with an established smith can finish their current Ember lesson.
-function legacyFitting(p: Player) {
-  return (
-    !p.campaign ||
-    (!("firstGear" in p.questHistory) && p.specialists.includes("forge"))
-  );
-}
 export function partCost(p: Player, id: Part): Cost {
-  return id === "fitting" && legacyFitting(p)
+  return id === "fitting" && met(p, { flag: "oldSmith" })
     ? { ore: 1, wood: 1 }
     : partRecipes[id];
 }
-export function knowsPart(p: Player, id: Part) {
-  if(Object.hasOwn(arrowParts,id))return knowsRecipe(p,"arrow");
-  return (
-    id !== "fitting" ||
-    legacyFitting(p) ||
-    p.buildings.some(
-      (b) => (b.kind === "haft" || b.kind === "leatherworks") && b.level >= 2,
-    )
-  );
-}
+export const knowsPart = (p: Player, id: Part) => !locked(p, partGates(id));
 export function partReason(p: Player, id: string) {
   if (!isPart(id)) return "Unknown part";
-  if (!knowsPart(p, id))
-    return Object.hasOwn(arrowParts,id)?"Rescue Moss first":"Upgrade the Hafting Bench or Leatherworker’s Frame to Tier 2";
   return (
+    locked(p, partGates(id)) ||
     stationReason(p, partStation(id)) ||
     outputReason(p, id) ||
     missingParts(p, partCost(p, id))

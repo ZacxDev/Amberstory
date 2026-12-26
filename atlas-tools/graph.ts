@@ -51,7 +51,8 @@ import {
   assembleTool,
 } from "../axe-model.ts";
 import { kitRecipes } from "../armory.ts";
-import { industryRecipes } from "../industry.ts";
+import { industryRecipes, manualOnly } from "../industry.ts";
+import { contactRules, jobGates, kitGates, planGates, questRules, questsIn, recipeGates, type Gate, type Need } from "../unlock-rules.ts";
 import { flintDays, resources } from "../resource-calendar.ts";
 import { goods, provinces, projects, beasts, dens } from "../field-data.ts";
 import { regions, trails, valley } from "../geography.ts";
@@ -719,6 +720,19 @@ export async function extract(
     inputs(id, src, r.cost);
     if (r.station) link("plan:" + r.station, id, "hosts", "declared", src);
   }
+  // The same tables that lock these in the game.
+  const unlocks = (to: string, needs: Need[], table: string) => {
+    for (const q of new Set(needs.flatMap(questsIn)))
+      if ("quest:" + q !== to) link("quest:" + q, to, "unlocks", "declared", loc("unlock-rules", table));
+  };
+  const needsOf = (gates: readonly Gate[] = []) => gates.map((g) => g.need);
+  for (const k of Object.keys(planGates) as Kind[]) unlocks("plan:" + k, needsOf(planGates[k]), "planGates." + k);
+  for (const [k, g] of Object.entries(jobGates)) unlocks("job:" + k, [g.need], "jobGates." + k);
+  for (const [k, g] of Object.entries(kitGates)) unlocks("kit:" + k, [g.need], "kitGates." + k);
+  for (const [k, r] of Object.entries(industryRecipes))
+    unlocks("recipe:" + k, needsOf(recipeGates(k, r.kind, manualOnly(k))), "recipeGates");
+  for (const q of questIds) unlocks("quest:" + q, questRules[q].needs, "questRules." + q);
+  for (const [k, c] of Object.entries(contactRules)) unlocks("contact:" + k, [c.meet, ...c.needs], "contactRules." + k);
   if (!riskThresholds.length) throw Error("No night risk thresholds found");
   for (const score of riskThresholds) {
     const band = riskBand(score);

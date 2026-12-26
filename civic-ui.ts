@@ -17,7 +17,7 @@ import {
   availableWorker,
   prioritiesOf,
 } from "./residents";
-import { jobUnlocked, nextJobHint, kitUnlocked, recipeHint } from "./unlocks";
+import { jobUnlocked, nextJob, nextJobHint, nextRecipe, kitUnlocked } from "./unlocks";
 import { atHome, isMaterial, space, materials } from "./inventory";
 import type { Item } from "./equipment";
 import { symbolFor } from "./material-ui";
@@ -192,6 +192,8 @@ const roleArt: Record<Job, string> = {
   fletcher: "kit-fletcherKnife",
 };
 
+const lesson = (next: ReturnType<typeof nextJob>, btn: Button) =>
+  next ? `<p class="learning-tip">${next.say} <span class="track-goal">${btn("path:" + next.id, "Guide me · " + next.say, "Guide me")}</span></p>` : "";
 function workforce(p: Player, btn: Button) {
   const f = foodForecast(p);
   const open = p.residents.filter(availableWorker).length;
@@ -199,7 +201,6 @@ function workforce(p: Player, btn: Button) {
     (k) => k !== "idle" && jobUnlocked(p, k),
   );
   const suggestions = recommendations(p);
-  const next = nextJobHint(p);
   return `<div class="food-forecast">
     <div class="civic-heading"><strong>Food</strong><b>${Number.isFinite(f.days) ? f.days.toFixed(1) + " days left" : "Sustainable"}</b></div>
     <div class="town-summary">
@@ -259,7 +260,7 @@ function workforce(p: Player, btn: Button) {
       })
       .join("")}
   </div>
-  ${next ? `<p class="learning-tip">${next}</p>` : ""}`;
+  ${lesson(nextJob(p), btn)}`;
 }
 
 function kitArt(id: KitId) {
@@ -312,7 +313,7 @@ function armory(p: Player, btn: Button, thumb: Thumb) {
     }
     <h3>Order equipment</h3>
 
-    ${recipeHint(p) ? `<p class="learning-tip">${recipeHint(p)}</p>` : ""}
+    ${lesson(nextRecipe(p), btn)}
     ${(Object.keys(kitRecipes) as KitId[])
       .filter((id) => kitUnlocked(p, id))
       .map((id) => {
@@ -341,7 +342,7 @@ function soldier(r: Resident) {
 function defense(p: Player, btn: Button) {
   if (!jobUnlocked(p, "guard")) {
     return (
-      "<h3>Town watch</h3><p class='learning-tip'>" + nextJobHint(p) + "</p>"
+      "<h3>Town watch</h3>" + lesson(nextJob(p), btn)
     );
   }
   const archers = jobUnlocked(p, "archer");

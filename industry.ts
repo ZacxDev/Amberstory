@@ -1,4 +1,5 @@
-import { arrowCost,arrowParts,benchParts,bowCost,forgeParts,isForgePart,partNames } from "./workshop-parts.ts";
+import { locked, recipeGates } from "./unlock-rules.ts";
+import { arrowCost,benchParts,bowCost,forgeParts,isForgePart,partNames } from "./workshop-parts.ts";
 import { releaseUnattended, returnLoad, validLoad, type Load } from "./craft-supply.ts";
 import { craftInterruption, holdLoom, loomHeld, releaseLoom } from "./active-craft.ts";
 import { assemblyCost, assemblyTicks, flintAxe, validFlintAxe } from "./axe-model.ts";
@@ -10,7 +11,7 @@ import { basketCost } from "./weaving-data.ts";
 import {
   forgeRecipes,
   type ForgeItem,
-  isPart,knowsPart,
+  isPart,
   partRecipes,
   partCost,
   stationReason,
@@ -25,7 +26,7 @@ import {
   toolType,
   readyHammer,
 } from "./armory.ts";
-import { jobUnlocked, knowsRecipe } from "./unlocks.ts";
+import { jobUnlocked } from "./unlocks.ts";
 import { working } from "./activity.ts";
 import { cuttingRate, plankYield } from "./woodworking.ts";
 import { awardStation, stationStep } from "./station-xp.ts";
@@ -522,16 +523,9 @@ export function recipeReason(p: Player, b: Site, key: string) {
   )
     return "Choose a recipe for this station";
   const r = industryRecipes[key];
-  if (key === "fieldAxe" && !p.crafted.axe)
-    return "Make a flint axe by hand first";
-  if(Object.hasOwn(arrowParts,key)&&!knowsRecipe(p,"arrow"))return "Rescue Moss first";
-  if (key === "fitting" && !knowsPart(p, "fitting"))
-    return "Upgrade the Hafting Bench or Leatherworker’s Frame to Tier 2";
-  if (manualOnly(key) && !knowsRecipe(p, key)) return "Learn this recipe first";
+  const lock = locked(p, recipeGates(key, b.kind, manualOnly(key)));
+  if (lock) return lock;
   if (b.kind === "forge") return stationReason(p, "forge");
-  if (b.kind === "bench" && !jobUnlocked(p, "plank"))
-    return "Finish Reed’s patrol";
-  if (b.kind === "weaver" && !p.workers) return "Welcome Fern";
   if (b.level < r.level) return "Upgrade this station to Tier " + r.level;
   return r.material ? smithReason(p, b, key) : "";
 }

@@ -1,0 +1,40 @@
+.goal-next {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 8px;
+  width: 100%;
+  margin: 0;
+  font-size: 13px;
+}
+.goal-next span {
+  color: #75522f;
+  font-size: 12px;
+}
+.goal-steps {
+  width: 100%;
+  max-height: 190px;
+  margin: 0;
+  padding: 6px 4px 6px 26px;
+  overflow: auto;
+  border-radius: 7px;
+  background: #fff6dc;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.goal-steps li:first-child {
+  font-weight: 700;
+}
+.goal-steps .unseen {
+  color: #75522f;
+  font-style: italic;
+}
+.learning-tip .track-goal,
+.track-goal {
+  margin-left: 6px;
+  white-space: nowrap;
+}
+/* The summary paints its icons pale, which hid this one on its pale button. */
+#craft-tracker > summary [data-op="stopGuide"] svg {
+  color: #783c22;
+}

@@ -1,3 +1,4 @@
+import { locked, planGates, roomGates, tierGates } from "./unlock-rules.ts";
 import {cutPath} from "./path-build.ts";
 import { working } from "./activity.ts";
 import { awardStation, stationStep } from "./station-xp.ts";
@@ -9,7 +10,7 @@ import {rates} from "./clock.ts";
 import { isStation } from "./stations.ts";
 import { overlaps } from "./footprints.ts";
 import { arrangeTent, tentFits } from "./tent.ts";
-import { awardTown, townLevel } from "./town.ts";
+import { awardTown } from "./town.ts";
 import { storageRoom } from "./storage.ts";
 import { completeQuest, buildQuests } from "./quest-rewards.ts";
 import { emit } from "./feedback.ts";
@@ -263,32 +264,7 @@ export const progress = (j: Project) =>
   (supplied(j)
     ? Math.floor((100 * j.progress) / duration(j)) + "%"
     : remaining(j));
-export function unlock(p: Player, k: Kind) {
-  if(isWorks(k)){
-    if(!levels(p,"bench")||(!p.tutorial.legacy&&!("patrol" in p.questHistory)))return "Complete Reed’s patrol and build a Trestle Bench";
-    if(k==="kiln"||k==="furnace")return "firstGear" in p.questHistory || "salvage" in p.questHistory ? "" : "Craft your first tool or armor at a workshop";
-    return "";
-  }
-  if (k === "jeweler")
-    return p.questHistory.blade !== undefined
-      ? ""
-      : "Forge the Ember blade first";
-  if (k === "rack") return "";
-  if (k === "wagonshop")
-    return p.campaign && levels(p, "storehouse")
-      ? ""
-      : "Complete a storehouse first";
-  if (k === "weaver") return p.workers > 0 ? "" : "Welcome Fern first";
-  if (k === "crate")
-    return p.campaign && townLevel(p) < 2 ? "Reach town level 2" : "";
-  if (k === "storehouse" && p.questHistory.fletcher === undefined)
-    return "Assign a fletcher first";
-  if (k === "tent") return levels(p, "rack") ? "" : "Build a tanning rack";
-  if (k === "farm" && "patrol" in p.questHistory) return "";
-  if (k === "bench")
-    return housing(p) || levels(p, "house") ? "" : "Build a tent";
-  return levels(p, "bench") || p.bot ? "" : "Build a workbench";
-}
+export const unlock = (p: Player, k: Kind) => locked(p, planGates[k]);
 export function upgradeReason(p: Player, b: Site) {
   if (
     b.kind === "tent" ||
@@ -296,10 +272,8 @@ export function upgradeReason(p: Player, b: Site) {
   )
     return "This building cannot be upgraded";
   if (b.level >= (isWorks(b.kind)?works[b.kind].length:3)) return "Maximum level";
-  if (b.kind === "storehouse") {
-    const required = b.level === 1 ? 4 : 6;
-    if (townLevel(p) < required) return "Reach town level " + required;
-  }
+  const reason = locked(p, tierGates[b.kind as Kind]?.[b.level + 1]);
+  if (reason) return reason;
   return b.uid && p.projects.some((j) => j.upgrade === b.uid)
     ? "Upgrade in progress"
     : "";
@@ -591,9 +565,7 @@ export function furnishReason(p: Player, b: Site, index: number) {
     if (index === 1) return "One pouch per tent";
     if (homeCapacity(b) >= 2) return "Two bedrolls per tent";
   }
-  if (b.kind === "storehouse" && index === 1 && townLevel(p) < 3)
-    return "Reach town level 3";
-  return "";
+  return locked(p, roomGates[b.kind + "-" + index]);
 }
 export function furnitureCost(kind: string, index: number): Cost {
   const name = furnishings[kind]?.[index];

@@ -49,6 +49,12 @@ test("game graph is reproducible, grounded, and complete over audited registries
   assert.ok(linked("material:flake", "recipe:hand:axeHead", "consumed by"));
   assert.ok(linked("recipe:hand:axeHead", "material:axeHead", "produces"));
   assert.ok(linked("quest:forage", "job:wood", "enables in a preset"));
+  for (const [quest, to] of [["patrol", "plan:haft"], ["forage", "job:wood"], ["harvest", "kit:bow"], ["rescue", "recipe:arrow"],
+    ["patrol", "recipe:plank"], ["blade", "plan:jeweler"], ["patrol", "quest:rescue"], ["fletcher", "contact:forge"]])
+    assert.ok(linked("quest:" + quest, to, "unlocks"), quest + " unlocks " + to);
+  // Whatever a preset shows a quest opening, the tables say too.
+  for (const e of graph.edges.filter((e) => e.kind === "enables in a preset"))
+    assert.ok(linked(e.from, e.to, "unlocks"), e.from + " " + e.to);
   assert.ok(
     graph.nodes
       .filter((n) => n.kind === "system")
