@@ -44,6 +44,9 @@ globalThis.amberTimeline = (snapshot, { e, link, table }) => {
     Character: {
       hp: "Health",
       hunger: "Hunger",
+      gluttony:"Gluttony rank",
+      fasting:"Fasting rank",
+      fastMinutes:"Continuous fast (minutes)",
       rest: "Rest",
       level: "Player level",
       quests: "Quests earned",
@@ -67,7 +70,7 @@ globalThis.amberTimeline = (snapshot, { e, link, table }) => {
     if (!/^https?:$/.test(location.protocol)) return;
     try {
       const v = JSON.parse(localStorage.getItem(key));
-      if(Array.isArray(v?.frames)) for(const f of v.frames){f.leaving??=0;f.emigrated??=0;f.lostOnTrail??=0;f.spoiled??=0;f.preserved??=0;}
+      if(Array.isArray(v?.frames)) for(const f of v.frames){f.leaving??=0;f.emigrated??=0;f.lostOnTrail??=0;f.gluttony??=0;f.fasting??=0;f.fastMinutes??=0;f.spoiled??=0;f.preserved??=0;}
       if (
         v?.frames?.length &&
         v.frames.length <= 1201 &&

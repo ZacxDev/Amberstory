@@ -73,6 +73,7 @@ function travel(w: World, p: Player, r: Resident, to: Player) {
     hunger: r.hunger,
     hungerTicks: r.hungerTicks,
     rest: r.rest,
+    foodSkills:r.foodSkills,
     diet: r.diet,
   });
   to.workers++;

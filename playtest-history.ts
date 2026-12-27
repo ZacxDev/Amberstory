@@ -50,6 +50,9 @@ export function sample(w: World, raids: number, shortage: number) {
     townLevel: townLevel(p),
     hp: p.hp,
     hunger: p.hunger,
+    gluttony:p.foodSkills?.gluttony??0,
+    fasting:p.foodSkills?.fasting??0,
+    fastMinutes:Math.floor((p.foodSkills?.consecutive??0)/25),
     rest: Math.round(p.rest),
   };
 }
@@ -109,7 +112,7 @@ export function localHistory(w: World, scenario: string) {
   try {
     const keys = Object.keys(sample(w, 0, 0));
     const v = JSON.parse(localStorage.getItem(historyKey) ?? "null");
-    if(Array.isArray(v?.frames)) for(const f of v.frames){f.leaving??=0;f.emigrated??=0;f.lostOnTrail??=0;f.spoiled??=0;f.preserved??=0;}
+    if(Array.isArray(v?.frames)) for(const f of v.frames){f.leaving??=0;f.emigrated??=0;f.lostOnTrail??=0;f.gluttony??=0;f.fasting??=0;f.fastMinutes??=0;f.spoiled??=0;f.preserved??=0;}
     if (
       v?.scenario === scenario &&
       v.seed === w.terrain.seed &&

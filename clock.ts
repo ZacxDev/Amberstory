@@ -35,7 +35,7 @@ export function rates(p: Vitals) {
   const food = hungerRate(p.hunger);
   const strength = food * injuryRate(p.hp);
   return {
-    name:energy.name, work:energy.work * strength, move:energy.move * food,
+    name:energy.name, work:energy.work * strength, move:energy.move * food * (p.hunger>100?.8:1),
     damage:energy.damage * strength, recovery:energy.recovery,
   };
 }

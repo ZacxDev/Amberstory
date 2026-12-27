@@ -1,3 +1,4 @@
+import { fullnessLimit, fasting, durationBonus } from "./food-skills.ts";
 import { pantryPanel } from "./pantry.ts";
 import { vitalIcon } from "./field-controls";
 import {statusDetails} from "./status-ui";
@@ -148,11 +149,11 @@ export function clockPanel(w: World, p: Player, multi: boolean) {
     (r) => !r.escort && !r.wounded && r.status !== "Resting" && r.status !== "Going home" && (r.job === "guard" || r.job === "archer"),
   ).length;
   const reason = sleepReason(w, p, mode);
-  const drains = Math.floor((duration + p.hungerTicks) / hungerInterval);
-  const eat = drains >= p.hunger - 25 && p.storage.food + p.food > 0;
+  const drains = Math.floor((duration/durationBonus(p) + p.hungerTicks) / hungerInterval);
+  const eat = !fasting(p)&&drains >= p.hunger - 25 && p.storage.food + p.food > 0;
   const afterHunger = Math.max(
     0,
-    Math.min(100, p.hunger - drains + (eat ? 75 : 0)),
+    Math.min(fullnessLimit(p), p.hunger - drains + (eat ? 75 : 0)),
   );
   const rest = Math.min(
     100,

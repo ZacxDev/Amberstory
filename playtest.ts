@@ -1957,7 +1957,7 @@ export function decodeRun(raw: string): Run {
     const fed = (a: { hunger: number; hungerTicks: number }) =>
       Number.isInteger(a.hunger) &&
       a.hunger >= 0 &&
-      a.hunger <= 100 &&
+      a.hunger <= 150 &&
       Number.isFinite(a.hungerTicks) &&
       a.hungerTicks >= 0 &&
       a.hungerTicks < 480;
