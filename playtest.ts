@@ -2043,7 +2043,7 @@ export function decodeRun(raw: string): Run {
       throw Error("Invalid town progress.");
     if (!validNightSnapshot(p.nightRisk,w.t)) throw Error("Invalid night risk snapshot.");
     restoreStorage(p);
-    restorePantry(p,w.t);restoreFields(w,p);restoreFences(p);
+    restorePantry(p,w.t);
     const wheels = carriedWheels(p) + waitingWheels(p);
     const carts =
       p.handcart + parkedParts(p,'handcart') +
@@ -2114,6 +2114,7 @@ export function decodeRun(raw: string): Run {
   restoreEnemyLevels(w);
   clearWestTrail(w.nodes);
   restorePaths(w,layout);
+  for(const p of w.players){restoreFields(w,p);restoreFences(p);}
   return run;
 }
 

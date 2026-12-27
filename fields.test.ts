@@ -140,6 +140,7 @@ test("a legacy farm keeps buildings and supplies and gets physical land on both 
     raw = JSON.parse(encodeRun(run));
   for (const p of raw.world.players) {
     delete p.fields;
+    delete p.paths;
     delete p.fences;
   }
   for (const w of [

@@ -1601,7 +1601,7 @@ export function restoreWorld(saved: World) {
     retireBenchForging(p);
     updateMetalwork(p);
     ensureResidents(p);
-    restorePantry(p,saved.t);restoreFields(saved,p);restoreFences(p);
+    restorePantry(p,saved.t);
     migrateQuests(p);
     if (p.xp === undefined) {
       p.victories = p.skills.combat;
@@ -1624,6 +1624,7 @@ export function restoreWorld(saved: World) {
   restoreCommerce(saved);
   restoreStaff(saved);
   restorePaths(saved,layout);
+  for(const p of saved.players){restoreFields(saved,p);restoreFences(p);}
   return saved;
 }
 function regrow(w:World,frozen?:Set<string>){

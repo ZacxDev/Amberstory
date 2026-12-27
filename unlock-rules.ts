@@ -43,7 +43,7 @@ const gate = (need: Need, say: string, book?: string): Gate => ({ need, say, ...
 const patrolled = any(legacy, quest("patrol"));
 
 export function met(p: Player, need: Need): boolean {
-  if ("quest" in need) return p.questHistory[need.quest] !== undefined || need.quest==="farm" && (p.fields.established||p.buildings.some(b=>b.kind==="farm"&&!b.shed));
+  if ("quest" in need) return p.questHistory[need.quest] !== undefined || need.quest==="farm" && (p.fields?.established||p.buildings.some(b=>b.kind==="farm"&&!b.shed));
   if ("built" in need)
     return p.buildings.some((b) => b.kind === need.built && b.level >= (need.tier ?? 1));
   if ("person" in need) {

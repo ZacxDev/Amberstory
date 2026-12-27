@@ -644,7 +644,7 @@ function workingFarm(b: Site) {
   );
 }
 export function farmCapacity(p: Player) {
-  if(p.fields.established)return Math.max(1,Math.ceil(Object.keys(p.fields.tiles).length/4));
+  if(p.fields?.established)return Math.max(1,Math.ceil(Object.keys(p.fields.tiles).length/4));
   return p.buildings.reduce(
     (sum, b) => sum + (workingFarm(b) ? b.level : 0),
     0,
