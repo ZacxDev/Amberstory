@@ -126,14 +126,15 @@ export function civilianReason(
   return "";
 }
 
-function retire(w: World, target: Person) {
+function retire(w: World, target: Person,moving=false) {
   const owner = home(w, target);
   const r = target.resident;
   const wasFern = isFern(owner, r);
   let role = target.contact;
-  owner.civilian.lost.push({ id: target.id, name: target.name });
+  if(moving)owner.civilian.emigrated=(owner.civilian.emigrated??0)+1;
+  else owner.civilian.lost.push({ id: target.id, name: target.name });
   // A replacement does not inherit the former holder's obligations.
-  w.social.promises = w.social.promises.filter(
+  if(!moving)w.social.promises = w.social.promises.filter(
     (task) => task.actor !== target.id && task.target !== target.id,
   );
   if (r) {
@@ -179,6 +180,13 @@ function retire(w: World, target: Person) {
   // its ordinary recruitment checks, with a fresh social identity.
   if (role && !owner.bot) successor(owner, role, anchor(role));
   owner.interaction = "";
+}
+
+export function endJourney(w:World,p:Player,r:Resident,moving:boolean){
+ const target=person(w,residentId(p,r));
+ if(!target||target.resident!==r)throw Error("Missing departing resident");
+ retire(w,target,moving);
+ if(!moving)p.civilian.diedTravelling=(p.civilian.diedTravelling??0)+1;
 }
 
 // Separate operations and an explicit confirmation prevent repeated target

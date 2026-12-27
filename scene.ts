@@ -1854,7 +1854,7 @@ export async function scene(
       if (town.offline) continue;
       for (const r of workCrew(town)) {
         if(p.zone.includes("/") && (r.body?.roomId??0)!==p.roomId)continue;
-        if (r.escort?.zone !== p.zone || (!r.assignment && !r.companion && town !== p && town !== owner)) continue;
+        if (r.escort?.zone !== p.zone || (r.leavingFor===undefined && !r.assignment && !r.companion && town !== p && town !== owner)) continue;
         const self = town === p;
         const key = (r.hp ? "resident-" : "revive-") + r.id;
         const pose = residentPose(r, w.t);

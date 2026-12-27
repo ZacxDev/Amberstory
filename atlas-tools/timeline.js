@@ -19,6 +19,9 @@ globalThis.amberTimeline = (snapshot, { e, link, table }) => {
     },
     Town: {
       residents: "Residents",
+      leaving:"Leaving town",
+      emigrated:"Joined another town",
+      lostOnTrail:"Died on the trail",
       able: "Able residents",
       hungry: "Hungry residents",
       shortage: "Ticks with hunger",
@@ -64,7 +67,7 @@ globalThis.amberTimeline = (snapshot, { e, link, table }) => {
     if (!/^https?:$/.test(location.protocol)) return;
     try {
       const v = JSON.parse(localStorage.getItem(key));
-      if(Array.isArray(v?.frames)) for(const f of v.frames){f.spoiled??=0;f.preserved??=0;}
+      if(Array.isArray(v?.frames)) for(const f of v.frames){f.leaving??=0;f.emigrated??=0;f.lostOnTrail??=0;f.spoiled??=0;f.preserved??=0;}
       if (
         v?.frames?.length &&
         v.frames.length <= 1201 &&

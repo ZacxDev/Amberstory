@@ -109,3 +109,10 @@ button.escort-row.downed {
     display: none;
   }
 }
+.leaving-warning {
+  color: #fff5ce;
+  background: #65301e;
+  padding: 6px 10px;
+  max-width: 240px;
+  border-radius: 8px;
+}

@@ -12,6 +12,8 @@ export type CivilianState = {
   contacts: Record<string, ContactState>;
   lost: { id: string; name: string }[];
   fern?: number;
+  emigrated?:number;
+  diedTravelling?:number;
   alarm?: Point & {
     zone: string;
     actor: string;
@@ -69,7 +71,7 @@ export function validCivilians(p: Player) {
     !state.contacts ||
     typeof state.contacts !== "object" ||
     Array.isArray(state.contacts) ||
-    !tick(state.fern)
+    !tick(state.fern)||!tick(state.emigrated)||!tick(state.diedTravelling)
   )
     return false;
   const claimed = new Set<string>();
@@ -104,6 +106,8 @@ export function validCivilians(p: Player) {
       return false;
   }
   for (const r of p.residents) {
+    if(r.immigrantId!==undefined&&(!claim(r.immigrantId)||r.personId!==undefined))return false;
+    if(!tick(r.starvingTicks)||!tick(r.leavingFor)||(r.leavingFor!==undefined&&(!r.escort||r.controlled||r.leavingFor===p.id||r.leavingFor>3)))return false;
     if (
       r.personId !== undefined &&
       (typeof r.personId !== "string" ||
@@ -134,7 +138,7 @@ export function restoreCivilians(p: Player) {
 }
 
 export function successor(p: Player, key: string, anchor: Point) {
-  const index = p.civilian.lost.length;
+  const index = p.civilian.lost.length+(p.civilian.emigrated??0);
   const alternatives = [
     "Sorrel",
     "Aspen",
