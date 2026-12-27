@@ -419,6 +419,17 @@ test("ironstone is looked for in the next region once Whisperwood is mined out",
   assert.ok(!way.includes(""));
 });
 
+test("pebbles on a shelf count as stone, for the journal and the guide alike", () => {
+  const { w, p } = follow(freshWorld(), ["quest-fern"]);
+  for (const n of w.nodes) if (n.zone === p.name && ["rock", "pebble"].includes(n.kind)) n.ready = 1e9;
+  Object.assign(p, { wood: 20, stone: 0, zone: p.name });
+  Object.assign(p.storage, { stone: 0, pebble: 2, wood: 0 });
+  delete p.equipped.pickaxe;
+  const guide = () => pathGuide(w, p, "plan-rack");
+  assert.deepEqual([guide().next!.id, guide().next!.gather], ["build-rack", []]);
+  assert.deepEqual([guide().goal.plan, guide().goal.gather, guide().goal.hint], ["rack", [], undefined]);
+});
+
 test("a site is only left to a builder when there is one", () => {
   const { p } = follow(freshWorld(), ["quest-fern"]);
   const { hammer } = p.toolCondition;

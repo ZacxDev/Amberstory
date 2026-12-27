@@ -13,7 +13,7 @@ import { goods, provinces, type Good } from "./field-data.ts";
 import { explored } from "./fog.ts";
 import { nextExit, region, regions, valley, type Region } from "./geography.ts";
 import { fuelTicks, industryRecipes, manualOnly, needsCraftHammer } from "./industry.ts";
-import { isMaterial, materialName, type Material } from "./inventory.ts";
+import { isMaterial, materialName, owned, type Material } from "./inventory.ts";
 import { bronzeSawGoal, looseDirection, metalGoal, objective, practiceGoal, questTargets, woodworkingGoal, type QuestHint } from "./journal.ts";
 import { resinAvailable } from "./pine-resin.ts";
 import { buildQuests, prize, questIds, quests, type QuestId } from "./quest-rewards.ts";
@@ -218,9 +218,8 @@ class Planner {
   left(k: string) {
     const { p, stock } = this;
     if (!stock.has(k)) {
-      const alt = k === "wood" ? "branch" : k === "stone" ? "pebble" : undefined;
       stock.set(k, k === "wheel" ? carriedWheels(p)
-        : isMaterial(k) ? p[k] + p.storage[k] + (alt ? p.storage[alt] : 0)
+        : isMaterial(k) ? owned(p, k)
         : (p.field.pouch[k as Good] ?? 0) + (p.field.store[k as Good] ?? 0));
     }
     return stock.get(k)!;

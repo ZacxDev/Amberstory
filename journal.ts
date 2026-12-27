@@ -49,7 +49,7 @@ import {
   type Drop,
 } from "./world.ts";
 import { hasBuilder, prioritiesOf, homeOptions, supportsHome } from "./residents.ts";
-import { atHome, roomFor, materials, type Material } from "./inventory.ts";
+import { atHome, owned, roomFor, materials, type Material } from "./inventory.ts";
 
 // The scene consumes only this active goal's hint. Status and combat labels
 // are separate, and clickable sprites never depend on the hint being visible.
@@ -599,7 +599,7 @@ function currentObjective(
       [step("Return home")],
       { action: "home" },
     );
-  const stock = (k: Material) => p[k] + p.storage[k];
+  const stock = (k: Material) => owned(p, k);
   const supplies = (cost: Cost, paid?: Cost) =>
     materials
       .filter((k) => cost[k])
