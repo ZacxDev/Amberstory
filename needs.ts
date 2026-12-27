@@ -1,3 +1,4 @@
+import { cold } from "./seasons.ts";
 import { type FoodSkills, durationBonus, fasting, train, endFast } from "./food-skills.ts";
 import { emptyPantry, type Diet, appetite, nourish, portion, type Food } from "./pantry.ts";
 import { workCrew } from "./residents.ts";
@@ -35,7 +36,7 @@ function advance(
 ) {
   if (person.hp <= 0) return;
   // Thirty seconds of smoothing keeps forecasts stable between swings.
-  cost=appetite(person,cost)/durationBonus(person);
+  cost=appetite(person,cost)/durationBonus(person)*(cold(town,player?undefined:person as Resident)?1.25:1);
   const recent = person.exertion ?? 0;
   if (recent || cost > 1) person.exertion = recent + (Math.max(0,cost - 1) - recent) / 600;
   person.hungerTicks =

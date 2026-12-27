@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {dayTicks,daylightTicks,monthDays,timeAt,timeText,hourTicks,rates} from "./clock.ts";
+import {dayTicks,daylightTicks,seasonDays,timeAt,timeText,hourTicks,rates} from "./clock.ts";
 import {preset,encodeRun,decodeRun} from "./playtest.ts";
 import {world,command,tick,restoreWorld,player,interactions,site} from "./world.ts";
 import {advanceWorld,sleepReason,tickRest,bedRate} from "./sleep.ts";
@@ -12,8 +12,8 @@ test("A day starts at six with twenty minutes of daylight and ten of darkness",(
  for(const [t,time,phase] of [[0,"06:00","Sunrise"],[3000,"08:00","Morning"],[12000,"14:00","Afternoon"],[21000,"20:00","Sunset"],[24000,"22:00","Night"],[27000,"00:00","Night"],[30000,"02:00","Deep night"],[34500,"05:00","Predawn"],[36000,"06:00","Sunrise"]] as const){
  assert.equal(timeText(t),time);assert.equal(timeAt(t).phase,phase)
  }
- assert.equal(timeAt(monthDays*dayTicks).month,2);
- assert.equal(timeAt(360*dayTicks).year,2);assert.equal(timeAt(360*dayTicks).date,1);
+ assert.equal(timeAt(seasonDays*dayTicks).season,"Summer");
+ assert.equal(timeAt(28*dayTicks).year,2);assert.equal(timeAt(28*dayTicks).date,1);
  assert.equal(shift(9000,true),"Lunch");assert.equal(shift(21000,true),"Rest");
 });
 test("Bed interactions open a choice and advance sleep without free instant healing",()=>{

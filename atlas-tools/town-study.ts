@@ -1,4 +1,6 @@
-import {timeline} from "../playtest-history.ts";
+import { deposit } from "../inventory.ts";
+import { labelFood, syncPantry } from "../pantry.ts";
+import { timeline } from "../playtest-history.ts";
 import { dayTicks, hungry } from "../clock.ts";
 import { preset } from "../playtest.ts";
 import { maintenance } from "./maintenance.ts";
@@ -10,7 +12,8 @@ import type { CampaignCheck } from "./campaign.ts";
 
 // Leave on a later day. The first two nights are gentler than the rest.
 export function startLater(w: World, days: number) {
-  const p = w.players[0], ticks = Math.round(days * dayTicks);
+  const p = w.players[0],
+    ticks = Math.round(days * dayTicks);
   w.t += ticks;
   p.nextMeal += ticks;
   p.arrival += ticks;
@@ -30,9 +33,17 @@ export function prepareTown(w: World) {
     command(w, p, { op: "militia", i });
     command(w, p, { op: "rescuePriority", i, key: "on" });
   }
-  for (let n = 0; n < 6; n++) command(w, p, { op: "kitCraft", key: "woodenSpear" });
+  for (let n = 0; n < 6; n++)
+    command(w, p, { op: "kitCraft", key: "woodenSpear" });
   command(w, p, { op: "wall" });
-  for (const [x, y] of [[-60, 60], [180, 110], [-430, 110], [-200, 220], [330, -10], [0, -200]])
+  for (const [x, y] of [
+    [-60, 60],
+    [180, 110],
+    [-430, 110],
+    [-200, 220],
+    [330, -10],
+    [0, -200],
+  ])
     command(w, p, { op: "placeLight", key: "campfire", x, y });
   command(w, p, { op: "priorities", i: watch[0], key: "lamp" });
   const ready = {
@@ -49,11 +60,14 @@ export function prepareTown(w: World) {
 
 // A finite endurance test. Starting supplies alone cannot earn a pass.
 export function unattended(w: World, days = 7) {
+  return observeTown(w, days);
+}
+function observeTown(w: World, days: number, atDawn?: (day: number) => void) {
   const p = w.players[0],
     roster = p.residents.map((r) => r.id);
   const start = p.storage.food;
   const observe = maintenance(p);
-  const history=timeline(w,"town");
+  const history = timeline(w, "town");
   let raids = 0;
   let inflow = 0,
     mealsTaken = 0,
@@ -64,6 +78,7 @@ export function unattended(w: World, days = 7) {
   const daily = [],
     events = [];
   for (let day = 1; day <= days; day++) {
+    atDawn?.(day);
     let breaks = 0,
       replacements = 0,
       buildingRepairs = 0,
@@ -87,7 +102,13 @@ export function unattended(w: World, days = 7) {
       buildingRepairs += work.buildingRepairs;
       toolRepairs += work.toolRepairs;
       for (const kind of p.assault.destroyed.slice(destroyed))
-        events.push({ tick: w.t, kind, before, after: p.storage.food, pending: p.pending.food });
+        events.push({
+          tick: w.t,
+          kind,
+          before,
+          after: p.storage.food,
+          pending: p.pending.food,
+        });
       for (const b of p.rubble.slice(rubble))
         events.push({
           tick: w.t,
@@ -126,11 +147,16 @@ export function unattended(w: World, days = 7) {
       increases,
       decreases,
       meals,
-      fallen: Number(p.controlledCharacterId===undefined ? p.dead : !!p.founder?.fallen) +
-        p.residents.filter(r=>r.fallen).length,
-      able: p.residents.filter((r) => r.hp > 0 && !r.fallen && !r.wounded).length,
+      fallen:
+        Number(
+          p.controlledCharacterId === undefined ? p.dead : !!p.founder?.fallen,
+        ) + p.residents.filter((r) => r.fallen).length,
+      able: p.residents.filter((r) => r.hp > 0 && !r.fallen && !r.wounded)
+        .length,
       food: p.storage.food,
-      spoiled:p.pantry.spoiled??0,
+      spoiled: p.pantry.spoiled ?? 0,
+      firewood: p.hearths?.burnt ?? 0,
+      hungry: p.residents.filter((r) => r.hunger <= hungry).length,
       buildings: p.buildings.length,
       breaks,
       replacements,
@@ -140,39 +166,96 @@ export function unattended(w: World, days = 7) {
     });
   }
   const sustained = daily.at(-1)?.sustained ?? false;
-  return { history:history.read(), start, standing, roster, raids, shortage, unsafe, lost, daily, events, sustained };
+  return {
+    history: history.read(),
+    start,
+    standing,
+    roster,
+    raids,
+    shortage,
+    unsafe,
+    lost,
+    daily,
+    events,
+    sustained,
+  };
 }
 type Week = ReturnType<typeof unattended>;
 // Say what emptied the stores. Food under a ruined store is held, not eaten.
 export function weekOutcome(t: Week) {
-  const last = t.daily.at(-1)!, days = (n: number) => (n / dayTicks).toFixed(1);
-  const razed = t.events.length, buried = t.events.at(-1)?.pending ?? 0;
+  const last = t.daily.at(-1)!,
+    days = (n: number) => (n / dayTicks).toFixed(1);
+  const razed = t.events.length,
+    buried = t.events.at(-1)?.pending ?? 0;
   const fallen = t.daily.find((d) => !d.able)?.day;
   return [
     `Raids started: ${t.raids}.`,
     `Food ${[t.start, ...t.daily.map((d) => d.food)].join(" → ")}.`,
     fallen && `Attackers left nobody standing by the end of day ${fallen}.`,
-    razed && `${razed} of ${t.standing} buildings were destroyed${buried ? `, with ${buried} food held until storage is rebuilt` : ""}.`,
-    !last.food && (razed || fallen) && "The town was overrun, it did not run out of food.",
+    razed &&
+      `${razed} of ${t.standing} buildings were destroyed${buried ? `, with ${buried} food held until storage is rebuilt` : ""}.`,
+    !last.food &&
+      (razed || fallen) &&
+      "The town was overrun, it did not run out of food.",
     `Days with hunger: ${days(t.shortage)}. Days feeling unsafe or without a bed: ${days(t.unsafe)}.`,
     t.lost > 0 && "Residents left.",
-  ].filter(Boolean).join(" ");
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 // Staffed and defended, a town should feed itself.
 export const copes = (t: Week) =>
-  !t.shortage && !t.lost && !t.events.length &&
-  t.daily.every((d) => d.able > 0 && d.meals > 0) && t.daily.at(-1)!.food >= t.start;
+  !t.shortage &&
+  !t.lost &&
+  !t.events.length &&
+  t.daily.every((d) => d.able > 0 && d.meals > 0) &&
+  t.daily.at(-1)!.food >= t.start;
+// Hold defenses, heating and the seed fixed. Only autumn stores differ.
+// Include a full day of spring and the same spear maintenance in each town.
+export function firstWinter(stocked: boolean) {
+  const w = preset("town").world,
+    p = w.players[0];
+  prepareTown(w);
+  startLater(w, 21);
+  p.storage.food = 0;
+  p.food = 0;
+  syncPantry(p, w.t);
+  p.storage.wood = 85;
+  p.storage.stone += 20;
+  command(w, p, { op: "cookMeal", key: "cellar" });
+  const n = stocked ? 65 : 31;
+  labelFood(p, w.t - 1500, "shelf", "dried", n);
+  p.storage.food += n;
+  syncStorage(p);
+  // Carry repair fiber through the winter. Never create food or replace
+  // weapons on the recovery day. The town must still have enough wood.
+  p.fiber = 5;
+  return observeTown(w, 8, (day) => {
+    if (day !== 8) return;
+    // This fixture has no open storage dialog. Transfer its carried stack
+    // through the inventory ledger, then use normal armory commands.
+    deposit(p,"fiber");
+    syncStorage(p);
+    if(p.storage.fiber<5)throw Error("Missing spring repair supplies");
+    for (const kit of p.armory) {
+      if (kit.id === "woodenSpear" && !kit.hp)
+        command(w, p, { op: "repairKit", key: kit.uid });
+    }
+  });
+}
 export function preparedStudy() {
   const w = preset("town").world;
   prepareTown(w);
   const town = unattended(w);
-  const checks: CampaignCheck[] = [{
-    id: "prepared-week",
-    title: "Staffed and defended town · seven game days",
-    status: copes(town) && town.raids >= 3 ? "pass" : "fail",
-    detail: `The same town with a food worker, a farmer, a lamp tender, three militia with spears, a wall and six fires. ${weekOutcome(town)} Requires at least three raids, meals every day, no hunger, no departures, no destroyed buildings and no net food loss.`,
-  }];
-  return { town, checks };
+  const checks: CampaignCheck[] = [
+    {
+      id: "prepared-week",
+      title: "Staffed and defended town · seven game days",
+      status: copes(town) && town.raids >= 3 ? "pass" : "fail",
+      detail: `The same town with a food worker, a farmer, a lamp tender, three militia with spears, a wall and six fires. ${weekOutcome(town)} Requires at least three raids, meals every day, no hunger, no departures, no destroyed buildings and no net food loss.`,
+    },
+  ];
+  return { town, checks, winter: firstWinter(true) };
 }
 export function townStudy() {
   const fixture = preset("town").world;
@@ -208,5 +291,5 @@ export function townStudy() {
       detail: `Town preset with ${town.roster.length} residents and no militia, wall or fires. ${weekOutcome(town)} Leaving a town unprepared is meant to be dangerous. Compare the staffed and defended town.`,
     },
   ];
-  return { town, checks };
+  return { town, checks, winter: firstWinter(false) };
 }

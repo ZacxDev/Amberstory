@@ -15,18 +15,24 @@ export function sample(w: World, raids: number, shortage: number) {
     food = foodForecast(p);
   return {
     tick: w.t,
+    season: 1 + (Math.floor((w.t - w.spring) / dayTicks / 7) % 4),
+    heated: p.hearths?.heated.length ?? 0,
+    firewood: p.hearths?.burnt ?? 0,
     food: p.storage.food,
-    spoiled:p.pantry.spoiled??0,
-    preserved:[...p.pantry.shelf,...p.pantry.pack].reduce((n,b)=>n+(b.food==="smoked"||b.food==="dried"?b.count:0),0),
+    spoiled: p.pantry.spoiled ?? 0,
+    preserved: [...p.pantry.shelf, ...p.pantry.pack].reduce(
+      (n, b) => n + (b.food === "smoked" || b.food === "dried" ? b.count : 0),
+      0,
+    ),
     held: p.pending.food,
     carried: p.food,
     production: food.production,
     demand: food.daily,
     net: food.net,
     residents: crew.length,
-    leaving:crew.filter(r=>r.leavingFor!==undefined).length,
-    emigrated:p.civilian.emigrated??0,
-    lostOnTrail:p.civilian.diedTravelling??0,
+    leaving: crew.filter((r) => r.leavingFor !== undefined).length,
+    emigrated: p.civilian.emigrated ?? 0,
+    lostOnTrail: p.civilian.diedTravelling ?? 0,
     able: crew.filter((r) => r.hp > 0 && !r.wounded && !r.fallen).length,
     hungry: crew.filter((r) => r.hunger <= hungry).length,
     shortage,
@@ -50,9 +56,9 @@ export function sample(w: World, raids: number, shortage: number) {
     townLevel: townLevel(p),
     hp: p.hp,
     hunger: p.hunger,
-    gluttony:p.foodSkills?.gluttony??0,
-    fasting:p.foodSkills?.fasting??0,
-    fastMinutes:Math.floor((p.foodSkills?.consecutive??0)/25),
+    gluttony: p.foodSkills?.gluttony ?? 0,
+    fasting: p.foodSkills?.fasting ?? 0,
+    fastMinutes: Math.floor((p.foodSkills?.consecutive ?? 0) / 25),
     rest: Math.round(p.rest),
   };
 }
@@ -112,7 +118,20 @@ export function localHistory(w: World, scenario: string) {
   try {
     const keys = Object.keys(sample(w, 0, 0));
     const v = JSON.parse(localStorage.getItem(historyKey) ?? "null");
-    if(Array.isArray(v?.frames)) for(const f of v.frames){f.leaving??=0;f.emigrated??=0;f.lostOnTrail??=0;f.gluttony??=0;f.fasting??=0;f.fastMinutes??=0;f.spoiled??=0;f.preserved??=0;}
+    if (Array.isArray(v?.frames))
+      for (const f of v.frames) {
+        f.leaving ??= 0;
+        f.emigrated ??= 0;
+        f.lostOnTrail ??= 0;
+        f.gluttony ??= 0;
+        f.fasting ??= 0;
+        f.fastMinutes ??= 0;
+        f.season ??= 1;
+        f.heated ??= 0;
+        f.firewood ??= 0;
+        f.spoiled ??= 0;
+        f.preserved ??= 0;
+      }
     if (
       v?.scenario === scenario &&
       v.seed === w.terrain.seed &&

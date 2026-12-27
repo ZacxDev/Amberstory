@@ -387,6 +387,41 @@ export function foodCommand(w: World, p: Player, op: string, key: string) {
   put(list, key, 1, w.t);
   return "Made " + dishes[key][0];
 }
+function mealIcon(food: Food) {
+  const asset =
+    food === "grain"
+      ? "straw-sheaves"
+      : food === "mushroom" ||
+          food === "honey" ||
+          food === "rawMeat" ||
+          food === "herb"
+        ? food
+        : null;
+  if (asset) return `<img class="meal-art" alt="" src="/art/${asset}.webp">`;
+  const bread =
+    '<path d="M3 18Q1 10 14 7T29 17Q27 27 11 25Q4 24 3 18Z" fill="#cf833a"/><path d="M4 15Q9 5 24 10M10 15l4-5m3 6 5-6" stroke="#ffe6a0"/>';
+  const meat =
+    '<path d="m20 12 7-8q5 0 3 5l-7 7" fill="#f7e4bc"/><path fill="#a94e2c" d="M5 14Q14 4 22 12Q29 22 15 27Q1 30 5 14Z"/><path d="m9 14 7 6m-2-9 7 6" stroke="#f79d54"/>';
+  const bowl =
+    '<path fill="#a45d39" d="M2 14Q5 33 23 26L30 14Z"/><ellipse cx="16" cy="14" rx="14" ry="6" fill="#ffcc68"/><path d="M8 13h4m7 2h4m-9-4h3" stroke="#78832a"/>';
+  const dried =
+    '<path fill="#be6b37" d="M4 13 19 6l4 5-14 9Zm4 9 17-10 3 5-15 10Z"/><path d="m10 13 3 3m5 1 3 4" stroke="#ffda88"/>';
+  const steam =
+    '<path stroke="#fdf2cb" fill="none" d="M10 9Q6 5 10 2m6 6q-3-4 0-6"/>';
+  const shape =
+    food === "stew"
+      ? bowl + steam
+      : food === "dried"
+        ? dried
+        : food === "smoked"
+          ? meat + steam
+          : food === "roast"
+            ? meat
+            : food === "ration"
+              ? bread + '<path d="M16 7v18" stroke="#9e502a" stroke-width="4"/>'
+              : bread;
+  return `<svg class="meal-art" viewBox="0 0 32 32" stroke="#532d1d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${shape}</svg>`;
+}
 export function pantryPanel(w: World, p: Player) {
   const list = [...p.pantry.pack, ...(atHome(p) ? p.pantry.shelf : [])];
   const cards = (Object.keys(dishes) as Food[])
@@ -411,10 +446,12 @@ export function pantryPanel(w: World, p: Player) {
           )
         : Infinity;
       const life = Number.isFinite(remaining)
-        ? "<br>First spoils in " + Math.ceil(remaining / hourTicks) + "h"
+        ? remaining <= 0
+          ? "<br>Spoils on the next tick"
+          : "<br>First spoils in " + Math.ceil(remaining / hourTicks) + "h"
         : "";
       return count
-        ? `<section><div><strong>${name} ×${count}</strong><br>+${full} fullness${power ? " · +" + power + "% lasting power for " + hours + "h" : ""}${life}</div><button data-op="meal:${k}" ${p.hunger >= fullnessLimit(p) ? "disabled" : ""}>Eat</button></section>`
+        ? `<section><div>${mealIcon(k)}<strong>${name} ×${count}</strong><br>+${full} fullness${power ? " · +" + power + "% lasting power for " + hours + "h" : ""}${life}</div><button data-op="meal:${k}" ${p.hunger >= fullnessLimit(p) ? "disabled" : ""}>Eat</button></section>`
         : "";
     })
     .join("");

@@ -1,3 +1,4 @@
+import { season } from "./seasons.ts";
 import { labelFood, type Diet, type Batch } from "./pantry.ts";
 import {civilianDuty} from "./civilian.ts";
 import { returningContact } from "./civilian-state.ts";
@@ -991,7 +992,7 @@ const searchTicks = 120;
 // Count at pickup so splitting a delivery or changing jobs cannot reset it.
 function remainingFood(w: World, r: Resident) {
   const used = r.wildFood?.day === Math.floor(w.t / dayTicks) ? r.wildFood.amount : 0;
-  return (toolType(r) === "basket" ? 10 : 8) - used;
+  return (season(w)==="Winter"?(toolType(r)==="basket"?2:1):toolType(r) === "basket" ? 10 : 8) - used;
 }
 function gatheredFood(w: World, r: Resident, amount: number) {
   const day = Math.floor(w.t / dayTicks);
@@ -1798,6 +1799,7 @@ export function tickResidents(w: World, p: Player, online = true) {
       rest(p, r, true);
       continue;
     }
+    if((r.specialty==="farm"||r.job==="farm")&&season(w)==="Winter"){r.status="Waiting for spring";continue;}
     if (r.specialty) {
       expert(w, p, r);
       continue;

@@ -6,22 +6,25 @@ globalThis.amberTimeline = (snapshot, { e, link, table }) => {
   const metrics = {
     Stores: {
       food: "Stored food",
-      spoiled:"Spoiled portions (total)",
-      preserved:"Dried or smoked portions",
+      spoiled: "Spoiled portions (total)",
+      preserved: "Dried or smoked portions",
       held: "Awaiting space",
       carried: "Carried food",
       production: "Food made / day",
       demand: "Meals needed / day",
       net: "Net food / day",
       wood: "Stored wood",
+      season: "Season (1 spring – 4 winter)",
+      heated: "Heated homes",
+      firewood: "Wood burned for heat",
       stone: "Stored stone",
       gold: "Gold",
     },
     Town: {
       residents: "Residents",
-      leaving:"Leaving town",
-      emigrated:"Joined another town",
-      lostOnTrail:"Died on the trail",
+      leaving: "Leaving town",
+      emigrated: "Joined another town",
+      lostOnTrail: "Died on the trail",
       able: "Able residents",
       hungry: "Hungry residents",
       shortage: "Ticks with hunger",
@@ -44,9 +47,9 @@ globalThis.amberTimeline = (snapshot, { e, link, table }) => {
     Character: {
       hp: "Health",
       hunger: "Hunger",
-      gluttony:"Gluttony rank",
-      fasting:"Fasting rank",
-      fastMinutes:"Continuous fast (minutes)",
+      gluttony: "Gluttony rank",
+      fasting: "Fasting rank",
+      fastMinutes: "Continuous fast (minutes)",
       rest: "Rest",
       level: "Player level",
       quests: "Quests earned",
@@ -56,6 +59,7 @@ globalThis.amberTimeline = (snapshot, { e, link, table }) => {
   const modes = {
     automatic: "Automatic player",
     compare: "Prepared vs unprepared",
+    winter: "First winter",
     local: "My F8 playtest",
   };
   const format = (value) => Number(value.toFixed(1)).toLocaleString("en-US");
@@ -70,7 +74,20 @@ globalThis.amberTimeline = (snapshot, { e, link, table }) => {
     if (!/^https?:$/.test(location.protocol)) return;
     try {
       const v = JSON.parse(localStorage.getItem(key));
-      if(Array.isArray(v?.frames)) for(const f of v.frames){f.leaving??=0;f.emigrated??=0;f.lostOnTrail??=0;f.gluttony??=0;f.fasting??=0;f.fastMinutes??=0;f.spoiled??=0;f.preserved??=0;}
+      if (Array.isArray(v?.frames))
+        for (const f of v.frames) {
+          f.leaving ??= 0;
+          f.emigrated ??= 0;
+          f.lostOnTrail ??= 0;
+          f.gluttony ??= 0;
+          f.fasting ??= 0;
+          f.fastMinutes ??= 0;
+          f.season ??= 1;
+          f.heated ??= 0;
+          f.firewood ??= 0;
+          f.spoiled ??= 0;
+          f.preserved ??= 0;
+        }
       if (
         v?.frames?.length &&
         v.frames.length <= 1201 &&
@@ -96,13 +113,18 @@ globalThis.amberTimeline = (snapshot, { e, link, table }) => {
     position = null;
   }
   function mount(root) {
+    const winter = mode === "winter",
+      a = winter
+        ? snapshot.health.winter.stocked
+        : snapshot.health.preparedTown,
+      b = winter ? snapshot.health.winter.lean : snapshot.health.town;
     const data =
       mode === "local"
         ? local()
         : mode === "automatic"
           ? snapshot.automatic
-          : snapshot.health.preparedTown.history;
-    const other = mode === "compare" ? snapshot.health.town.history : null;
+          : a.history;
+    const other = winter || mode === "compare" ? b.history : null;
     const nav =
       '<nav aria-label="Simulation runs">' +
       Object.entries(modes)
@@ -128,7 +150,9 @@ globalThis.amberTimeline = (snapshot, { e, link, table }) => {
       last = frames.at(-1).tick;
     const runs = other ? [data, other] : [data];
     const labels = other
-      ? ["Prepared", "Unprepared"]
+      ? winter
+        ? ["Stocked", "Short reserve"]
+        : ["Prepared", "Unprepared"]
       : [mode === "local" ? "My playtest" : "Automatic player"];
     const selected = Object.entries(metrics)
       .map(
@@ -151,21 +175,23 @@ globalThis.amberTimeline = (snapshot, { e, link, table }) => {
           "</optgroup>",
       )
       .join("");
-    const subtitle = other
-      ? "Same town and seed. Only the prepared town starts with armed militia, a wall and tended fires."
-      : mode === "local"
-        ? "Last local playtest · " +
-          e(data.scenario) +
-          " · Updated on game saves. Restoring a checkpoint starts a new timeline."
-        : "Fresh save · " +
-          data.plans +
-          " plans · " +
-          data.regions +
-          " regions · " +
-          data.outposts +
-          " outpost · " +
-          data.deaths +
-          " falls";
+    const subtitle = winter
+      ? "Seven days of winter and one day of spring. Both towns start with a cellar, the same defenses and wood, and five fiber for spear repairs at the spring dawn. Only the reserve of dried food differs."
+      : other
+        ? "Same town and seed. Only the prepared town starts with armed militia, a wall and tended fires."
+        : mode === "local"
+          ? "Last local playtest · " +
+            e(data.scenario) +
+            " · Updated on game saves. Restoring a checkpoint starts a new timeline."
+          : "Fresh save · " +
+            data.plans +
+            " plans · " +
+            data.regions +
+            " regions · " +
+            data.outposts +
+            " outpost · " +
+            data.deaths +
+            " falls";
     const values = runs.flatMap((r) => r.frames.map((p) => p[metric]));
     const hi = Math.max(1, ...values),
       lo = Math.min(0, ...values);
@@ -221,17 +247,19 @@ globalThis.amberTimeline = (snapshot, { e, link, table }) => {
           "</details>"
         : "");
     if (other) {
-      const rows = snapshot.health.preparedTown.daily.flatMap((_, i) =>
-        [snapshot.health.preparedTown, snapshot.health.town].map((run, n) => {
+      const rows = a.daily.flatMap((_, i) =>
+        [a, b].map((run, n) => {
           const d = run.daily[i];
           return [
-            d.day,
+            winter && i === 7 ? "Spring 1" : d.day,
             labels[n],
             d.food,
             d.increases,
             d.decreases,
             d.meals,
             d.spoiled,
+            d.firewood,
+            d.hungry,
             d.able,
             d.fallen,
             d.buildings,
@@ -254,6 +282,8 @@ globalThis.amberTimeline = (snapshot, { e, link, table }) => {
               "Out",
               "Meals",
               "Spoiled to date",
+              "Wood burned",
+              "Hungry",
               "Able",
               "Fallen",
               "Buildings",

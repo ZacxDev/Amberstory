@@ -2431,7 +2431,7 @@ function paint(impacts: Impact[] = drain(w), initial = false) {
   );
   paintClock(el("#world-clock"),w,p);
  el("#night-veil").hidden=!p.sleepUntil;
- update("#night-veil",p.sleepUntil?art("rest-bed")+"<strong>"+timeText(w.t)+"</strong><span>"+calendarDate(w.t)+" · Rest "+Math.ceil(p.rest)+"%</span>"+btn("wake","Wake now"):"");
+ update("#night-veil",p.sleepUntil?art("rest-bed")+"<strong>"+timeText(w.t)+"</strong><span>"+calendarDate(w.t-w.spring)+" · Rest "+Math.ceil(p.rest)+"%</span>"+btn("wake","Wake now"):"");
  update("#escort-hud", partyHud(p,residentPortrait)+escortPanel(p));
   craftingGuide.hidden = !collecting;
   update(

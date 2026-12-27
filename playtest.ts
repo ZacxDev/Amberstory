@@ -1,3 +1,4 @@
+import { restoreSeasons } from "./seasons.ts";
 import {validateJourneys} from "./departures.ts";
 import { syncPantry, restorePantry } from "./pantry.ts";
 import {ensureCrossing} from "./regional.ts";
@@ -1773,7 +1774,7 @@ export function decodeRun(raw: string): Run {
     throw Error("Expected a Amberstory playtest checkpoint.");
   // These are versioned snapshots of the current simulation, not legacy
   // campaigns. Reconnect inventory accessors without migrating AI or timers.
-  restoreTerrain(w);
+  restoreTerrain(w);restoreSeasons(w);
   const seen = new Set<string>();
   function validInstance(id: string, g: unknown, tool?: Condition) {
     if (!validGear(g) || id !== g.id || seen.has(g.uid)) return false;

@@ -1,3 +1,4 @@
+import { type Hearths, heatHomes, restoreSeasons, season } from "./seasons.ts";
 import { ate } from "./food-skills.ts";
 import { validateJourneys, tickDepartures, offerMeal } from "./departures.ts";
 import { spoil, spoilDrops, dropMeals, recoverMeals, labelFood, restorePantry, syncPantry, foodCommand } from "./pantry.ts";
@@ -481,6 +482,7 @@ export function player(
     issueKeys: undefined as Partial<Record<import("./equipment.ts").Slot,string>>|undefined,
     issued: undefined as Partial<Record<import("./equipment.ts").Slot,import("./armory.ts").KitSlot|"priority">>|undefined,
     residents: [] as Resident[],
+    hearths:undefined as Hearths|undefined,
     nextResident: 0,
     quest: 0,
     questHistory: {} as History,
@@ -763,7 +765,7 @@ export function world(seed?: number, campaign = false, geography?: TerrainState)
     seed,
     publicWorks:newPublicWorks(), commerce:newCommerce(),
     social:newSocial(),diplomacy:newDiplomacy(),
-    t: 0,
+    t: 0, spring:0,
     chests: createChests(players),
     camps: {} as Record<string, Camp>,
     boars: wildlife(names),
@@ -1216,6 +1218,7 @@ function interact(w: World, p: Player, key: string, hone = false) {
       msg = "Planted seedlings · +2 foraging XP";
       break;
     case "Produce":
+      if(season(w)==="Winter")return note(w,p,"Farms resume in spring");
       if (storageRoom(p, "food") < levels(p, "farm") * 4)
         return note(w, p, "Make room in storage");
       labelFood(p,w.t,"shelf","grain",levels(p,"farm")*4);
@@ -1398,7 +1401,7 @@ function strike(w: World, p: Player, n: Node) {
     return;
   const roll = early ? harvestRoll(w) : 0;
   if (early && roll >= 0.18) return;
-  const amount = early
+  const amount = k==="food"&&season(w)==="Winter"?1:early
     ? roll < 0.09
       ? 2
       : 1
@@ -1476,7 +1479,7 @@ export function restoreEnemyLevels(saved: World) {
   }
 }
 export function restoreWorld(saved: World) {
-  restoreTerrain(saved);
+  restoreTerrain(saved);restoreSeasons(saved);
   const layout = world(saved.terrain.seed, false, saved.terrain).nodes;
   for (const [i, n] of saved.nodes.entries()) {
     if (n.hits !== undefined) continue;
@@ -2604,7 +2607,7 @@ export function tick(w: World, connected?: Set<number>) {
   const frozen=w.pvp !== undefined ? freezeTowns(w) : undefined;
   beforeSleepTick(w,connected);w.t++;
   spoilDrops(w);
-  for(const p of w.players)if(!p.offline)spoil(p,w.t);
+  for(const p of w.players)if(!p.offline){spoil(p,w.t);heatHomes(w,p);}
   regrow(w,frozen);
   tickWildlife(w, connected);
   tickPrey(w, connected);
