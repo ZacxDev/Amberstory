@@ -1,3 +1,4 @@
+import { fieldWorkTicks } from "./fields.ts";
 import { stationTicks } from "./station-xp.ts";
 import { woodworkingBench } from "./woodworking.ts";
 import type { Player, Site } from "./world.ts";
@@ -9,14 +10,12 @@ export const craftTicks = 100,
   growthTicks = 1200,
   restockTicks = 400;
 export const arrowTicks = 200;
-// Keep the first delivery prompt even on a farm waiting for Pip to arrive.
-export const farmTicks = (p: Player, r: { harvestedFarm?: boolean }) =>
-  p.farmDelivery || r.harvestedFarm ? 4800 : craftTicks;
 export type Output = { at: number; text: string; item?: Product };
 export type Product =
   | "leather"
   | "driedSinew"
   | "food"
+  | "fiber"
   | "wood"
   | "gold"
   | "plank"
@@ -61,8 +60,6 @@ function timed(item: Product, label: string, left: number, total: number) {
 
 // Only free restocking stations have goods waiting for pickup.
 const indoor: Record<string, { item: Product; pickup?: string }> = {
-  Produce: { item: "food", pickup: "Fresh produce" },
-  "Straw sheaves": { item: "wood", pickup: "Timber" },
   Treasury: { item: "gold", pickup: "Market dues" },
   Hearth: { item: "food" },
   Furnace: { item: "gold" },
@@ -100,10 +97,20 @@ export function productionStatus(
   if (b.kind === "rack" && batch) {
     if (batch.sinew)
       return batch.ready > t
-        ? timed("driedSinew", "Drying", batch.ready - t, stationTicks(b, dryTicks))
+        ? timed(
+            "driedSinew",
+            "Drying",
+            batch.ready - t,
+            stationTicks(b, dryTicks),
+          )
         : { state: "ready", label: "Collect dried sinew", item: "driedSinew" };
     if (batch.ready > t)
-      return timed("leather", "Tanning", batch.ready - t, stationTicks(b, tanTicks));
+      return timed(
+        "leather",
+        "Tanning",
+        batch.ready - t,
+        stationTicks(b, tanTicks),
+      );
     return batch.worker
       ? { state: "waiting", item: "leather", label: "Awaiting tanner" }
       : { state: "ready", label: "Collect leather", item: "leather" };
@@ -136,7 +143,12 @@ export function productionStatus(
     p.production.plank > 0 &&
     p.residents.some((r) => r.status === "Sawing" || r.status === "Splitting")
   ) {
-    return working("plank", b.bronzeSaw ? "Sawing" : "Splitting", p.production.plank, craftTicks);
+    return working(
+      "plank",
+      b.bronzeSaw ? "Sawing" : "Splitting",
+      p.production.plank,
+      craftTicks,
+    );
   }
   if (b.kind === "bench" && b === p.buildings.find((s) => s.kind === "bench")) {
     const fletcher = p.residents.find((r) => r.status === "Fletching");
@@ -148,21 +160,36 @@ export function productionStatus(
         arrowTicks,
       );
   }
-  if (b.kind === "farm") {
+  // A single shed reports work on the actual outdoor cells, including
+  // ordinary farmers. Indoor furnishings no longer refill themselves.
+  if (
+    b.kind === "farm" &&
+    b === (farmSite(p) ?? p.buildings.find((site) => site.kind === "farm"))
+  ) {
     const worker = p.residents.find(
-      (r) =>
-        r.job === "farm" &&
-        r.status === "Farming" &&
-        Math.hypot(r.x - b.x, (r.y - b.y) * 1.45) < 55,
+      (r) => r.status === "Farming" && r.fieldTask && r.fieldCell !== undefined,
     );
-    if (worker) return working("food", "Farming", worker.progress, farmTicks(p,worker));
+    if (worker?.fieldTask && worker.fieldCell !== undefined) {
+      const task = worker.fieldTask;
+      const label = {
+        clear: "Clearing debris",
+        till: "Tilling",
+        sow: "Sowing",
+        weed: "Weeding",
+        harvest: "Harvesting",
+        compost: "Composting",
+      }[task];
+      const item =
+        p.fields.tiles[worker.fieldCell]?.crop === "flax" ? "fiber" : "food";
+      return working(item, label, worker.progress, fieldWorkTicks(task));
+    }
+    const load = p.residents.find((r) => r.cargo?.farmLevel)?.cargo;
+    if (load) {
+      const item = load.kind === "fiber" ? "fiber" : "food";
+      return { state: "waiting", item, label: "Delivering " + item };
+    }
   }
   if (b.kind === "farm" && b === farmSite(p)) {
-    const farmer = p.residents.find((r) => r.specialty === "farm");
-    if (farmer?.status === "Farming")
-      return working("food", "Farming", farmer.progress, farmTicks(p,farmer));
-    if (farmer?.cargo)
-      return { state: "waiting", item: "food", label: "Delivering food" };
     if (p.herd.growth)
       return timed("piglet", "Piglet", p.herd.growth, growthTicks);
     if (p.herd.adults)
