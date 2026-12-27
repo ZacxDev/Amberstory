@@ -44,6 +44,10 @@ Use [control cases](character-control.test.ts), [founder work](founder.test.ts),
 
 ## Atlas and Maplevale
 
+B, Settings, playtest timeline links and references open an embedded Atlas. Back and Forward stay inside it. Escape or Close restores the original panel, keyboard focus and scrolling. The solo and F8 clocks pause without changing the prior speed or pause toggle. Multiplayer time continues. New tab opens the selected standalone page, including any local feedback features.
+
+Drag the Mechanics map, social relationship diagram or scaling graph to pan. Use the wheel, pinch or plus and minus to zoom. Fit shows the full diagram and Center returns to the selected item. Arrow keys pan the focused diagram, zero fits and Home centers. Keep normal table scrolling, timeline scrubbing and full-size SVG exports intact.
+
 Use the Atlas as the reference through Settings or B. In panels, link names, pictures and ingredients to their records. Keep controls, drag targets and world interactions functional. World map → Regional actions keeps the satchel, equipment sets, workshop, trade, field travel and settlement operations.
 
 The Atlas timeline compares the automatic player and seven-day studies with numeric snapshots sampled every 300 ticks. F8 keeps a separate rolling history in local browser storage, thinning older observations as the series grows. Keep private saves and checkpoints out of generated reports. Check [the timeline and Atlas links](atlas-links-preview.mjs).

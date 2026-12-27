@@ -39,14 +39,20 @@ export function render(snapshot, diff = null) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>Amberstory · Mechanics Atlas</title>
-<script>${asset("../theme-init.mjs")}</script><style>${asset("viewer.css")}
+<script>${asset("../theme-init.mjs")}</script><style>${styles()}</style></head>
+<body>${shell(art["system:progression"])}
+<script type="application/json" id="atlas-data">${data({snapshot,comparison:diff,icons:art,pictures:small})}</script>
+<script>const {snapshot,comparison,icons,pictures}=JSON.parse(document.getElementById("atlas-data").textContent);</script>
+<script>${scripts()}</script></body></html>`;
+}
+const styles = () => `${asset("viewer.css")}
 ${asset("timeline.css")}
 ${asset("experiment.css")}
 ${asset("sources.css")}
 ${asset("quests.css")}
 ${asset("social.css")}
-${asset("desk.css")}</style></head>
-<body><header><div class="row frame"><img width="46" height="46" alt="" src="${art["system:progression"]}"><h1>Amberstory <em>Mechanics Atlas</em></h1><small id="build"></small><button type="button" id="desk-open" data-desk="feedback" hidden>Feedback <small></small></button><label class="theme">Theme<select id="theme" aria-label="Theme"><option value="auto">Automatic</option><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+${asset("desk.css")}`;
+const shell = (icon) => `<header><div class="row frame"><img width="46" height="46" alt="" src="${icon}"><h1>Amberstory <em>Mechanics Atlas</em></h1><small id="build"></small><button type="button" id="desk-open" data-desk="feedback" hidden>Feedback <small></small></button><label class="theme">Theme<select id="theme" aria-label="Theme"><option value="auto">Automatic</option><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
 <button type="button" popovertarget="appearance-panel" aria-label="Appearance settings" title="Appearance settings">⚙</button></div>
 <div id="appearance-panel" popover>
 <strong>Appearance</strong>
@@ -62,5 +68,36 @@ ${asset("desk.css")}</style></head>
 <nav id="views" class="row frame" aria-label="Views"></nav></header>
 <main class="frame"><div id="tools"></div><div id="output"></div></main>
 <footer class="frame">Generated from Amberstory · Artwork © <a href="https://github.com/ZacxDev/Amberstory">ZacxDev</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · The atlas works offline. Source links open GitHub.</footer>
-<script>${paceChanges.toString()}</script><script>${asset("experiment.js")}</script><script>${asset("desk-view.js")}</script><script>${asset("sources-view.js")}</script><script>${asset("quests-view.js")}</script><script>${asset("social-view.js")}</script><script>const snapshot=${data(snapshot)}, comparison=${data(diff)}, icons=${data(art)}, pictures=${data(small)};</script><script>${asset("timeline.js")}</script><script>${asset("viewer-client.js")}</script></body></html>`;
+`;
+function scripts(){
+  return [paceChanges.toString(),...["experiment","desk-view","sources-view","quests-view","social-view","timeline","diagram-camera","viewer-client"].map(name=>asset(name+".js"))].join("\n;\n");
+}
+
+// A separate same-origin script for the dialog. No code or markup from
+// the fetched report is executed. The standalone report stays offline.
+export function embeddedClient() {
+  return `"use strict";
+${asset("../theme-init.mjs")}
+(async()=>{
+ const frame=window.frameElement;
+ if(!frame || !frame.matches("iframe[data-amber-atlas]")) return;
+ const styles=document.createElement("style");
+ styles.textContent=${data(styles())};
+ document.head.append(styles);
+ try{
+   const res=await fetch("/atlas",{mode:"same-origin",redirect:"error",cache:"no-store"});
+   if(!res.ok)throw Error("Atlas unavailable");
+   const html=await res.text(), start='<script type="application/json" id="atlas-data">';
+   const i=html.indexOf(start),end=html.indexOf("</script>",i);
+   if(i<0 || end<0)throw Error("Atlas unavailable");
+   const {snapshot,comparison,icons,pictures}=JSON.parse(html.slice(i+start.length,end));
+   document.body.innerHTML=${data(shell("/art/fieldbook.webp"))};
+   document.dispatchEvent(new Event("amberstory:display"));
+   ${asset("embed-navigation.js")}
+   ${scripts()}
+ }catch(error){
+   document.body.textContent="The Atlas is unavailable. Try again after it finishes building.";
+
+ }
+})();`;
 }

@@ -557,9 +557,6 @@ table .wrap {
   #tools {
     gap: 7px;
   }
-  .network svg {
-    min-width: 665px !important;
-  }
   .network .scroller {
     scrollbar-width: thin;
   }
@@ -682,3 +679,18 @@ header button[popovertarget="appearance-panel"] {background:transparent;color:#f
   header .row:first-child { gap:6px }
   header #desk-open:not([hidden]) { order:1 }
 }
+
+.diagram-tools {display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:8px;font-size:13px}
+.diagram-tools span{margin-right:auto}
+.diagram-tools output{min-width:46px;text-align:center;font-variant-numeric:tabular-nums}
+.diagram-tools button{font-size:13px;min-height:34px;min-width:34px;padding:5px 8px}
+.diagram-pane {
+  position:relative;overflow:auto;scrollbar-width:thin;max-width:100%;min-width:0;
+  touch-action:none;user-select:none;cursor:grab;overscroll-behavior:contain;
+  border:1px solid var(--rule);border-radius:10px;background-color:var(--network);
+  background-image:radial-gradient(var(--dots) .8px,transparent .8px);background-size:12px 12px;
+}
+.diagram-sheet{position:relative;overflow:hidden}
+.diagram-sheet > svg{position:absolute;display:block}
+.diagram-pane.dragging,.diagram-pane.dragging *{cursor:grabbing}
+@media(max-width:520px){.diagram-tools span{display:none}.diagram-tools{justify-content:center}}

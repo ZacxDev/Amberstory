@@ -101,13 +101,11 @@ try {
         // On a phone the browser may retarget a tap to a nearby anchor.
         // The corner opens the record, the center still opens the inspector.
         await page.context().route("**/atlas", route => route.fulfill({contentType:"text/html",body:"Atlas"}));
-        const [record] = await Promise.all([
-          page.waitForEvent("popup"),
-          cell.locator(".atlas-corner").tap(),
-        ]);
-        await record.waitForLoadState();
-        assert.equal(new URL(record.url()).hash, "#/map/item:mail");
-        await record.close();
+        await cell.locator(".atlas-corner").tap();
+        const dialog = page.locator("#atlas-dialog[open]");
+        await dialog.waitFor();
+        assert.equal(new URL(await dialog.locator("a").getAttribute("href")).hash, "#/map/item:mail");
+        await dialog.locator('[aria-label="Close Atlas"]').tap();
         assert.deepEqual(await version(), ["", "kept"]);
         await cell.tap();
       }
