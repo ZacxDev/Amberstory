@@ -24,7 +24,7 @@ const touch: Partial<Record<Action, string>> = {
   roll: "Roll",
   cancel: "Close",
   lights: "Lighting",
-  guide: "Field book",
+  guide: "Atlas",
   playtest: "Playtest",
   grid: "Grid",
 };

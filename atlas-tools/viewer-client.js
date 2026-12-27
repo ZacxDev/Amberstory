@@ -337,6 +337,7 @@
     claimCards: sourcesView.cards,
   });
   const social = globalThis.amberSocial(snapshot.social, {e, link, badge, panel, table, stats, num, source});
+  const timeline=globalThis.amberTimeline(snapshot,{e,link,table});
   const views = [...(quests ? ["Quests"] : []), "Map", ...(social ? ["Social"] : []), "Catalog", "Sources"];
   if (quests) {
     view = "Quests";
@@ -356,7 +357,7 @@
     if (view === "Social") return social.address();
     if (view === "Catalog") return "catalog" + withQuery({ q: query, group, kind });
     if (view === "Scaling") return "scaling/" + clean(curves[selectedCurve].id);
-    if (view === "Simulations") return "simulations/" + clean(simulations[selectedSim].id);
+    if (view === "Simulations") return "simulations/" + clean(simulations[selectedSim].id) + (simulations[selectedSim].id==="sim:timeline"?timeline.query():"");
     return view.toLowerCase();
   }
   function parse(text) {
@@ -392,7 +393,7 @@
       group = byGroup.has(params.get("group")) ? params.get("group") : "";
       kind = nodes.some((n) => n.kind === params.get("kind")) ? params.get("kind") : "";
     } else if (name === "Scaling") selectedCurve = Math.max(0, curves.findIndex((c) => c.id === parts[1]));
-    else if (name === "Simulations") selectedSim = Math.max(0, simulations.findIndex((c) => c.id === parts[1]));
+    else if (name === "Simulations") {selectedSim = Math.max(0, simulations.findIndex((c) => c.id === parts[1])); timeline.select(params.get("run"));}
   }
   // Each step of the way is an address and a label.
   function crumbs(text) {
@@ -810,7 +811,7 @@
       .map((m, i) => button("study:" + i, m.title, m === a ? "active" : ""))
       .join("");
     const keys = [...new Set((a.rows ?? []).flatMap((r) => Object.keys(r)))];
-    const result = scale
+    const result = a.id==="sim:timeline" ? '<div id="timeline"></div>' : scale
       ? chart(a)
       : '<div class="legend">' +
         a.seeds.map((seed) => badge("Seed " + seed)).join("") +
@@ -1750,6 +1751,7 @@
                       : view === "Audit"
                         ? audit()
                         : studies();
+    if ($("#timeline")) timeline.mount($("#timeline"));
     if (view === "Experiment")
       globalThis.amberExperiment.mount($("#output"), snapshot);
     // Preserve the full-size export and start the smaller viewport on the selected node.

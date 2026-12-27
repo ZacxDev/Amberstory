@@ -274,7 +274,7 @@ export function deathInField(w: World, m: Mob) {
     if (k) earn(p, k, d.rank === "guardian" ? 3 : 1);
     if (d.rank === "guardian") {
       offer(p, d.zone);
-      note(w, p, beasts[d.id][0] + " defeated · See Field guide → Sets");
+      note(w, p, beasts[d.id][0] + " defeated · See Regional actions → Sets");
     }
   }
   if (d.id === "bogslime") summon(w, m, "droplet");

@@ -1,3 +1,4 @@
+import { villagers } from "../atlas-links.ts";
 import { production } from "./production.ts";
 import { campRecipes } from "../camp-cooking.ts";
 import { attack } from "../wildlife.ts";
@@ -54,7 +55,7 @@ import { kitRecipes } from "../armory.ts";
 import { industryRecipes, manualOnly } from "../industry.ts";
 import { contactRules, jobGates, kitGates, planGates, questRules, questsIn, recipeGates, type Gate, type Need } from "../unlock-rules.ts";
 import { flintDays, resources } from "../resource-calendar.ts";
-import { goods, provinces, projects, beasts, dens } from "../field-data.ts";
+import { animals, goods, provinces, projects, beasts, dens } from "../field-data.ts";
 import { regions, trails, valley } from "../geography.ts";
 import { workerJobs } from "../residents.ts";
 import { jobUnlocked, kitUnlocked } from "../unlocks.ts";
@@ -580,6 +581,32 @@ export async function extract(
     inputs(id, src, r.cost);
     if (r.anchor && Object.hasOwn(plans, r.anchor))
       link("plan:" + r.anchor, id, "anchors", "declared", src);
+  }
+  const gold = loc("market", "lots");
+  add("trade", "currency:gold", "Gold", gold, "Pay for goods, recruitment and upgrades. Earn gold through trade, quests and defense.");
+  link("currency:gold","system:trade","used in","annotated",gold);
+  const people = loc("residents","names");
+  add("town","contact:founder","Founder",loc("founder","makeFounder"),"The starting character. Switch leaders to control a resident while the founder stays in the world.");
+  link("contact:founder","system:town","leads","annotated",people);
+  for (const name of villagers) {
+    const key=name.toLowerCase(),id="contact:"+key;
+    const role = key==="fern" ? "First settler. Give Fern a foraging job and a basket to improve the daily harvest."
+      : key==="moss" ? "Rescue Moss in the Maplewilds. She brings a bow and teaches archery."
+      : key==="ivy" ? "A settler who can train as a fletcher and make arrows for the watch."
+      : "Settler. Assign priorities, provide a bed and meals, and issue the tools needed for each job.";
+    add("town",id,name,people,role);
+    link("region:town",id,"hosts","annotated",people);
+    link(id,"quest:"+({fern:"fern",moss:"moss",ivy:"fletcher"}[key]??"job"),"related quest","annotated",people);
+  }
+  for(const a of animals){
+    const src=loc("field-data","animals"),id="animal:"+a.id;
+    add("wildlife",id,a.name,src,a.id==="bee"?"Pollinates flowers. Retreat from a disturbed hive.":a.rare?"Rare sighting. Observe for a first discovery reward.":a.hunt?"Hunt with a weapon or approach to observe.":"Approach to observe.",{region:a.zone,huntable:a.hunt,rare:!!a.rare});
+    link("region:"+a.zone,id,"habitat","declared",src);
+  }
+  for(const [id,name] of [["rabbit","Rabbit"],["deer","Deer"]]){
+    const src=loc("hunting","prey");
+    add("wildlife","animal:"+id,name,src,"Wild game. Approach slowly and recover the carcass after a hunt.");
+    link("animal:"+id,"material:rawMeat","yields","annotated",src);
   }
   for (const person of contacts) {
     const id = "contact:" + person.kind,

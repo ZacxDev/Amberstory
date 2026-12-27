@@ -128,7 +128,8 @@ try {
   assert.equal(safe.hp, result.hp);
   assert.ok(safe.y > -128);
   await shot("retreat");
-  await page.keyboard.press("b");
+  await page.locator('footer [data-op="map"]').click();
+  await page.locator('dialog[open] [data-op^="natural:"]').first().click();
   await click("fieldPage:1");
   await page.locator('dialog img[src$="/honeycomb.webp"]').first().waitFor();
   await shot("satchel");

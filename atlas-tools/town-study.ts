@@ -1,3 +1,4 @@
+import {timeline} from "../playtest-history.ts";
 import { dayTicks, hungry } from "../clock.ts";
 import { preset } from "../playtest.ts";
 import { maintenance } from "./maintenance.ts";
@@ -52,6 +53,8 @@ export function unattended(w: World, days = 7) {
     roster = p.residents.map((r) => r.id);
   const start = p.storage.food;
   const observe = maintenance(p);
+  const history=timeline(w,"town");
+  let raids = 0;
   let inflow = 0,
     mealsTaken = 0,
     shortage = 0,
@@ -72,12 +75,19 @@ export function unattended(w: World, days = 7) {
       const before = p.storage.food,
         rubble = p.rubble.length;
       const hunger = p.residents.map((r) => r.hunger);
+      // Formal raids remove sites outright. Night visitors leave rubble.
+      const destroyed = p.assault.destroyed.length;
+      const fighting = p.underAttack;
       tick(w);
+      if (!fighting && p.underAttack) raids++;
+      history.observe();
       const work = observe();
       breaks += work.breaks;
       replacements += work.replacements;
       buildingRepairs += work.buildingRepairs;
       toolRepairs += work.toolRepairs;
+      for (const kind of p.assault.destroyed.slice(destroyed))
+        events.push({ tick: w.t, kind, before, after: p.storage.food, pending: p.pending.food });
       for (const b of p.rubble.slice(rubble))
         events.push({
           tick: w.t,
@@ -129,7 +139,7 @@ export function unattended(w: World, days = 7) {
     });
   }
   const sustained = daily.at(-1)?.sustained ?? false;
-  return { start, standing, roster, shortage, unsafe, lost, daily, events, sustained };
+  return { history:history.read(), start, standing, roster, raids, shortage, unsafe, lost, daily, events, sustained };
 }
 type Week = ReturnType<typeof unattended>;
 // Say what emptied the stores. Food under a ruined store is held, not eaten.
@@ -138,6 +148,7 @@ export function weekOutcome(t: Week) {
   const razed = t.events.length, buried = t.events.at(-1)?.pending ?? 0;
   const fallen = t.daily.find((d) => !d.able)?.day;
   return [
+    `Raids started: ${t.raids}.`,
     `Food ${[t.start, ...t.daily.map((d) => d.food)].join(" → ")}.`,
     fallen && `Attackers left nobody standing by the end of day ${fallen}.`,
     razed && `${razed} of ${t.standing} buildings were destroyed${buried ? `, with ${buried} food held until storage is rebuilt` : ""}.`,
@@ -157,8 +168,8 @@ export function preparedStudy() {
   const checks: CampaignCheck[] = [{
     id: "prepared-week",
     title: "Staffed and defended town · seven game days",
-    status: copes(town) ? "pass" : "fail",
-    detail: `The same town with a food worker, a farmer, a lamp tender, three militia with spears, a wall and six fires. ${weekOutcome(town)} Requires meals every day, no hunger, no departures, no destroyed buildings and no net food loss.`,
+    status: copes(town) && town.raids >= 3 ? "pass" : "fail",
+    detail: `The same town with a food worker, a farmer, a lamp tender, three militia with spears, a wall and six fires. ${weekOutcome(town)} Requires at least three raids, meals every day, no hunger, no departures, no destroyed buildings and no net food loss.`,
   }];
   return { town, checks };
 }

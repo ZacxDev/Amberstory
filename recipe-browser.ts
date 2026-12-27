@@ -1,3 +1,4 @@
+import { decorateAtlas } from "./atlas-links";
 import { recipeBook } from "./catalog-guide";
 import {
   BookOpen,
@@ -177,6 +178,7 @@ export function recipeBrowser(
       filter = active?.dataset.filter;
     const top = el.scrollTop;
     el.innerHTML = html;
+    decorateAtlas(el);
     rendered.set(el, html);
     el.scrollTop = top;
     if (filter)

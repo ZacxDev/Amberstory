@@ -40,6 +40,7 @@ export function render(snapshot, diff = null) {
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>Amberstory · Mechanics Atlas</title>
 <script>${asset("../theme-init.mjs")}</script><style>${asset("viewer.css")}
+${asset("timeline.css")}
 ${asset("experiment.css")}
 ${asset("sources.css")}
 ${asset("quests.css")}
@@ -61,5 +62,5 @@ ${asset("desk.css")}</style></head>
 <nav id="views" class="row frame" aria-label="Views"></nav></header>
 <main class="frame"><div id="tools"></div><div id="output"></div></main>
 <footer class="frame">Generated from Amberstory · Artwork © <a href="https://github.com/ZacxDev/Amberstory">ZacxDev</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · The atlas works offline. Source links open GitHub.</footer>
-<script>${paceChanges.toString()}</script><script>${asset("experiment.js")}</script><script>${asset("desk-view.js")}</script><script>${asset("sources-view.js")}</script><script>${asset("quests-view.js")}</script><script>${asset("social-view.js")}</script><script>const snapshot=${data(snapshot)}, comparison=${data(diff)}, icons=${data(art)}, pictures=${data(small)};</script><script>${asset("viewer-client.js")}</script></body></html>`;
+<script>${paceChanges.toString()}</script><script>${asset("experiment.js")}</script><script>${asset("desk-view.js")}</script><script>${asset("sources-view.js")}</script><script>${asset("quests-view.js")}</script><script>${asset("social-view.js")}</script><script>const snapshot=${data(snapshot)}, comparison=${data(diff)}, icons=${data(art)}, pictures=${data(small)};</script><script>${asset("timeline.js")}</script><script>${asset("viewer-client.js")}</script></body></html>`;
 }

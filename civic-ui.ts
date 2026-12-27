@@ -162,7 +162,7 @@ export const workNotes: Record<Job, string> = {
   idle: "Available for work",
   wood: "Requires a working axe",
   stone: "Requires a working pickaxe",
-  food: "Gathers by hand · basket optional",
+  food: "Up to 8 food a day · 10 with a basket",
   farm: "Plants by hand · hoe or sickle optional",
   fiber: "Gathers grass by hand · sickle optional",
   lamp:"Tends fixtures with stored wood and lamp oil · Rechecks before dusk",

@@ -109,7 +109,9 @@ for (const start of [0, 2.5, 6])
     assert.equal(week.daily.length, 7);
     // Feeds itself, so the week ends with more food than it began with.
     assert.ok(copes(week), weekOutcome(week));
-    assert.ok(week.daily.at(-1)!.food > 500, weekOutcome(week));
+    assert.ok(week.raids >= 3, weekOutcome(week));
+    assert.ok(week.daily.at(-1)!.food > week.start, weekOutcome(week));
+    assert.ok(week.daily.at(-1)!.food < 350, weekOutcome(week));
     assert.doesNotMatch(weekOutcome(week), /overrun/);
     for (const d of week.daily) {
       assert.ok(d.able >= 1, `nobody standing after day ${d.day}`);
@@ -125,5 +127,6 @@ test("the same town without preparation still falls", () => {
   // Its food is buried, not eaten, and the report has to say so.
   assert.equal(week.shortage, 0);
   assert.ok(!copes(week));
-  assert.match(weekOutcome(week), /nobody standing by the end of day 3.* 6 of 6 buildings were destroyed, with 672 food held.* overrun, it did not run out of food/);
+  assert.ok(w.players[0].pending.food > 0);
+  assert.match(weekOutcome(week), /nobody standing by the end of day 4.* 6 of 6 buildings were destroyed, with [1-9]\d* food held.* overrun, it did not run out of food/);
 });

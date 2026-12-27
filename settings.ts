@@ -2,7 +2,6 @@ import {
   BookOpen,
   Gamepad2,
   Shirt,
-  PawPrint,
   Maximize,
   Minimize,
   Pause,
@@ -124,9 +123,9 @@ export function settingsPanel(
   <div class="settings-links">
     ${btn("controls", "Controls", icon(Gamepad2) + " Controls")}
     ${btn("creator", "Customize character", icon(Shirt) + " Customize")}
-    ${btn("natural", "Wildlife, resources and regional sets" + (guideKey ? " · " + guideKey : ""), icon(PawPrint) + " Field guide")}
     ${btn("questlog", "Quest journal", icon(BookOpen) + " Quest journal")}
-    <a href="/atlas" target="_blank" rel="noopener">${icon(ScrollText)} Atlas</a>
+    <a href="/atlas" target="_blank" rel="noopener">${icon(ScrollText)} Atlas${guideKey?" · "+guideKey:""}</a>
+    <a href="/atlas#/simulations/sim:timeline${mode==="playtest"?"?run=local":""}" target="_blank" rel="noopener">Simulations</a>
   </div>
   <div class="settings-box">
     <h3>Sound</h3>

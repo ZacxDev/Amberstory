@@ -34,7 +34,7 @@ test("Threat bands change exactly at the score thresholds", () => {
   }
 });
 
-test("Only settled residents, completed producers, town and capped adventurer levels affect the forecast", () => {
+test("Settled residents, producers, levels and stored supplies contribute to the forecast", () => {
   const w = preset("party-copper").world,
     p = w.players[0];
   p.buildings = [
@@ -56,7 +56,8 @@ test("Only settled residents, completed producers, town and capped adventurer le
   assert.equal(r.residents, p.residents.length - 1);
   assert.equal(r.buildings, 3);
   assert.equal(r.townLevel, 3);
-  assert.equal(r.score, 3 * r.residents + 6 + 4 + 5);
+  assert.equal(r.wealth, 6);
+  assert.equal(r.score, 3 * r.residents + 6 + 4 + 5 + r.wealth);
   p.xp = 350; // Level 5
   assert.equal(nightRisk(w, p).score, r.score - 4);
 });

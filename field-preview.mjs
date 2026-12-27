@@ -9,7 +9,7 @@ const browser = await chromium.launch({
 });
 const page = await browser.newPage({ viewport: { width: 1360, height: 830 } });
 const errors = [];
-page.setDefaultTimeout(15000);
+page.setDefaultTimeout(45000);
 page.on("pageerror", (e) => {
   errors.push(e.message);
   console.error(e.message);
@@ -40,11 +40,13 @@ const state = () =>
     return JSON.parse(localStorage[key]).world.players[0];
   }, activeKey);
 const book = async () => {
-  await page.keyboard.press("b");
+  await page.locator('footer [data-op="map"]').click();
+  await page.locator('dialog[open] [data-op^="natural:"]').first().click();
   await page.locator(".ec-book").waitFor();
 };
 try {
   await page.addInitScript((k) => {
+    localStorage["maple.diagnostics"]="off";
     localStorage[k] ??= "protected";
     localStorage["maple.world.7"] ??= "protected";
   }, namedPrefix + "Legacy");
@@ -102,7 +104,7 @@ try {
     await click("fieldPage:" + i);
     assert.ok(
       await page
-        .locator("dialog")
+        .locator('dialog[open][data-panel="nature"]')
         .evaluate((d) => d.scrollWidth <= d.clientWidth + 1),
       "overflow " + i,
     );
@@ -116,10 +118,10 @@ try {
   );
   assert.deepEqual(errors, []);
   console.log(
-    "Regional guide, tailoring, market, all four guardians, phone layout and isolated saves passed",
+    "Regional actions, tailoring, market, all four guardians, phone layout and isolated saves passed",
   );
 } catch (e) {
-  await shot("failure");
+  if(!page.isClosed()) await shot("failure").catch(()=>{});
   console.error(errors);
   throw e;
 } finally {

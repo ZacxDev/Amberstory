@@ -4,8 +4,12 @@ import { playerProgress } from "./progression.ts";
 import { townLevel } from "./town.ts";
 import type { Player, World } from "./world.ts";
 
-// Only activities that produce goods or offer a service draw attention.
-// Housing, storage, defenses and unfinished projects do not count.
+// Count shelved material, excluding packs, overflow and the storage buildings
+// themselves. A larger reserve matters without making risk linear in stacks.
+export function wealthRisk(p: Player) {
+  const stock = Object.values(p.storage).reduce((sum, n) => sum + n, 0);
+  return Math.floor(4 * Math.log2(1 + stock / 64));
+}
 const productive = new Set([
   "rack",
   "weaver",
@@ -27,6 +31,7 @@ export type NightSnapshot = {
   buildings: number;
   townLevel: number;
   playerLevel: number;
+  wealth?: number;
 };
 function measure(p: Player, day: number): NightSnapshot {
   return {
@@ -36,6 +41,7 @@ function measure(p: Player, day: number): NightSnapshot {
     buildings: p.buildings.filter((b) => productive.has(b.kind)).length,
     townLevel: townLevel(p),
     playerLevel: playerProgress(p.xp).level,
+    wealth: wealthRisk(p),
   };
 }
 
@@ -51,6 +57,8 @@ export function validNightSnapshot(
     [day, residents, buildings, townLevel, playerLevel].every(
       Number.isSafeInteger,
     ) &&
+    (snapshot.wealth === undefined ||
+      (Number.isSafeInteger(snapshot.wealth) && snapshot.wealth >= 0 && snapshot.wealth <= 256)) &&
     day >= 1 &&
     day <= timeAt(tick).day &&
     residents >= 0 &&
@@ -116,6 +124,7 @@ export function nightRisk(w: World, p: Player) {
   const values =
     night && p.nightRisk?.day === day ? p.nightRisk : measure(p, day);
   const score =
+    (values.wealth ?? 0) +
     values.residents * 3 +
     values.buildings * 2 +
     (values.townLevel - 1) * 2 +

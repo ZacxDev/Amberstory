@@ -138,7 +138,7 @@ export function pioneer(w: World, built: Set<Kind>) {
         const sites = w.nodes
           .filter(
             (a) =>
-              a.kind === kind &&
+              (kind === "food" ? a.kind === "mushroom" || a.kind === "herb" : a.kind === kind) &&
               !(
                 kind === "rock" &&
                 w.t % dayTicks >= daylightTicks &&
@@ -156,7 +156,7 @@ export function pioneer(w: World, built: Set<Kind>) {
           );
         for (const site of sites) {
           travel(site.zone);
-          go(kind, site);
+          go(site.kind, site);
           for (let i = 0; i < 400 && !site.ready && p.harvest >= 0; i++) {
             continueHarvest(w, p);
             tick(w);
