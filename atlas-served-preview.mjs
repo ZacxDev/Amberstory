@@ -1,5 +1,5 @@
 // The Atlas as the game serves it, opened from Settings in a separate profile.
-// ATLAS_DISCUSS_URL='https://study.example/#amberstory/{id}/ask' PORT=5195 npm start
+// ATLAS_DISCUSS_URL='https://study.example/#amberstory/{id}/ask' TANGENT_WEB_URL=https://tangent.example/app PORT=5195 npm start
 // PORT=5195 node atlas-served-preview.mjs
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
@@ -38,6 +38,10 @@ try {
   const found = await discuss.count();
   console.log(found ? "Discuss links on this page: " + found + " · " + ((await discuss.first().getAttribute("href")) ?? "in the side panel") : "No discuss address set");
   if (process.env.EXPECT_DISCUSS) assert.equal(found, await atlas.locator(".claim-card").count());
+  const tangent = atlas.locator("main .claim-card a.claim-tangent");
+  const linked = await tangent.count();
+  console.log(linked ? "Review in Tangent links on this page: " + linked + " · " + (await tangent.first().getAttribute("href")) : "No Tangent address set");
+  if (process.env.EXPECT_TANGENT) assert.equal(linked, await atlas.locator(".claim-card").count());
   await atlas.screenshot({ path: "/tmp/atlas-sources.png" });
   await page.setViewportSize({ width: 390, height: 760 });
   await page.waitForTimeout(300);

@@ -14,7 +14,7 @@ import { industryRecipes } from "./industry.ts";
 import { readReview, reviewFormat, reviewSteps, type Mark } from "./claims-review.ts";
 import { canonical, lockFile, lockHash, readLock } from "./claims-lock.ts";
 import { claimAdvice } from "./claims-advice.ts";
-import { claims, claimsFrom, coverage, fromLock, sources } from "./claims.ts";
+import { claims, claimsFrom, coverage, fromLock, sourceIds, sources, sourcesFrom } from "./claims.ts";
 import { leaveCarcass, speciesNames, type Species } from "./carcass.ts";
 import { preset } from "./playtest.ts";
 
@@ -262,14 +262,44 @@ test("a Tangent record becomes the same claim the ledger always held", () => {
   const flax = lock.claims.find((c) => c.id === "flax")!;
   assert.deepEqual(Object.keys(fromLock(flax)), Object.keys(claims.flax));
   assert.equal(claims.flax.kind, "historical");
-  // Every cite is filed under exactly one source, so a changed URL or title in Tangent stops the load.
+  // A cited page is filed under its id by URL, so a page with no id stops the load.
   const moved = { ...flax, cites: flax.cites.map((c) => ({ ...c, url: c.url + "x" })) };
-  assert.throws(() => fromLock(moved), /not exactly one entry of sources/);
+  assert.throws(() => fromLock(moved), /cites https:\/\/\S+x, which has no id in sourceIds in claims\.ts/);
   assert.throws(() => fromLock({ ...flax, kind: "convention" }), /no convention claims/);
   assert.throws(() => fromLock({ ...flax, kind: "fiction", verdict: null }), /fiction but has a period, region or cites/);
   const tangentOnly = { ...flax, id: "zz-new" };
   assert.equal(Object.keys(claimsFrom({ ...lock, claims: [...lock.claims, tangentOnly] })).at(-1), "zz-new");
   assert.throws(() => claimsFrom({ ...lock, claims: lock.claims.filter((c) => c.id !== "flax") }), /Tangent has no claim flax/);
+});
+
+test("a cited page's title, extent read and archive are Tangent's; claims.ts only files its URL", () => {
+  const lock = readLock();
+  assert.equal(Object.keys(sourceIds).length, 256);
+  assert.equal(new Set(Object.values(sourceIds)).size, 256);
+  assert.deepEqual(Object.keys(sources).sort(), [...new Set(Object.values(sourceIds))].sort());
+  // Exactly as the lock's cite has it, keys in the ledger's order, so digests stay put.
+  const cite = (url: string) => {
+    const { quote: _, ...rest } = lock.claims.flatMap((c) => c.cites).find((q) => q.url === url)!;
+    return rest;
+  };
+  assert.deepEqual(Object.keys(sources.nmiCopper), ["title", "url", "read", "archive"]);
+  assert.deepEqual(sources.nmiCopper, cite("https://microsites.museum.ie/BronzeAgeHandlingBox/object-copper.html"));
+  assert.deepEqual(Object.keys(sources.nmiFlint), ["title", "url", "read"]);
+  assert.deepEqual(sources.nmiFlint, cite("https://microsites.museum.ie/BronzeAgeHandlingBox/object-flint.html"));
+  // A title changed in Tangent arrives with the pull; nothing here needs editing.
+  const page = "https://archaeology.org/issues/november-december-2014/features/germany-recreating-neolithic-toolkit/";
+  const retitle = (c: (typeof lock.claims)[number]) =>
+    ({ ...c, cites: c.cites.map((q) => (q.url === page ? { ...q, title: "Renamed" } : q)) });
+  assert.equal(sourcesFrom({ ...lock, claims: lock.claims.map(retitle) }).neolithicToolkit.title, "Renamed");
+  // Two claims that describe one page differently stop the load.
+  assert.deepEqual(lock.claims.filter((c) => c.cites.some((q) => q.url === page)).map((c) => c.id), ["bone-chisels", "split-timber"]);
+  const split = lock.claims.map((c) => (c.id === "split-timber" ? retitle(c) : c));
+  assert.throws(() => sourcesFrom({ ...lock, claims: split }),
+    /describes https:\/\/archaeology\.org\/issues\/november-december-2014\/features\/germany-recreating-neolithic-toolkit\/ differently/);
+  // An id no claim cites is reported.
+  const l = structuredClone(ledger());
+  l.sourceIds["https://example.org/unused"] = "unused";
+  assert.ok(problems(l).includes("source unused is not cited"));
 });
 
 test("no claim record is written anywhere in the repository except the lock", () => {
@@ -278,12 +308,12 @@ test("no claim record is written anywhere in the repository except the lock", ()
   const files = execFileSync("git", ["ls-files", "-co", "--exclude-standard"], { cwd: root, encoding: "utf8" })
     .split("\n").filter((f) => f && !/\.(png|jpe?g|webp|gif|ico|ogg|mp3|wav|glb|woff2?)$/.test(f));
   assert.ok(files.includes("claims.ts") && files.length > 500, "git lists the repository");
-  // A quote can be part of a source's title, which claims.ts keeps. Options are
-  // left out: claims-advice.ts may suggest the same decision in the same words.
-  const titles = Object.values(sources).map((s) => s.title);
+  // Source titles count too: they are Tangent's cite metadata, not the game's.
+  // Options are left out: claims-advice.ts may suggest the same decision in the
+  // same words.
   const prose = readLock().claims.flatMap((c) =>
-    [c.statement, c.departs, c.verdict_reason, c.note, ...c.cites.map((q) => q.quote)])
-    .filter((s): s is string => !!s && s.length >= 30 && !titles.some((t) => t.includes(s)));
+    [c.statement, c.departs, c.verdict_reason, c.note, ...c.cites.flatMap((q) => [q.quote, q.title])])
+    .filter((s): s is string => !!s && s.length >= 30);
   assert.ok(prose.length > 500);
   // SOURCES.md is generated from the lock and compared with it above.
   const allowed = ["ground/claims.lock.json", "SOURCES.md"];
@@ -297,7 +327,7 @@ test("no claim record is written anywhere in the repository except the lock", ()
 
 test("claims:review cannot mark a claim: it lists the marks to make in Tangent", () => {
   const good = mark("flax", "approved"), revise = mark("bow-plate", "revise", "Name the source");
-  const steps = reviewSteps(readReview(review(good, revise))).join("\n");
+  const steps = reviewSteps(readReview(review(good, revise)), "").join("\n");
   assert.match(steps, /reviewed in Tangent/);
   assert.match(steps, /claims\.html/);
   assert.match(steps, /domain amberstory/);
@@ -310,9 +340,10 @@ test("claims:review cannot mark a claim: it lists the marks to make in Tangent",
     writeFileSync(file, review(good));
     const before = [readFileSync(new URL("claims.ts", import.meta.url), "utf8"), lockText()];
     const run = spawnSync(process.execPath, ["--import", "tsx", "claims-review.ts", file],
-      { cwd: new URL("./", import.meta.url), encoding: "utf8" });
+      { cwd: new URL("./", import.meta.url), encoding: "utf8", env: { ...process.env, TANGENT_WEB_URL: "https://tangent.example" } });
     assert.equal(run.status, 0, run.stderr);
     assert.match(run.stdout, /flax: mark reviewed/);
+    assert.match(run.stdout, /^ {2}https:\/\/tangent\.example\/claims\.html\?domain=amberstory$/m);
     assert.deepEqual([readFileSync(new URL("claims.ts", import.meta.url), "utf8"), lockText()], before);
   } finally {
     rmSync(dir, { recursive: true });

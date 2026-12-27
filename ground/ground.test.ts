@@ -10,7 +10,8 @@ import { join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { ledger } from "../claims-doc.ts";
-import { bindings, facts, readConfig } from "./export.ts";
+import { lockHash } from "../claims-lock.ts";
+import { bindings, facts } from "./export.ts";
 
 const here = fileURLToPath(new URL("./", import.meta.url));
 const lockPath = join(here, "claims.lock.json");
@@ -43,16 +44,17 @@ const fails = (r?: Report) => (r?.findings ?? []).filter((x) => x.severity === "
 const has = (r: Report | undefined, code: string, claim: string, subject?: string) =>
   fails(r).some((x) => x.code === code && x.claim === claim && (subject === undefined || x.subject === subject));
 
-test("the bindings are the coverage the game declares, less only the held-back claims", () => {
-  const { coverage } = ledger(), b = bindings(), { pending } = readConfig();
+test("the bindings are exactly the coverage the game declares", () => {
+  const { coverage } = ledger(), b = bindings();
   const keys = Object.entries(coverage).flatMap(([g, links]) => Object.keys(links).map((k) => `${g}.${k}`));
-  assert.deepEqual([...Object.keys(b.bind), ...Object.keys(b.exempt)].sort(), [...keys].sort());
+  assert.deepEqual(Object.keys(b.bind).sort(), [...keys].sort());
+  assert.ok(!("exempt" in b), "no key is exempt");
   for (const [g, links] of Object.entries(coverage))
-    for (const [k, ids] of Object.entries(links)) {
-      const kept = ids.filter((id) => !(id in pending)).map((id) => "amberstory/" + id);
-      if (kept.length) assert.deepEqual(b.bind[`${g}.${k}`], kept, `${g}.${k}`);
-      else assert.match(b.exempt[`${g}.${k}`], /pending operator decision/);
-    }
+    for (const [k, ids] of Object.entries(links))
+      assert.deepEqual(b.bind[`${g}.${k}`], ids.map((id) => "amberstory/" + id), `${g}.${k}`);
+  // The disputed facts are bound like any other.
+  assert.deepEqual(b.bind["materials.spearPoint"], ["amberstory/stone-tipped-spears"]);
+  assert.deepEqual(b.bind["items.mail"], ["amberstory/iron-mail"]);
   // Every live key is an item, so a key that loses its coverage shows as unbound.
   assert.deepEqual(facts().items.map((i) => i.key), [...keys].sort());
 });
@@ -117,13 +119,25 @@ test("a hand-edited lock is refused (exit 2)", () => {
   assert.match(stderr, /sha256/);
 });
 
-test("every claim held back still fails when checked, so no exemption is stale", () => {
-  const pending = Object.keys(readConfig().pending);
-  assert.ok(pending.length);
-  const b = bindings();
-  b.check.push(...pending.map((id) => "amberstory/" + id));
-  const { report } = check(facts(), b);
-  for (const id of pending) assert.ok(fails(report).some((x) => x.claim === "amberstory/" + id), id);
-  // Nothing else fails, so the exemptions hide only these.
-  assert.deepEqual([...new Set(fails(report).map((x) => x.claim))].sort(), pending.map((id) => "amberstory/" + id).sort());
+test("a bound disputed fact warns (disputed); it does not fail", () => {
+  const { status, report } = check();
+  assert.equal(status, 0);
+  const disputed = [...new Set(report!.findings.filter((x) => x.code === "disputed").map((x) => `${x.severity} ${x.claim}`))].sort();
+  assert.deepEqual(disputed, [
+    "warn amberstory/iron-mail",
+    "warn amberstory/mixed-ore-bronze",
+    "warn amberstory/stone-tipped-spears",
+    "warn amberstory/weighed-trade",
+  ]);
+});
+
+test("a bound fact whose verdict is unsupported still fails (weak-evidence, exit 1)", () => {
+  const lock = JSON.parse(readFileSync(lockPath, "utf8"));
+  Object.assign(lock.claims.find((c: { id: string }) => c.id === "iron-mail"), { verdict: "unsupported" });
+  lock.sha256 = lockHash(lock.claims);
+  const planted = join(dir, "unsupported.lock.json");
+  writeFileSync(planted, JSON.stringify(lock, null, 2));
+  const { status, report } = check(facts(), bindings(), planted);
+  assert.equal(status, 1);
+  assert.ok(has(report, "weak-evidence", "amberstory/iron-mail"), JSON.stringify(fails(report)));
 });

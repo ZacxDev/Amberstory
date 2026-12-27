@@ -9,6 +9,7 @@ import { pathToFileURL } from "node:url";
 import { reviewFormat, type Mark } from "./atlas-desk.ts";
 import { claimDigest } from "./claims-doc.ts";
 import { claims } from "./claims.ts";
+import { domainPage } from "./tangent-links.ts";
 
 export { reviewFormat, type Mark };
 
@@ -34,14 +35,13 @@ export function readReview(raw: string): Mark[] {
   return marks;
 }
 
-export function reviewSteps(marks: Mark[] = []) {
-  const page = process.env.TANGENT_WEB_URL
-    ? new URL("claims.html", process.env.TANGENT_WEB_URL.replace(/\/?$/, "/")).href
-    : "Tangent's claims page (claims.html in the Tangent web app; set TANGENT_WEB_URL to print its address)";
+export function reviewSteps(marks: Mark[] = [], base = process.env.TANGENT_WEB_URL) {
+  const page = domainPage(base);
   return [
     "Claims are reviewed in Tangent, not here. Only you can set the review mark, signed in to:",
-    "  " + page,
-    "Choose the domain amberstory, then mark each claim reviewed, or write a note saying what to change.",
+    "  " + (page || "Tangent's claims page (claims.html in the Tangent web app; set TANGENT_WEB_URL to print its address)"),
+    page ? "It lists only amberstory. Mark each claim reviewed, or write a note saying what to change."
+      : "Choose the domain amberstory, then mark each claim reviewed, or write a note saying what to change.",
     ...(marks.length ? ["", "Marks from your Atlas review:",
       ...marks.map((m) => `  ${m.id}: ${m.verdict === "approved" ? "mark reviewed" : "note: " + m.note}`)] : []),
     "",

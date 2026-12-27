@@ -2,11 +2,9 @@
 //   DIR/facts.json     the progression graph (the wild start and every rule the
 //                      game's own closure walks) and every live registry key
 //   DIR/bindings.json  each key's claims, exactly the coverage claims.ts and
-//                      claims-coverage.ts declare, less the claims held back in
-//                      ground/ground.json
+//                      claims-coverage.ts declare
 // Both are derived on every run and never committed. The hand-written part is
-// ground/ground.json: how the claims' words name things in the graph, and the
-// claims held back from the check until the operator decides.
+// ground/ground.json: how the claims' words name things in the graph.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -18,9 +16,6 @@ export const domain = "amberstory";
 export type Config = {
   // A claim's word for a thing → its fact in the progression graph.
   subjects: Record<string, string>;
-  // Claim id → why it is not checked yet. Every reason starts with
-  // "pending operator decision".
-  pending: Record<string, string>;
 };
 export const readConfig = (): Config =>
   JSON.parse(readFileSync(new URL("./ground.json", import.meta.url), "utf8"));
@@ -51,29 +46,17 @@ export function facts(l = ledger(), graph = progressionGraph()) {
 }
 
 export function bindings(config = readConfig(), lock: Lock = readLock(), l = ledger()) {
-  const ids = new Set(lock.claims.map((c) => c.id));
-  for (const id of Object.keys(config.pending)) {
-    if (!ids.has(id)) throw Error(`ground.json holds back ${id}, which is not in the lock`);
-    if (!/^pending operator decision\b/.test(config.pending[id]))
-      throw Error(`ground.json holds back ${id} without "pending operator decision"`);
-  }
-  const bind: [string, string[]][] = [], exempt: [string, string][] = [];
+  const bind: [string, string[]][] = [];
   for (const [group, links] of Object.entries(l.coverage))
-    for (const [key, claimIds] of Object.entries(links)) {
-      const kept = claimIds.filter((id) => !Object.hasOwn(config.pending, id));
-      const item = `${group}.${key}`;
-      if (kept.length) bind.push([item, kept.map((id) => `${domain}/${id}`)]);
-      else exempt.push([item, claimIds.map((id) => `${id}: ${config.pending[id]}`).join("; ")]);
-    }
+    for (const [key, claimIds] of Object.entries(links))
+      bind.push([`${group}.${key}`, claimIds.map((id) => `${domain}/${id}`)]);
   return {
     schema: 1,
     domains: [domain],
     subjects: byKey(Object.entries(config.subjects).map(([w, fact]) => [`${domain}/${w}`, fact])),
     bind: byKey(bind),
-    exempt: byKey(exempt),
     // Claims with a form are checked even where no key is bound to them.
-    check: lock.claims.filter((c) => c.form && !Object.hasOwn(config.pending, c.id))
-      .map((c) => `${domain}/${c.id}`).sort(),
+    check: lock.claims.filter((c) => c.form).map((c) => `${domain}/${c.id}`).sort(),
   };
 }
 

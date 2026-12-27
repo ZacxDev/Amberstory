@@ -8,6 +8,7 @@ import { setPriority } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { desk } from "./atlas-desk.ts";
+import { claimPage } from "./tangent-links.ts";
 
 export const publishedAtlas =
   "https://github.com/ZacxDev/Amberstory/releases/latest/download/Amberstory-Atlas.html";
@@ -19,6 +20,8 @@ type Options = {
   source?: () => Promise<string>;
   build?: Build;
   discuss?: string;
+  // The Tangent web app, where each claim is reviewed (TANGENT_WEB_URL).
+  tangent?: string;
   desk?: ReturnType<typeof desk>;
   log?: (text: string) => void;
 };
@@ -43,19 +46,24 @@ export function discussUrl(text = "") {
   return /^https:\/\/[^\s"'<>\\]+$/.test(url) && url.split("{id}").length === 2 ? url : "";
 }
 
-export function atlasServer({ root, source, build, discuss = "", desk, log = () => {} }: Options) {
+export function atlasServer({ root, source, build, discuss = "", tangent = "", desk, log = () => {} }: Options) {
   const page = join(root, "atlas-output", "index.html");
   const data = join(root, "atlas-output", "mechanics.json");
   const link = discussUrl(discuss);
-  let running: (() => void) | undefined, failed = "", seen = "", made = { at: 0, hash: "" };
+  let running: (() => void) | undefined, failed = "", seen = "";
+  // reviews: each claim's page on Tangent, for the built copy's claims.
+  let made = { at: 0, hash: "", reviews: {} as Record<string, string> };
   const built = () => {
     const at = statSync(data, { throwIfNoEntry: false })?.mtimeMs ?? 0;
     if (at !== made.at) {
       try {
-        const { sourceHash, generatorHash } = JSON.parse(readFileSync(data, "utf8"));
-        made = { at, hash: at && existsSync(page) ? sourceHash + generatorHash : "" };
+        const { sourceHash, generatorHash, claims } = JSON.parse(readFileSync(data, "utf8"));
+        const reviews = Object.fromEntries((Array.isArray(claims) ? claims : [])
+          .map((c: { id?: unknown }) => [String(c?.id), claimPage(String(c?.id), tangent)])
+          .filter(([, url]) => url));
+        made = { at, hash: at && existsSync(page) ? sourceHash + generatorHash : "", reviews };
       } catch {
-        made = { at, hash: "" };
+        made = { at, hash: "", reviews: {} };
       }
     }
     return made.hash;
@@ -118,6 +126,8 @@ export function atlasServer({ root, source, build, discuss = "", desk, log = () 
     const extra = !own ? "" :
       (desk ? `<script>globalThis.atlasDesk={chat:${desk.chat}}</script>` : "") +
       (link ? `<script>globalThis.atlasDiscuss=${JSON.stringify(link)}</script>` : "") +
+      (Object.keys(made.reviews).length
+        ? `<script>globalThis.atlasTangent=${JSON.stringify(made.reviews).replace(/</g, "\\u003c")}</script>` : "") +
       `<script>${watcher}</script>`;
     send(res, "text/html", readFileSync(page, "utf8").replace(
       /<meta http-equiv="Content-Security-Policy" content="[^"]*">/,
@@ -151,7 +161,7 @@ export function localAtlas(root: string, log: (text: string) => void) {
   if (!existsSync(tools)) return atlasServer({ root, log });
   const history = import(/* @vite-ignore */ pathToFileURL(join(root, "atlas-tools", "history.mjs")).href);
   return atlasServer({
-    root, log, discuss, desk: desk(root),
+    root, log, discuss, tangent: process.env.TANGENT_WEB_URL, desk: desk(root),
     source: async () => (await history).atlasSource(),
     build: (done) => {
       let error = "", child: ChildProcess;

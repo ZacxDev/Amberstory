@@ -22,11 +22,5 @@
     "tin": "m:tin",
     "tin-ore": "m:tinOre",
     "wood": "m:wood"
-  },
-  "pending": {
-    "iron-mail": "pending operator decision: weak-evidence, the claim is a fact with verdict disputed and the game binds it. Its statement already names the dispute; keep it bound as it is, find better evidence, or relabel it.",
-    "mixed-ore-bronze": "pending operator decision: weak-evidence, the claim is a fact with verdict disputed and the game binds it. Its statement already names the dispute; keep it bound as it is, find better evidence, or relabel it.",
-    "stone-tipped-spears": "pending operator decision: weak-evidence, the claim is a fact with verdict disputed and the game binds it. Its statement already names the dispute; keep it bound as it is, find better evidence, or relabel it.",
-    "weighed-trade": "pending operator decision: weak-evidence, the claim is a fact with verdict disputed and the game binds it. Its statement already names the dispute; keep it bound as it is, find better evidence, or relabel it."
   }
 }

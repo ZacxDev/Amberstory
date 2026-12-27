@@ -12,1383 +12,269 @@
 // `npm run claims:review`.
 import { readLock, type LockedClaim, type Lock } from "./claims-lock.ts";
 
-// Where each quote comes from. A cite in the lock must match one entry exactly.
-export const sources = {
-  saffronWalden: {
-    title: "Saffron Walden Museum, Object of the Month, May 2023",
-    url: "https://www.saffronwaldenmuseum.org/2023/05/10/object-of-the-month-may-2023/",
-    read: "page",
-    archive: "https://web.archive.org/web/20260813125331/https://www.saffronwaldenmuseum.org/2023/05/10/object-of-the-month-may-2023/",
-  },
-  nmiFlint: {
-    title: "National Museum of Ireland, Bronze Age Handling Box: Flint",
-    url: "https://microsites.museum.ie/BronzeAgeHandlingBox/object-flint.html",
-    read: "page",
-  },
-  nmiCopper: {
-    title: "National Museum of Ireland, Bronze Age Handling Box: Copper",
-    url: "https://microsites.museum.ie/BronzeAgeHandlingBox/object-copper.html",
-    read: "page",
-    archive: "https://web.archive.org/web/20260313042411/https://microsites.museum.ie/BronzeAgeHandlingBox/object-copper.html",
-  },
-  nmiAxe: {
-    title: "National Museum of Ireland, Bronze Age Handling Box: Axehead",
-    url: "https://microsites.museum.ie/BronzeAgeHandlingBox/object-axehead.html",
-    read: "page",
-  },
-  yerkes: {
-    title: "Yerkes, Khalaily and Barkai 2012, Form and Function of Early Neolithic Bifacial Stone Tools, PLOS ONE",
-    url: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0042442",
-    read: "passages",
-    archive: "https://web.archive.org/web/20261012023619/https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0042442",
-  },
-  sahle: {
-    title: "Sahle et al. 2013, Earliest Stone-Tipped Projectiles from the Ethiopian Rift, PLOS ONE",
-    url: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0078092",
-    read: "abstract",
-    archive: "https://web.archive.org/web/20261202164509/https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0078092",
-  },
-  icemanEquipment: {
-    title: "South Tyrol Museum of Archaeology, The Iceman's equipment",
-    url: "https://www.iceman.it/en/oetzi/equipment",
-    read: "page",
-    archive: "https://web.archive.org/web/20261213164207/https://www.iceman.it/en/oetzi/equipment",
-  },
-  icemanClothing: {
-    title: "South Tyrol Museum of Archaeology, Ötzi's clothing",
-    url: "https://www.iceman.it/en/oetzi/clothing",
-    read: "page",
-    archive: "https://web.archive.org/web/20261122074644/https://www.iceman.it/en/oetzi/clothing",
-  },
-  ehCommerce: {
-    title: "English Heritage, Prehistory: Commerce",
-    url: "https://www.english-heritage.org.uk/learn/story-of-england/prehistory/commerce/",
-    read: "passages",
-    archive: "https://web.archive.org/web/20260904135003/https://www.english-heritage.org.uk/learn/story-of-england/prehistory/commerce/",
-  },
-  ehGrimes: {
-    title: "English Heritage, History of Grime's Graves",
-    url: "https://www.english-heritage.org.uk/visit/places/grimes-graves-prehistoric-flint-mine/history/",
-    read: "passages",
-    archive: "https://web.archive.org/web/20261014140043/https://www.english-heritage.org.uk/visit/places/grimes-graves-prehistoric-flint-mine/history/",
-  },
-  ehStonehenge: {
-    title: "English Heritage, Building Stonehenge",
-    url: "https://www.english-heritage.org.uk/visit/places/stonehenge/history-and-stories/building-stonehenge/",
-    read: "passages",
-    archive: "https://web.archive.org/web/20261220192828/https://www.english-heritage.org.uk/visit/places/stonehenge/history-and-stories/building-stonehenge",
-  },
-  lech: {
-    title: "Lech 2008, In the Realm of the Devil (prehistoric flint mining), Academia, Polish Academy of Sciences",
-    url: "https://czasopisma.pan.pl//Content/128254/PDF/7_ACADEMIA_EN_2_18_2008_Lech_In_the_Realm.pdf",
-    read: "passages",
-  },
-  tegel: {
-    title: "Tegel et al. 2012, Early Neolithic Water Wells Reveal the World's Oldest Wood Architecture, PLOS ONE",
-    url: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0051374",
-    read: "passages",
-    archive: "https://web.archive.org/web/20261202154404/https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0051374",
-  },
-  neolithicToolkit: {
-    title: "Archaeology Magazine 2014, The Neolithic Toolkit",
-    url: "https://archaeology.org/issues/november-december-2014/features/germany-recreating-neolithic-toolkit/",
-    read: "passages",
-    archive: "https://web.archive.org/web/20261022091431/https://archaeology.org/issues/november-december-2014/features/germany-recreating-neolithic-toolkit/",
-  },
-  greatOrme: {
-    title: "Geological Society of London, Great Orme",
-    url: "https://www.geolsoc.org.uk/science-and-policy/100-great-geosites/industrial-and-economic-importance/great-orme/",
-    read: "passages",
-  },
-  horne: {
-    title: "Horne 1982, Fuel for the Metal Worker, Expedition 25(1), Penn Museum",
-    url: "https://www.penn.museum/sites/expedition/fuel-for-the-metal-worker/",
-    read: "passages",
-    archive: "https://web.archive.org/web/20260930224914/https://www.penn.museum/sites/expedition/fuel-for-the-metal-worker/",
-  },
-  rademakers: {
-    title: "Rademakers et al. 2020, Geochemical changes during Egyptian copper smelting?, Leiden University repository",
-    url: "https://scholarlypublications.universiteitleiden.nl/handle/1887/3201159",
-    read: "abstract",
-  },
-  kielTin: {
-    title: "Föll, Iron, Steel and Swords: Early Metal Technology, Tin and Zinc, Kiel University",
-    url: "https://www.tf.uni-kiel.de/matwis/amat/iss/kap_a/illustr/sa_1_1c.html",
-    read: "passages",
-    archive: "https://web.archive.org/web/20260817074819/https://www.tf.uni-kiel.de/matwis/amat/iss/kap_a/illustr/sa_1_1c.html",
-  },
-  kielSmelting: {
-    title: "Föll, Iron, Steel and Swords: Smelting Iron, Kiel University",
-    url: "https://www.tf.uni-kiel.de/matwis/amat/iss/kap_a/backbone/ra_2_2.html",
-    read: "passages",
-    archive: "https://web.archive.org/web/20260813125909/https://www.tf.uni-kiel.de/matwis/amat/iss/kap_a/backbone/ra_2_2.html",
-  },
-  usgsTinVeins: {
-    title: "Reed, Descriptive Model of Sn Veins, USGS Bulletin 1693",
-    url: "https://pubs.usgs.gov/bul/b1693/html/bull89rn.htm",
-    read: "page",
-    archive: "https://web.archive.org/web/20250521184451/https://pubs.usgs.gov/bul/b1693/html/bull89rn.htm",
-  },
-  usgsCornwall: {
-    title: "USGS, U-Pb geochronology of tin deposits associated with the Cornubian Batholith",
-    url: "https://pubs.usgs.gov/publication/70203177",
-    read: "abstract",
-    archive: "https://web.archive.org/web/20260514185552/https://pubs.usgs.gov/publication/70203177",
-  },
-  plocnik: {
-    title: "Radivojević et al. 2013, Tainted ores and the rise of tin bronzes in Eurasia, Antiquity 87",
-    url: "https://www.cambridge.org/core/journals/antiquity/article/tainted-ores-and-the-rise-of-tin-bronzes-in-eurasia-c-6500-years-ago/496710374082FC211C512670F0A98004",
-    read: "abstract",
-    archive: "https://web.archive.org/web/20261216151942/https://www.cambridge.org/core/journals/antiquity/article/tainted-ores-and-the-rise-of-tin-bronzes-in-eurasia-c-6500-years-ago/496710374082FC211C512670F0A98004",
-  },
-  nhmPicks: {
-    title: "Natural History Museum Vienna, Flanged picks from Hallstatt (archived 2024; the live page is gone)",
-    url: "https://web.archive.org/web/20240807224601/https://www.nhm-wien.ac.at/hallstatt/en/salt_mine/hallstatt_period/mining_methods/picks",
-    read: "page",
-  },
-  nhmMining: {
-    title: "Natural History Museum Vienna, Bronze Age mining methods at Hallstatt (archived 2025; the live page is gone)",
-    url: "https://web.archive.org/web/20250521030740/https://www.nhm-wien.ac.at/hallstatt/en/salt_mine/bronze_age/mining_methods",
-    read: "page",
-  },
-  harty: {
-    title: "Ashmolean Museum, Isle of Harty Hoard",
-    url: "https://britisharchaeology.ashmus.ox.ac.uk/highlights/isle-of-harty.html",
-    read: "page",
-    archive: "https://web.archive.org/web/20250818135712/https://britisharchaeology.ashmus.ox.ac.uk/highlights/isle-of-harty.html",
-  },
-  ashalim: {
-    title: "Yahalom-Mack et al. 2015, The Earliest Lead Object in the Levant, PLOS ONE",
-    url: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0142948",
-    read: "passages",
-    archive: "https://web.archive.org/web/20261216105916/https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0142948",
-  },
-  thamesBeater: {
-    title: "Dyer and Fibiger 2017, Understanding blunt force trauma and violence in Neolithic Europe, Antiquity 91",
-    url: "https://www.cambridge.org/core/journals/antiquity/article/understanding-blunt-force-trauma-and-violence-in-neolithic-europe-the-first-experiments-using-a-skinskullbrain-model-and-the-thames-beater/021170E064757BBF7BF3E1870044A60B",
-    read: "passages",
-  },
-  flails: {
-    title: "Fantastic Flails and Where to Find Them, Histories 4(1), 2024",
-    url: "https://www.mdpi.com/2409-9252/4/1/9",
-    read: "passages",
-    archive: "https://web.archive.org/web/20261008231430/https://www.mdpi.com/2409-9252/4/1/9",
-  },
-  sumerianArt: {
-    title: "Old Sumerian Art, The Museum Journal, Penn Museum",
-    url: "https://www.penn.museum/sites/journal/9132/",
-    read: "passages",
-    archive: "https://web.archive.org/web/20250208070440/https://www.penn.museum/sites/journal/9132/",
-  },
-  dendraStudy: {
-    title: "Flouris et al. 2024, Analysis of Greek prehistoric combat in full body armour, PLOS ONE",
-    url: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0301494",
-    read: "passages",
-    archive: "https://web.archive.org/web/20261110190157/https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0301494",
-  },
-  dendraPanoply: {
-    title: "Ancient World Magazine, Encased in bronze: the panoply from Dendra",
-    url: "https://www.ancientworldmagazine.com/articles/encased-bronze-panoply-mycenaean-tomb-dendra",
-    read: "passages",
-    archive: "https://web.archive.org/web/20261011102512/https://www.ancientworldmagazine.com/articles/encased-bronze-panoply-mycenaean-tomb-dendra/",
-  },
-  npsTanning: {
-    title: "US National Park Service, Tanning in the Seventeenth Century, Historic Jamestowne",
-    url: "https://www.nps.gov/jame/learn/historyculture/tanning-in-the-seventeenth-century.htm",
-    read: "page",
-    archive: "https://web.archive.org/web/20261128000048/https://www.nps.gov/jame/learn/historyculture/tanning-in-the-seventeenth-century.htm",
-  },
-  hereford: {
-    title: "Herefordshire Through Time, Tanning",
-    url: "https://htt.herefordshire.gov.uk/1197.aspx",
-    read: "passages",
-  },
-  usfsTannins: {
-    title: "US Forest Service, Ethnobotany: Tannins",
-    url: "https://www.fs.usda.gov/wildflowers/ethnobotany/tannins.shtml",
-    read: "passages",
-    archive: "https://web.archive.org/web/20260619150305/https://www.fs.usda.gov/wildflowers/ethnobotany/tannins.shtml",
-  },
-  usfsFibers: {
-    title: "US Forest Service, Ethnobotany: Fibers",
-    url: "https://www.fs.usda.gov/wildflowers/ethnobotany/fibers.shtml",
-    read: "passages",
-    archive: "https://web.archive.org/web/20260407160454/https://www.fs.usda.gov/wildflowers/ethnobotany/fibers.shtml",
-  },
-  kansasSinew: {
-    title: "Kansas Historical Society, Sinew Object Card",
-    url: "https://www.kansashistory.gov/teachers/trunks/pdfs/buffalo_objcard_sinew.pdf",
-    read: "page",
-    archive: "https://web.archive.org/web/20260520134254/https://www.kansashistory.gov/teachers/trunks/pdfs/buffalo_objcard_sinew.pdf",
-  },
-  outdoorSinew: {
-    title: "Outdoor Life, How to Process and Use Animal Sinew (modern practice, not archaeology)",
-    url: "https://www.outdoorlife.com/story/survival/how-to-process-and-use-animal-sinew/",
-    read: "passages",
-    archive: "https://web.archive.org/web/20260606051843/https://www.outdoorlife.com/story/survival/how-to-process-and-use-animal-sinew/",
-  },
-  missouriBow: {
-    title: "Missouri Department of Conservation 1996, Archery the Old Way (a modern bowyer)",
-    url: "https://mdc.mo.gov/magazines/conservationist/1996-02/archery-old-way",
-    read: "passages",
-    archive: "https://web.archive.org/web/20260618113311/https://mdc.mo.gov/magazines/conservationist/1996-02/archery-old-way",
-  },
-  laDraga: {
-    title: "Herrero-Otal et al. 2023, Neolithic cords from La Draga, Journal of Archaeological Science: Reports 50",
-    url: "https://ddd.uab.cat/pub/artpub/2023/7df72699be6e/1-s2.0-S2352409X23002675-main.pdf",
-    read: "passages",
-    archive: "https://web.archive.org/web/20250702031445/https://ddd.uab.cat/pub/artpub/2023/7df72699be6e/1-s2.0-S2352409X23002675-main.pdf",
-  },
-  bisulca: {
-    title: "Bisulca, Pool and Odegaard 2016, Resin and lac adhesives in Southwest archaeology",
-    url: "https://resources.culturalheritage.org/osg-postprints/v23/bisulca/",
-    read: "abstract",
-    archive: "https://web.archive.org/web/20251222083557/https://resources.culturalheritage.org/osg-postprints/v23/bisulca/",
-  },
-  schoningen: {
-    title: "Hutson et al. 2025, Revised age for Schöningen hunting spears, Science Advances (abstract read at Europe PMC)",
-    url: "https://doi.org/10.1126/sciadv.adv0752",
-    read: "abstract",
-    archive: "https://web.archive.org/web/20261018065506/https://doi.org/10.1126%2Fsciadv.adv0752",
-  },
-  maryRose: {
-    title: "Mary Rose Museum, Archery and longbows on the Mary Rose",
-    url: "https://maryrose.org/discover/collections/the-weaponry-of-the-mary-rose/longbows-and-arrows/",
-    read: "passages",
-    archive: "https://web.archive.org/web/20261121005906/https://maryrose.org/discover/collections/the-weaponry-of-the-mary-rose/longbows-and-arrows/",
-  },
-  oregonBaskets: {
-    title: "University of Oregon Museum of Natural and Cultural History, Native Plants in Oregon Basketry",
-    url: "https://mnch.uoregon.edu/collections-galleries/native-plants",
-    read: "passages",
-    archive: "https://web.archive.org/web/20260718032526/https://mnch.uoregon.edu/collections-galleries/native-plants",
-  },
-  ljubljanaWheel: {
-    title: "Slovenia.si, World's oldest wheel found in Slovenia",
-    url: "https://slovenia.si/art-and-cultural-heritage/worlds-oldest-wheel-found-in-slovenia",
-    read: "page",
-    archive: "https://web.archive.org/web/20261218222519/https://slovenia.si/art-and-cultural-heritage/worlds-oldest-wheel-found-in-slovenia",
-  },
-  ljubljanaCart: {
-    title: "RTV Slovenia, A remarkable wheel was found buried in the Ljubljana Marshes",
-    url: "https://www.rtvslo.si/news-in-english/slovenia-revealed/a-remarkable-wheel-was-found-buried-in-the-ljubljana-marshes/330614",
-    read: "passages",
-    archive: "https://web.archive.org/web/20261110215258/https://www.rtvslo.si/news-in-english/slovenia-revealed/a-remarkable-wheel-was-found-buried-in-the-ljubljana-marshes/330614",
-  },
-  illinoisHoes: {
-    title: "Illinois State Museum, Native American hand tools",
-    url: "https://www.museum.state.il.us/OHIA/htmls/technology/hand_tools/tech_hand_na.html",
-    read: "passages",
-  },
-  ohalo: {
-    title: "Groman-Yaroslavski et al. 2016, Composite Sickles at 23,000-Years-Old Ohalo II, PLOS ONE",
-    url: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0167151",
-    read: "passages",
-  },
-  qesem: {
-    title: "Stiner et al. 2009, Cooperative hunting and meat sharing at Qesem Cave, PNAS (abstract read at Europe PMC)",
-    url: "https://doi.org/10.1073/pnas.0900564106",
-    read: "abstract",
-  },
-  elMiron: {
-    title: "Max Planck Institute for Evolutionary Anthropology 2015, Oldest evidence for the use of mushrooms as a food source",
-    url: "https://www.eva.mpg.de/press/news/article/oldest-evidence-for-the-use-of-mushrooms-as-a-food-source",
-    read: "page",
-    archive: "https://web.archive.org/web/20260207204243/https://www.eva.mpg.de/press/news/article/oldest-evidence-for-the-use-of-mushrooms-as-a-food-source/",
-  },
-  swedishIron: {
-    title: "Iron production in Sweden, Journal of Archaeology and Ancient History 21, Uppsala University",
-    url: "https://journals.uu.se/jaah/article/download/86/77/68",
-    read: "passages",
-  },
-  sangis: {
-    title: "Bennerhag et al. 2021, Hunter-gatherer metallurgy in Northern Fennoscandia, Antiquity",
-    url: "https://www.cambridge.org/core/journals/antiquity/article/huntergatherer-metallurgy-in-the-early-iron-age-of-northern-fennoscandia/0BD3D4FF8DF8A6A65F74526242A98C66",
-    read: "passages",
-    archive: "https://web.archive.org/web/20261031031519/https://www.cambridge.org/core/journals/antiquity/article/huntergatherer-metallurgy-in-the-early-iron-age-of-northern-fennoscandia/0BD3D4FF8DF8A6A65F74526242A98C66",
-  },
-  mail: {
-    title: "Wijnhoven, European Mail Armour, chapter 12: Final considerations, Cambridge University Press",
-    url: "https://www.cambridge.org/core/books/abs/european-mail-armour/final-considerations/DF05F47ACBAA079CB72A32BB12FD67A6",
-    read: "abstract",
-    archive: "https://web.archive.org/web/20250505035411/https://www.cambridge.org/core/books/abs/european-mail-armour/final-considerations/DF05F47ACBAA079CB72A32BB12FD67A6",
-  },
-  beeswax: {
-    title: "Roffet-Salque et al. 2015, Widespread exploitation of the honeybee by early Neolithic farmers, Nature (abstract read at Europe PMC)",
-    url: "https://doi.org/10.1038/nature15757",
-    read: "abstract",
-  },
-  ditf: {
-    title: "DITF 2022, Technical textiles in the Neolithic: lime bast and flax",
-    url: "https://www.ditf.de/en/index/current/press-releases/detail/technical-textiles-in-the-neolithic/",
-    read: "passages",
-    archive: "https://web.archive.org/web/20260514044054/https://www.ditf.de/en/index/current/press-releases/detail/technical-textiles-in-the-neolithic/",
-  },
-  maple: {
-    title: "American Indian Magazine (Smithsonian), The Indigenous Origins of Maple Syrup",
-    url: "https://www.americanindianmagazine.org/Indigenous-origins-of-maple-syrup",
-    read: "passages",
-    archive: "https://web.archive.org/web/20261118154507/https://www.americanindianmagazine.org/Indigenous-origins-of-maple-syrup",
-  },
-  flour: {
-    title: "Revedin et al. 2010, Thirty thousand-year-old evidence of plant food processing, PNAS (abstract read at Europe PMC)",
-    url: "https://doi.org/10.1073/pnas.1006993107",
-    read: "abstract",
-  },
-  timna: {
-    title: "Sukenik et al. 2017, Early evidence of plant-based dyeing of textiles from Timna, PLOS ONE",
-    url: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0179014",
-    read: "passages",
-    archive: "https://web.archive.org/web/20261222235522/https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0179014",
-  },
-  laurion: {
-    title: "Wood, Hsu and Bell 2021, Sending Laurion Back to the Future, Internet Archaeology 56",
-    url: "https://intarch.ac.uk/journal/issue56/9/full-text.html",
-    read: "passages",
-    archive: "https://web.archive.org/web/20260308004909/https://intarch.ac.uk/journal/issue56/9/full-text.html",
-  },
-  gia: {
-    title: "Gemological Institute of America, Moonstone",
-    url: "https://www.gia.edu/moonstone",
-    read: "page",
-    archive: "https://web.archive.org/web/20261212003644/https://www.gia.edu/moonstone",
-  },
-  cornell: {
-    title: "Cornell Mushroom Blog 2010, This bark glows in the dark!",
-    url: "https://blog.mycology.cornell.edu/2010/04/12/this-bark-glows-in-the-dark-bioluminescence-in-mushrooms/",
-    read: "passages",
-    archive: "https://web.archive.org/web/20261108083502/https://blog.mycology.cornell.edu/2010/04/12/this-bark-glows-in-the-dark-bioluminescence-in-mushrooms/",
-  },
-  stone1763: {
-    title: "Wood 2015, commentary on Stone (1763), Philosophical Transactions B (abstract read at Europe PMC)",
-    url: "https://doi.org/10.1098/rstb.2014.0317",
-    read: "abstract",
-  },
-  coolFills: {
-    title: "Obsolete Fill Materials Found on Ceramics, Journal of the American Institute for Conservation 37(1)",
-    url: "https://cool.culturalheritage.org/jaic/articles/jaic37-01-005.html",
-    read: "passages",
-    archive: "https://web.archive.org/web/20260717081050/https://cool.culturalheritage.org/jaic/articles/jaic37-01-005.html",
-  },
-  desertPoints: {
-    title: "Desert Archaeology, Historic Native American Arrow Points in Southern Arizona",
-    url: "https://desert.com/historic-points",
-    read: "passages",
-    archive: "https://web.archive.org/web/20260511174431/https://desert.com/historic-points/",
-  },
-  urHelmet: {
-    title: "British Museum via Google Arts & Culture, Crushed skull of a soldier with a copper helmet",
-    url: "https://artsandculture.google.com/asset/crushed-skull-of-a-soldier-with-a-copper-helmet/yAHkCCnlGA9RfA",
-    read: "passages",
-  },
-  woolley: {
-    title: "Woolley, Excavations at Ur (full text)",
-    url: "https://www.fadedpage.com/books/20181186/20181186.txt",
-    read: "passages",
-  },
-  vhuFlail: {
-    title: "Military History Institute Prague, War flail, Bohemia, 15th century",
-    url: "https://www.vhu.cz/en/exhibit/06-bojovy-cep-cechy-15-stoleti",
-    read: "passages",
-    archive: "https://web.archive.org/web/20260906122023/https://www.vhu.cz/en/exhibit/06-bojovy-cep-cechy-15-stoleti/",
-  },
-  taborFlail: {
-    title: "Radio Prague International, Tábor Museum shows secrets behind Hussite victories",
-    url: "https://english.radio.cz/wagons-handguns-and-flails-tabor-museum-shows-secrets-behind-hussite-victories-8719426",
-    read: "passages",
-    archive: "https://web.archive.org/web/20261025131837/https://english.radio.cz/wagons-handguns-and-flails-tabor-museum-shows-secrets-behind-hussite-victories-8719426",
-  },
-  usgsZinc: {
-    title: "USGS Fact Sheet 2011-3016, Zinc: The Key to Preventing Corrosion",
-    url: "https://pubs.usgs.gov/fs/2011/3016",
-    read: "passages",
-    archive: "https://web.archive.org/web/20250420173718/https://pubs.usgs.gov/fs/2011/3016/",
-  },
-  louvreLance: {
-    title: "Louvre, Lance colossale inscrite au nom d'un roi de Kish",
-    url: "https://collections.louvre.fr/en/ark:/53355/cl010151190",
-    read: "passages",
-    archive: "https://web.archive.org/web/20260306022201/https://collections.louvre.fr/en/ark:/53355/cl010151190",
-  },
-  kingSumer: {
-    title: "King 1910, A History of Sumer and Akkad (Project Gutenberg)",
-    url: "https://www.gutenberg.org/cache/epub/49345/pg49345-images.html",
-    read: "passages",
-  },
-  laDraga2021: {
-    title: "Mid-Holocene plant resources in Northeast Iberia, Applied Sciences 11(11), 2021",
-    url: "https://www.mdpi.com/2076-3417/11/11/5056",
-    read: "passages",
-    archive: "https://web.archive.org/web/20261126080700/https://www.mdpi.com/2076-3417/11/11/5056",
-  },
-  historicTannins: {
-    title: "Vegetable Tannins Used in the Manufacture of Historic Leathers, Molecules 23(5), 2018",
-    url: "https://www.mdpi.com/1420-3049/23/5/1081",
-    read: "passages",
-    archive: "https://web.archive.org/web/20261103013815/https://www.mdpi.com/1420-3049/23/5/1081",
-  },
-  novgorod: {
-    title: "Leatherworking and Shoemaking in Novgorod the Great",
-    url: "https://rezansky.com/leatherworking-and-shoemaking-in-novgorod-the-great/",
-    read: "passages",
-    archive: "https://web.archive.org/web/20260817044839/https://rezansky.com/leatherworking-and-shoemaking-in-novgorod-the-great/",
-  },
-  natufianSickles: {
-    title: "Between Novelty and Variability: the earliest sickles, Proceedings of the Prehistoric Society",
-    url: "https://www.cambridge.org/core/journals/proceedings-of-the-prehistoric-society/article/between-novelty-and-variability-natufian-huntergatherers-c-15117-kyr-protoagrotechnology-and-the-question-of-morphometric-variations-of-the-earliest-sickles/669F79F1D0A608B630035620E9511CE1",
-    read: "abstract",
-  },
-  natufianBlades: {
-    title: "Natufian sickle blades reveal cereal cultivation (Europe PMC full text)",
-    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC13470271/",
-    read: "passages",
-  },
-  naebDogbane: {
-    title: "Native American Ethnobotany Database, Apocynum cannabinum, Shuswap",
-    url: "https://naeb.brit.org/uses/3855/",
-    read: "passages",
-  },
-  salicylates: {
-    title: "The early clinical history of salicylates in rheumatology and pain (abstract at Europe PMC)",
-    url: "https://europepmc.org/article/MED/9586674",
-    read: "abstract",
-  },
-  cbcMaple: {
-    title: "CBC, More precious than gold: maple season among the Haudenosaunee",
-    url: "https://www.cbc.ca/newsinteractives/features/more-precious-than-gold",
-    read: "passages",
-    archive: "https://web.archive.org/web/20230327014220/https://www.cbc.ca/newsinteractives/features/more-precious-than-gold",
-  },
-  qesemWear: {
-    title: "Use-wear analysis of an Amudian laminar assemblage from Qesem Cave",
-    url: "https://digitalcommons.usf.edu/kip_articles/8591",
-    read: "abstract",
-  },
-  icemanLeather: {
-    title: "O'Sullivan et al. 2016, A whole mitochondria analysis of the Iceman's leather, Scientific Reports",
-    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC4989873/",
-    read: "passages",
-    archive: "https://web.archive.org/web/20261109201008/https://pmc.ncbi.nlm.nih.gov/articles/PMC4989873",
-  },
-  icemanLithics: {
-    title: "Wierer et al. 2018, The Iceman's lithic toolkit, PLOS ONE",
-    url: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0198292",
-    read: "passages",
-    archive: "https://web.archive.org/web/20261214014852/https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0198292",
-  },
-  olausMagnus: {
-    title: "Olaus Magnus 1555, Historia de gentibus septentrionalibus, book 2 chapter 16 (Latin)",
-    url: "https://readruneberg.org/book/alvin-182450/p/164",
-    read: "passages",
-  },
-  elMironCalculus: {
-    title: "Microremains from El Mirón Cave human dental calculus, Journal of Archaeological Science 2015 (abstract)",
-    url: "https://colab.ws/articles/10.1016%2Fj.jas.2015.04.003",
-    read: "abstract",
-  },
-  icemanShoes: {
-    title: "Reconstructing Ötzi's shoes, EXARC Journal 2023/2",
-    url: "https://exarc.net/issue-2023-2/at/reconstructing-otzis-shoes",
-    read: "passages",
-    archive: "https://web.archive.org/web/20261219114156/https://exarc.net/issue-2023-2/at/reconstructing-otzis-shoes",
-  },
-  chertHoes: {
-    title: "Chert hoes as digging tools, Antiquity",
-    url: "https://www.cambridge.org/core/journals/antiquity/article/chert-hoes-as-digging-tools/6588FD1B87A6A6774EBDE923C15A88D4",
-    read: "passages",
-    archive: "https://web.archive.org/web/20200809032716/https://www.cambridge.org/core/journals/antiquity/article/chert-hoes-as-digging-tools/6588FD1B87A6A6774EBDE923C15A88D4",
-  },
-  arkansasHoe: {
-    title: "Arkansas Archeological Survey, Mill Creek Chert Hoe Re-Sharpening Flake",
-    url: "https://archeology.uark.edu/artifacts/millcreekchert-hoe-flake/",
-    read: "passages",
-    archive: "https://web.archive.org/web/20260511213041/https://archeology.uark.edu/artifacts/millcreekchert-hoe-flake/",
-  },
-  siletzBaskets: {
-    title: "Oregon Department of Education, Siletz Lifeways: Baskets",
-    url: "https://www.oregon.gov/ode/students-and-family/equity/NativeAmericanEducation/Documents/SB13%20Curriculum/Grade%202%20Siletz%20Lifeways%20-%20Baskets%20Lesson%20Plan.pdf",
-    read: "passages",
-    archive: "https://web.archive.org/web/20250901205034/https://www.oregon.gov/ode/students-and-family/equity/NativeAmericanEducation/Documents/SB13%20Curriculum/Grade%202%20Siletz%20Lifeways%20-%20Baskets%20Lesson%20Plan.pdf",
-  },
-  icemanCopper: {
-    title: "Artioli et al. 2017, Long-distance connections in the Copper Age, PLOS ONE",
-    url: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0179263",
-    read: "passages",
-    archive: "https://web.archive.org/web/20261213164154/https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0179263",
-  },
-  malayaTin: {
-    title: "Universiti Malaya Geology Museum, Tin Mineralization in Malaysia",
-    url: "https://umgeologymuseum.omeka.net/collections/show/28",
-    read: "passages",
-    archive: "https://web.archive.org/web/20260103064055/https://umgeologymuseum.omeka.net/collections/show/28",
-  },
-  ormeBoom: {
-    title: "Boom and bust in Bronze Age Britain: the Great Orme mine, Antiquity",
-    url: "https://www.cambridge.org/core/journals/antiquity/article/boom-and-bust-in-bronze-age-britain-major-copper-production-from-the-great-orme-mine-and-european-trade-c-16001400-bc/356E30145B1F6597D8AAA0DDBE69BD51",
-    read: "passages",
-    archive: "https://web.archive.org/web/20261122143323/https://www.cambridge.org/core/journals/antiquity/article/boom-and-bust-in-bronze-age-britain-major-copper-production-from-the-great-orme-mine-and-european-trade-c-16001400-bc/356E30145B1F6597D8AAA0DDBE69BD51",
-  },
-  gladiusMail: {
-    title: "Wijnhoven 2019, A Warrior's Skirt Made from Rings, Gladius 39",
-    url: "https://gladius.revistas.csic.es/index.php/gladius/article/download/316/319/323",
-    read: "passages",
-    archive: "https://web.archive.org/web/20240906063300/https://gladius.revistas.csic.es/index.php/gladius/article/download/316/319/323",
-  },
-  ciumestiMail: {
-    title: "The mail coat from Ciumești, 2025 (research record; the paper itself was not read)",
-    url: "https://starfos.tacr.cz/en/vysledky-vyzkumu/RIV%2F68081758%3A_____%2F25%3A00644288",
-    read: "abstract",
-  },
-  argosTomb: {
-    title: "Courbin 1957, Une tombe géométrique d'Argos, Bulletin de correspondance hellénique 81 (French)",
-    url: "https://www.persee.fr/doc/bch_0007-4217_1957_num_81_1_2376",
-    read: "passages",
-    archive: "https://web.archive.org/web/20261221202226/https://www.persee.fr/doc/bch_0007-4217_1957_num_81_1_2376",
-  },
-  coffey: {
-    title: "Coffey, The Bronze Age in Ireland (Project Gutenberg)",
-    url: "https://www.gutenberg.org/files/26880/26880-h/26880-h.htm",
-    read: "passages",
-    archive: "https://web.archive.org/web/20251124143649/https://www.gutenberg.org/files/26880/26880-h/26880-h.htm",
-  },
-  wakeman: {
-    title: "Wakeman's Handbook of Irish Antiquities (Project Gutenberg)",
-    url: "https://www.gutenberg.org/files/70000/70000-h/70000-h.htm",
-    read: "passages",
-  },
-  bgsCornwall: {
-    title: "British Geological Survey, The metalliferous mining region of south-west England",
-    url: "https://webapps.bgs.ac.uk/memoirs/docs/B01793.html",
-    read: "passages",
-    archive: "https://web.archive.org/web/20260426000504/https://webapps.bgs.ac.uk/memoirs/docs/B01793.html",
-  },
-  rostoker: {
-    title: "Rostoker 1975, Some Experiments in Prehistoric Copper Smelting, Paléorient 3",
-    url: "https://www.persee.fr/doc/paleo_0153-9345_1975_num_3_1_4209",
-    read: "passages",
-    archive: "https://web.archive.org/web/20261206113223/https://www.persee.fr/doc/paleo_0153-9345_1975_num_3_1_4209",
-  },
-  shoghali: {
-    title: "Tappeh Shoghali: an early silver production site in Iran, Periodico di Mineralogia",
-    url: "https://rosa.uniroma1.it/rosa04/periodico_di_mineralogia/article/view/15897",
-    read: "abstract",
-    archive: "https://web.archive.org/web/20250415062305/https://rosa.uniroma1.it/rosa04/periodico_di_mineralogia/article/view/15897",
-  },
-  wealden: {
-    title: "Wealden Iron Research Group, Experimental Bloomery: The smelt",
-    url: "https://www.wealdeniron.org.uk/experimental-bloomery-ironmaking/exp-smelt/",
-    read: "passages",
-    archive: "https://web.archive.org/web/20260516170701/https://www.wealdeniron.org.uk/experimental-bloomery-ironmaking/exp-smelt/",
-  },
-  castIron: {
-    title: "Questioning Diversity (of Iron) in the Workplace, Internet Archaeology 69",
-    url: "https://www.intarch.ac.uk/journal/issue69/14/full-text.html",
-    read: "passages",
-    archive: "https://web.archive.org/web/20260604041536/https://intarch.ac.uk/journal/issue69/14/full-text.html",
-  },
-  goltepe: {
-    title: "Early Bronze Age tin processing at Kestel/Göltepe, Anatolia (abstract)",
-    url: "https://avesis.bogazici.edu.tr/yayin/c9036bf2-31f0-4be7-acec-5cd2aa4b17ca/early-bronze-age-tin-processing-at-kestel-goltepe-anatolia",
-    read: "abstract",
-  },
-  baltar: {
-    title: "Tin and Bronze Production at the Outeiro de Baltar Hillfort, Minerals 12(6), 2022",
-    url: "https://www.mdpi.com/2075-163X/12/6/758",
-    read: "passages",
-    archive: "https://web.archive.org/web/20261122012008/https://www.mdpi.com/2075-163X/12/6/758",
-  },
-  timnaFuel: {
-    title: "Cavanagh et al. 2022, Fuel exploitation at the Timna copper industry, Scientific Reports",
-    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9492654/",
-    read: "passages",
-    archive: "https://web.archive.org/web/20250202152111/https://pmc.ncbi.nlm.nih.gov/articles/PMC9492654/",
-  },
-  agta: {
-    title: "American Gem Trade Association, Moonstone",
-    url: "https://agta.org/moonstone/",
-    read: "passages",
-    archive: "https://web.archive.org/web/20260128054944/https://agta.org/moonstone/",
-  },
-  irishBronze: {
-    title: "New data on Irish Later Bronze Age metallurgy, Queen's University Belfast repository",
-    url: "https://pureadmin.qub.ac.uk/ws/portalfiles/portal/680748438/project_muse_988390.pdf",
-    read: "passages",
-  },
-  gademottaReply: {
-    title: "Douze et al., reply on the Gademotta and Kulkuletti stone tools (abstract at Europe PMC)",
-    url: "https://europepmc.org/article/MED/29853273",
-    read: "abstract",
-  },
-  junkmanns: {
-    title: "Archäologie Online, Ötzi und die Jagdausrüstung in der Jungsteinzeit (German)",
-    url: "https://www.archaeologie-online.de/nachrichten/oetzi-und-die-jagdausruestung-in-der-jungsteinzeit-4520/",
-    read: "passages",
-    archive: "https://web.archive.org/web/20260917025112/https://www.archaeologie-online.de/nachrichten/oetzi-und-die-jagdausruestung-in-der-jungsteinzeit-4520/",
-  },
-  scinexx: {
-    title: "Scinexx 2025, new dating of the Schöningen spears (German)",
-    url: "https://www.scinexx.de/news/archaeologie/aelteste-holzspeere-sind-100-000-jahre-juenger",
-    read: "passages",
-  },
-  krzemionki: {
-    title: "Museum in Ostrowiec Świętokrzyski, Kopalnie krzemienia: the Krzemionki mines (Polish)",
-    url: "https://muzeumostrowiec.pl/krzemionki/neolityczne-kopalnie-krzemienia/kopalnie-krzemienia/",
-    read: "passages",
-    archive: "https://web.archive.org/web/20260814101208/https://muzeumostrowiec.pl/krzemionki/neolityczne-kopalnie-krzemienia/kopalnie-krzemienia/",
-  },
-  fanns: {
-    title: "Land of the Fanns, Rocks and Soil slides",
-    url: "https://www.landofthefannslearning.org/essex-wildlife-trust/rocks-and-soil-slides/",
-    read: "passages",
-  },
-  essexGeology: {
-    title: "Essex geology, Deep Time Story",
-    url: "https://erms.org/essex-geology/deep-time-story/",
-    read: "passages",
-    archive: "https://web.archive.org/web/20260807193624/https://erms.org/essex-geology/deep-time-story/",
-  },
-  ergersheim: {
-    title: "Field Trials in Neolithic Woodworking, EXARC Journal 2015/2",
-    url: "https://exarc.net/issue-2015-2/ea/field-trials-neolithic-woodworking-relearning-use-early-neolithic-stone-adzes",
-    read: "passages",
-    archive: "https://web.archive.org/web/20261220100906/https://exarc.net/issue-2015-2/ea/field-trials-neolithic-woodworking-relearning-use-early-neolithic-stone-adzes",
-  },
-  grimes1971: {
-    title: "Mercer, Grimes Graves, Norfolk: Excavations 1971-72, Volume I, Archaeology Data Service",
-    url: "https://archaeologydataservice.ac.uk/catalogue/adsdata/arch-1416-1/dissemination/pdf/9781848021839_ALL.pdf",
-    read: "passages",
-    archive: "https://web.archive.org/web/20141201235820/http://archaeologydataservice.ac.uk/catalogue/adsdata/arch-1416-1/dissemination/pdf/9781848021839_ALL.pdf",
-  },
-  cloughArrow: {
-    title: "Museum of Stone Tools, Barbed and Tanged Arrowhead, Clough, Ireland",
-    url: "https://stonetoolsmuseum.com/artefact/europe/barbed-and-tanged-arrowhead/5711/",
-    read: "passages",
-    archive: "https://web.archive.org/web/20240528174000/https://stonetoolsmuseum.com/artefact/europe/barbed-and-tanged-arrowhead/5711/",
-  },
-  hematite: {
-    title: "Hematite Mace-Heads of the Late Chalcolithic Period, 'Atiqot 111",
-    url: "https://publications.iaa.org.il/atiqot/vol111/iss1/3/",
-    read: "abstract",
-    archive: "https://web.archive.org/web/20260611225024/https://publications.iaa.org.il/atiqot/vol111/iss1/3/",
-  },
-  negevMace: {
-    title: "A Chalcolithic mace head from the Negev, Archaeometry 1992 (abstract)",
-    url: "https://cris.haifa.ac.il/en/publications/a-chalcolithic-mace-head-from-the-negev-israel-technological-aspe/",
-    read: "abstract",
-  },
-  levantWeapons: {
-    title: "Specialized Combat Weapons in the Levantine Bronze Age, in Warfare in Bronze Age Society, Cambridge",
-    url: "https://www.cambridge.org/core/books/warfare-in-bronze-age-society/emergence-of-specialized-combat-weapons-in-the-levantine-bronze-age/7E2A03A66623DBD950FD8A73ED93B0A8",
-    read: "passages",
-    archive: "https://web.archive.org/web/20261030212426/https://www.cambridge.org/core/books/warfare-in-bronze-age-society/emergence-of-specialized-combat-weapons-in-the-levantine-bronze-age/7E2A03A66623DBD950FD8A73ED93B0A8",
-  },
-  stareGmajne: {
-    title: "Stare gmajne pile-dwelling settlement and its era, ZRC SAZU",
-    url: "https://iza2.zrc-sazu.si/sites/default/files/9789612541552.pdf",
-    read: "passages",
-    archive: "https://web.archive.org/web/20240513051013/https://iza2.zrc-sazu.si/sites/default/files/9789612541552.pdf",
-  },
-  stonehengeAncestors: {
-    title: "Stonehenge for the Ancestors, Part 1, Sidestone Press",
-    url: "https://www.sidestone.com/openaccess/9789088907029.pdf",
-    read: "passages",
-  },
-  langdale: {
-    title: "The Great Langdale stone-axe factory, Millom history archive",
-    url: "https://millomhistory.org.uk/docs/langdale.pdf",
-    read: "passages",
-  },
-  needham: {
-    title: "Needham, Science and Civilisation in China, volume 4 part 2 (full text)",
-    url: "https://archive.org/download/science-and-civilisation-in-china-volume-4-physics-and-physical-technology-part-/Science%20and%20Civilisation%20in%20China%2C%20%20Volume%204%20Physics%20and%20Physical%20Technology%2C%20Part%202%2C%20Mechanical%20Engineering%20by%20Joseph%20Needham%20%28z-lib.org%29_djvu.txt",
-    read: "passages",
-  },
-  metPickaxe: {
-    title: "Metropolitan Museum of Art, Pickaxe with crouching lion, copper alloy, about 2500 to 2000 BC",
-    url: "https://www.metmuseum.org/art/collection/search/324583",
-    read: "passages",
-    archive: "https://web.archive.org/web/20250316004835/https://www.metmuseum.org/art/collection/search/324583",
-  },
-  plocnikAxe: {
-    title: "The Rise of Metallurgy in Eurasia, 2021, chapter 4, UCL repository",
-    url: "https://discovery.ucl.ac.uk/id/eprint/10134141/8/Radivojevic_Ch4_The%20Rise%20of%20Metallurgy%20in%20Eurasia.pdf",
-    read: "passages",
-    archive: "https://web.archive.org/web/20240630024136/https://discovery.ucl.ac.uk/id/eprint/10134141/8/Radivojevic_Ch4_The%20Rise%20of%20Metallurgy%20in%20Eurasia.pdf",
-  },
-  shaftHoleAxes: {
-    title: "Copper Shaft-Hole Axes and Early Metallurgy in South-Eastern Europe, Archaeopress",
-    url: "https://www.archaeopress.com/Archaeopress/Products/9781905739905",
-    read: "passages",
-  },
-  metMace: {
-    title: "Metropolitan Museum of Art, Mace head, Central Anatolia, about 2300 to 2000 BC",
-    url: "https://www.metmuseum.org/art/collection/search/324450",
-    read: "passages",
-    archive: "https://web.archive.org/web/20260307160114/https://www.metmuseum.org/art/collection/search/324450",
-  },
-  lacmaMace: {
-    title: "Los Angeles County Museum of Art, Macehead, Luristan, cast bronze",
-    url: "https://collections.lacma.org/object/4666",
-    read: "passages",
-  },
-  childeWeapons: {
-    title: "Childe 1930, The Bronze Age, chapter 3",
-    url: "https://www.marxists.org/archive/childe/1930/bronzeage/ch03.htm",
-    read: "passages",
-    archive: "https://web.archive.org/web/20251125234550/https://www.marxists.org/archive/childe/1930/bronzeage/ch03.htm",
-  },
-  metDagger: {
-    title: "Metropolitan Museum of Art, Bronze dagger, Minoan, about 1750 to 1450 BC",
-    url: "https://www.metmuseum.org/art/collection/search/252405",
-    read: "passages",
-  },
-  bgsThames: {
-    title: "British Geological Survey, London and the Thames Valley, British regional geology",
-    url: "https://webapps.bgs.ac.uk/Memoirs/docs/B01360.html",
-    read: "passages",
-  },
-  coville: {
-    title: "Coville 1897, Notes on the Plants Used by the Klamath Indians of Oregon",
-    url: "https://dotycoyote.com/pdfs/sources/coville_plants_klamath.pdf",
-    read: "passages",
-    archive: "https://web.archive.org/web/20260216030011/https://www.dotycoyote.com/pdfs/sources/coville_plants_klamath.pdf",
-  },
-  exarcCopper: {
-    title: "Experimental Smelting of Local Copper Ores from Moravia, EXARC Journal",
-    url: "https://exarc.net/ark:/88735/10862",
-    read: "passages",
-  },
-  ormeBone: {
-    title: "Use-wear study of bone tools from Great Orme (preprint, not yet peer reviewed)",
-    url: "https://assets-eu.researchsquare.com/files/rs-8197250/v1/e69a6274-d579-421c-b8b4-26eb6c82e047.pdf",
-    read: "passages",
-  },
-  lacmaPickaxe: {
-    title: "Los Angeles County Museum of Art, Pickaxe, Luristan, Iran",
-    url: "https://collections.lacma.org/object/5038",
-    read: "page",
-  },
-  pasRapier: {
-    title: "Portable Antiquities Scheme, Bronze Age rapier, find 519052 (record on Wikimedia Commons)",
-    url: "https://commons.wikimedia.org/wiki/File:Bronze_Age_rapier_(both_fragments)_(FindID_519052).jpg",
-    read: "passages",
-  },
-  uniHeidelbergMetallurgyLikely: {
-    title: "Metallurgy Likely Has More Than One Birthplace, Heidelberg University",
-    url: "https://www.uni-heidelberg.de/presse/news2017/pm20170901_metallurgy-likely-has-more-than-one-birthplace.html",
-    read: "passages",
-  },
-  eprintsStoneDeadUncovering: {
-    title: "Stone Dead: Uncovering Early Mesolithic Mortuary Rites, Hermitage, Ireland",
-    url: "https://eprints.whiterose.ac.uk/id/eprint/115538/",
-    read: "passages",
-  },
-  discoveryInventingMetallurgyWester: {
-    title: "Inventing Metallurgy in Western Eurasia: a Look Through the Microscope Lens",
-    url: "https://discovery.ucl.ac.uk/id/eprint/1470180/1/S0959774314001097a.pdf",
-    read: "passages",
-  },
-  cambridgeHuntingWarriorsTransforma: {
-    title: "Hunting Warriors: The Transformation of Weapons, Combat Practices and Society during the Bronze Age in Ireland, European Journal of Archaeology (Cambridge University Press)",
-    url: "https://www.cambridge.org/core/journals/european-journal-of-archaeology/article/hunting-warriors-the-transformation-of-weapons-combat-practices-and-society-during-the-bronze-age-in-ireland/442AB591FAB58CCEB75B0CC9B8E0A712",
-    read: "passages",
-  },
-  cotswoldarchaeologyEarlyMiddleBron: {
-    title: "Early Middle Bronze Age activity and an associated socketed spearhead from Evesham, Cotswold Archaeology",
-    url: "https://cotswoldarchaeology.co.uk/early-middle-bronze-age-activity-and-an-associated-socketed-spearhead-from-evesham",
-    read: "passages",
-  },
-  heritageThesaurusTermConcept: {
-    title: "Thesaurus Term/Concept: SOCKETED SPEARHEAD",
-    url: "https://heritage.suffolk.gov.uk/ThesaurusTerm/151955",
-    read: "passages",
-  },
-  almendronFurnitureKingdomArtehisto: {
-    title: "Furniture of the Old Kingdom, Artehistoria (essay from Egyptian Art in Age of the Pyramids)",
-    url: "https://www.almendron.com/artehistoria/arte/culturas/egyptian-art-in-age-of-the-pyramids/furniture-of-the-old-kingdom",
-    read: "passages",
-  },
-  sciCultAnalyticalStudy: {
-    title: "ANALYTICAL STUDY AND CONSERVATION PROCESSES OF SCRIBE BOX FROM OLD KINGDOM, Scientific Culture (peer-reviewed open-access journal)",
-    url: "https://sci-cult.com/analytical-study-and-conservation-processes-of-scribe-box-from-old-kingdom",
-    read: "passages",
-  },
-  cambridgeAnvilsBronzeEurope: {
-    title: "The Anvils of Bronze Age Europe, The Antiquaries Journal (Cambridge University Press)",
-    url: "https://www.cambridge.org/core/journals/antiquaries-journal/article/abs/anvils-of-bronze-age-europe/CDA7E951880E25EAB6C0CF41BFB0A161",
-    read: "passages",
-  },
-  southamptonAncientGoldworkingToolk: {
-    title: "Ancient goldworking toolkit from burial near Stonehenge revealed, University of Southampton",
-    url: "https://www.southampton.ac.uk/news/2022/12/upton-gold.page",
-    read: "passages",
-  },
-  uniMuensterMouldsFrom: {
-    title: "The moulds from Velebit and European Bronze Age metal anvils (Starinar LXIX, 2019)",
-    url: "https://www.uni-muenster.de/imperia/md/content/geschichte/ufg/138_starinar_2019_anvils.pdf",
-    read: "passages",
-  },
-  journalsAmberPrehistoricIberia: {
-    title: "Amber in prehistoric Iberia: New data and a review, PLOS ONE (peer-reviewed journal)",
-    url: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0202235",
-    read: "passages",
-  },
-  sitesLessonNarrativeAegean: {
-    title: "Lesson 16: Narrative – Aegean Prehistoric Archaeology, Dartmouth College (Aegean Prehistoric Archaeology, Jeremy B. Rutter)",
-    url: "https://sites.dartmouth.edu/aegean-prehistory/lessons/lesson-16-narrative",
-    read: "passages",
-  },
-  grbsAnalysisProvenienceMinoan: {
-    title: "Analysis and Provenience of Minoan and Mycenaean Amber (Mycenae)",
-    url: "https://grbs.library.duke.edu/index.php/grbs/article/download/9401/4541/14381",
-    read: "passages",
-  },
-  scarfFromMaterialReduction: {
-    title: "4.5.1 From raw material to reduction to treatment to craftsmanship, Scottish Archaeological Research Framework (ScARF), Society of Antiquaries of Scotland",
-    url: "https://scarf.scot/national/scarf-bronze-age-panel-report/4-material-culture-and-use-of-resources/4-5-metallurgy/4-5-1-from-raw-material-to-reduction-to-treatment-to-craftsmanship",
-    read: "passages",
-  },
-  cambridgeBeakerEarlyBronze: {
-    title: "Beaker and Early Bronze Age Tin Exploitation in Cornwall: Cassiterite Processing Identified through Microwear and pXRF Analyses, European Journal of Archaeology (Cambridge University Press), Carey et al., 2023",
-    url: "https://www.cambridge.org/core/journals/european-journal-of-archaeology/article/beaker-and-early-bronze-age-tin-exploitation-in-cornwall-cassiterite-processing-identified-through-microwear-and-pxrf-analyses/80BA1EA542669DCEDEF5793A09307995",
-    read: "passages",
-  },
-  futuremuseumBronzeMertonHall: {
-    title: "Bronze axe, Merton Hall (palstave), Future Museum (Dumfries & Galloway Museums Service / Ayrshire museums consortium)",
-    url: "https://www.futuremuseum.co.uk/collections/people/lives-in-key-periods/archaeology/the-bronze-age/axes-maces/bronze-axe--merton-hall",
-    read: "passages",
-  },
-  artefactualBronze: {
-    title: "A new Bronze Age axe",
-    url: "https://artefactual.co.uk/2015/08/21/a-new-bronze-age-axe",
-    read: "passages",
-  },
-  archaeoPeopleFromLonghouses: {
-    title: "The People from Longhouses, Institute of Archaeology of the Czech Academy of Sciences (Archeologické 3D virtuální muzeum)",
-    url: "https://archaeo3d.com/en/lide-z-dlouhych-domu/lide-z-dlouhych-domu/lide-z-dlouhych-domu/index.html",
-    read: "passages",
-  },
-  cambridgeSpreadFarmingInto: {
-    title: "The Spread of Farming into Central Europe (Chapter 4), The First Farmers of Europe: An Evolutionary Perspective, Cambridge University Press, Stephen Shennan (University College London), 2018",
-    url: "https://www.cambridge.org/core/books/first-farmers-of-europe/spread-of-farming-into-central-europe/E4B612DF1E8CAE29218473816BEBD3F3",
-    read: "passages",
-  },
-  museumStationLinearPottery: {
-    title: "Station 208: Linear Pottery Houses, Staatliches Museum für Archäologie Chemnitz (smac), via museum.de audioguide",
-    url: "https://www.museum.de/en/audioguide/838/208/EN/0",
-    read: "passages",
-  },
-  gutenbergAgriculturalImplementsMac: {
-    title: "Agricultural Implements and Machines in the Collection of the National Museum of History and Technology, John T. Schlebecker, Smithsonian Institution Press (Smithsonian Studies in History and Technology 17, 1972; Project Gutenberg edition)",
-    url: "https://www.gutenberg.org/cache/epub/27327/pg27327-images.html",
-    read: "passages",
-  },
-  farmcollectorPressHelpedFarmers: {
-    title: "Hay Press Helped Farmers Meet Market Demands, Farm Collector (Ogden Publications), Loretta Sorensen, 2008",
-    url: "https://www.farmcollector.com/equipment/implements/hay-press-helpded-farmers-meet-market-demands",
-    read: "passages",
-  },
-  tantramarheritageWhiteFenceIssue: {
-    title: "The White Fence, issue #84 - Tantramar Heritage Trust (Colin M. MacKinnon, Haying, Hay Screws and Late 18th Century Dykeland Agriculture)",
-    url: "https://tantramarheritage.ca/2018/12/white-fence-84/",
-    read: "passages",
-  },
-  americanhistoryJosephPeirceHenry: {
-    title: "Joseph Peirce to Henry Knox discussing his attempts to order a order a hay screw (18 September 1796)",
-    url: "https://www.americanhistory.amdigital.co.uk/Documents/Details/Joseph-Peirce-to-Henry-Knox-discussing-his-attempts-to-order-a-order-a-hay-screw/GLC02437.06819",
-    read: "passages",
-  },
-  giaGeologyCorundumEmerald: {
-    title: "Geology of Corundum and Emerald Gem Deposits: A Review, Gems & Gemology (Gemological Institute of America), Gaston Giuliani and Lee A. Groat, Winter 2019",
-    url: "https://www.gia.edu/gems-gemology/winter-2019-geology-of-corundum-and-emerald-gem-deposits",
-    read: "passages",
-  },
-  gaSapphireRubyGeoscience: {
-    title: "Sapphire and Ruby, Geoscience Australia (Australian Government)",
-    url: "https://www.ga.gov.au/education/minerals-energy/australian-mineral-facts/sapphire",
-    read: "passages",
-  },
-  australianEmeraldAustralianMuseum: {
-    title: "Emerald, Australian Museum (author Gayle Sutherland)",
-    url: "https://australian.museum/learn/minerals/gemstones/emerald",
-    read: "passages",
-  },
-  cambridgeTransitionFromBronze: {
-    title: "The Transition from Bronze to Iron in Canaan: Chronology, Technology, and Context, Radiocarbon (Cambridge University Press)",
-    url: "https://www.cambridge.org/core/journals/radiocarbon/article/abs/transition-from-bronze-to-iron-in-canaan-chronology-technology-and-context/91AC076476A9530F5D672E0BB13CA451",
-    read: "passages",
-  },
-  britisharchaeologyIronCollectionsA: {
-    title: "Iron Age Collections, Ashmolean Museum, University of Oxford",
-    url: "https://britisharchaeology.ashmus.ox.ac.uk/collections/iron-age.html",
-    read: "passages",
-  },
-  linkInnovationAdoptionIron: {
-    title: "The Innovation and Adoption of Iron in the Ancient Near East (Journal of Archaeological Research)",
-    url: "https://link.springer.com/article/10.1007/s10814-019-09129-6",
-    read: "passages",
-  },
-  scarfSpecialStoneArtefacts: {
-    title: "5.2.4 ‘Special’ stone artefacts (e.g. carved stone balls and maceheads), Scottish Archaeological Research Framework (Society of Antiquaries of Scotland)",
-    url: "https://scarf.scot/national/scarf-neolithic-panel-report/5-material-culture-and-use-of-resources/5-2-stone/5-2-4-special-stone-artefacts-e-g-carved-stone-balls-and-maceheads",
-    read: "passages",
-  },
-  futuremuseumMaceHeadHolehouse: {
-    title: "Mace Head, Holehouse, Canonbie",
-    url: "https://www.futuremuseum.co.uk/collections/people/lives-in-key-periods/archaeology/the-bronze-age/axes-maces/mace-head--holehouse--canonbie",
-    read: "passages",
-  },
-  dataStoneMaceHead: {
-    title: "Stone Mace Head (Fitzwilliam Museum, E.26.1898)",
-    url: "https://data.fitzmuseum.cam.ac.uk/id/object/49567",
-    read: "passages",
-  },
-  journalsSynchronousEnvironmentalCu: {
-    title: "Synchronous Environmental and Cultural Change in the Emergence of Agricultural Economies 10,000 Years Ago in the Levant, PLOS ONE",
-    url: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0134810",
-    read: "passages",
-  },
-  journalsOriginsAgricultureNear: {
-    title: "The Origins of Agriculture in the Near East (Zeder, Current Anthropology)",
-    url: "https://www.journals.uchicago.edu/doi/full/10.1086/659307",
-    read: "passages",
-  },
-  micrositesBronzeTimelineNational: {
-    title: "The Bronze Age Timeline, National Museum of Ireland (Bronze Age Handling Box)",
-    url: "https://microsites.museum.ie/bronzeagehandlingbox/timeline.html",
-    read: "passages",
-  },
-  exarcJohnColesReflecting: {
-    title: "John Coles: Reflecting on Experimental Archaeology (EuroREA 6, 2009)",
-    url: "https://EXARC.net/sites/default/files/exarc-eurorea_6_2009-john_coles_reflecting_on_experimental_archaeology.pdf",
-    read: "passages",
-  },
-  resolveGodsReappraisalFunction: {
-    title: "For Gods or men? A reappraisal of the function of European Bronze Age shields (Molloy, Antiquity 2009, abstract)",
-    url: "https://resolve.cambridge.org/core/journals/antiquity/article/abs/for-gods-or-men-a-reappraisal-of-the-function-of-european-bronze-age-shields/9F22B937B59B70068CF57C235EF9AE3C",
-    read: "passages",
-  },
-  giaHistoricalReadingList: {
-    title: "Historical Reading List: Diamonds in Ancient India, Gemological Institute of America (GIA)",
-    url: "https://www.gia.edu/diamonds-ancient-india-reading-list",
-    read: "passages",
-  },
-  gaDiamondGeoscienceAustralia: {
-    title: "Diamond, Geoscience Australia (Australian Government)",
-    url: "https://www.ga.gov.au/education/minerals-energy/australian-mineral-facts/diamond",
-    read: "passages",
-  },
-  iiasTradingGemsKnowing: {
-    title: "Trading Gems and Knowing the Earth in Early Modern Eurasia (IIAS Newsletter)",
-    url: "https://www.iias.asia/the-newsletter/article/trading-gems-and-knowing-earth-early-modern-eurasia",
-    read: "passages",
-  },
-  britisharchaeologyBronzeCollection: {
-    title: "Bronze Age Collection (British Archaeology Collections), Ashmolean Museum, University of Oxford",
-    url: "https://britisharchaeology.ashmus.ox.ac.uk/collections/bronze-age.html",
-    read: "passages",
-  },
-  heritageBronzeKentKent: {
-    title: "Bronze Age Kent, Kent County Council, Historic Environment Record (author Lyn Palmer)",
-    url: "https://heritage.kent.gov.uk/theme/tke1064",
-    read: "passages",
-  },
-  scarfFlakedLithicsBronze: {
-    title: "4.3.2 Flaked lithics of the Bronze Age (ScARF Bronze Age Panel Report), Scottish Archaeological Research Framework (ScARF), Society of Antiquaries of Scotland",
-    url: "https://scarf.scot/national/scarf-bronze-age-panel-report/4-material-culture-and-use-of-resources/4-3-stone-artefact-traditions/4-3-2-flaked-lithics-of-the-bronze-age",
-    read: "passages",
-  },
-  eBookMarianneDlinger: {
-    title: "Marianne Mödlinger, Protecting the Body in War and Combat: Metal Body Armour in Bronze Age Europe (2017)",
-    url: "https://e-book.fwf.ac.at/api/object/o:1148/download",
-    read: "passages",
-  },
-  cambridgeCastingShadowNeolithic: {
-    title: "Casting a shadow on Neolithic Jericho, Antiquity Project Gallery 85(327), Cambridge University Press (authors Roy Liran and Ran Barkai, Tel Aviv University)",
-    url: "https://www.cambridge.org/core/journals/antiquity-project-gallery/article/casting-a-shadow-on-neolithic-jericho/CFB2B503980F9799B47B1154AA58932D",
-    read: "passages",
-  },
-  pmcIsotopicProteomicEvidence: {
-    title: "Isotopic and proteomic evidence for communal stability at Pre-Pottery Neolithic Jericho in the Southern Levant, Scientific Reports (Nature Publishing Group), via PubMed Central",
-    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10542335",
-    read: "passages",
-  },
-  artsandcultureFirstWritingCounting: {
-    title: "The first writing: counting beer for the workers, British Museum (object page via Google Arts & Culture)",
-    url: "https://artsandculture.google.com/asset/the-first-writing-counting-beer-for-the-workers/fgF9ioy89DC2Uw?hl=en",
-    read: "passages",
-  },
-  collectionsTabletteProtoIforme: {
-    title: "Tablette proto-cunéiforme administrative, Musée du Louvre, Département des Antiquités orientales (object AO 29560)",
-    url: "https://collections.louvre.fr/en/ark:/53355/cl010153954",
-    read: "passages",
-  },
-  cambridgeSealsSignsTracing: {
-    title: "Seals and signs: tracing the origins of writing in ancient South-west Asia, Antiquity, Cambridge University Press (authors Kathryn Kelley, Mattia Cartolano and Silvia Ferrara, University of Bologna)",
-    url: "https://www.cambridge.org/core/journals/antiquity/article/seals-and-signs-tracing-the-origins-of-writing-in-ancient-southwest-asia/B3C2D400F3F80A7A0162D9035C9C2804",
-    read: "passages",
-  },
-  irisEvidenceRepeatedCentral: {
-    title: "Evidence for the repeated use of a central hearth at Middle Pleistocene (300 ky ago) Qesem Cave, Israel, Journal of Archaeological Science (Elsevier); repository record at Sapienza University of Rome (IRIS)",
-    url: "https://iris.uniroma1.it/handle/11573/555406",
-    read: "passages",
-  },
-  digitalcommonsSubsistenceEconomySo: {
-    title: "Subsistence economy and social life: A zooarchaeological view from the 300 kya central hearth at Qesem Cave, Israel, Journal of Anthropological Archaeology (Elsevier); hosted by University of South Florida Digital Commons (Karst Information Portal)",
-    url: "https://digitalcommons.usf.edu/kip_articles/5247",
-    read: "passages",
-  },
-  englishYearCopperWorkshop: {
-    title: "A 6,500-year old copper workshop uncovered in Beer Sheva, Tel Aviv University (News)",
-    url: "https://english.tau.ac.il/news/beer-sheba-bronze-period",
-    read: "passages",
-  },
-  jarcsFormationDevelopmentEvolution: {
-    title: "Formation, Development and Evolutions in Metallurgy of Copper and its Alloys during the Prehistoric Period of Iran: From Copper Usage to Evidences of Brass, Journal of Archaeological Studies, University of Tehran",
-    url: "https://jarcs.ut.ac.ir/article_82711.html?lang=en",
-    read: "passages",
-  },
-  discoveryRiseMetallurgyEurasia: {
-    title: "The Rise of Metallurgy in Eurasia, Chapter 3: Balkan metallurgy and society, 6200–3700 BC",
-    url: "https://discovery.ucl.ac.uk/10134140/7/Radivojevic_Ch3_The%20Rise%20of%20Metallurgy%20in%20Eurasia.pdf",
-    read: "passages",
-  },
-  pmcArchaeometallurgicalCharacteriz: {
-    title: "Archaeometallurgical characterization of the earliest European metal helmets, Materials Characterization (Elsevier); PMC mirror, National Library of Medicine",
-    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC4600608",
-    read: "passages",
-  },
-  pmcBronzeWeightSystems: {
-    title: "Bronze Age weight systems as a measure of market integration in Western Eurasia, Proceedings of the National Academy of Sciences USA 118(27): e2105873118 (2021); PMC mirror, National Library of Medicine",
-    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC8271817",
-    read: "passages",
-  },
-  journalsOriginsMoneyCalculation: {
-    title: "The origins of money: Calculation of similarity indexes demonstrates the earliest development of commodity money in prehistoric Central Europe, PLOS ONE 16(1): e0240462 (2021)",
-    url: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0240462",
-    read: "passages",
-  },
-  knossosdocumentaThroneRoomKnossos: {
-    title: "“Throne Room”, Knossos Documenta — Hellenic Ministry of Culture and Sports, Ephorate of Antiquities of Heraklion, Knossos Scientific Committee",
-    url: "https://knossosdocumenta.gr/en/throne-room",
-    read: "passages",
-  },
-  cretePalaceArchaeologyAmateurs: {
-    title: "The Palace (Archaeology for Amateurs: The Mysteries of Crete, Unit 3 Session 1 Lesson 2), Classics at Oxford, University of Oxford (Alliance for Lifelong Learning, 2002)",
-    url: "https://crete.classics.ox.ac.uk/U3S1/U3S1L2.html",
-    read: "passages",
-  },
-  journalsConquestDarkSpaces: {
-    title: "The conquest of the dark spaces: An experimental approach to lighting systems in Paleolithic caves, PLOS ONE 16(6): e0250497 (2021)",
-    url: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0250497",
-    read: "passages",
-  },
-  perseeTechniquesClairageOlithiques: {
-    title: "Les techniques d'éclairage paléolithiques : un bilan / Paleolithic lighting technics : an overview, Paléo, Revue d'Archéologie Préhistorique 12 (2000), pp. 19-27; Persée",
-    url: "https://www.persee.fr/doc/pal_1145-3370_2000_num_12_1_1594",
-    read: "passages",
-  },
-  bradshawfoundationChauvetCaveFrequ: {
-    title: "The Chauvet Cave - Frequently Asked Questions, Bradshaw Foundation (FAQ by Jean-Michel Geneste)",
-    url: "https://www.bradshawfoundation.com/chauvet/faq.php",
-    read: "passages",
-  },
-  eprintsPreparingSkinsPrehistory: {
-    title: "Preparing skins in prehistory: a review of evidence and approaches, University of Glasgow Enlighten (chapter in Leather tanneries: the archaeological evidence, Archetype Press for the Archaeological Leather Group)",
-    url: "https://eprints.gla.ac.uk/119832",
-    read: "passages",
-  },
-  sidestoneDeterminingPrehistoricSki: {
-    title: "Determining Prehistoric Skin Processing Technologies (Theresa Emmerich Kamper, 2020)",
-    url: "https://sidestone.com/openaccess/9789088908361.pdf",
-    read: "passages",
-  },
-  archiveMaterialCultureBlackfoot: {
-    title: "Material Culture of the Blackfoot Indians, American Museum of Natural History / The Trustees (Internet Archive digitized full text)",
-    url: "https://archive.org/stream/materialcultureo00wiss/materialcultureo00wiss_djvu.txt",
-    read: "passages",
-  },
-  archiveIndiansPlainsAmerican: {
-    title: "Indians of the Plains, American Museum of Natural History / McGraw-Hill (Internet Archive digitized full text)",
-    url: "https://archive.org/stream/indplains00lowi/indplains00lowi_djvu.txt",
-    read: "passages",
-  },
-  vorebuffalojumpAncientArduousBrain: {
-    title: "The Ancient and Arduous Art of Brain Tanning (Vore Buffalo Jump Foundation)",
-    url: "https://vorebuffalojump.org/wp-content/uploads/2021/05/VBJF-Brain-tanning.pdf",
-    read: "passages",
-  },
-  wealdenironExperimentalBloomeryBlo: {
-    title: "Experimental Bloomery 5: The Bloom, Wealden Iron Research Group",
-    url: "https://www.wealdeniron.org.uk/experimental-bloomery-ironmaking/exp-bloom/",
-    read: "passages",
-  },
-  exarcLookBonesAdding: {
-    title: "“Look at the Bones!” - Adding Bone in a Bloomery Iron Smelt, The EXARC Journal",
-    url: "https://exarc.net/issue-2023-4/at/look-bones-adding-bone-bloomery-iron-smelt",
-    read: "passages",
-  },
-  ethesesRomanIronMetalworking: {
-    title: "Pre-Roman Iron Age Metalworking Tools from England and Wales (Vanessa Fell, Durham thesis, 1990)",
-    url: "https://etheses.durham.ac.uk/id/eprint/6610/1/6610_3913-vol1.PDF",
-    read: "passages",
-  },
-  camcaprojectSnowLeopardCentral: {
-    title: "Snow leopard | The Central Asian Mammals and Climate Adaptation (CAMCA) project",
-    url: "https://camcaproject.org/species/snow-leopard",
-    read: "passages",
-  },
-  bearbiologyUrsusAmericanusAmerican: {
-    title: "Ursus americanus (American black bear), International Association for Bear Research and Management",
-    url: "https://www.bearbiology.org/the-eight-bear-species/ursus-americanus-american-black-bear/",
-    read: "passages",
-  },
-  animaldiversityUnciaUnciaSnow: {
-    title: "Uncia uncia (snow leopard), Animal Diversity Web",
-    url: "https://animaldiversity.org/accounts/Uncia_uncia/",
-    read: "passages",
-  },
-  perseeClairageLascauxInconnu: {
-    title: "L’éclairage (in Lascaux inconnu), Gallia Préhistoire, Supplément 12 (CNRS / Persée)",
-    url: "https://www.persee.fr/doc/galip_0072-0100_1979_sup_12_1_2659",
-    read: "passages",
-  },
-  pmcEarliestBasketrySouthern: {
-    title: "The earliest basketry in southern Europe: Hunter-gatherer and farmer plant-based technology in Cueva de los Murciélagos (Albuñol), Science Advances (American Association for the Advancement of Science; hosted on PubMed Central)",
-    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10530072/",
-    read: "passages",
-  },
-  cambridgeOldestMetallurgyWestern: {
-    title: "The oldest metallurgy in western Europe, Antiquity / Cambridge University Press",
-    url: "https://www.cambridge.org/core/journals/antiquity/article/oldest-metallurgy-in-western-europe/A6B274D4180D298976564503EE35817A",
-    read: "passages",
-  },
-  plainshumanitiesTipisEncyclopediaG: {
-    title: "TIPIS, Encyclopedia of the Great Plains / University of Nebraska–Lincoln",
-    url: "https://plainshumanities.unl.edu/encyclopedia/doc/egp.arc.048.html",
-    read: "passages",
-  },
-  thecanadianencyclopediaTipiCanadia: {
-    title: "Tipi, The Canadian Encyclopedia",
-    url: "https://www.thecanadianencyclopedia.ca/en/article/tipi",
-    read: "passages",
-  },
-  cambridgeNeolithicTimberHall: {
-    title: "The Neolithic timber hall at Balbridie, Grampian Region, Scotland: the building, the date, the plant macrofossils, Antiquity / Cambridge University Press",
-    url: "https://www.cambridge.org/core/journals/antiquity/article/neolithic-timber-hall-at-balbridie-grampian-region-scotland-the-building-the-date-the-plant-macrofossils/D420E725469B2C8D55373400BE411024",
-    read: "passages",
-  },
-  cambridgeScotlandFirstFarmers: {
-    title: "Scotland's first farmers: new insights into early farming practices in North-west Europe, Antiquity / Cambridge University Press",
-    url: "https://www.cambridge.org/core/journals/antiquity/article/scotlands-first-farmers-new-insights-into-early-farming-practices-in-northwest-europe/7C027B8A129F68533E558FAB47B63027",
-    read: "passages",
-  },
-  archaeologydataserviceClaishStirli: {
-    title: "Claish, Stirling: an early Neolithic structure in its context (Barclay, Brophy & MacGregor 2002)",
-    url: "https://archaeologydataservice.ac.uk/catalogue/adsdata/arch-352-1/dissemination/pdf/vol_132/132_065_137.pdf",
-    read: "passages",
-  },
-  animaldiversityOndatraZibethicusMu: {
-    title: "Ondatra zibethicus (muskrat), Animal Diversity Web, University of Michigan Museum of Zoology",
-    url: "https://animaldiversity.org/accounts/Ondatra_zibethicus/",
-    read: "passages",
-  },
-  animaldiversityLepusAmericanusSnow: {
-    title: "Lepus americanus (snowshoe hare), Animal Diversity Web",
-    url: "https://animaldiversity.org/accounts/Lepus_americanus/",
-    read: "passages",
-  },
-  animaldiversityLontraCanadensisNor: {
-    title: "Lontra canadensis (northern river otter), Animal Diversity Web",
-    url: "https://animaldiversity.org/accounts/Lontra_canadensis/",
-    read: "passages",
-  },
-  theromangaskprojectWhatRomanGask: {
-    title: "What is the Roman Gask Project?",
-    url: "https://www.theromangaskproject.org/what-is-the-roman-gask-project/",
-    read: "passages",
-  },
-  englishHeritageHistoryPike: {
-    title: "History of Pike Hill Signal Tower, English Heritage",
-    url: "https://www.english-heritage.org.uk/visit/places/pike-hill-signal-tower-hadrians-wall/history/",
-    read: "passages",
-  },
-  cambridgeSignalsVersusIllumination: {
-    title: "Signals Versus Illumination on Roman Frontiers (P. Southern, Britannia 21, 1990)",
-    url: "https://www.cambridge.org/core/journals/britannia/article/signals-versus-illumination-on-roman-frontiers/B9C8580FDB310657A234068ED1994286",
-    read: "passages",
-  },
-  stonetoolsmuseumHaftedStoneMuseum: {
-    title: "Hafted Stone Axe, Museum of Stone Tools",
-    url: "https://stonetoolsmuseum.com/artefact/europe/hafted-stone-axe-3/1881",
-    read: "passages",
-  },
-  mpmCultureRobenhausenSite: {
-    title: "Culture (The Robenhausen Site), Milwaukee Public Museum",
-    url: "https://www.mpm.edu/research-collections/anthropology/online-collections-research/robenhausen-site/culture",
-    read: "passages",
-  },
-  newsNotreDameStudy: {
-    title: "Notre Dame study describes evidence of world’s oldest known granaries, Notre Dame News, University of Notre Dame",
-    url: "https://news.nd.edu/news/notre-dame-study-describes-evidence-of-worlds-oldest-known-granaries/",
-    read: "passages",
-  },
-  doiEvidenceFoodStorage: {
-    title: "Evidence for food storage and predomestication granaries 11,000 years ago in the Jordan Valley (abstract, read via the Europe PMC API)",
-    url: "https://doi.org/10.1073/pnas.0812764106",
-    read: "passages",
-  },
-  historicenvironmentSkaraBraeHistor: {
-    title: "Skara Brae, Historic Environment Scotland",
-    url: "https://www.historicenvironment.scot/visit-a-place/places/skara-brae/",
-    read: "passages",
-  },
-  nessofbrodgarSkaraBraeHouses: {
-    title: "Skara Brae - the houses, The Ness of Brodgar Project (Sigurd Towrie)",
-    url: "https://www.nessofbrodgar.co.uk/skarabrae-houses/",
-    read: "passages",
-  },
-  pmcOriginDispersalPost: {
-    title: "The Origin, Dispersal, and Post-Domestication Evolution of Domestic Chickens, Animals (MDPI) / PubMed Central (NCBI)",
-    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC13799151/",
-    read: "passages",
-  },
-  pmcBioculturalOriginsDispersal: {
-    title: "The biocultural origins and dispersal of domestic chickens, Proceedings of the National Academy of Sciences of the United States of America (PNAS) / PubMed Central (NCBI)",
-    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9214543/",
-    read: "passages",
-  },
-  cambridgeRedefiningTimingCircumsta: {
-    title: "Redefining the timing and circumstances of the chicken's introduction to Europe and north-west Africa",
-    url: "https://www.cambridge.org/core/journals/antiquity/article/redefining-the-timing-and-circumstances-of-the-chickens-introduction-to-europe-and-northwest-africa/0797DAA570D51D988B0514C37C2EC534",
-    read: "passages",
-  },
-  webSectionSweetTrack: {
-    title: "Section of the Sweet Track, The British Museum (archived page via Internet Archive)",
-    url: "https://web.archive.org/web/20110429101940/https://www.britishmuseum.org/explore/highlights/highlight_objects/pe_prb/s/section_of_the_sweet_track.aspx",
-    read: "passages",
-  },
-  webSweetTrackClimate: {
-    title: "The Sweet Track and Climate Change (Historic England)",
-    url: "https://web.archive.org/web/2024/https://historicengland.org.uk/whats-new/research/back-issues/the-sweet-track-and-climate-change/",
-    read: "passages",
-  },
-  scieloPrehistoricMetalMining: {
-    title: "Prehistoric Metal Mining in Britain: The Study of Cobble Stone Mining Tools Based on Artefact Study, Ethnography and Experimentation, Chungará (Arica), SciELO Chile",
-    url: "https://scielo.conicyt.cl/scielo.php?script=sci_arttext&pid=S0717-73562013000100002",
-    read: "passages",
-  },
-  museumStoneMaulNational: {
-    title: "Stone maul 1882:84 (National Museum of Ireland)",
-    url: "https://www.museum.ie/collections/collection/antiquity-86407",
-    read: "passages",
-  },
-  blogIngeniousMechanicksEarly: {
-    title: "Ingenious Mechanicks: Early Workbenches & Workholding",
-    url: "https://blog.lostartpress.com/wp-content/uploads/2024/12/Ingenious_Mechanicks_4.pdf",
-    read: "passages",
-  },
-  finewoodworkingRomanWorkbenchFine: {
-    title: "The Roman Workbench, Fine Woodworking (Active Interest Media)",
-    url: "https://www.finewoodworking.com/2023/10/26/the-roman-workbench",
-    read: "passages",
-  },
-  digitalcommonsMiddleStoneBedding: {
-    title: "Middle Stone Age Bedding Construction and Settlement Patterns at Sibudu, South Africa, Digital Commons @ University of South Florida (repository record for the Science article)",
-    url: "https://digitalcommons.usf.edu/kip_articles/3157",
-    read: "passages",
-  },
-  sciencedailySciencedailyReportNati: {
-    title: "ScienceDaily report of the U.S. National Science Foundation release on the Sibudu bedding",
-    url: "https://www.sciencedaily.com/releases/2011/12/111212124709.htm",
-    read: "passages",
-  },
-  scholarlypublicationsOriginsSpread: {
-    title: "The origins and spread of domestic horses from the Western Eurasian steppes, Leiden University Scholarly Publications (Leiden University repository record for the Nature paper)",
-    url: "https://scholarlypublications.universiteitleiden.nl/handle/1887/3245271",
-    read: "passages",
-  },
-  oraWidespreadHorseBased: {
-    title: "Widespread horse-based mobility arose around 2200 bce in Eurasia, Oxford University Research Archive (University of Oxford), record for the Nature paper",
-    url: "https://ora.ox.ac.uk/objects/uuid:9de5041d-93bc-49df-8a99-5668e628bc9e",
-    read: "passages",
-  },
-  pmcAncientShowsDomestic: {
-    title: "Ancient DNA shows domestic horses were introduced in the southern Caucasus and Anatolia during the Bronze Age",
-    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC7494339/",
-    read: "passages",
-  },
-  webWorldOldestPaved: {
-    title: "World's Oldest Paved Road Found in Egypt, The New York Times (archived by the Internet Archive)",
-    url: "https://web.archive.org/web/20251104045657/https://www.nytimes.com/1994/05/08/world/world-s-oldest-paved-road-found-in-egypt.html",
-    read: "passages",
-  },
-  perStoremyrWidanFaras: {
-    title: "Widan el-Faras ancient quarry landscape, Northern Faiyum Desert (Storemyr, 2003 report)",
-    url: "https://per-storemyr.net/wp-content/uploads/2010/07/2003_062_widan_el_faras_print.pdf",
-    read: "passages",
-  },
-  sahumanitiesDirectEvidenceOchre: {
-    title: "Direct evidence for the use of ochre in the hafting technology of Middle Stone Age tools from Sibudu Cave, Southern African Humanities (Natal Museum)",
-    url: "https://www.sahumanities.org/index.php/sah/article/view/257",
-    read: "passages",
-  },
-  pmcPressureFlakingSerrate: {
-    title: "Pressure flaking to serrate bifacial points for the hunt during the MIS5 at Sibudu Cave (South Africa)",
-    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC5405927/",
-    read: "passages",
-  },
-  pmcImplicationsComplexCognition: {
-    title: "Implications for complex cognition from the hafting of tools with compound adhesives in the Middle Stone Age, South Africa",
-    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC2700998/",
-    read: "passages",
-  },
-  harappaStoneBeadsIndus: {
-    title: "Stone Beads of the Indus Tradition (Kenoyer 2017)",
-    url: "https://www.harappa.com/sites/default/files/pdf/Kenoyer2017%20Stone%20Beads_Chapter%2007.pdf",
-    read: "passages",
-  },
-  shsChanhuDaroLapidaries: {
-    title: "Chanhu-daro Lapidaries: An Insight on the First Indus Period Craftsmen’s Production through Techno-Functional Approaches (abstract, read through the HAL API)",
-    url: "https://shs.hal.science/halshs-04365861v1",
-    read: "passages",
-  },
-  pmcIcemanLithicToolkit: {
-    title: "The Iceman’s lithic toolkit: Raw material, technology, typology and use, PLoS ONE / PubMed Central",
-    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC6010222/",
-    read: "passages",
-  },
-  pmcNearEasternOrigin: {
-    title: "The Near Eastern Origin of Cat Domestication",
-    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC5612713/",
-    read: "passages",
-  },
-  pmcDispersalDomesticCats: {
-    title: "The dispersal of domestic cats from North Africa to Europe around 2,000 years ago",
-    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC7618505/",
-    read: "passages",
-  },
-  pmcViewsAntlersThen: {
-    title: "Views on Antlers Then and Now: Past and Present Concepts of Their Development and Histogenesis, Animals (MDPI) / PubMed Central",
-    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC13663431/",
-    read: "passages",
-  },
-  extensionAntlerDevelopmentWhite: {
-    title: "Antler Development in White-tailed Deer: Implications for Management, University of Missouri Extension / Missouri Department of Conservation",
-    url: "https://extension.missouri.edu/publications/g9486",
-    read: "passages",
-  },
-  fwsEightPointsAbout: {
-    title: "Eight points about antlers, U.S. Fish and Wildlife Service",
-    url: "https://www.fws.gov/story/eight-points-about-antlers",
-    read: "passages",
-  },
-} as const satisfies Record<
-  string,
-  // An archived copy keeps a quote checkable after the live page is gone.
-  { title: string; url: string; read: "page" | "passages" | "abstract"; archive?: string }
->;
-export type SourceId = keyof typeof sources;
+// The id each cited page is filed under, by its URL. The title, the extent read
+// and the archived copy come from Tangent's cites in the lock.
+export const sourceIds = {
+  "https://www.saffronwaldenmuseum.org/2023/05/10/object-of-the-month-may-2023/": "saffronWalden",
+  "https://microsites.museum.ie/BronzeAgeHandlingBox/object-flint.html": "nmiFlint",
+  "https://microsites.museum.ie/BronzeAgeHandlingBox/object-copper.html": "nmiCopper",
+  "https://microsites.museum.ie/BronzeAgeHandlingBox/object-axehead.html": "nmiAxe",
+  "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0042442": "yerkes",
+  "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0078092": "sahle",
+  "https://www.iceman.it/en/oetzi/equipment": "icemanEquipment",
+  "https://www.iceman.it/en/oetzi/clothing": "icemanClothing",
+  "https://www.english-heritage.org.uk/learn/story-of-england/prehistory/commerce/": "ehCommerce",
+  "https://www.english-heritage.org.uk/visit/places/grimes-graves-prehistoric-flint-mine/history/": "ehGrimes",
+  "https://www.english-heritage.org.uk/visit/places/stonehenge/history-and-stories/building-stonehenge/": "ehStonehenge",
+  "https://czasopisma.pan.pl//Content/128254/PDF/7_ACADEMIA_EN_2_18_2008_Lech_In_the_Realm.pdf": "lech",
+  "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0051374": "tegel",
+  "https://archaeology.org/issues/november-december-2014/features/germany-recreating-neolithic-toolkit/": "neolithicToolkit",
+  "https://www.geolsoc.org.uk/science-and-policy/100-great-geosites/industrial-and-economic-importance/great-orme/": "greatOrme",
+  "https://www.penn.museum/sites/expedition/fuel-for-the-metal-worker/": "horne",
+  "https://scholarlypublications.universiteitleiden.nl/handle/1887/3201159": "rademakers",
+  "https://www.tf.uni-kiel.de/matwis/amat/iss/kap_a/illustr/sa_1_1c.html": "kielTin",
+  "https://www.tf.uni-kiel.de/matwis/amat/iss/kap_a/backbone/ra_2_2.html": "kielSmelting",
+  "https://pubs.usgs.gov/bul/b1693/html/bull89rn.htm": "usgsTinVeins",
+  "https://pubs.usgs.gov/publication/70203177": "usgsCornwall",
+  "https://www.cambridge.org/core/journals/antiquity/article/tainted-ores-and-the-rise-of-tin-bronzes-in-eurasia-c-6500-years-ago/496710374082FC211C512670F0A98004": "plocnik",
+  "https://web.archive.org/web/20240807224601/https://www.nhm-wien.ac.at/hallstatt/en/salt_mine/hallstatt_period/mining_methods/picks": "nhmPicks",
+  "https://web.archive.org/web/20250521030740/https://www.nhm-wien.ac.at/hallstatt/en/salt_mine/bronze_age/mining_methods": "nhmMining",
+  "https://britisharchaeology.ashmus.ox.ac.uk/highlights/isle-of-harty.html": "harty",
+  "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0142948": "ashalim",
+  "https://www.cambridge.org/core/journals/antiquity/article/understanding-blunt-force-trauma-and-violence-in-neolithic-europe-the-first-experiments-using-a-skinskullbrain-model-and-the-thames-beater/021170E064757BBF7BF3E1870044A60B": "thamesBeater",
+  "https://www.mdpi.com/2409-9252/4/1/9": "flails",
+  "https://www.penn.museum/sites/journal/9132/": "sumerianArt",
+  "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0301494": "dendraStudy",
+  "https://www.ancientworldmagazine.com/articles/encased-bronze-panoply-mycenaean-tomb-dendra": "dendraPanoply",
+  "https://www.nps.gov/jame/learn/historyculture/tanning-in-the-seventeenth-century.htm": "npsTanning",
+  "https://htt.herefordshire.gov.uk/1197.aspx": "hereford",
+  "https://www.fs.usda.gov/wildflowers/ethnobotany/tannins.shtml": "usfsTannins",
+  "https://www.fs.usda.gov/wildflowers/ethnobotany/fibers.shtml": "usfsFibers",
+  "https://www.kansashistory.gov/teachers/trunks/pdfs/buffalo_objcard_sinew.pdf": "kansasSinew",
+  "https://www.outdoorlife.com/story/survival/how-to-process-and-use-animal-sinew/": "outdoorSinew",
+  "https://mdc.mo.gov/magazines/conservationist/1996-02/archery-old-way": "missouriBow",
+  "https://ddd.uab.cat/pub/artpub/2023/7df72699be6e/1-s2.0-S2352409X23002675-main.pdf": "laDraga",
+  "https://resources.culturalheritage.org/osg-postprints/v23/bisulca/": "bisulca",
+  "https://doi.org/10.1126/sciadv.adv0752": "schoningen",
+  "https://maryrose.org/discover/collections/the-weaponry-of-the-mary-rose/longbows-and-arrows/": "maryRose",
+  "https://mnch.uoregon.edu/collections-galleries/native-plants": "oregonBaskets",
+  "https://slovenia.si/art-and-cultural-heritage/worlds-oldest-wheel-found-in-slovenia": "ljubljanaWheel",
+  "https://www.rtvslo.si/news-in-english/slovenia-revealed/a-remarkable-wheel-was-found-buried-in-the-ljubljana-marshes/330614": "ljubljanaCart",
+  "https://www.museum.state.il.us/OHIA/htmls/technology/hand_tools/tech_hand_na.html": "illinoisHoes",
+  "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0167151": "ohalo",
+  "https://doi.org/10.1073/pnas.0900564106": "qesem",
+  "https://www.eva.mpg.de/press/news/article/oldest-evidence-for-the-use-of-mushrooms-as-a-food-source": "elMiron",
+  "https://journals.uu.se/jaah/article/download/86/77/68": "swedishIron",
+  "https://www.cambridge.org/core/journals/antiquity/article/huntergatherer-metallurgy-in-the-early-iron-age-of-northern-fennoscandia/0BD3D4FF8DF8A6A65F74526242A98C66": "sangis",
+  "https://www.cambridge.org/core/books/abs/european-mail-armour/final-considerations/DF05F47ACBAA079CB72A32BB12FD67A6": "mail",
+  "https://doi.org/10.1038/nature15757": "beeswax",
+  "https://www.ditf.de/en/index/current/press-releases/detail/technical-textiles-in-the-neolithic/": "ditf",
+  "https://www.americanindianmagazine.org/Indigenous-origins-of-maple-syrup": "maple",
+  "https://doi.org/10.1073/pnas.1006993107": "flour",
+  "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0179014": "timna",
+  "https://intarch.ac.uk/journal/issue56/9/full-text.html": "laurion",
+  "https://www.gia.edu/moonstone": "gia",
+  "https://blog.mycology.cornell.edu/2010/04/12/this-bark-glows-in-the-dark-bioluminescence-in-mushrooms/": "cornell",
+  "https://doi.org/10.1098/rstb.2014.0317": "stone1763",
+  "https://cool.culturalheritage.org/jaic/articles/jaic37-01-005.html": "coolFills",
+  "https://desert.com/historic-points": "desertPoints",
+  "https://artsandculture.google.com/asset/crushed-skull-of-a-soldier-with-a-copper-helmet/yAHkCCnlGA9RfA": "urHelmet",
+  "https://www.fadedpage.com/books/20181186/20181186.txt": "woolley",
+  "https://www.vhu.cz/en/exhibit/06-bojovy-cep-cechy-15-stoleti": "vhuFlail",
+  "https://english.radio.cz/wagons-handguns-and-flails-tabor-museum-shows-secrets-behind-hussite-victories-8719426": "taborFlail",
+  "https://pubs.usgs.gov/fs/2011/3016": "usgsZinc",
+  "https://collections.louvre.fr/en/ark:/53355/cl010151190": "louvreLance",
+  "https://www.gutenberg.org/cache/epub/49345/pg49345-images.html": "kingSumer",
+  "https://www.mdpi.com/2076-3417/11/11/5056": "laDraga2021",
+  "https://www.mdpi.com/1420-3049/23/5/1081": "historicTannins",
+  "https://rezansky.com/leatherworking-and-shoemaking-in-novgorod-the-great/": "novgorod",
+  "https://www.cambridge.org/core/journals/proceedings-of-the-prehistoric-society/article/between-novelty-and-variability-natufian-huntergatherers-c-15117-kyr-protoagrotechnology-and-the-question-of-morphometric-variations-of-the-earliest-sickles/669F79F1D0A608B630035620E9511CE1": "natufianSickles",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC13470271/": "natufianBlades",
+  "https://naeb.brit.org/uses/3855/": "naebDogbane",
+  "https://europepmc.org/article/MED/9586674": "salicylates",
+  "https://www.cbc.ca/newsinteractives/features/more-precious-than-gold": "cbcMaple",
+  "https://digitalcommons.usf.edu/kip_articles/8591": "qesemWear",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC4989873/": "icemanLeather",
+  "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0198292": "icemanLithics",
+  "https://readruneberg.org/book/alvin-182450/p/164": "olausMagnus",
+  "https://colab.ws/articles/10.1016%2Fj.jas.2015.04.003": "elMironCalculus",
+  "https://exarc.net/issue-2023-2/at/reconstructing-otzis-shoes": "icemanShoes",
+  "https://www.cambridge.org/core/journals/antiquity/article/chert-hoes-as-digging-tools/6588FD1B87A6A6774EBDE923C15A88D4": "chertHoes",
+  "https://archeology.uark.edu/artifacts/millcreekchert-hoe-flake/": "arkansasHoe",
+  "https://www.oregon.gov/ode/students-and-family/equity/NativeAmericanEducation/Documents/SB13%20Curriculum/Grade%202%20Siletz%20Lifeways%20-%20Baskets%20Lesson%20Plan.pdf": "siletzBaskets",
+  "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0179263": "icemanCopper",
+  "https://umgeologymuseum.omeka.net/collections/show/28": "malayaTin",
+  "https://www.cambridge.org/core/journals/antiquity/article/boom-and-bust-in-bronze-age-britain-major-copper-production-from-the-great-orme-mine-and-european-trade-c-16001400-bc/356E30145B1F6597D8AAA0DDBE69BD51": "ormeBoom",
+  "https://gladius.revistas.csic.es/index.php/gladius/article/download/316/319/323": "gladiusMail",
+  "https://starfos.tacr.cz/en/vysledky-vyzkumu/RIV%2F68081758%3A_____%2F25%3A00644288": "ciumestiMail",
+  "https://www.persee.fr/doc/bch_0007-4217_1957_num_81_1_2376": "argosTomb",
+  "https://www.gutenberg.org/files/26880/26880-h/26880-h.htm": "coffey",
+  "https://www.gutenberg.org/files/70000/70000-h/70000-h.htm": "wakeman",
+  "https://webapps.bgs.ac.uk/memoirs/docs/B01793.html": "bgsCornwall",
+  "https://www.persee.fr/doc/paleo_0153-9345_1975_num_3_1_4209": "rostoker",
+  "https://rosa.uniroma1.it/rosa04/periodico_di_mineralogia/article/view/15897": "shoghali",
+  "https://www.wealdeniron.org.uk/experimental-bloomery-ironmaking/exp-smelt/": "wealden",
+  "https://www.intarch.ac.uk/journal/issue69/14/full-text.html": "castIron",
+  "https://avesis.bogazici.edu.tr/yayin/c9036bf2-31f0-4be7-acec-5cd2aa4b17ca/early-bronze-age-tin-processing-at-kestel-goltepe-anatolia": "goltepe",
+  "https://www.mdpi.com/2075-163X/12/6/758": "baltar",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC9492654/": "timnaFuel",
+  "https://agta.org/moonstone/": "agta",
+  "https://pureadmin.qub.ac.uk/ws/portalfiles/portal/680748438/project_muse_988390.pdf": "irishBronze",
+  "https://europepmc.org/article/MED/29853273": "gademottaReply",
+  "https://www.archaeologie-online.de/nachrichten/oetzi-und-die-jagdausruestung-in-der-jungsteinzeit-4520/": "junkmanns",
+  "https://www.scinexx.de/news/archaeologie/aelteste-holzspeere-sind-100-000-jahre-juenger": "scinexx",
+  "https://muzeumostrowiec.pl/krzemionki/neolityczne-kopalnie-krzemienia/kopalnie-krzemienia/": "krzemionki",
+  "https://www.landofthefannslearning.org/essex-wildlife-trust/rocks-and-soil-slides/": "fanns",
+  "https://erms.org/essex-geology/deep-time-story/": "essexGeology",
+  "https://exarc.net/issue-2015-2/ea/field-trials-neolithic-woodworking-relearning-use-early-neolithic-stone-adzes": "ergersheim",
+  "https://archaeologydataservice.ac.uk/catalogue/adsdata/arch-1416-1/dissemination/pdf/9781848021839_ALL.pdf": "grimes1971",
+  "https://stonetoolsmuseum.com/artefact/europe/barbed-and-tanged-arrowhead/5711/": "cloughArrow",
+  "https://publications.iaa.org.il/atiqot/vol111/iss1/3/": "hematite",
+  "https://cris.haifa.ac.il/en/publications/a-chalcolithic-mace-head-from-the-negev-israel-technological-aspe/": "negevMace",
+  "https://www.cambridge.org/core/books/warfare-in-bronze-age-society/emergence-of-specialized-combat-weapons-in-the-levantine-bronze-age/7E2A03A66623DBD950FD8A73ED93B0A8": "levantWeapons",
+  "https://iza2.zrc-sazu.si/sites/default/files/9789612541552.pdf": "stareGmajne",
+  "https://www.sidestone.com/openaccess/9789088907029.pdf": "stonehengeAncestors",
+  "https://millomhistory.org.uk/docs/langdale.pdf": "langdale",
+  "https://archive.org/download/science-and-civilisation-in-china-volume-4-physics-and-physical-technology-part-/Science%20and%20Civilisation%20in%20China%2C%20%20Volume%204%20Physics%20and%20Physical%20Technology%2C%20Part%202%2C%20Mechanical%20Engineering%20by%20Joseph%20Needham%20%28z-lib.org%29_djvu.txt": "needham",
+  "https://www.metmuseum.org/art/collection/search/324583": "metPickaxe",
+  "https://discovery.ucl.ac.uk/id/eprint/10134141/8/Radivojevic_Ch4_The%20Rise%20of%20Metallurgy%20in%20Eurasia.pdf": "plocnikAxe",
+  "https://www.archaeopress.com/Archaeopress/Products/9781905739905": "shaftHoleAxes",
+  "https://www.metmuseum.org/art/collection/search/324450": "metMace",
+  "https://collections.lacma.org/object/4666": "lacmaMace",
+  "https://www.marxists.org/archive/childe/1930/bronzeage/ch03.htm": "childeWeapons",
+  "https://www.metmuseum.org/art/collection/search/252405": "metDagger",
+  "https://webapps.bgs.ac.uk/Memoirs/docs/B01360.html": "bgsThames",
+  "https://dotycoyote.com/pdfs/sources/coville_plants_klamath.pdf": "coville",
+  "https://exarc.net/ark:/88735/10862": "exarcCopper",
+  "https://assets-eu.researchsquare.com/files/rs-8197250/v1/e69a6274-d579-421c-b8b4-26eb6c82e047.pdf": "ormeBone",
+  "https://collections.lacma.org/object/5038": "lacmaPickaxe",
+  "https://commons.wikimedia.org/wiki/File:Bronze_Age_rapier_(both_fragments)_(FindID_519052).jpg": "pasRapier",
+  "https://www.uni-heidelberg.de/presse/news2017/pm20170901_metallurgy-likely-has-more-than-one-birthplace.html": "uniHeidelbergMetallurgyLikely",
+  "https://eprints.whiterose.ac.uk/id/eprint/115538/": "eprintsStoneDeadUncovering",
+  "https://discovery.ucl.ac.uk/id/eprint/1470180/1/S0959774314001097a.pdf": "discoveryInventingMetallurgyWester",
+  "https://www.cambridge.org/core/journals/european-journal-of-archaeology/article/hunting-warriors-the-transformation-of-weapons-combat-practices-and-society-during-the-bronze-age-in-ireland/442AB591FAB58CCEB75B0CC9B8E0A712": "cambridgeHuntingWarriorsTransforma",
+  "https://cotswoldarchaeology.co.uk/early-middle-bronze-age-activity-and-an-associated-socketed-spearhead-from-evesham": "cotswoldarchaeologyEarlyMiddleBron",
+  "https://heritage.suffolk.gov.uk/ThesaurusTerm/151955": "heritageThesaurusTermConcept",
+  "https://www.almendron.com/artehistoria/arte/culturas/egyptian-art-in-age-of-the-pyramids/furniture-of-the-old-kingdom": "almendronFurnitureKingdomArtehisto",
+  "https://sci-cult.com/analytical-study-and-conservation-processes-of-scribe-box-from-old-kingdom": "sciCultAnalyticalStudy",
+  "https://www.cambridge.org/core/journals/antiquaries-journal/article/abs/anvils-of-bronze-age-europe/CDA7E951880E25EAB6C0CF41BFB0A161": "cambridgeAnvilsBronzeEurope",
+  "https://www.southampton.ac.uk/news/2022/12/upton-gold.page": "southamptonAncientGoldworkingToolk",
+  "https://www.uni-muenster.de/imperia/md/content/geschichte/ufg/138_starinar_2019_anvils.pdf": "uniMuensterMouldsFrom",
+  "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0202235": "journalsAmberPrehistoricIberia",
+  "https://sites.dartmouth.edu/aegean-prehistory/lessons/lesson-16-narrative": "sitesLessonNarrativeAegean",
+  "https://grbs.library.duke.edu/index.php/grbs/article/download/9401/4541/14381": "grbsAnalysisProvenienceMinoan",
+  "https://scarf.scot/national/scarf-bronze-age-panel-report/4-material-culture-and-use-of-resources/4-5-metallurgy/4-5-1-from-raw-material-to-reduction-to-treatment-to-craftsmanship": "scarfFromMaterialReduction",
+  "https://www.cambridge.org/core/journals/european-journal-of-archaeology/article/beaker-and-early-bronze-age-tin-exploitation-in-cornwall-cassiterite-processing-identified-through-microwear-and-pxrf-analyses/80BA1EA542669DCEDEF5793A09307995": "cambridgeBeakerEarlyBronze",
+  "https://www.futuremuseum.co.uk/collections/people/lives-in-key-periods/archaeology/the-bronze-age/axes-maces/bronze-axe--merton-hall": "futuremuseumBronzeMertonHall",
+  "https://artefactual.co.uk/2015/08/21/a-new-bronze-age-axe": "artefactualBronze",
+  "https://archaeo3d.com/en/lide-z-dlouhych-domu/lide-z-dlouhych-domu/lide-z-dlouhych-domu/index.html": "archaeoPeopleFromLonghouses",
+  "https://www.cambridge.org/core/books/first-farmers-of-europe/spread-of-farming-into-central-europe/E4B612DF1E8CAE29218473816BEBD3F3": "cambridgeSpreadFarmingInto",
+  "https://www.museum.de/en/audioguide/838/208/EN/0": "museumStationLinearPottery",
+  "https://www.gutenberg.org/cache/epub/27327/pg27327-images.html": "gutenbergAgriculturalImplementsMac",
+  "https://www.farmcollector.com/equipment/implements/hay-press-helpded-farmers-meet-market-demands": "farmcollectorPressHelpedFarmers",
+  "https://tantramarheritage.ca/2018/12/white-fence-84/": "tantramarheritageWhiteFenceIssue",
+  "https://www.americanhistory.amdigital.co.uk/Documents/Details/Joseph-Peirce-to-Henry-Knox-discussing-his-attempts-to-order-a-order-a-hay-screw/GLC02437.06819": "americanhistoryJosephPeirceHenry",
+  "https://www.gia.edu/gems-gemology/winter-2019-geology-of-corundum-and-emerald-gem-deposits": "giaGeologyCorundumEmerald",
+  "https://www.ga.gov.au/education/minerals-energy/australian-mineral-facts/sapphire": "gaSapphireRubyGeoscience",
+  "https://australian.museum/learn/minerals/gemstones/emerald": "australianEmeraldAustralianMuseum",
+  "https://www.cambridge.org/core/journals/radiocarbon/article/abs/transition-from-bronze-to-iron-in-canaan-chronology-technology-and-context/91AC076476A9530F5D672E0BB13CA451": "cambridgeTransitionFromBronze",
+  "https://britisharchaeology.ashmus.ox.ac.uk/collections/iron-age.html": "britisharchaeologyIronCollectionsA",
+  "https://link.springer.com/article/10.1007/s10814-019-09129-6": "linkInnovationAdoptionIron",
+  "https://scarf.scot/national/scarf-neolithic-panel-report/5-material-culture-and-use-of-resources/5-2-stone/5-2-4-special-stone-artefacts-e-g-carved-stone-balls-and-maceheads": "scarfSpecialStoneArtefacts",
+  "https://www.futuremuseum.co.uk/collections/people/lives-in-key-periods/archaeology/the-bronze-age/axes-maces/mace-head--holehouse--canonbie": "futuremuseumMaceHeadHolehouse",
+  "https://data.fitzmuseum.cam.ac.uk/id/object/49567": "dataStoneMaceHead",
+  "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0134810": "journalsSynchronousEnvironmentalCu",
+  "https://www.journals.uchicago.edu/doi/full/10.1086/659307": "journalsOriginsAgricultureNear",
+  "https://microsites.museum.ie/bronzeagehandlingbox/timeline.html": "micrositesBronzeTimelineNational",
+  "https://EXARC.net/sites/default/files/exarc-eurorea_6_2009-john_coles_reflecting_on_experimental_archaeology.pdf": "exarcJohnColesReflecting",
+  "https://resolve.cambridge.org/core/journals/antiquity/article/abs/for-gods-or-men-a-reappraisal-of-the-function-of-european-bronze-age-shields/9F22B937B59B70068CF57C235EF9AE3C": "resolveGodsReappraisalFunction",
+  "https://www.gia.edu/diamonds-ancient-india-reading-list": "giaHistoricalReadingList",
+  "https://www.ga.gov.au/education/minerals-energy/australian-mineral-facts/diamond": "gaDiamondGeoscienceAustralia",
+  "https://www.iias.asia/the-newsletter/article/trading-gems-and-knowing-earth-early-modern-eurasia": "iiasTradingGemsKnowing",
+  "https://britisharchaeology.ashmus.ox.ac.uk/collections/bronze-age.html": "britisharchaeologyBronzeCollection",
+  "https://heritage.kent.gov.uk/theme/tke1064": "heritageBronzeKentKent",
+  "https://scarf.scot/national/scarf-bronze-age-panel-report/4-material-culture-and-use-of-resources/4-3-stone-artefact-traditions/4-3-2-flaked-lithics-of-the-bronze-age": "scarfFlakedLithicsBronze",
+  "https://e-book.fwf.ac.at/api/object/o:1148/download": "eBookMarianneDlinger",
+  "https://www.cambridge.org/core/journals/antiquity-project-gallery/article/casting-a-shadow-on-neolithic-jericho/CFB2B503980F9799B47B1154AA58932D": "cambridgeCastingShadowNeolithic",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC10542335": "pmcIsotopicProteomicEvidence",
+  "https://artsandculture.google.com/asset/the-first-writing-counting-beer-for-the-workers/fgF9ioy89DC2Uw?hl=en": "artsandcultureFirstWritingCounting",
+  "https://collections.louvre.fr/en/ark:/53355/cl010153954": "collectionsTabletteProtoIforme",
+  "https://www.cambridge.org/core/journals/antiquity/article/seals-and-signs-tracing-the-origins-of-writing-in-ancient-southwest-asia/B3C2D400F3F80A7A0162D9035C9C2804": "cambridgeSealsSignsTracing",
+  "https://iris.uniroma1.it/handle/11573/555406": "irisEvidenceRepeatedCentral",
+  "https://digitalcommons.usf.edu/kip_articles/5247": "digitalcommonsSubsistenceEconomySo",
+  "https://english.tau.ac.il/news/beer-sheba-bronze-period": "englishYearCopperWorkshop",
+  "https://jarcs.ut.ac.ir/article_82711.html?lang=en": "jarcsFormationDevelopmentEvolution",
+  "https://discovery.ucl.ac.uk/10134140/7/Radivojevic_Ch3_The%20Rise%20of%20Metallurgy%20in%20Eurasia.pdf": "discoveryRiseMetallurgyEurasia",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC4600608": "pmcArchaeometallurgicalCharacteriz",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC8271817": "pmcBronzeWeightSystems",
+  "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0240462": "journalsOriginsMoneyCalculation",
+  "https://knossosdocumenta.gr/en/throne-room": "knossosdocumentaThroneRoomKnossos",
+  "https://crete.classics.ox.ac.uk/U3S1/U3S1L2.html": "cretePalaceArchaeologyAmateurs",
+  "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0250497": "journalsConquestDarkSpaces",
+  "https://www.persee.fr/doc/pal_1145-3370_2000_num_12_1_1594": "perseeTechniquesClairageOlithiques",
+  "https://www.bradshawfoundation.com/chauvet/faq.php": "bradshawfoundationChauvetCaveFrequ",
+  "https://eprints.gla.ac.uk/119832": "eprintsPreparingSkinsPrehistory",
+  "https://sidestone.com/openaccess/9789088908361.pdf": "sidestoneDeterminingPrehistoricSki",
+  "https://archive.org/stream/materialcultureo00wiss/materialcultureo00wiss_djvu.txt": "archiveMaterialCultureBlackfoot",
+  "https://archive.org/stream/indplains00lowi/indplains00lowi_djvu.txt": "archiveIndiansPlainsAmerican",
+  "https://vorebuffalojump.org/wp-content/uploads/2021/05/VBJF-Brain-tanning.pdf": "vorebuffalojumpAncientArduousBrain",
+  "https://www.wealdeniron.org.uk/experimental-bloomery-ironmaking/exp-bloom/": "wealdenironExperimentalBloomeryBlo",
+  "https://exarc.net/issue-2023-4/at/look-bones-adding-bone-bloomery-iron-smelt": "exarcLookBonesAdding",
+  "https://etheses.durham.ac.uk/id/eprint/6610/1/6610_3913-vol1.PDF": "ethesesRomanIronMetalworking",
+  "https://camcaproject.org/species/snow-leopard": "camcaprojectSnowLeopardCentral",
+  "https://www.bearbiology.org/the-eight-bear-species/ursus-americanus-american-black-bear/": "bearbiologyUrsusAmericanusAmerican",
+  "https://animaldiversity.org/accounts/Uncia_uncia/": "animaldiversityUnciaUnciaSnow",
+  "https://www.persee.fr/doc/galip_0072-0100_1979_sup_12_1_2659": "perseeClairageLascauxInconnu",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC10530072/": "pmcEarliestBasketrySouthern",
+  "https://www.cambridge.org/core/journals/antiquity/article/oldest-metallurgy-in-western-europe/A6B274D4180D298976564503EE35817A": "cambridgeOldestMetallurgyWestern",
+  "https://plainshumanities.unl.edu/encyclopedia/doc/egp.arc.048.html": "plainshumanitiesTipisEncyclopediaG",
+  "https://www.thecanadianencyclopedia.ca/en/article/tipi": "thecanadianencyclopediaTipiCanadia",
+  "https://www.cambridge.org/core/journals/antiquity/article/neolithic-timber-hall-at-balbridie-grampian-region-scotland-the-building-the-date-the-plant-macrofossils/D420E725469B2C8D55373400BE411024": "cambridgeNeolithicTimberHall",
+  "https://www.cambridge.org/core/journals/antiquity/article/scotlands-first-farmers-new-insights-into-early-farming-practices-in-northwest-europe/7C027B8A129F68533E558FAB47B63027": "cambridgeScotlandFirstFarmers",
+  "https://archaeologydataservice.ac.uk/catalogue/adsdata/arch-352-1/dissemination/pdf/vol_132/132_065_137.pdf": "archaeologydataserviceClaishStirli",
+  "https://animaldiversity.org/accounts/Ondatra_zibethicus/": "animaldiversityOndatraZibethicusMu",
+  "https://animaldiversity.org/accounts/Lepus_americanus/": "animaldiversityLepusAmericanusSnow",
+  "https://animaldiversity.org/accounts/Lontra_canadensis/": "animaldiversityLontraCanadensisNor",
+  "https://www.theromangaskproject.org/what-is-the-roman-gask-project/": "theromangaskprojectWhatRomanGask",
+  "https://www.english-heritage.org.uk/visit/places/pike-hill-signal-tower-hadrians-wall/history/": "englishHeritageHistoryPike",
+  "https://www.cambridge.org/core/journals/britannia/article/signals-versus-illumination-on-roman-frontiers/B9C8580FDB310657A234068ED1994286": "cambridgeSignalsVersusIllumination",
+  "https://stonetoolsmuseum.com/artefact/europe/hafted-stone-axe-3/1881": "stonetoolsmuseumHaftedStoneMuseum",
+  "https://www.mpm.edu/research-collections/anthropology/online-collections-research/robenhausen-site/culture": "mpmCultureRobenhausenSite",
+  "https://news.nd.edu/news/notre-dame-study-describes-evidence-of-worlds-oldest-known-granaries/": "newsNotreDameStudy",
+  "https://doi.org/10.1073/pnas.0812764106": "doiEvidenceFoodStorage",
+  "https://www.historicenvironment.scot/visit-a-place/places/skara-brae/": "historicenvironmentSkaraBraeHistor",
+  "https://www.nessofbrodgar.co.uk/skarabrae-houses/": "nessofbrodgarSkaraBraeHouses",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC13799151/": "pmcOriginDispersalPost",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC9214543/": "pmcBioculturalOriginsDispersal",
+  "https://www.cambridge.org/core/journals/antiquity/article/redefining-the-timing-and-circumstances-of-the-chickens-introduction-to-europe-and-northwest-africa/0797DAA570D51D988B0514C37C2EC534": "cambridgeRedefiningTimingCircumsta",
+  "https://web.archive.org/web/20110429101940/https://www.britishmuseum.org/explore/highlights/highlight_objects/pe_prb/s/section_of_the_sweet_track.aspx": "webSectionSweetTrack",
+  "https://web.archive.org/web/2024/https://historicengland.org.uk/whats-new/research/back-issues/the-sweet-track-and-climate-change/": "webSweetTrackClimate",
+  "https://scielo.conicyt.cl/scielo.php?script=sci_arttext&pid=S0717-73562013000100002": "scieloPrehistoricMetalMining",
+  "https://www.museum.ie/collections/collection/antiquity-86407": "museumStoneMaulNational",
+  "https://blog.lostartpress.com/wp-content/uploads/2024/12/Ingenious_Mechanicks_4.pdf": "blogIngeniousMechanicksEarly",
+  "https://www.finewoodworking.com/2023/10/26/the-roman-workbench": "finewoodworkingRomanWorkbenchFine",
+  "https://digitalcommons.usf.edu/kip_articles/3157": "digitalcommonsMiddleStoneBedding",
+  "https://www.sciencedaily.com/releases/2011/12/111212124709.htm": "sciencedailySciencedailyReportNati",
+  "https://scholarlypublications.universiteitleiden.nl/handle/1887/3245271": "scholarlypublicationsOriginsSpread",
+  "https://ora.ox.ac.uk/objects/uuid:9de5041d-93bc-49df-8a99-5668e628bc9e": "oraWidespreadHorseBased",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC7494339/": "pmcAncientShowsDomestic",
+  "https://web.archive.org/web/20251104045657/https://www.nytimes.com/1994/05/08/world/world-s-oldest-paved-road-found-in-egypt.html": "webWorldOldestPaved",
+  "https://per-storemyr.net/wp-content/uploads/2010/07/2003_062_widan_el_faras_print.pdf": "perStoremyrWidanFaras",
+  "https://www.sahumanities.org/index.php/sah/article/view/257": "sahumanitiesDirectEvidenceOchre",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC5405927/": "pmcPressureFlakingSerrate",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC2700998/": "pmcImplicationsComplexCognition",
+  "https://www.harappa.com/sites/default/files/pdf/Kenoyer2017%20Stone%20Beads_Chapter%2007.pdf": "harappaStoneBeadsIndus",
+  "https://shs.hal.science/halshs-04365861v1": "shsChanhuDaroLapidaries",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC6010222/": "pmcIcemanLithicToolkit",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC5612713/": "pmcNearEasternOrigin",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC7618505/": "pmcDispersalDomesticCats",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC13663431/": "pmcViewsAntlersThen",
+  "https://extension.missouri.edu/publications/g9486": "extensionAntlerDevelopmentWhite",
+  "https://www.fws.gov/story/eight-points-about-antlers": "fwsEightPointsAbout",
+} as const satisfies Record<string, string>;
+export type SourceId = (typeof sourceIds)[keyof typeof sourceIds];
+// An archived copy keeps a quote checkable after the live page is gone.
+export type Source = { title: string; url: string; read: "page" | "passages" | "abstract"; archive?: string };
 
 // How the evidence held up when agents looked for a second, independent source
 // and for anything against the claim. It informs a review and never replaces one.
@@ -1420,8 +306,8 @@ export type Claim = Common &
   );
 
 // The records come from Tangent through ground/claims.lock.json and are never
-// written here. This file keeps only what is the game's own: the sources a
-// quote is filed under, the order the ledger lists claims in, and coverage.
+// written here. This file keeps only what is the game's own: the id a cited
+// page is filed under, the order the ledger lists claims in, and coverage.
 // A claim Tangent has that is not listed below comes after the listed ones.
 const ledgerOrder = [
   "flint-supply",
@@ -1564,15 +450,31 @@ const ledgerOrder = [
 ];
 
 const nonEmpty = <T>(list: T[]) => (list.length ? list : undefined);
-const sourceOf = (id: string, cite: LockedClaim["cites"][number]) => {
-  const found = (Object.keys(sources) as SourceId[]).filter((k) => {
-    const s: { title: string; url: string; read: string; archive?: string } = sources[k];
-    return s.url === cite.url && s.title === cite.title && s.read === cite.read && s.archive === cite.archive;
-  });
-  if (found.length !== 1)
-    throw Error(`${id} cites ${cite.url}, which is not exactly one entry of sources in claims.ts`);
-  return found[0];
+const sourceOf = (id: string, cite: LockedClaim["cites"][number]): SourceId => {
+  if (!Object.hasOwn(sourceIds, cite.url))
+    throw Error(`${id} cites ${cite.url}, which has no id in sourceIds in claims.ts`);
+  return sourceIds[cite.url as keyof typeof sourceIds];
 };
+const reads = ["page", "passages", "abstract"];
+
+// Each cited page as Tangent describes it, under its id. Every cite of a page
+// must describe it the same way.
+export function sourcesFrom(lock: Lock): Record<string, Source> {
+  const out: Record<string, Source> = {};
+  for (const c of lock.claims)
+    for (const cite of c.cites) {
+      const id = sourceOf(c.id, cite);
+      if (!reads.includes(cite.read ?? ""))
+        throw Error(`${c.id} cites ${cite.url} without saying how much of it was read`);
+      // Keys in the order the ledger always used, so digests stay put.
+      const s: Source = { title: cite.title, url: cite.url, read: cite.read as Source["read"] };
+      if (cite.archive !== undefined) s.archive = cite.archive;
+      if (out[id] && JSON.stringify(out[id]) !== JSON.stringify(s))
+        throw Error(`${c.id} describes ${cite.url} differently from another claim that cites it`);
+      out[id] = s;
+    }
+  return out;
+}
 
 // One Tangent record as the game's Claim. Keys keep the order the ledger has
 // always used, so a claim's digest only changes when its content does.
@@ -1580,7 +482,7 @@ export function fromLock(c: LockedClaim): Claim {
   if (c.domain !== "amberstory") throw Error(`${c.domain}/${c.id} is not an Amberstory claim`);
   if (c.kind === "convention") throw Error(`${c.id}: the game has no convention claims`);
   if (!c.confidence) throw Error(`${c.id} has no confidence`);
-  if (c.grounds.length) throw Error(`${c.id}: the game cannot show module grounds yet`);
+  if (c.grounds.length) throw Error(`${c.id}: the game cannot show grounds in a lesson yet`);
   const fact = c.kind === "fact";
   if (!fact && (c.period !== null || c.region !== null || c.cites.length))
     throw Error(`${c.id} is ${c.kind} but has a period, region or cites`);
@@ -1611,7 +513,9 @@ export function claimsFrom(lock: Lock): Record<string, Claim> {
   return Object.fromEntries(ids.map((id) => [id, fromLock(byId.get(id)!)]));
 }
 
-export const claims: Record<string, Claim> = claimsFrom(readLock());
+const lock = readLock();
+export const claims: Record<string, Claim> = claimsFrom(lock);
+export const sources: Record<string, Source> = sourcesFrom(lock);
 
 // Every live registry key maps to one or more claim IDs. The first is the
 // key's own label; later ones add context and never upgrade that label.

@@ -56,7 +56,7 @@ jobs:
       - run: node scripts/ci-tests.mjs game "${{ matrix.shard }}"
   # The claims pinned in ground/claims.lock.json against the game, with
   # Tangent's checker at the version in ground/TANGENT_VERSION. It never calls
-  # Tangent. Until that version is published it cannot be built and this fails.
+  # Tangent.
   ground:
     runs-on: ubuntu-latest
     timeout-minutes: 10

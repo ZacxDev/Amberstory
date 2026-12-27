@@ -10,7 +10,7 @@ import { atlasServer, discussUrl, localAtlas, publishedAtlas } from "./atlas-ser
 import { render } from "./atlas-tools/viewer.mjs";
 
 const address = "https://study.example/#amberstory/{id}/ask";
-async function setup(t: TestContext, { tools = true, discuss = "" } = {}) {
+async function setup(t: TestContext, { tools = true, discuss = "", tangent = "", claims = [] as object[] } = {}) {
   const root = mkdtempSync(join(tmpdir(), "atlas-serve-"));
   const output = join(root, "atlas-output");
   mkdirSync(output);
@@ -19,10 +19,10 @@ async function setup(t: TestContext, { tools = true, discuss = "" } = {}) {
   const publish = (hash: string) => {
     writeFileSync(join(output, "index.html"),
       '<html><head><meta http-equiv="Content-Security-Policy" content="default-src \'none\'"></head>Atlas ' + hash[0] + "</html>");
-    writeFileSync(join(output, "mechanics.json"), JSON.stringify({ sourceHash: hash, generatorHash: "", stamp: stamp++ }));
+    writeFileSync(join(output, "mechanics.json"), JSON.stringify({ sourceHash: hash, generatorHash: "", stamp: stamp++, claims }));
   };
   const atlas = atlasServer({
-    root, discuss,
+    root, discuss, tangent,
     ...(tools ? {
       source: async () => world.source,
       build: (done: (error?: string) => void) => {
@@ -108,6 +108,22 @@ test("only this computer sees the private link or starts a build", async (t) => 
   const mine = await get("/atlas");
   assert.ok((await mine.text()).includes(`globalThis.atlasDiscuss="${address}"`));
   assert.match(mine.headers.get("content-security-policy")!, /connect-src 'self'/);
+});
+
+test("on this computer each claim links to its page on Tangent; visitors and an unset address get none", async (t) => {
+  const claims = [{ id: "bronze-alloy" }, { id: "stone-tipped-spears" }];
+  const { world, publish, get } = await setup(t, { tangent: "https://tangent.example/app", claims });
+  publish(world.source);
+  assert.ok((await (await get("/atlas")).text()).includes('<script>globalThis.atlasTangent={' +
+    '"bronze-alloy":"https://tangent.example/app/claims.html?claim=amberstory%2Fbronze-alloy",' +
+    '"stone-tipped-spears":"https://tangent.example/app/claims.html?claim=amberstory%2Fstone-tipped-spears"}</script>'));
+  world.own = false;
+  assert.ok(!(await (await get("/atlas")).text()).includes("tangent.example"));
+  for (const tangent of ["", "javascript:alert(1)"]) {
+    const unset = await setup(t, { tangent, claims });
+    unset.publish(unset.world.source);
+    assert.ok(!(await (await unset.get("/atlas")).text()).includes("atlasTangent"), tangent);
+  }
 });
 
 test("a hosted copy without the tools points to the published Atlas", async (t) => {

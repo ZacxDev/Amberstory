@@ -91,6 +91,12 @@ globalThis.amberSources = (snapshot, ui) => {
       ? '<p><a class="claim-discuss" href="' + e(globalThis.atlasDiscuss.replace("{id}", encodeURIComponent(c.id))) +
         '" target="_blank" rel="noopener noreferrer">Discuss this claim ↗</a></p>'
       : "";
+  // The served copy names each claim's page on Tangent, where its review mark is set.
+  const tangent = (c) =>
+    globalThis.atlasTangent?.[c.id]
+      ? '<p><a class="claim-tangent" href="' + e(globalThis.atlasTangent[c.id]) +
+        '" target="_blank" rel="noopener noreferrer">Review in Tangent ↗</a></p>'
+      : "";
   const proof = (c) =>
     "<p><strong>" + e(c.statement) + "</strong></p>" +
     (c.period || c.region
@@ -109,7 +115,7 @@ globalThis.amberSources = (snapshot, ui) => {
         '<details class="proof"' + (open ? " open" : "") + "><summary>The exact claim" +
         (c.cites.length ? " and " + (c.cites.length === 1 ? "its source" : c.cites.length + " quotes from its sources") : "") + "</summary>" +
         row(evidence(c)) + proof(c) + "</details>"
-      : proof(c)) + discuss(c);
+      : proof(c)) + discuss(c) + tangent(c);
   const progress = () => {
     const n = marks.size;
     return n + (n === 1 ? " claim marked" : " claims marked");

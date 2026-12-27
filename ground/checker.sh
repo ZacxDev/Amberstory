@@ -16,8 +16,6 @@ if [[ ! -x "$bin/tangent-ground" ]]; then
   mkdir -p "$bin"
   if ! GOBIN="$bin" go install "github.com/ZacxDev/tangent/server/cmd/tangent-ground@$version" >&2; then
     echo "Cannot obtain the checker: go install github.com/ZacxDev/tangent/server/cmd/tangent-ground@$version failed." >&2
-    [[ "$version" == UNPUBLISHED ]] &&
-      echo "ground/TANGENT_VERSION is still UNPUBLISHED: pin the public tangent commit that has cmd/tangent-ground, or set TANGENT_GROUND to a built binary." >&2
     exit 3
   fi
 fi
