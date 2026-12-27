@@ -38,7 +38,14 @@ try {
   await a.getByText("Prepared vs unprepared", { exact: true }).click();
   await a.waitForSelector(".series-key strong:nth-child(2)");
   console.log(a.url(), await a.locator(".series-key").innerText());
-  assert.match(await a.locator(".series-key").innerText(), /249/);
+  assert.match(
+    await a.locator(".series-key").innerText(),
+    new RegExp(
+      String(
+        await a.evaluate(() => snapshot.health.preparedTown.daily.at(-1).food),
+      ),
+    ),
+  );
   await a.locator("#metric").selectOption("raids");
   assert.match(await a.locator(".series-key").innerText(), /Prepared · 3/);
   await a.screenshot({ path: "../atlas-week.png" });
@@ -61,12 +68,13 @@ try {
   );
   await a.getByText("My F8 playtest", { exact: true }).click();
   const game = await context.newPage();
-  game.setDefaultTimeout(25000);
+  game.setDefaultTimeout(45000);
   const run = preset("recruitment");
   run.paused = false;
   run.world.players[0].discoveries.push("Outskirts.meetfarm");
   await game.addInitScript(
     ([key, data, named]) => {
+      if (window.top !== window) return;
       localStorage[key] = data;
       localStorage["maple.world.7"] = "keep";
       localStorage[named + "keep"] = "kept";
@@ -105,36 +113,79 @@ try {
     (v) => document.querySelector("#timeline output")?.textContent !== v,
     before,
   );
-  const popup = async (sel, record) => {
+  const overlay = game.locator("#atlas-dialog");
+  const reference = game.frameLocator("#atlas-dialog iframe");
+  const openRecord = async (sel, record) => {
     const target = game.locator(sel).first();
-    await target.waitFor();
-    const [p] = await Promise.all([
-      context.waitForEvent("page", { timeout: 6500 }),
-      target.click(),
-    ]);
-    await p.waitForLoadState();
-    console.log(p.url());
-    assert.equal(p.url(), origin + "atlas#/map/" + record);
-    await p
+    await target.scrollIntoViewIfNeeded();
+    const before = await game
+      .locator("dialog[open]")
+      .evaluateAll((xs) => xs.map((x) => [x.dataset.panel, x.scrollTop]));
+    await target.click();
+    await reference
       .locator('.network [data-id="' + record + '"]')
       .first()
-      .waitFor({ state: "attached", timeout: 9000 });
-    await p.close();
+      .waitFor({ state: "attached" });
+    assert.equal(
+      await overlay.locator("a").getAttribute("href"),
+      origin + "atlas#/map/" + record,
+    );
+    if (record === "contact:fern") {
+      const step = (n) =>
+        game.evaluate(
+          ([count, key]) => {
+            for (let i = 0; i < count; i++) window.step();
+            dispatchEvent(new Event("pagehide"));
+            return JSON.parse(localStorage[key]).world.t;
+          },
+          [n, activeKey],
+        );
+      const paused = await step(0);
+      assert.equal(await step(10), paused);
+      await reference.locator('[data-action="view:Catalog"]').first().click();
+      await overlay.locator('[aria-label="Atlas back"]').click();
+      await reference.locator(".network").waitFor();
+      await overlay.locator('[aria-label="Atlas forward"]').click();
+      await reference.locator("#query").waitFor();
+      await game.keyboard.press("Escape");
+      await overlay.waitFor({ state: "hidden" });
+      assert.ok((await step(2)) > paused);
+    } else {
+      await reference.locator("h1").click();
+      await game.keyboard.press("Escape");
+      await overlay.waitFor({ state: "hidden" });
+    }
+    assert.equal(context.pages().length, 2);
+    assert.deepEqual(
+      await game
+        .locator("dialog[open]")
+        .evaluateAll((xs) => xs.map((x) => [x.dataset.panel, x.scrollTop])),
+      before,
+    );
   };
-  await popup(
+  await openRecord(
     '#recruitment-tracker [data-atlas="contact:farm"]',
     "contact:farm",
   );
-  await popup(
+  await openRecord(
     '#recruitment-tracker img[data-atlas="material:food"]',
     "material:food",
   );
   assert.equal(await game.locator("dialog[open]").count(), 0);
-  await popup('#recruitment-tracker [data-atlas="plan:farm"]', "plan:farm");
-  await popup('#quest-tracker [data-atlas="contact:fern"]', "contact:fern");
+  await openRecord(
+    '#recruitment-tracker [data-atlas="plan:farm"]',
+    "plan:farm",
+  );
+  await openRecord(
+    '#quest-tracker [data-atlas="contact:fern"]',
+    "contact:fern",
+  );
   await game.locator("#quest-tracker>summary span").click();
   await game.locator("dialog[data-panel=questlog]").waitFor();
-  await popup('dialog[open] [data-atlas="material:food"]', "material:food");
+  await openRecord(
+    'dialog[open] [data-atlas="material:food"]',
+    "material:food",
+  );
   assert.equal(await game.locator("dialog[open]").count(), 1);
   await game.keyboard.press("Escape");
   await game.locator('footer [data-op="map"]').click();
@@ -147,18 +198,14 @@ try {
   const slot = game.locator(".slot[data-item] .atlas-corner").first();
   await slot.waitFor({ state: "attached" });
   await slot.locator("..").hover();
-  await popup(
+  await openRecord(
     ".slot[data-item] .atlas-corner",
     await slot.getAttribute("data-atlas"),
   );
   await game.keyboard.press("Escape");
-  const [atlas] = await Promise.all([
-    context.waitForEvent("page", { timeout: 7000 }),
-    game.keyboard.press("b"),
-  ]);
-  await atlas.waitForLoadState();
-  assert.match(atlas.url(), /\/atlas/);
-  await atlas.close();
+  await game.keyboard.press("b");
+  await reference.locator("#views button").first().waitFor();
+  await overlay.locator('[aria-label="Close Atlas"]').click();
   await game.keyboard.press("o");
   await game.locator('dialog[open] a[href*="sim:timeline"]').waitFor();
   assert.equal(

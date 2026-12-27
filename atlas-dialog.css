@@ -1,0 +1,89 @@
+dialog#atlas-dialog {
+  width: min(98vw, 1560px);
+  max-width: 99vw;
+  height: 96dvh;
+  max-height: 98dvh;
+  padding: 5px;
+  background: var(--surface-panel);
+  color: var(--text-primary);
+  border: 2px solid var(--border-default);
+  border-radius: 16px;
+  box-shadow: 0 10px 42px #160b04a8;
+  overflow: hidden;
+}
+dialog#atlas-dialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+#atlas-dialog::backdrop {
+  background: #0d0b0aaa;
+}
+#atlas-dialog iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  border-radius: 9px;
+  background: var(--surface-panel);
+}
+#atlas-dialog .atlas-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 3px 6px;
+}
+#atlas-dialog .atlas-bar :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 36px;
+  min-height: 36px;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  margin: 0;
+  padding: 5px 8px;
+  color: var(--text-primary);
+  background: var(--surface-raised);
+  text-decoration: none;
+  box-shadow: none;
+  transform: none;
+  font-size: 13px;
+}
+#atlas-dialog .atlas-bar :is(button, a):hover {
+  background: var(--surface-background);
+}
+#atlas-dialog .atlas-bar button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+#atlas-dialog .atlas-bar svg {
+  width: 18px;
+  height: 18px;
+}
+#atlas-dialog .atlas-bar span {
+  flex: 1;
+  font-size: 13px;
+  text-align: center;
+  line-height: 1.1;
+}
+#atlas-dialog .atlas-bar :focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 1px;
+}
+@media (max-width: 600px) {
+  dialog#atlas-dialog {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    border: none;
+    border-radius: 0;
+    padding: 3px;
+  }
+  #atlas-dialog .atlas-bar b {
+    display: none;
+  }
+  #atlas-dialog .atlas-bar span {
+    font-size: 12px;
+  }
+}

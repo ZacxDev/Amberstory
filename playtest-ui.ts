@@ -265,6 +265,7 @@ export function playtestMenu(
  jumps.append(button(name,async()=>{
  run.paused=true;for(const b of controls.querySelectorAll("button"))b.disabled=true;const target=run.world.t+count;
  while(box.open&&run.world.t<target){
+ if(document.querySelector("#atlas-dialog[open]")){await new Promise(r=>setTimeout(r,80));continue;}
  const chunk=Math.min(target-run.world.t,300);
  for(let n=0;n<chunk;n++){tick(run.world);historyLog?.observe();drain(run.world)}
  summary.textContent="Advancing · "+timeText(run.world.t);

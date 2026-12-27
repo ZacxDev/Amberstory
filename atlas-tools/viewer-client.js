@@ -1,5 +1,7 @@
 "use strict";
 (() => {
+  const history = globalThis.amberNavigation ?? window.history;
+  const currentHash = () => globalThis.amberNavigation?.hash ?? location.hash;
   const { nodes, edges, metrics, findings, curves, simulations } = snapshot;
   const $ = (s) => document.querySelector(s);
   const e = (s) =>
@@ -435,7 +437,7 @@
   let drawn = { y: 0, pages: {} };
   function sync(push = true) {
     const next = "#/" + address();
-    if (next === location.hash) return;
+    if (next === currentHash()) return;
     if (push) {
       history.replaceState(drawn, "");
       history.pushState(null, "", next);
@@ -1754,20 +1756,7 @@
     if ($("#timeline")) timeline.mount($("#timeline"));
     if (view === "Experiment")
       globalThis.amberExperiment.mount($("#output"), snapshot);
-    // Preserve the full-size export and start the smaller viewport on the selected node.
-    const pane = $(".network .scroller");
-    if (pane) {
-      const active = [...pane.querySelectorAll("[data-id]")].find(
-        (n) => n.dataset.id === selected.id,
-      );
-      if (active) {
-        const r = active.getBoundingClientRect();
-        pane.scrollLeft =
-          r.left -
-          pane.getBoundingClientRect().left -
-          (pane.clientWidth - r.width) / 2;
-      }
-    }
+    globalThis.amberDiagrams($("#output"), address(),selected.id);
     document.title = (view === "Map" ? selected.label : crumbs(address()).at(-1)[1]) + " · Amberstory Atlas";
     if (track) sync();
     desk?.moved();
@@ -1950,7 +1939,7 @@
   // Back, forward and typed addresses.
   addEventListener("popstate", (evt) => {
     pages = { ...evt.state?.pages };
-    open(location.hash);
+    open(currentHash());
     render(false);
     sync(false);
     window.scrollTo(0, evt.state?.y ?? 0);
@@ -1958,7 +1947,7 @@
   addEventListener("pagehide", () => history.replaceState({ y: scrollY, pages: { ...pages } }, ""));
   history.scrollRestoration = "manual";
   pages = { ...history.state?.pages };
-  open(location.hash);
+  open(currentHash());
   render(false);
   sync(false);
   window.scrollTo(0, history.state?.y ?? 0);
