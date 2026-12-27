@@ -43,7 +43,7 @@ export function escortPanel(p: Player, map = false) {
       <span><b>${r.name}</b> · ${location}
       <span class="escort-health">${icon(Heart)} ${r.hp} <progress max="100" value="${r.hp}"></progress>${cost}</span>
       ${details}</span>${icon(Navigation)}</button>`,
-      ...(r.leavingFor!==undefined&&zone===p.zone?[`<button data-op="offerMeal:${r.id}">Give ${r.name} 1 food to return</button>`]:[]),
+      ...(r.leavingFor!==undefined&&zone===p.zone?[`<button class="offer-meal" data-op="offerMeal:${r.id}">Offer a meal to ${r.name}</button>`]:[]),
     ];
   });
   if (!rows.length) return "";

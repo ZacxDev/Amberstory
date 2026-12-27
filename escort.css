@@ -116,3 +116,19 @@ button.escort-row.downed {
   max-width: 240px;
   border-radius: 8px;
 }
+#escort-hud .offer-meal {
+  background: #664429;
+  color: #fff5ce;
+  border: 1px solid #ffda94;
+  padding: 7px;
+  font-size: 12px;
+  border-radius: 10px;
+  white-space: normal;
+}
+@media (max-width: 740px) {
+  #escort-hud:has(.offer-meal, .leaving-warning),
+  body:has(#playtest-bar) #escort-hud:has(.offer-meal, .leaving-warning) {
+    max-width: calc(100vw - 226px);
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
