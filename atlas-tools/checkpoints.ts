@@ -21,6 +21,7 @@ export type Checkpoint = {
   id: string;
   title: string;
   quest?: QuestId;
+  earned?: QuestId[];
   phase: "before" | "after" | "preventive" | "exhausted";
   tick: number;
   objective: string;
@@ -211,6 +212,7 @@ export function campaignCheckpoints(trace = traceTraditional()) {
       title,
       phase,
       quest,
+      ...(phase === "after" && { earned: questIds.filter(id=>Object.hasOwn(point.state.earned,id)) }),
       tick: point.state.tick,
       objective: point.state.objective,
       file,

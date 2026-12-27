@@ -1632,7 +1632,10 @@ function currentObjective(
       !p.specialists.includes("farm")
     )
       return gather("storehouse");
-    if (!levels(p, "farm")) return gather("farm");
+    if (!p.fields.established&&!p.buildings.some(b=>b.kind==="farm"&&!b.shed)) {
+      if(!levels(p,"bench"))return gather("bench");
+      return goal("Establish a farm","Make a hand hoe with 2 wood, 2 flakes and 1 plant cord. Select four cells, set a plan and work them.","kit-hoe",[step("Planted cells",Object.values(p.fields.tiles).filter(t=>t.crop).length,4)],{action:"fields",reward:"farm",tip:"Build → Fields · Plant four cells before inviting Pip."});
+    }
     if (!p.recruits.includes("farm") && !p.specialists.includes("farm")) {
       if (homeOptions(p).some((h) => h.free))
         return recruit("farm", "Pip", "npc0");
@@ -1646,18 +1649,8 @@ function currentObjective(
       if (kind === "forge" && !levels(p, "house")) return gather("house");
       if (kind === "forge" && !hasFurniture(p, "house", 0))
         return cottageItem(0);
-      if (kind === "farm" && levels(p, kind) && !hasFurniture(p, kind, 2))
-        return goal(
-          "Set up the farm",
-          "Enter your farm and use Furnish to place Produce for 4 wood and 2 food. Pip needs it for deliveries.",
-          "farm-2",
-          [...supplies(furnitureCost(kind, 2)), step("Place Produce")],
-          {
-            reward: "produce",
-            action: p.zone === p.name + "/farm" ? "build" : "",
-            tip: "Use Furnish inside your farm.",
-          },
-        );
+      if(kind==="farm"&&p.fields.established&&!Object.hasOwn(p.questHistory,"produce")&&!p.specialists.includes("farm"))
+        return goal("Set up the farm","Select the planted cells and confirm their repeating plan for Pip.","farm",[step("Confirm a rotation")],{action:"fields",reward:"produce",tip:"Build → Fields · Apply a crop plan."});
       if (p.specialists.includes(kind)) {
         if (kind === "farm" && !p.farmDelivery)
           return goal(
@@ -1674,7 +1667,7 @@ function currentObjective(
         continue;
       }
       if (!p.recruits.includes(kind)) return recruit(kind, name, sprite);
-      if (!levels(p, kind)) return gather(kind);
+      if (!levels(p, kind)&&!(kind==="farm"&&p.fields.established)) return gather(kind);
       if (!atHome(p)) return home();
       return goal(
         "Assign " + name,

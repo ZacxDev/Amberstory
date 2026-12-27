@@ -1,3 +1,4 @@
+import { fullnessLimit, fasting } from "./food-skills.ts";
 import { vitalIcon } from "./field-controls";
 import {partBars,wearLevel} from "./maintenance";
 import { isTool } from "./equipment";
@@ -108,10 +109,10 @@ export function townTabs(page: TownPage, _btn?: Button) {
 export function hungerHud(p: Player) {
   const label =
     p.hunger === 0 ? "Starving" : p.hunger <= hungry ? "Hungry" : "Hunger";
-  const help = atHome(p)
+  const help = fasting(p)?"Fasting · Automatic meals paused":atHome(p)
     ? "At 25, eat 1 food from storage or your pack."
     : "At 25, eat 1 food from your pack.";
-  return `<div class="hunger-hud${p.hunger <= hungry ? " low" : ""}" data-vitals tabindex="0" role="meter" aria-label="Hunger" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p.hunger}" data-tip="Hunger · ${p.hunger} / 100 · ${label} · ${help}"><i style="width:${p.hunger}%"></i>${vitalIcon("hunger")}</div>`;
+  return `<div class="hunger-hud${p.hunger <= hungry ? " low" : ""}" data-vitals tabindex="0" role="meter" aria-label="Hunger" aria-valuemin="0" aria-valuemax="${fullnessLimit(p)}" aria-valuenow="${p.hunger}" data-tip="Hunger · ${p.hunger} / ${fullnessLimit(p)} · ${label} · ${help}"><i style="width:${100*p.hunger/fullnessLimit(p)}%"></i>${vitalIcon("hunger")}</div>`;
 }
 
 function meter(label: string, n: number, max: number) {
@@ -151,7 +152,7 @@ export function jobReason(p: Player, job: string, r?: Resident) {
     r?.job !== "farm" &&
     count(p, "farm") >= farmCapacity(p)
   )
-    return "Furnish a farm with Produce or upgrade it for more places";
+    return "Plan more tiles in Build → Fields";
   if ((job === "plank" || job === "fletcher") && !levels(p, "bench"))
     return "Build a workbench";
   if (job === "leather" && !levels(p, "rack")) return "Build a tanning rack";
@@ -163,7 +164,7 @@ export const workNotes: Record<Job, string> = {
   wood: "Requires a working axe",
   stone: "Requires a working pickaxe",
   food: "Up to 8 food a day · 10 with a basket",
-  farm: "Plants by hand · hoe or sickle optional",
+  farm: "Seasonal · Works when needed, then takes the next priority",
   fiber: "Gathers grass by hand · sickle optional",
   lamp:"Tends fixtures with stored wood and lamp oil · Rechecks before dusk",
   build: "Builds projects, then repairs damage",
@@ -473,7 +474,7 @@ export function residentVitals(
     )
     .join("");
   return `${alert}<div class="resident-vitals">
-    ${meter("HP", r.hp, 100)}${meter("Hunger", r.hunger, 100)}${meter("Rest", Math.ceil(r.rest??100), 100)}
+    ${meter("HP", r.hp, 100)}${meter("Hunger", r.hunger, fullnessLimit(r))}${meter("Rest", Math.ceil(r.rest??100), 100)}
     ${(r.job === "archer" || r.companion && r.quiver>0) ? meter("Quiver", r.quiver, 30) : ""}
     ${statusDetails(r)}
     ${r.wounded ? "<small class='town-need'>Wounded</small>" : ""}

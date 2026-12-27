@@ -1,3 +1,8 @@
+import {seedLegacyFarm,restoreFields} from "./fields.ts";
+import {restoreFences} from "./fences.ts";
+import { restoreSeasons } from "./seasons.ts";
+import {validateJourneys} from "./departures.ts";
+import { syncPantry, restorePantry } from "./pantry.ts";
 import {ensureCrossing} from "./regional.ts";
 import {publicStages} from "./public-works.ts";
 import {assignRegional,restoreStaff} from "./regional-staff.ts";
@@ -554,7 +559,7 @@ export function preset(scenario: Scenario): Run {
     for (const stage of ["gather","craft","equip"] as const)
       hero.questHistory[`${stage}_${tool}`] ??= -1;
   }
-  for(const p of run.world.players) fitTownPaths(p);
+  for(const p of run.world.players){fitTownPaths(p); syncPantry(p,run.world.t);seedLegacyFarm(run.world,p);}
   return run;
 }
 function makePreset(scenario: Scenario): Run {
@@ -1771,7 +1776,7 @@ export function decodeRun(raw: string): Run {
     throw Error("Expected a Amberstory playtest checkpoint.");
   // These are versioned snapshots of the current simulation, not legacy
   // campaigns. Reconnect inventory accessors without migrating AI or timers.
-  restoreTerrain(w);
+  restoreTerrain(w);restoreSeasons(w);
   const seen = new Set<string>();
   function validInstance(id: string, g: unknown, tool?: Condition) {
     if (!validGear(g) || id !== g.id || seen.has(g.uid)) return false;
@@ -1955,7 +1960,7 @@ export function decodeRun(raw: string): Run {
     const fed = (a: { hunger: number; hungerTicks: number }) =>
       Number.isInteger(a.hunger) &&
       a.hunger >= 0 &&
-      a.hunger <= 100 &&
+      a.hunger <= 150 &&
       Number.isFinite(a.hungerTicks) &&
       a.hungerTicks >= 0 &&
       a.hungerTicks < 480;
@@ -2038,6 +2043,7 @@ export function decodeRun(raw: string): Run {
       throw Error("Invalid town progress.");
     if (!validNightSnapshot(p.nightRisk,w.t)) throw Error("Invalid night risk snapshot.");
     restoreStorage(p);
+    restorePantry(p,w.t);
     const wheels = carriedWheels(p) + waitingWheels(p);
     const carts =
       p.handcart + parkedParts(p,'handcart') +
@@ -2085,6 +2091,7 @@ export function decodeRun(raw: string): Run {
   if (!validChests(w, validInstance))
     throw Error("Invalid shared chest or duplicate equipment.");
   for(const p of w.players){restoreCivilians(p);p.activePerson??="";}
+  validateJourneys(w);
   restoreSocial(w);restoreDiplomacy(w);
   restorePublicWorks(w);
   restoreCommerce(w,validInstance);
@@ -2107,6 +2114,7 @@ export function decodeRun(raw: string): Run {
   restoreEnemyLevels(w);
   clearWestTrail(w.nodes);
   restorePaths(w,layout);
+  for(const p of w.players){restoreFields(w,p);restoreFences(p);}
   return run;
 }
 

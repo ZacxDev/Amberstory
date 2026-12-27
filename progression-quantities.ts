@@ -1,3 +1,4 @@
+import {starterPlot} from "./atlas-tools/starter-plot.ts";
 // Walk the main progression on a real world and count what each step takes.
 //
 // Gates, costs, yields, tool wear, rewards and purchases come from the game's
@@ -431,6 +432,19 @@ export function walker(w: World, after?: After) {
     if (p.residents.find((r) => r.id === id)?.job !== job) fail("cannot assign " + job);
   }
 
+  function plant(){
+    want({wood:2,flake:2,plantCord:1});
+    at(p.name,{x:0,y:65});
+    act({op:"field",key:"hoe"});
+    const cells=starterPlot(w,p);
+    act({op:"field",key:"plan:barley",cells});
+    act({op:"field",key:"work",cells});
+    live(3000,()=>p.fields.established,"plant four cells");
+  }
+  function confirmPlot(){
+    at(p.name,{x:0,y:65});
+    act({op:"field",key:"plan:barley,peas,barley",cells:Object.keys(p.fields.tiles).map(Number)});
+  }
   // Run one step, then check that the game itself recorded its quests.
   function run(name: string, quests: QuestId[], play: () => void) {
     step = name;
@@ -446,7 +460,7 @@ export function walker(w: World, after?: After) {
     rows.push({ step, quests, need, home: only(home), reach: only(reach), left: only(left), gold: p.gold });
     after?.(rows.at(-1)!, p);
   }
-  return { w, p, zones, rows, delays, fail, open, at, act, live, work, sell, nodes, supply, harvest,
+  return { plant,confirmPlot,w, p, zones, rows, delays, fail, open, at, act, live, work, sell, nodes, supply, harvest,
     want, assemble, make, build, furnish, invite, assign, run };
 }
 // Gathered rather than made. Kept apart from the map, so that a deposit
@@ -547,14 +561,14 @@ export function mainProgression(choice = thrifty, w = freshWorld(), after?: Afte
     g.live(5, () => "fletcher" in p.questHistory, "train a fletcher");
   });
   run("storehouse", ["storehouse"], () => g.build("storehouse"));
-  run("farm", ["farm"], () => g.build("farm"));
+  run("farm", ["farm"], () => g.plant());
   run("cottage", ["house", "bed"], () => {
     g.build("house");
     g.furnish("house", 0);
   });
   run("Pip", ["pip", "produce", "farmer"], () => {
     g.invite("farm");
-    g.furnish("farm", 2);
+    g.confirmPlot();
     g.at(p.name, { x: 0, y: 65 });
     g.act({ op: "assign", key: "farm" });
   });

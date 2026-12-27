@@ -1,3 +1,7 @@
+import {fieldTask,tendField} from "./fields.ts";
+import {fenceBlocked,residentFenceStep} from "./fence-grid.ts";
+import { season } from "./seasons.ts";
+import { labelFood, type Diet, type Batch } from "./pantry.ts";
 import {civilianDuty} from "./civilian.ts";
 import { returningContact } from "./civilian-state.ts";
 import { contactId } from "./social-identity.ts";
@@ -62,7 +66,7 @@ import {
 } from "./armory.ts";
 import { completeQuest } from "./quest-rewards.ts";
 import { workerTool } from "./tools.ts";
-import { craftTicks, farmSite, farmTicks } from "./production.ts";
+import { craftTicks, farmSite } from "./production.ts";
 import {
   dist,
   covered,
@@ -113,7 +117,11 @@ export type Job = keyof typeof workerJobs;
 type Gather = "wood" | "stone" | "food" | "fiber";
 export type Resident = Point &
   ReturnType<typeof kitState> & {
+    fieldCell?:number;fieldTask?:import("./field-types.ts").Work;
     personId?: string;
+    immigrantId?:string;
+    starvingTicks?:number;
+    leavingFor?:number;
     controlled?: boolean;
     assignment?: import("./regional-staff.ts").Assignment;
     fallen?: boolean;
@@ -126,6 +134,10 @@ export type Resident = Point &
     hungerTicks: number;
     rest: number;
     exertion?: number;
+    foodSkills?: import("./food-skills.ts").FoodSkills;
+    diet?: Diet;
+    packedMeals?: Batch[];
+    packedMeat?: Batch[];
     militia: boolean;
     wounded: boolean;
     aidedUntil?: number;
@@ -162,7 +174,9 @@ export type Resident = Point &
       kind: Gather;
       amount: number;
       foraged?: boolean;
+      harvest?: "mushroom"|"herb";
       farmLevel?: number;
+      peas?:true;
     };
     cool: number;
     progress: number;
@@ -470,7 +484,7 @@ export function shift(t: number, bed: boolean) {
   return elapsed<9000?"Morning":"Afternoon";
 }
 
-function createResident(p: Player, specialty = "", job: Job = "idle") {
+export function createResident(p: Player, specialty = "", job: Job = "idle") {
   const spec = specialists.find((n) => n.kind === specialty);
   const identity = spec
     ? { name: spec.name, sprite: spec.sprite }
@@ -630,6 +644,7 @@ function workingFarm(b: Site) {
   );
 }
 export function farmCapacity(p: Player) {
+  if(p.fields?.established)return Math.max(1,Math.ceil(Object.keys(p.fields.tiles).length/4));
   return p.buildings.reduce(
     (sum, b) => sum + (workingFarm(b) ? b.level : 0),
     0,
@@ -887,7 +902,7 @@ export function loseResident(p: Player, r: Resident, t: number) {
   }
   p.residents.splice(i, 1);
   if (p.civilian?.fern===r.id)delete p.civilian.fern;
-  if (r.personId) {
+  if (r.personId && r.leavingFor===undefined) {
     const key=r.personId.split(":")[2];
     const base=specialists.find(n=>n.kind===key) ?? (key==="settler"?gate:key==="reed"?{x:-170,y:-80}:undefined);
     if (base && (key!=="settler" || !p.civilian.contacts.settler))
@@ -906,7 +921,7 @@ export function loseResident(p: Player, r: Resident, t: number) {
 }
 
 export function approach(p: Player, r: Resident, target: Point, stop: number) {
-  const arrived = dist(r, target) <= stop;
+  const arrived = dist(r, target) <= stop && ((r.escort?.zone??p.name)!==p.name||!fenceBlocked(p,r,target,true));
   const zone = r.escort?.zone ?? p.name;
   const wilderness = zone !== p.name;
   const map = wilderness ? defaultPaths(zone) : p.paths;
@@ -937,6 +952,7 @@ export function approach(p: Player, r: Resident, target: Point, stop: number) {
     r.x + ((goal.x - r.x) * step) / d,
     r.y + ((goal.y - r.y) * step) / d,
   );
+  if(!wilderness&&!residentFenceStep(p,r,next))return false;
   r.walk += dist(r, next);
   r.moving = true;
   Object.assign(r, next);
@@ -982,7 +998,7 @@ const searchTicks = 120;
 // Count at pickup so splitting a delivery or changing jobs cannot reset it.
 function remainingFood(w: World, r: Resident) {
   const used = r.wildFood?.day === Math.floor(w.t / dayTicks) ? r.wildFood.amount : 0;
-  return (toolType(r) === "basket" ? 10 : 8) - used;
+  return (season(w)==="Winter"?(toolType(r)==="basket"?2:1):toolType(r) === "basket" ? 10 : 8) - used;
 }
 function gatheredFood(w: World, r: Resident, amount: number) {
   const day = Math.floor(w.t / dayTicks);
@@ -1244,7 +1260,7 @@ function hasWork(
         room("arrow") >= 10
       );
     case "farm":
-      return freeFarms > 0 && room("food") > 0;
+      return freeFarms > 0 && (!w||!!fieldTask(w,p,r)) && (room("food") > 0||room("fiber")>0);
     case "idle":
       return false;
     default:
@@ -1404,7 +1420,7 @@ function gather(
       kind === "fiber"
         ? 1 + Number(sickle)
         : (n.kind === "herb" ? 3 + pollinationBonus(w,n.zone,n.kind,n) : 6) - (n.loose?.amount ?? 0) + Number(basket),
-    ...(kind === "food" ? { foraged: true } : {}),
+    ...(kind === "food" ? { foraged: true, ...(n.kind==="herb"?{harvest:"herb" as const}:{}) } : {}),
   };
   if (kind === "food") gatheredFood(w,r,r.cargo.amount);
   r.status = "Hauling";
@@ -1439,27 +1455,6 @@ export function rest(p: Player, r: Resident, sleep: boolean) {
     r.dy = 1;
   }
 }
-function farmHand(p: Player, r: Resident, site?: Site) {
-  if (!site) {
-    r.status = farmCapacity(p) ? "No farm place" : "Needs Produce";
-    return;
-  }
-  if (!approach(p, r, site, 53)) {
-    r.status = "To farm";
-    return;
-  }
-  r.status = "Farming";
-  learn(r);
-  r.progress += workRate(r);
-  if (r.progress >= farmTicks(p,r)) {
-    r.progress = 0;
-    r.harvestedFarm = true;
-    r.cargo = { kind: "food", amount: site.level, farmLevel: site.level };
-    wearKit(r, "tool");
-    r.status = "Hauling";
-  }
-}
-
 function expert(w: World, p: Player, r: Resident) {
   if (r.specialty === "flint") {
     if (!flintAssigned(p, r)) return rest(p, r, false);
@@ -1500,25 +1495,7 @@ function expert(w: World, p: Player, r: Resident) {
     r.status = "To " + r.specialty;
     return;
   }
-  if (r.specialty === "farm") {
-    if (!hasFurniture(p, "farm", 2)) {
-      r.status = "Needs Produce";
-      return;
-    }
-    r.status = "Farming";
-    learn(r);
-    if ((r.progress += workRate(r)) >= farmTicks(p,r)) {
-      r.progress = 0;
-      r.harvestedFarm = true;
-      r.cargo = {
-        kind: "food",
-        amount: site.level + 1,
-        farmLevel: site.level,
-      };
-      wearKit(r, "tool");
-      r.status = "Hauling";
-    }
-  } else if (r.specialty === "market") {
+  if (r.specialty === "market") {
     r.status = "Trading";
     learn(r);
     if ((r.progress += workRate(r)) >= craftTicks) {
@@ -1559,7 +1536,7 @@ function dailyNeeds(w: World, p: Player) {
     }
     for (const need of missing) shortages.add(need);
     r.stress = Math.min(100, r.stress + 20);
-    if (r.stress === 100) leaving.push(r);
+    if (r.stress === 100 && r.hunger>0) leaving.push(r);
   }
   if (leaving.length) {
     for (const r of leaving) {
@@ -1625,17 +1602,13 @@ export function tickResidents(w: World, p: Player, online = true) {
     });
   }
   for (const k of [...p.specialists]) {
-    if (!(k === "flint" ? flintWorkplace(p) : p.buildings.some((b) => b.kind === k))) unassignExpert(p, k);
+    if (!(k === "flint" ? flintWorkplace(p) : k==="farm"&&p.fields.established||p.buildings.some((b) => b.kind === k))) unassignExpert(p, k);
   }
-  const farms: Site[] = [];
-  for (const b of p.buildings)
-    if (workingFarm(b)) for (let i = 0; i < b.level; i++) farms.push(b);
-  let farmIndex = 0;
   // Single-role farmers keep their places even if a list owner comes first.
   const maySwitch = (r: Resident) =>
     !!r.priorities && !r.cargo && !r.wounded && !(p.underAttack && r.militia);
   let freeFarms =
-    farms.length -
+    farmCapacity(p) -
     crew.filter((r) => !r.escort && r.job === "farm" && !maySwitch(r))
       .length;
   let changed = false;
@@ -1644,6 +1617,7 @@ export function tickResidents(w: World, p: Player, online = true) {
   for (const r of crew) {
     r.moving = false;
     if (r.fallen) continue;
+    if(r.leavingFor!==undefined)continue;
     if(civilianDuty(w,p,r))continue;
     if(r.assignment){tickRegionalStaff(w,p,r);continue;}
     if (r.rescue && r.hp && rescueDuty(w, p, r)) {
@@ -1684,7 +1658,6 @@ export function tickResidents(w: World, p: Player, online = true) {
       if (selectPriority(p, r, freeFarms, w, reserved, rooms)) changed = true;
       if (r.job === "farm") freeFarms--;
     }
-    const farm = r.job === "farm" ? farms[farmIndex++] : undefined;
     if (militaryDuty(w, p, r)) continue;
     // Preserve held cargo and unfinished work. Finish a delivery before
     // resting unless the destination is full. Emergency duty takes priority.
@@ -1726,6 +1699,7 @@ export function tickResidents(w: World, p: Player, online = true) {
           r.status = "Needs storage space";
           continue;
         }
+        if(cargo.kind==="food")labelFood(p,w.t,"shelf",cargo.peas?"peas":cargo.farmLevel?"grain":cargo.harvest??"mushroom",delivered);
         p.storage[cargo.kind] += delivered;
         cargo.amount -= delivered;
         if (cargo.kind === "food") trackFood(p, delivered);
@@ -1750,14 +1724,14 @@ export function tickResidents(w: World, p: Player, online = true) {
           completeQuest(w, p, "forage");
           if (!p.campaign) grantKit(p, "basket");
         }
-        if (r.specialty === "farm") {
+        if (cargo.farmLevel&&p.specialists.includes("farm")) {
           p.farmDelivery = true;
           completeQuest(w, p, "harvest");
           const farm = farmSite(p);
           if (farm)
             farm.output = {
               at: w.t,
-              text: "Stored " + delivered + " food",
+              item:cargo.kind==="fiber"?"fiber":"food",text:"Stored "+delivered+" "+cargo.kind,
             };
         }
         delete r.cargo;
@@ -1787,10 +1761,23 @@ export function tickResidents(w: World, p: Player, online = true) {
       rest(p, r, true);
       continue;
     }
-    if (r.specialty) {
-      expert(w, p, r);
-      continue;
+    const pip=r.specialty==="farm"&&p.specialists.includes("farm");
+    if(pip||r.job==="farm"){
+      const tile=fieldTask(w,p,r,true);
+      if(tile){
+        if(pip&&r.job!=="farm")changeJob(p,r,"farm");
+        if(tendField(w,p,r,tile,approach,workRate(r,"farm"))){learn(r,"farm");wearKit(r,"tool");}
+        continue;
+      }
+      delete r.fieldCell;delete r.fieldTask;
+      if(!pip||p.fields.fallback==="idle"){
+        r.status=season(w)==="Winter"?"Waiting for spring":"Field ready";
+        continue;
+      }
+      changeJob(p,r,p.fields.fallback);
     }
+    if(r.specialty&&!pip){expert(w,p,r);continue;}
+    if((pip||r.priorities?.includes("farm"))&&r.job!=="idle"&&r.job!=="farm")p.fields.fallbackTicks=(p.fields.fallbackTicks??0)+1;
     // Losing access to a workplace pauses the job. Rebuilding resumes it.
     if (!jobUnlocked(p, r.job)) {
       r.status = "Needs workplace";
@@ -1842,10 +1829,6 @@ export function tickResidents(w: World, p: Player, online = true) {
       }
       continue;
     }
-    if (r.job === "farm") {
-      farmHand(p, r, farm);
-      continue;
-    }
     if (r.job === "fletcher") {
       fletch(w, p, r);
       continue;
@@ -1892,6 +1875,7 @@ export function tickResidents(w: World, p: Player, online = true) {
       }
       continue;
     }
+    if(r.job==="farm")continue;
     r.effort += workRate(r);
     if (r.effort < 1) continue;
     let point: Point | undefined;
@@ -1932,7 +1916,7 @@ export function tickResidents(w: World, p: Player, online = true) {
       : "To work";
   }
   for(const r of crew){
-    if (r.fallen || (r.escort && !r.hp)) continue;
+    if (r.leavingFor!==undefined || r.fallen || (r.escort && !r.hp)) continue;
     const fed=r.hunger>hungry;
     tickResidentNeeds(p,r,w.t);
     if(fed&&r.hunger<=hungry)newlyHungry++;

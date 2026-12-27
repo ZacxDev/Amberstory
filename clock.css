@@ -41,3 +41,5 @@
 .dial svg,.calendar-banner svg {width:28px;height:28px;color:#ffecb6;fill:#573768}
 .clock-effort {background:#f8e4b9;border:1px solid #c49760;border-radius:10px;padding:8px 10px;margin:0 0 8px}
 .clock-effort span {display:block;font-size:13px;font-weight:700}
+.pantry .meal-art { height: 24px; width: 24px; object-fit: contain; vertical-align: middle; margin: 0 6px 2px 0; }
+.calendar-panel .season-note { padding: 10px 12px; background: #7f9fbd1c; border-radius: 10px; font-size: 13px; line-height: 1.4; }

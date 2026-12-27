@@ -21,6 +21,7 @@ export function escortDestination(p: Player, r: Resident,w?:import("./world").Wo
 
 export function escortPanel(p: Player, map = false) {
   const rows = p.residents.flatMap((r) => {
+    if(!map&&r.starvingTicks&&!r.escort)return [`<small class="leaving-warning">${r.name} is starving · Stock the shelves before they leave</small>`];
     if (!r.escort || (!map && (r.companion || (r.assignment && r.hp)))) return [];
     const zone = r.escort.zone;
     if (map && !explored(p, region(zone))) return [];
@@ -33,7 +34,7 @@ export function escortPanel(p: Player, map = false) {
         : "Follow the trail to " + r.name;
     const cost = r.hp ? "" : art("mushroom") + " × " + revivalFood;
     const location = zone === p.name ? "Home" : place(zone);
-    const details = map
+    const details = r.leavingFor!==undefined ? `<small>${r.status} · Follow to protect them or offer a meal</small>` : map
       ? `<small>${r.hp ? (r.assignment?r.status:r.companion ? "Companion" : "Walking home") : "Downed · Bring food"} · ${Math.round(r.x)}, ${Math.round(r.y)}</small>`
       : "";
     return [
@@ -42,6 +43,7 @@ export function escortPanel(p: Player, map = false) {
       <span><b>${r.name}</b> · ${location}
       <span class="escort-health">${icon(Heart)} ${r.hp} <progress max="100" value="${r.hp}"></progress>${cost}</span>
       ${details}</span>${icon(Navigation)}</button>`,
+      ...(r.leavingFor!==undefined&&zone===p.zone?[`<button class="offer-meal" data-op="offerMeal:${r.id}">Offer a meal to ${r.name}</button>`]:[]),
     ];
   });
   if (!rows.length) return "";

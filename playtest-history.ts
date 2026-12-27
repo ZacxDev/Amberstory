@@ -1,5 +1,6 @@
 // Numeric observations only. A playtest series is separate from the world,
 // checkpoints, and any generated or published Atlas file.
+import { cropFor, forecastYield } from "./fields.ts";
 import { dayTicks, hungry } from "./clock.ts";
 import { foodForecast } from "./needs.ts";
 import { nightRisk } from "./night-risk.ts";
@@ -13,15 +14,56 @@ export function sample(w: World, raids: number, shortage: number) {
   const p = w.players[0],
     crew = p.residents,
     food = foodForecast(p);
+  const f = p.fields,
+    tiles = Object.values(f.tiles);
   return {
     tick: w.t,
+    land: tiles.filter((t) => t.crop || t.tilled || t.history.length).length,
+    fallow: tiles.filter((t) => !t.crop && cropFor(w, t) === "fallow").length,
+    barley: tiles.filter((t) => t.crop === "barley").length,
+    peas: tiles.filter((t) => t.crop === "peas").length,
+    flax: tiles.filter((t) => t.crop === "flax").length,
+    soil:
+      Math.round(
+        (tiles.reduce((s, t) => s + t.fertility, 0) * 10) /
+          Math.max(1, tiles.length),
+      ) / 10,
+    poor: tiles.filter((t) => t.fertility < 40).length,
+    fair: tiles.filter((t) => t.fertility >= 40 && t.fertility < 70).length,
+    rich: tiles.filter((t) => t.fertility >= 70).length,
+    stockBarley: f.seeds.barley,
+    stockPeas: f.seeds.peas,
+    stockFlax: f.seeds.flax,
+    forecast: tiles.reduce(
+      (sum, t) => sum + (t.crop ? forecastYield(t) : 0),
+      0,
+    ),
+    picked: f.harvested.barley + f.harvested.peas + f.harvested.flax,
+    cropEaten: f.eaten,
+    cropStolen: f.stolen,
+    cropDamaged: f.damaged,
+    farmHours: f.labor / 1500,
+    otherHours: (f.fallbackTicks ?? 0) / 1500,
+    compost: f.compost,
+    breaches: Object.values(p.fences).filter((s) => s.hp === 0).length,
+    season: 1 + (Math.floor((w.t - w.spring) / dayTicks / 7) % 4),
+    heated: p.hearths?.heated.length ?? 0,
+    firewood: p.hearths?.burnt ?? 0,
     food: p.storage.food,
+    spoiled: p.pantry.spoiled ?? 0,
+    preserved: [...p.pantry.shelf, ...p.pantry.pack].reduce(
+      (n, b) => n + (b.food === "smoked" || b.food === "dried" ? b.count : 0),
+      0,
+    ),
     held: p.pending.food,
     carried: p.food,
     production: food.production,
     demand: food.daily,
     net: food.net,
     residents: crew.length,
+    leaving: crew.filter((r) => r.leavingFor !== undefined).length,
+    emigrated: p.civilian.emigrated ?? 0,
+    lostOnTrail: p.civilian.diedTravelling ?? 0,
     able: crew.filter((r) => r.hp > 0 && !r.wounded && !r.fallen).length,
     hungry: crew.filter((r) => r.hunger <= hungry).length,
     shortage,
@@ -45,6 +87,9 @@ export function sample(w: World, raids: number, shortage: number) {
     townLevel: townLevel(p),
     hp: p.hp,
     hunger: p.hunger,
+    gluttony: p.foodSkills?.gluttony ?? 0,
+    fasting: p.foodSkills?.fasting ?? 0,
+    fastMinutes: Math.floor((p.foodSkills?.consecutive ?? 0) / 25),
     rest: Math.round(p.rest),
   };
 }
@@ -104,6 +149,41 @@ export function localHistory(w: World, scenario: string) {
   try {
     const keys = Object.keys(sample(w, 0, 0));
     const v = JSON.parse(localStorage.getItem(historyKey) ?? "null");
+    if (Array.isArray(v?.frames))
+      for (const f of v.frames) {
+        f.land ??= 0;
+        f.fallow ??= 0;
+        f.barley ??= 0;
+        f.peas ??= 0;
+        f.flax ??= 0;
+        f.soil ??= 0;
+        f.poor ??= 0;
+        f.fair ??= 0;
+        f.rich ??= 0;
+        f.stockBarley ??= 0;
+        f.stockPeas ??= 0;
+        f.stockFlax ??= 0;
+        f.forecast ??= 0;
+        f.picked ??= 0;
+        f.cropEaten ??= 0;
+        f.cropStolen ??= 0;
+        f.cropDamaged ??= 0;
+        f.farmHours ??= 0;
+        f.otherHours ??= 0;
+        f.compost ??= 0;
+        f.breaches ??= 0;
+        f.leaving ??= 0;
+        f.emigrated ??= 0;
+        f.lostOnTrail ??= 0;
+        f.gluttony ??= 0;
+        f.fasting ??= 0;
+        f.fastMinutes ??= 0;
+        f.season ??= 1;
+        f.heated ??= 0;
+        f.firewood ??= 0;
+        f.spoiled ??= 0;
+        f.preserved ??= 0;
+      }
     if (
       v?.scenario === scenario &&
       v.seed === w.terrain.seed &&

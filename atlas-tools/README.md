@@ -6,9 +6,9 @@ Choose **System**, **Light** or **Dark** in the header. System follows your devi
 
 ## With the game
 
-The game server also serves the Atlas. Open **Settings → Atlas**, or `/atlas` on the server's address. While the game runs, the server checks the source every minute and rebuilds the Atlas at low priority once an edit has settled. A build takes a few minutes. The old copy stays up meanwhile and offers a reload when the new one is ready. If a build fails, the last good copy stays and the error is in the server's output. Set `ATLAS_WATCH=0` to build only on a visit.
+The game server serves the Atlas at `/atlas`. **Settings → Atlas**, B and in-game references open a game dialog, preserving the source menu and scroll position. Solo time pauses. Multiplayer time continues. The reader loads the public JSON block of the same-origin report and runs the game’s own `atlas-client.js` in a separate document. Keep the server’s frame protections in place. Choose **New tab** for the standalone report and its optional private desk. While the game runs, the server checks the source every minute and rebuilds the Atlas at low priority once an edit has settled. A build takes a few minutes. The old copy stays up meanwhile and offers a reload when the new one is ready. If a build fails, the last good copy stays and the error is in the server's output. Set `ATLAS_WATCH=0` to build only on a visit.
 
-A hosted copy has no Atlas tools, so `/atlas` there opens the published download. Visitors never start a build.
+Host both `atlas-output/index.html` and `atlas-output/mechanics.json` alongside the client. When a host has neither the tools nor a built report, the standalone route redirects to the published download. Visitors never start a build.
 
 ### Feedback and chat
 

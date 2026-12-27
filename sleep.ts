@@ -19,7 +19,7 @@ export function restoreRest(p:Player,t:number){
  }
 }
 export function validRest(p:Player,t:number){
- const validLoad=(a:{exertion?:number})=>a.exertion===undefined||(Number.isFinite(a.exertion)&&a.exertion>=0&&a.exertion<=1.5);
+ const validLoad=(a:{exertion?:number})=>a.exertion===undefined||(Number.isFinite(a.exertion)&&a.exertion>=0&&a.exertion<=4);
  return validLoad(p)&&p.residents.every(r=>validLoad(r)&&(r.rest===undefined||(Number.isFinite(r.rest)&&r.rest>=0&&r.rest<=100)))&&
  (p.meleeUntil===undefined || Number.isSafeInteger(p.meleeUntil))&&Number.isFinite(p.rest)&&p.rest>=0&&p.rest<=100&&typeof p.refreshed==="boolean"&&
  [p.napDay,p.sleepUntil,p.sleepStarted].every(n=>Number.isSafeInteger(n)&&n>=0)&&p.sleepStarted<=t&&p.sleepUntil<=t+dayTicks&&

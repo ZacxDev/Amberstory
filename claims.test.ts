@@ -274,8 +274,8 @@ test("a Tangent record becomes the same claim the ledger always held", () => {
 
 test("a cited page's title, extent read and archive are Tangent's; claims.ts only files its URL", () => {
   const lock = readLock();
-  assert.equal(Object.keys(sourceIds).length, 256);
-  assert.equal(new Set(Object.values(sourceIds)).size, 256);
+  assert.equal(Object.keys(sourceIds).length, 264);
+  assert.equal(new Set(Object.values(sourceIds)).size, 264);
   assert.deepEqual(Object.keys(sources).sort(), [...new Set(Object.values(sourceIds))].sort());
   // Exactly as the lock's cite has it, keys in the ledger's order, so digests stay put.
   const cite = (url: string) => {

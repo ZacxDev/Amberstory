@@ -1,3 +1,6 @@
+import { seasonText } from "./seasons.ts";
+import { fullnessLimit, fasting, durationBonus } from "./food-skills.ts";
+import { pantryPanel } from "./pantry.ts";
 import { vitalIcon } from "./field-controls";
 import {statusDetails} from "./status-ui";
 import { Moon, Sun } from "lucide";
@@ -95,7 +98,7 @@ export function paintClock(root: HTMLElement, w: World, p: Player) {
   const button = root.firstElementChild as HTMLButtonElement;
   button.setAttribute(
     "aria-label",
-    calendarDate(w.t) +
+    calendarDate(w.t-w.spring) +
       " · " +
       c.phase +
       " · " +
@@ -147,11 +150,11 @@ export function clockPanel(w: World, p: Player, multi: boolean) {
     (r) => !r.escort && !r.wounded && r.status !== "Resting" && r.status !== "Going home" && (r.job === "guard" || r.job === "archer"),
   ).length;
   const reason = sleepReason(w, p, mode);
-  const drains = Math.floor((duration + p.hungerTicks) / hungerInterval);
-  const eat = drains >= p.hunger - 25 && p.storage.food + p.food > 0;
+  const drains = Math.floor((duration/durationBonus(p) + p.hungerTicks) / hungerInterval);
+  const eat = !fasting(p)&&drains >= p.hunger - 25 && p.storage.food + p.food > 0;
   const afterHunger = Math.max(
     0,
-    Math.min(100, p.hunger - drains + (eat ? 75 : 0)),
+    Math.min(fullnessLimit(p), p.hunger - drains + (eat ? 75 : 0)),
   );
   const rest = Math.min(
     100,
@@ -160,10 +163,12 @@ export function clockPanel(w: World, p: Player, multi: boolean) {
   const waiting = w.players.filter((a) => a.sleepVote).length;
   const title = c.night ? "Sleep until dawn" : "Take a 2-hour nap";
   return `<div class="calendar-panel">
- <div class="calendar-banner">${face(phaseArt(w.t), c.night)}<div><strong>${c.phase} · ${timeText(w.t)}</strong><small>${calendarDate(w.t)} · Day ${c.day} overall</small></div></div>
+ <div class="calendar-banner">${face(phaseArt(w.t), c.night)}<div><strong>${c.phase} · ${timeText(w.t)}</strong><small>${calendarDate(w.t-w.spring)} · Day ${c.day} overall</small></div></div>
  <div class="sunline"><i style="left:${Math.floor((100 * c.sinceDawn) / dayTicks)}%"></i></div>
  <div class="sun-hours"><span>06:00</span><span>22:00</span><span>06:00</span></div>
  <div class="bed-info">${art("rest-bed")}<div><b>Rest · ${Math.ceil(p.rest)} / 100</b><small>${p.rest < 50 ? "Nap during the day or sleep after 22:00 to recover." : "Work and movement slow below 50 rest."}</small></div></div>
+ <p class="season-note">${seasonText(w,p)}</p>
+ ${pantryPanel(w,p)}
  ${statusDetails(p)}
  <div class="clock-effort"><strong>${activity}</strong><span>Hunger ×${Number(effort.hunger.toFixed(2))} · Rest drain ×${Number(effort.rest.toFixed(2))}</span>
  <small>Fitness offsets ${Number((fitnessSaving(p) * 100).toFixed(1))}% of extra effort. Hard work and combat use more food and rest.</small></div>

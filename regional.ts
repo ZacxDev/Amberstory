@@ -1,3 +1,4 @@
+import { ate, fullnessLimit } from "./food-skills.ts";
 import { validHunt } from "./hunting-skill.ts";
 import { interceptRegional } from "./regional-defense.ts";
 import { huntAnimal, tickGame, type WildState } from "./hunting.ts";
@@ -748,8 +749,8 @@ export function fieldCommand(
         p.hp = Math.min(100, p.hp + 40);
         f.poison = 0;
       } else {
-        if (p.hunger >= 100) return fail("Already full");
-        p.hunger = Math.min(100, p.hunger + 50);
+        if (p.hunger >= fullnessLimit(p)) return fail("Already full");
+        p.hunger = Math.min(fullnessLimit(p), p.hunger + 50);ate(p);
       }
       f.crafted[k]!--;
       return fail("Used " + projects[k][0]);

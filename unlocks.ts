@@ -3,7 +3,7 @@ import { jobGates, kitGates, knowledge, met, rescueNeed } from "./unlock-rules.t
 
 export const rescueUnlocked = (p: Player) => met(p, rescueNeed);
 export const jobUnlocked = (p: Player, key: string) =>
-  p.bot || p.tutorial.legacy || (Object.hasOwn(jobGates, key) && met(p, jobGates[key].need));
+  p.bot || p.tutorial.legacy || key==="farm"&&p.fields?.established || (Object.hasOwn(jobGates, key) && met(p, jobGates[key].need));
 export const kitUnlocked = (p: Player, id: string) =>
   p.bot || p.tutorial.legacy || (Object.hasOwn(kitGates, id) && met(p, kitGates[id].need));
 export const knowsRecipe = (p: Player, id: string) => met(p, knowledge(id).need);

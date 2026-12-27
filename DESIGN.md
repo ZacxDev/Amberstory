@@ -44,6 +44,10 @@ Use [control cases](character-control.test.ts), [founder work](founder.test.ts),
 
 ## Atlas and Maplevale
 
+B, Settings, playtest timeline links and references open an embedded Atlas. Back and Forward stay inside it. Escape or Close restores the original panel, keyboard focus and scrolling. The solo and F8 clocks pause without changing the prior speed or pause toggle. Multiplayer time continues. New tab opens the selected standalone page, including any local feedback features.
+
+Drag the Mechanics map, social relationship diagram or scaling graph to pan. Use the wheel, pinch or plus and minus to zoom. Fit shows the full diagram and Center returns to the selected item. Arrow keys pan the focused diagram, zero fits and Home centers. Keep normal table scrolling, timeline scrubbing and full-size SVG exports intact.
+
 Use the Atlas as the reference through Settings or B. In panels, link names, pictures and ingredients to their records. Keep controls, drag targets and world interactions functional. World map → Regional actions keeps the satchel, equipment sets, workshop, trade, field travel and settlement operations.
 
 The Atlas timeline compares the automatic player and seven-day studies with numeric snapshots sampled every 300 ticks. F8 keeps a separate rolling history in local browser storage, thinning older observations as the series grows. Keep private saves and checkpoints out of generated reports. Check [the timeline and Atlas links](atlas-links-preview.mjs).
@@ -359,7 +363,7 @@ Use a stable ID per quest. The simulation grants the reward to its player at com
 | Optional wagon workshop, two wheels, assemble cart, place a chest at home | 35 / 20 / 40 / 60 | 15 Carrying XP on placement |
 | Recruit Pip | 30 | |
 | Establish a farm | 40 | 4 wood and 2 food |
-| Place Produce, assign Pip | 20 each | |
+| Confirm a field plan, assign Pip | 20 each | |
 | First harvest | 35 | 5 Foraging XP and basic weapon recipes |
 | Furnish a hearth | 20 | |
 | Recruit Ember | 50 | Ore repair recipe |
@@ -401,6 +405,10 @@ Base meat is rolled once per animal. Each eligible part independently offers at 
 Use [personal progression](progression.ts) for Hunting and Processing. The next rank costs 50 XP plus 10 per completed rank. Scale each bonus by completed ranks divided by completed ranks plus nine. The limits are 50% extra damage, 40% shorter detection distance, 80% extra processing speed and 35% chance of a bonus unit. Existing skills retain their costs. Old saves start both skills at zero XP. Verify [level boundaries and migration](field-skills.test.ts), [hunt credit](hunting-skill.test.ts) and [harvest behavior](carcass.test.ts).
 
 ## Playtest mode
+
+The Campaign tab opens the interactive quest map. It shows all 79 quests. The journal uses the same layout with revealed quests only. The tracker’s branching icon centers its tracked objective. Choose a card to inspect requirements, highlight routes in either direction, and follow references to Atlas. Drag or use arrow keys to pan. Zoom with the wheel, a pinch, or plus and minus. Fit shows the whole graph. Chapters folds the map into ten chapter cards. Select one to expand its quests. Each view remembers its selection, pan and zoom during the session. List view remains available in both places.
+
+Use [unlock rules](unlock-rules.ts) for connections. Chapter order is presentation only. A building or resident link points to the relevant milestone. Check the current building or person separately from the recorded quest. Solid connections mark required paths and dashed ones mark alternatives. The details show AND and OR groups. Browsing never grants credit or loads a save. Campaign offers explicit Before and After actions, or a named earlier checkpoint when one recorded save covers the nearest required branches. Ambiguous cases stay browsable. The two tool maintenance sessions remain separate. See the [interaction check](quest-map-preview.mjs) and [journal check](quest-routes-preview.mjs).
 
 The Campaign tab uses complete solo saves captured by [the Traditional driver](atlas-tools/checkpoints.ts). Replay each interval from a decoded checkpoint, check earned quests and preserve both neighbors. Keep the generated files in the build. Save only the active selection and explicit checkpoints to browser storage. The maintenance exercise releases the journal after repair. See [the campaign browser test](campaign-playtest-preview.mjs).
 
@@ -528,7 +536,7 @@ Gate invitations draw food from storage first, then the pack. Specialists live o
 | Moss | Home camp after rescue | Tent or cottage | Free bed only |
 | Later settlers | East gate | Tent or cottage | 10 food and 15 gold |
 | Reed, first defender | Maplewilds | Tent or cottage | 10 carried food and 15 gold |
-| Pip, farmer | King’s Crossing after first patrol | Tent or cottage | 6 carried food and a completed farm |
+| Pip, farmer | King’s Crossing after first patrol | Tent or cottage | 6 carried food and four planted cells |
 | Ember, smith | Maplewilds | Cottage with a hearth in the same room | 6 food and Pip in town |
 | Saffron, merchant | King’s Crossing | Cottage | 6 food and at least three residents |
 | Rowan, warden | Whisperwood | Tent or cottage | 6 food and a working wall or a watchtower |
@@ -625,7 +633,7 @@ Future work only. Reinforced axles improve durability, improved wheels reduce th
 
 ### Food and hunger
 
-Use the [simulation clock](clock.ts) for all calendar deadlines. Dawn at 06:00 begins a new day. Night starts at 22:00. Count 30 days per month and 12 months per year. Preserve elapsed ticks when opening an older world. Never catch up from wall time. Pause an empty room.
+Use the [simulation clock](clock.ts) for all calendar deadlines. Dawn at 06:00 begins a new day. Night starts at 22:00. Each year has four seven-day seasons, starting in spring. Preserve elapsed ticks when opening an older world. Never catch up from wall time. Pause an empty room.
 
 Recover at home by taking a two-hour nap once per day or sleeping until dawn at night. Require unanimous online votes. Simulate each tick, interrupt for threats and allow early waking. An idle day and night cost 52 rest. Work and movement slow below 50, damage drops below 30 and exhaustion starts below 15. Keep player control at zero. See [sleep and migration tests](clock.test.ts).
 
@@ -646,7 +654,7 @@ Wilderness patrols are anchored at dens or night spawn locations. Unoccupied mob
 
 Pace affects walking, work, gathering and combat. Hunger alone cannot cause permanent death or departure. Continue the daily shelter and safety check. An unmet need adds 20 stress, a healthy day removes 40. At 40, 60 and 80 stress reduce productivity to 90%, 75% and 60%. At 100 the resident leaves, returning equipment and cargo. If the last general worker leaves, Fern can return after 15 seconds.
 
-Foragers search within 500 units of town center and avoid threats within 135 units along their approach. Town herbs and mushrooms regrow while occupied. A forager can gather eight meals per day, ten with a basket. Count food at harvest and preserve the count through reassignment and reloading. Leave a patch intact when it would exceed the remaining allowance and search clear ground instead. A basket adds 25% work rate and one extra food per patch. Each farm furnished with Produce has one, two or three worker places by level. Farmers work independently of Pip and deliver the farm level in food each harvest. Pip adds a separate delivery of 2, 3 or 4. Before Pip’s first delivery each farmer has one introductory harvest at 100 work units. Later harvests cost 4,800 work units. Hoes add 20% and sickles 30% work rate. Use ten rolling three-minute bins for food production. Include harvested food and meals produced at home. Ignore transfers, gifts and rewards as income. Estimate daily meal demand from each resident’s recent exertion and the player’s when home. Show other spending from storage separately. Estimate days to empty as stored food divided by the daily shortfall. Show Sustainable when production meets demand. Keep the configurable reserve of 0–10 days (default 2).
+Foragers search within 500 units of town center and avoid threats within 135 units along their approach. Town herbs and mushrooms regrow while occupied. A forager can gather eight meals per day, ten with a basket. Count food at harvest and preserve the count through reassignment and reloading. Leave a patch intact when it would exceed the remaining allowance and search clear ground instead. A basket adds 25% work rate and one extra food per patch. A planned field has one worker place per four cells, rounded up. An assigned Pip can work alongside them. Work is seasonal, with a separate reserved cell per worker. Check the actual tiles for work and yield. Use ten rolling three-minute bins for food production. Include harvested food and meals produced at home. Ignore transfers, gifts and rewards as income. Estimate daily meal demand from each resident’s recent exertion and the player’s when home. Show other spending from storage separately. Estimate days to empty as stored food divided by the daily shortfall. Show Sustainable when production meets demand. Keep the configurable reserve of 0–10 days (default 2).
 
 ### Raid readiness
 
@@ -762,3 +770,33 @@ Use [social tests](social.test.ts), [civilian tests](civilian.test.ts), [diploma
 The [equipment report](equipment-report.ts) uses the same active character as the wardrobe. A local solo campaign with diagnostics enabled reports its restored outfit immediately on load. While visible it checks for changes every two seconds and refreshes unchanged gear every 30 seconds. Include manual F8 playtests and label the source as playtest or campaign. Skip browser automation and shared rooms. Settings → Pause diagnostics stops new reports. Equipped items, issued kit, uniform pieces, appearance and condition stay in the existing rotating local logs. Exclude bags, save contents, checkpoint names, credentials and other members.
 
 The [stdio MCP server](equipment-mcp.mjs) exposes only `get_equipment`. Run `npm run --silent equipment` in the game checkout to query it directly. The [reader](equipment-reader.ts) returns the most recent complete observation and marks it stale after 45 seconds. The [round-trip tests](equipment-report.test.ts) cover switched characters, privacy and incomplete reports. Run `PORT=5174 node --import tsx equipment-report-preview.mjs` against the built game to check delivery and the diagnostics switch.
+
+## Meals and food stocks
+
+Open the calendar from a vital meter to see the pantry. Pack and home batches annotate the existing material totals. Old food is travel rations. Picking mushrooms and herbs, harvesting grain, roasting meat and using the hearth supply specific dishes. Honey uses field stock. Raw meat uses the existing carcass material. A meal pays once and sets fullness and lasting power for that character. Healing still costs four food. Heavy work costs twice the old hunger rate without changing fatigue. See [pantry tests](pantry.test.ts).
+
+### Keeping food
+Meals lists the first expiry for each kind of food. Mushrooms, stew and raw meat last two days, herbs and roast three, flatbread four, grain five, dried and smoked portions seven, travel rations fourteen and honey twenty-eight. Use the oldest available meal first. Dry mushrooms, herbs or grain anywhere. Smoke a roast at a fueled campfire. Processing replaces one portion in place. A town cellar costs 10 wood and 15 stone and halves the rate of aging on the shelves. Taking food out preserves the time it has already spent there. Atlas tracks spoilage and preserved stock.
+
+### Hungry residents on the road
+A settled resident who runs out of hunger warns the town, then warns again after two hours. Three hours at zero starts a journey to a neighbor. Restock before departure, catch up with a meal to bring them back, or follow the signs and protect them against monsters. Their bed stays reserved until they arrive or die. On arrival they join the new workforce with their name, skills and social identity. Town equipment and supplies stay with the original town. Vacant specialist roles get new candidates. The founder and the currently led character are exempt.
+
+### Training at mealtimes
+Open Time and rest → Meals. The character you lead can eat an extra portion at full capacity for a Gluttony rank. Each rank adds 10 capacity up to 150. Movement is 20% slower above 100. Another rank requires both a day and dropping below 50. Automatic meals never train it.
+
+Begin a fast to pause automatic meals. Six uninterrupted hours at 1–25 hunger award a Fasting rank. Each rank extends the time between hunger points by 5%, up to 25%. Existing hunger penalties apply. Eating, switching characters or reaching zero interrupts the fast. Another award requires both two days and eating above 75. Atlas tracks both ranks and qualifying minutes.
+
+### A year in the valley
+Spring, summer, autumn and winter last seven days each. The first dawn in a migrated world counts as Spring 1 without moving the simulation clock. Growth and all needs still run on the same ticks. In winter the fields rest, each picked wild food node yields a single portion, and foragers find one portion per day or two with a basket. Each home with beds burns one stored wood at dawn or when supplies arrive. Unheated households and travelers use 25% more food.
+
+Time and rest reports the season, current heating and wood requirements. Atlas → Simulations → Playtest timeline → First winter compares two defended town presets starting at the first winter dawn. Each has a cellar and 75 stored wood after setup. Start with 65 or 31 dried portions. Repair broken spears at spring dawn with five carried fiber and stored wood. The comparison covers the full winter and the first spring day, including the fourth raid. The smaller reserve must run short and recover without losing people or buildings.
+
+
+### Fields and fences
+In Build → Fields, drag out a rectangle or select a single cell on the 32 × 24 grid. Make a hand hoe in Supplies after building a Trestle Bench. It costs two wood, two flakes and one plant cord. Plan + work queues a walk to each selected tile. Clear debris, till, sow, weed and harvest as work comes due. Confirm four planted tiles to establish a farm, then meet Pip at King’s Crossing. Confirm a planting plan for Pip and assign the specialist in Town. A farm shed adds capacity for 24 more seeds per crop per level. A furnished legacy farm receives outdoor rows and a shared hoe on migration. Its indoor decorations no longer yield free food or timber.
+
+Barley and peas feed the town. Flax yields fiber. Each crop spends a seed and returns one on successful harvest if storage allows. A lost crop loses its seed. Repeating a crop depletes soil faster. Rotate, allow managed fallow time, or apply compost once between harvests. Spoilage contributes one compost per two portions. Mix another with two fiber. Heatmap colors represent fertility below 40, 40–69 or at least 70. Winter pauses fields and leaves debris where unharvested crops stood.
+
+The Farm priority yields to the next eligible task when no fieldwork is due. Pip has a separate fallback in Town. Fence lines connect on cell edges. Gates open for workers and close behind them. Animals seek exposed crops and raiders can breach panels, steal produce or trample plants. Damage leaves recoverable soil. Use the Atlas field comparisons and Playtest timeline → Fields to check the costs and outcomes. Keep the manual, automated and restored-world behavior covered by fields.test.ts, fences.test.ts and fields-preview.mjs.
+
+The five additional source records (field-rotation, field-peas, field-compost, field-flax and field-fences) are in Tangent and pinned in the lock, awaiting the operator's review there. They are proposed evidence records, not operator approvals. Timing, exact costs, the numerical fertility model, gate behavior and raid outcomes are game rules.

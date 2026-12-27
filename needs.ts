@@ -1,3 +1,6 @@
+import { cold } from "./seasons.ts";
+import { type FoodSkills, durationBonus, fasting, train, endFast } from "./food-skills.ts";
+import { emptyPantry, type Diet, appetite, nourish, portion, type Food } from "./pantry.ts";
 import { workCrew } from "./residents.ts";
 import { atHome } from "./inventory.ts";
 import { homeMeals, takeMeal } from "./storage.ts";
@@ -20,7 +23,7 @@ const damageInterval = 100;
 const sampleTicks = dayTicks / 10;
 
 export function foodState() {
-  return { foodLog: { ticks: 0, bins: [] as number[], spent: [] as number[] } };
+  return { foodSkills:undefined as FoodSkills|undefined,pantry:emptyPantry(),diet:undefined as Diet|undefined,foodLog: { ticks: 0, bins: [] as number[], spent: [] as number[] } };
 }
 
 // Each person carries their own partial interval through job changes and saves.
@@ -33,8 +36,9 @@ function advance(
 ) {
   if (person.hp <= 0) return;
   // Thirty seconds of smoothing keeps forecasts stable between swings.
+  cost=appetite(person,cost)/durationBonus(person)*(cold(town,player?undefined:person as Resident)?1.25:1);
   const recent = person.exertion ?? 0;
-  if (recent || cost > 1) person.exertion = recent + (cost - 1 - recent) / 600;
+  if (recent || cost > 1) person.exertion = recent + (Math.max(0,cost - 1) - recent) / 600;
   person.hungerTicks =
     Math.round((person.hungerTicks + (person.hunger ? cost : 1)) * 1000000) /
     1000000;
@@ -45,21 +49,24 @@ function advance(
       : 0;
   }
   if (person.hunger > hungry) return;
-  feed(person, town, player);
+  if(!player||!fasting(person))feed(person, town, player);
 }
 function feed(person: Player | Resident, town: Player, player: boolean) {
+  let food: Food="ration";
   const traveller = ("assignment" in person && person.assignment || "companion" in person && person.companion) && person.escort?.zone !== town.name ? person : undefined;
   const meal = traveller?.personal?.findIndex(slot=>slot?.id==="food") ?? -1;
   if (traveller && meal>=0) {
     const slots = traveller.personal!;
+    const first=traveller.packedMeals?.[0];if(first){food=first.food;if(!--first.count)traveller.packedMeals!.shift();}
     if (!--slots[meal]!.amount) slots[meal]=null;
     const ledger=traveller.companion?.gathered;
     if (ledger?.food && !--ledger.food)delete ledger.food;
   }
-  else if (traveller && !town.dead && traveller.escort?.zone===town.zone && dist(town,traveller)<interactionReach && town.food>0) town.food--;
-  else if (!traveller && (!player || atHome(town)) && takeMeal(town)) { // Paid from town storage
+  else if (traveller && !town.dead && traveller.escort?.zone===town.zone && dist(town,traveller)<interactionReach && town.food>0) {food=portion(town,"pack");town.food--;}
+  else if (!traveller && (!player || atHome(town)) && homeMeals(town)>0 && !(player && town.food && town.pantry.pack[0]?.born < town.pantry.shelf[0]?.born)) {
+    food=portion(town,"shelf");takeMeal(town);
   }
-  else if (player && town.food > 0) town.food--;
+  else if (player && town.food > 0) {food=portion(town,"pack");town.food--;}
   else {
     if (person.hunger === 0 && person.hungerTicks >= damageInterval) {
       person.hp = Math.max(1, person.hp - 1);
@@ -67,15 +74,14 @@ function feed(person: Player | Resident, town: Player, player: boolean) {
     }
     return;
   }
-  person.hunger = 100;
-  person.hungerTicks = 0;
+  nourish(person,food);
 }
 
 // A newly available meal restores movement on this tick, before work is measured.
 export function feedBeforeMovement(p: Player) {
   if (
     !p.bot &&
-    !p.dead &&
+    !p.dead && !fasting(p) &&
     p.hunger <= hungry &&
     (p.food > 0 || (atHome(p) && homeMeals(p) > 0))
   )
@@ -156,10 +162,11 @@ export function tickPlayerNeeds(w: World, p: Player, online = true) {
     }
   }
   log.ticks++;
-  if (p.dead) return;
+  if (p.dead){endFast(p);return;}
   const before = p.hunger;
   advance(p, p, true, effortRates(p, playerActivity(p, w.t)).hunger);
-  if (p.hunger === hungry && before > hungry)
+  const reward=train(p,w.t);if(reward)note(w,p,reward);
+  if (!fasting(p)&&p.hunger === hungry && before > hungry)
     note(
       w,
       p,

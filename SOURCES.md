@@ -4,11 +4,11 @@ Generated from the Tangent claims pinned in [ground/claims.lock.json](ground/cla
 
 Each material, recipe, building, furnishing, animal and creature points to a claim about the real world, or is marked as a simplification or an invention. So does each step inside a recipe, from what it needs to what it makes. Claims are ordered from least to most certain. They are kept in Tangent, and only you can mark them reviewed, on its claims page. In the Atlas served with the game, with `TANGENT_WEB_URL` set, each claim under **Sources** links to its page there. Or choose **Review claims**, download your marks and run `npm run claims:review -- FILE`, which lists the marks to make there.
 
-**137 of 137 claims still need your review.**
+**142 of 142 claims still need your review.**
 
 | Kind | Low | Medium | High |
 | --- | --- | --- | --- |
-| historical | 0 | 27 | 93 |
+| historical | 0 | 32 | 93 |
 | abstraction | 2 | 0 | 9 |
 | fiction | 0 | 2 | 4 |
 
@@ -240,6 +240,27 @@ Supported, but by an analogy, an older text, an abstract or a single page.
 - In the game: Bales would be thousands of years too modern, so farms show straw tied by hand into sheaves.
 - Used by: furnishings: farm 0
 
+### field-rotation
+
+**historical** · Crop rotation can include fallow periods and legumes whose residues contribute nitrogen to later plants.
+
+- When and where: Contemporary evidence · General agriculture
+- Source: [Promote healthy soil in your garden | UMN Extension](https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/living-soil-healthy-garden) (page read). “When the legumes die, the nitrogen then becomes available to other plants in the rotation.”
+- Source: [Setting up and running a school garden](https://www.fao.org/4/a0218e/A0218E16.htm) (page read). “Leave one field/bed fallow, with no crops, as part of the rotation.”
+- Evidence check: **One source.** The cited guidance supports the practice. The game quantities and seasonal timing are abstractions.
+- In the game: One fertility score combines many effects. A fallow season assumes managed ground cover. Harvested peas return only a small residue credit.
+- Used by: plans: farm
+
+### field-peas
+
+**historical** · Field peas are legumes that can obtain much of their nitrogen from the atmosphere.
+
+- When and where: Contemporary evidence · General agriculture
+- Source: [Field Pea Production | NDSU Agriculture](https://www.ndsu.edu/agriculture/extension/publications/field-pea-production) (page read). “Field pea is a legume crop and has the inherent ability to obtain much of its nitrogen (N) requirement from the atmosphere”
+- Evidence check: **One source.** The cited guidance supports the practice. The game quantities and seasonal timing are abstractions.
+- In the game: No fixed yield or universal fertility increase follows from planting peas. Amberstory uses a small rotation credit.
+- Used by: plans: farm
+
 ### leather-shields
 
 **historical** · A leather shield from Clonbrin in Ireland is Bronze Age. In a 1960s test a leather replica stood up to blows that nearly cut a thin copper one in two, but later experiments found that bronze shields could also stop blows.
@@ -337,6 +358,39 @@ Supported, but by an analogy, an older text, an abstract or a single page.
 - Evidence check: **Supported.** Tapping and boiling have two sources. Birch bark buckets were dropped, because other sources name elm bark for Iroquois sap vessels.
 - In the game: The game uses raw sap as an ingredient without boiling. How far sugar making goes back before European contact is debated.
 - Used by: goods: sap
+
+### field-compost
+
+**historical** · Compost can improve the air and water conditions of garden soil.
+
+- When and where: Contemporary evidence · General agriculture
+- Source: [Understanding Soil Fertility](https://extension.psu.edu/understanding-soil-fertility) (page read). “compost produces a spongy texture that acts to increase soil water-holding capacity”
+- Source: [Promote healthy soil in your garden | UMN Extension](https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/living-soil-healthy-garden) (page read). “Incorporate compost into compacted soil”
+- Evidence check: **Supported.** Two references describe this practice or material. Neither establishes game balance.
+- In the game: Both the conversion of residues into compost and its fertility effect are simplified. No exact preparation time or dose is implied.
+- Used by: plans: farm
+
+### field-flax
+
+**historical** · Flax stems contain textile fibers.
+
+- When and where: Contemporary evidence · General agriculture
+- Source: [History of Flax · Flax · Omeka S](https://exhibitions.psu.edu/s/flax/page/history-of-flax) (page read). “The fibers are located in the stem between the xylem and thin outer bark”
+- Source: [FLORA AND FASHION: BAST FIBERS: FLAX, RAMIE, HEMP, JUTE // Missouri Historic Costume and Textile Collection](https://mhctc.missouri.edu/exhibitions/origins-dress-and-textiles-series-2018-2019/flora-and-fashion/flora-and-fashion-bast-fibers-flax-ramie-hemp-jute/) (page read). “Bast fibers come from the stems of plants such as flax, ramie, hemp and jute.”
+- Evidence check: **Supported.** Two references describe this practice or material. Neither establishes game balance.
+- In the game: A single harvest yields usable fiber without retting, drying or dressing.
+- Used by: plans: farm
+
+### field-fences
+
+**historical** · Fences can protect cultivated plants from rabbits.
+
+- When and where: Contemporary evidence · General agriculture
+- Source: [Cottontail Rabbits](https://extension.psu.edu/cottontail-rabbits) (page read). “One of the best ways to protect a backyard garden or berry patch is to put up a fence.”
+- Source: [Critter Control — Allegheny County — Master Gardener](https://extension.psu.edu/programs/master-gardener/counties/allegheny/additional-resources/deer-and-pest-problems/critter-control) (page read). “A chicken wire fence will keep rabbits out of the garden.”
+- Evidence check: **Supported.** Two references describe this practice or material. Neither establishes game balance.
+- In the game: A connected wooden enclosure represents a close mesh barrier. Automatic gates, raid damage and loss rates are game rules.
+- Used by: plans: farm
 
 ### crucible-smelting
 
@@ -1033,7 +1087,7 @@ Directly supported, or plainly invented.
 - Source: [Arkansas Archeological Survey, Mill Creek Chert Hoe Re-Sharpening Flake](https://archeology.uark.edu/artifacts/millcreekchert-hoe-flake/), [archived copy](https://web.archive.org/web/20260511213041/https://archeology.uark.edu/artifacts/millcreekchert-hoe-flake/) (passages read). “After shaping it can be attached to a handle and a hoe is made.”
 - Evidence check: **Supported.** Reworded. Three separate sources show hafted chert hoes. Only one museum page says the handles were wooden, and it gives the dates and region.
 - In the game: The real blades were large worked bifaces of tough chert. A single flint flake would be far too small.
-- Used by: kit: hoe
+- Used by: kit: hoe; plans: farm
 - Stands behind: flake, wood, plant cord → hoe
 
 ### flint-sickle
@@ -1046,7 +1100,7 @@ Directly supported, or plainly invented.
 - Source: [Natufian sickle blades reveal cereal cultivation (Europe PMC full text)](https://pmc.ncbi.nlm.nih.gov/articles/PMC13470271/) (passages read). “rare examples of Natufian sickle blades still attached to bone-made hafts”
 - Evidence check: **Supported.** Reworded to the part with two bases. Handles of bone survive, while wooden ones are stated in one paper only.
 - In the game: The game uses one flake tied on with cord rather than blades set into a groove.
-- Used by: kit: sickle
+- Used by: kit: sickle; plans: farm
 - Stands behind: flake, wood, plant cord → sickle
 
 ### bloomery-iron
@@ -1252,7 +1306,7 @@ Directly supported, or plainly invented.
 - Source: [Synchronous Environmental and Cultural Change in the Emergence of Agricultural Economies 10,000 Years Ago in the Levant, PLOS ONE](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0134810) (passages read). “Full-fledged agriculture of domesticated cereals and legumes is dated in the Levant to about 10,000 cal BP”
 - Source: [The Origins of Agriculture in the Near East (Zeder, Current Anthropology)](https://www.journals.uchicago.edu/doi/full/10.1086/659307) (passages read). “that date to the Early PPNB, at about 10,500–10,200 cal BP”
 - Evidence check: **Supported.** Two studies put cereal growing at or before that date.
-- In the game: A farm produces food without choosing a crop, a season or a harvest.
+- In the game: Barley represents a cereal crop. Field size, seeds per cell, timing and harvest amounts are game rules.
 - Used by: plans: farm; furnishings: farm 1, farm 2
 - Stands behind: stone, wood, plank, hammer → farm 1
 

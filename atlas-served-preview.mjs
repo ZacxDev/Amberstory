@@ -19,7 +19,10 @@ try {
   await link.waitFor();
   await page.waitForTimeout(300);
   await page.screenshot({ path: "/tmp/atlas-settings.png" });
-  const [atlas] = await Promise.all([context.waitForEvent("page"), link.click()]);
+  await link.click();
+  await page.frameLocator("#atlas-dialog iframe").locator("#views button").first().waitFor();
+  const [atlas] = await Promise.all([context.waitForEvent("page"), page.locator("#atlas-dialog a").click()]);
+  await page.locator('#atlas-dialog [aria-label="Close Atlas"]').click();
   atlas.on("pageerror", (e) => errors.push(e.message));
   atlas.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   await atlas.getByRole("heading", { name: /Amberstory/ }).waitFor({ timeout: 20000 });

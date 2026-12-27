@@ -55,6 +55,7 @@ type Footprint = Parameters<typeof coversNode>[0];
 const beneath = (site: Footprint, point: Point) =>
   coversNode(site, { ...point, kind: "path" });
 function obstacle(w: World, p: Player, id: number) {
+  if(p.zone===p.name&&p.fields.tiles[id])return "Remove the empty field tile first";
   if (!dryCell(id)) return "Choose dry ground inside your town";
   const point = pathCenter(id);
   if (

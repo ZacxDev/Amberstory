@@ -1,3 +1,5 @@
+import { fullnessLimit } from "./food-skills.ts";
+import {atlasDialog} from "./atlas-dialog";
 import { bindAtlas, decorateAtlas } from "./atlas-links";
 import "./atlas-links.css";
 import {recipeBrowser,catalogLink,catalogShell} from "./recipe-browser";
@@ -46,6 +48,7 @@ import {nightWatch,watchAlert,attackSummary,damagedSites,siteKey} from "./night-
 import {dist as watchDistance, interactionReach as watchReach} from "./world";
 import { serviceEquipment, serviceSite } from "./work-slot-ui";
 import "./build-catalog.css";
+import { fieldsLink, fieldTool } from "./fields-ui";
 import { pathLink, pathTool } from "./path-ui";
 import {paintHints} from "./binding-hints";
 import { createControls, controlsPanel, bindControlsPanel, keyHint, rebindAction, type Action } from "./controls";
@@ -159,7 +162,10 @@ import { knowsRecipe } from "./unlocks";
 import { arrowReason } from "./tutorial";
 import { campRoom } from "./camps";
 import { nearestTreasure } from "./treasure";
-import { questIds, rewardText } from "./quest-rewards";
+import { mountQuestMap } from "./quest-map";
+import { journalMapState, journalMapActions } from "./journal-map";
+import { chapterFor, chapters } from "./chapters";
+import { questIds, rewardText, type QuestId } from "./quest-rewards";
 import { startPlaytest, playtestMenu } from "./playtest-ui";
 import { icon, art } from "./icons";
 import { nearbyRack, tanTicks, dryTicks } from "./tanning";
@@ -264,6 +270,7 @@ import {
   Map as MapIcon,
   ArrowLeftRight, HeartPulse,
   Settings,
+  GitFork,
   ScrollText,
   ChevronDown,
   Shield,
@@ -328,7 +335,12 @@ let w = run?.world ?? world(undefined, true),
   lastZone = "";
 const pause = soloPause(!room);
 bindSettings(modal, refreshPanel);
-bindAtlas();
+const reference=atlasDialog(!!room,()=>{
+  clearActions();cancelAim();
+  if(walking){send("stop");walking=false;}
+  if(run)playtest?.save();
+});
+bindAtlas(reference.show);
 const saveKey = "maple.world.7";
 const appearanceKey = room ? "maple.look.online."+room : run ? "maple.playtest.look" : "maple.look";
 loadPartChoices(room ? "room."+room : run ? "playtest" : "solo");
@@ -433,7 +445,8 @@ el("#toast").textContent = "Growing your village…";
 const { render, highlightHome, gamepadAim, gamepadUse, resetTarget, aim, cancelAim, repeatTarget, holdingTarget } =
   await scene(
     (a, key, networkId) => {
-      if (p.dead || building === "paths") return;
+      if (p.dead || building === "paths" || building === "fields") return;
+      if (!building && key.startsWith("fieldgate-")) return send("fence","toggle",-1,0,0,[Number(key.slice(10))]);
       if (building) {
         if(building.startsWith("public-")){
           const kind=building.slice(7);
@@ -759,7 +772,7 @@ function buildPanel() {
       ${cards}${planFilter==="All"?publicPlans(w,p):""}
     </div>
     <div class="build-extras"><h3>Landscaping</h3>
-      <div>${pathLink()}${lightingLink(w,p)}</div>
+      <div>${pathLink()}${fieldsLink()}${lightingLink(w,p)}</div>
     </div>
   </div>`;
 }
@@ -795,7 +808,7 @@ function toolBelt() {
 }
 
 function canFlip(){
-  return !!building && building!=="paths" && !building.startsWith("public-") && !building.startsWith("light-") && building!=="hauled";
+  return !!building && building!=="paths" && building!=="fields" && !building.startsWith("public-") && !building.startsWith("light-") && building!=="hauled";
 }
 function secondaryHints(){
   actionHints(a=>keyHint(a),a=>keyHint(a,"keyboard"),canFlip());
@@ -1022,7 +1035,7 @@ function skillsPanel() {
         equippedSummary(p) +
         '<details class="skill-help"><summary>Training, movement and hunger</summary><p>Hunger · ' +
         p.hunger +
-        "/100. At 25, you eat one food automatically, first from home storage if available, then from your pack. Running out slows you down. At zero you lose health down to 1 HP. Eating to heal is separate.</p>" +
+        "/"+fullnessLimit(p)+". Open Time and rest → Meals to train Gluttony or Fasting. Unless fasting, at 25 you eat the oldest available meal. Running out slows you down. At zero you lose health down to 1 HP. Eating to heal is separate.</p>" +
         "<p>Shift · Combat roll (" +
         fitness(p).rollDelay / 20 +
         "s cooldown). J · Jump (" +
@@ -1766,6 +1779,7 @@ function panel() {
         )
       );
     case "questlog": {
+      if (book.page === 1 && book.graph) return fieldBook(p, [], "", "");
       const q = mainGoal();
       const actions: Record<string, string> = {
         home: "Show walking route",
@@ -1778,6 +1792,7 @@ function panel() {
         map: "Open map",
       };
       const items = activities(p, w.t, q, w);
+      if (book.page === 1) return fieldBook(p, items, "", "");
       const tools = (key: string) => questTools(items, pin, key);
       const preview =
         q.reward && !Object.hasOwn(p.questHistory, q.reward)
@@ -1885,6 +1900,7 @@ function tracker(id: string, label: string, glyph: IconNode) {
   panel.innerHTML = `<summary>${icon(glyph)}<span>${label}</span>${icon(ChevronDown)}</summary><div id="${id}-body"></div>`;
   if (id === "quest-tracker") {
     const label = panel.querySelector("summary span")!;
+    label.insertAdjacentHTML("afterend", btn("journalGraph", "Show tracked quest in quest map", icon(GitFork)));
     panel
       .querySelector("summary")!
       .setAttribute("aria-label", "Collapse or expand quest tracker");
@@ -1930,7 +1946,7 @@ function update(sel: string, html: string) {
         ? modal.querySelector<HTMLButtonElement>("button:focus")?.dataset.op
         : undefined;
     const disclosures = root === modal
-      ? Array.from(root.querySelectorAll(".guide-topics details[open],.skill-help[open]"),d=>d.querySelector("summary")?.textContent)
+      ? Array.from(root.querySelectorAll(".guide-topics details[open],.skill-help[open],.pantry[open]"),d=>d.matches(".pantry")?"pantry":d.querySelector("summary")?.textContent)
       : [];
     const foldedTools=!!root.querySelector(".service-equipment:not([open])");
     const offsets=Array.from(root.querySelectorAll<HTMLElement>("[data-scroll]"),node=>[node.dataset.scroll!,node.scrollTop] as const);
@@ -1941,8 +1957,8 @@ function update(sel: string, html: string) {
     root.innerHTML = html;
     if (root === modal && tab === "settings") document.dispatchEvent(new Event("amberstory:display"));
     if(foldedTools)root.querySelector(".service-equipment")?.removeAttribute("open");
-    if (disclosures.length) for(const d of root.querySelectorAll<HTMLDetailsElement>(".guide-topics details,.skill-help"))
-      d.open=disclosures.includes(d.querySelector("summary")?.textContent);
+    if (disclosures.length) for(const d of root.querySelectorAll<HTMLDetailsElement>(".guide-topics details,.skill-help,.pantry"))
+      d.open=disclosures.includes(d.matches(".pantry")?"pantry":d.querySelector("summary")?.textContent);
     if (root===modal || sel==="#toast" || sel.endsWith("-tracker-body")) paintHints(root);
     for(const [key,top] of offsets){
       const pane=root.querySelector<HTMLElement>('[data-scroll="'+key+'"]');
@@ -2058,6 +2074,7 @@ function show(
   if(k!=="workshop")selectArrowPart(p);
   if (k === "build") planFilter = "All";
   if (building === "paths") pathTool.close();
+  fieldTool.close();
   if (guide || residentGuide) cache.delete("dialog");
   confirmClear=undefined;
   walkSite=undefined;
@@ -2167,7 +2184,31 @@ modal.addEventListener("input",e=>{
  for(const row of modal.querySelectorAll<HTMLElement>("[data-social-record]"))
    row.hidden=!row.textContent.toLowerCase().includes(term);
 });
+let requestedQuest: QuestId | undefined;
+const mapRevisions = new WeakMap<HTMLElement, string>();
+function refreshJournalMap() {
+  const root = modal.querySelector<HTMLElement>(".journal-quest-map");
+  if (!root) return;
+  const items = activeQuests();
+  const { revision, ...state } = journalMapState(p, items, pin);
+  const focus = requestedQuest && state.visible.includes(requestedQuest) ? requestedQuest : undefined;
+  requestedQuest = undefined;
+  if (!focus && mapRevisions.get(root) === revision) return;
+  mountQuestMap(root, {
+    mode: "journal",
+    player: p,
+    ...state,
+    focus,
+    actions(id) {
+      const tools = document.createElement("div");
+      tools.innerHTML = journalMapActions(p, items, pin, id);
+      return tools;
+    },
+  });
+  mapRevisions.set(root, revision);
+}
 function refreshPanel() {
+  if(reference.open)return;
   if(tab==="catalog"&&modal.querySelector(".recipe-book")){browserRecipes.mount();return;}
   if(tab==="social"&&modal.querySelector(".soc-search:focus"))return;
   if(tab==="commerce"&&modal.querySelector("input:focus,select:focus"))return;
@@ -2219,6 +2260,9 @@ function refreshPanel() {
       title +
       (tab === "inventory" ? `<span class="character-gold" aria-label="${p.gold} gold">${art("gold")}${p.gold}</span>` : "") +
       (tab === "town" ? '<small id="feedback"></small>' : "") +
+      (tab === "questlog" && book.page === 1
+        ? book.graph ? btn("journalList", "List view") : btn("journalGraph", "Map view")
+        : "") +
       (p.dead || (tab === "creator" && !p.customized)
         ? ""
         : btn("close", pause.paused && tab!=="settings" ? "Back to Settings" : "Close", icon(X))) +
@@ -2226,6 +2270,7 @@ function refreshPanel() {
       panel() +
       (tab === "town" ? "" : '<div id="feedback"></div>'),
   );
+  if (tab === "questlog" && book.page === 1 && book.graph) refreshJournalMap();
   if(tab==="catalog"){browserRecipes.mount();return;}
   paintStationUpgrade(modal,p);
   if(tab==="inventory" && packView==="bags")updateEquipmentPreview(modal,p);
@@ -2282,6 +2327,7 @@ function paint(impacts: Impact[] = drain(w), initial = false) {
   } else if (tab === "death") show();
   if (lastZone !== p.zone) {
     if (building === "paths") pathTool.close();
+    fieldTool.close();
     if (lastZone) clearActions();
     lastZone = p.zone;
     regionAmbience(p.zone);
@@ -2430,7 +2476,7 @@ function paint(impacts: Impact[] = drain(w), initial = false) {
   );
   paintClock(el("#world-clock"),w,p);
  el("#night-veil").hidden=!p.sleepUntil;
- update("#night-veil",p.sleepUntil?art("rest-bed")+"<strong>"+timeText(w.t)+"</strong><span>"+calendarDate(w.t)+" · Rest "+Math.ceil(p.rest)+"%</span>"+btn("wake","Wake now"):"");
+ update("#night-veil",p.sleepUntil?art("rest-bed")+"<strong>"+timeText(w.t)+"</strong><span>"+calendarDate(w.t-w.spring)+" · Rest "+Math.ceil(p.rest)+"%</span>"+btn("wake","Wake now"):"");
  update("#escort-hud", partyHud(p,residentPortrait)+escortPanel(p));
   craftingGuide.hidden = !collecting;
   update(
@@ -2459,7 +2505,7 @@ function paint(impacts: Impact[] = drain(w), initial = false) {
   update(
     "#toast",
     building
-      ? building === "paths" ? "" : building.startsWith("public-") ? (building==="public-bridge"?"Place at the southern river marker":"Choose clear ground · "+publicTitle[building.slice(7) as PublicKind]) : building.startsWith("light-") ? lightingHint(building) : building === "hauled"
+      ? building === "paths" || building === "fields" ? "" : building.startsWith("public-") ? (building==="public-bridge"?"Place at the southern river marker":"Choose clear ground · "+publicTitle[building.slice(7) as PublicKind]) : building.startsWith("light-") ? lightingHint(building) : building === "hauled"
         ? "Click nearby when green to place the chest · Esc cancels"
         : building.includes(":")
           ? (building.endsWith(":1") ? "Free" : "Grid") +
@@ -2513,7 +2559,7 @@ const playtest = room
       cancelAim();
       if (walking) send("stop");
       walking = false;
-    },()=>paint());
+    },()=>paint(),()=>({player:p,tracked:tracked()?.goal.reward}));
 function advanceTime() {
   advanceWorld(w);
   if (run) playtest?.observe();
@@ -2554,6 +2600,7 @@ const input = createControls({
   release: (action) => {
     if(action==="attack")singleThrow=false;
     if (building === "paths" && action === "use") pathTool.release();
+    if (building === "fields" && action === "use") fieldTool.release();
   },
   changed: refreshHints,
   placing: () => !!building,
@@ -2583,6 +2630,7 @@ function refreshHints() {
 refreshHints();
 function clearActions() {
   pathTool.abort();
+  fieldTool.abort();
   input.clear();
   touch.reset();
   resetTarget();
@@ -2609,7 +2657,7 @@ const returnToGame = returnPrompt(()=>{
   pause.resume();
 });
 document.addEventListener("visibilitychange",()=>{
-  if (room || !p.customized) return;
+  if (reference.open || room || !p.customized) return;
   if (document.hidden) {
     pause.hide();
     releaseComponent();
@@ -2620,7 +2668,7 @@ document.addEventListener("visibilitychange",()=>{
   } else if(pause.away) returnToGame.open();
 });
 function frame() {
-  if (pause.paused || (!room && document.hidden)) return;
+  if (reference.open || pause.paused || (!room && document.hidden)) return;
   if (transferBlocked()) {clearActions(); if (!room) advanceTime();return;}
   if (travelBlocked()) clearActions();
   if (online.open || (room && !online.connected)) return;
@@ -2632,7 +2680,8 @@ function frame() {
   const { dx, dy } = keyboard(),
     pointer = aim();
   const stick = input.aim();
-  if (building === "paths") pathTool.steer(stick.dx, stick.dy);
+  if (building === "fields") fieldTool.steer(stick.dx, stick.dy);
+  else if (building === "paths") pathTool.steer(stick.dx, stick.dy);
   else if (!tab && (stick.dx || stick.dy)) gamepadAim(stick.dx, stick.dy);
   if (holdingTarget() && (dx || dy)) cancelAim();
   if (holdingTarget()) {
@@ -2648,7 +2697,7 @@ function frame() {
     send("stop");
     walking = false;
   }
-  if (!tab && building !== "paths" && !holdingTarget() && !travelBlocked()) {
+  if (!tab && building !== "paths" && building !== "fields" && !holdingTarget() && !travelBlocked()) {
     if (input.held("attack")) {
       if (!singleThrow && !p.focus && !p.target && w.t>=p.cool && !(p.weaponMode==="ranged" && p.readyThrow)){
         gamepadUse(true);
@@ -2672,7 +2721,7 @@ function frame() {
   if (!room) advanceTime();
 }
 setInterval(() => {
-  if (playtest?.held || run?.paused) return;
+  if (reference.open || playtest?.held || run?.paused) return;
   clockCredit += !room && slowTransfer() ? 0.25 : run?.speed ?? 1;
   while (clockCredit >= 1) {
     clockCredit--;
@@ -2680,6 +2729,7 @@ setInterval(() => {
   }
 }, 50);
 function pressAction(action: Action, touchPress = false): boolean {
+  if(reference.open)return false;
   if(pause.away){
     if(action==="cancel")returnToGame.close();
     return true;
@@ -2720,6 +2770,7 @@ function pressAction(action: Action, touchPress = false): boolean {
     return true;
   }
   if (p.dead || tab === "creator") return false;
+  if (building === "fields") return fieldTool.press(action);
   if (building === "paths") {
     if (["up", "down", "left", "right"].includes(action)) return true;
     return pathTool.press(action, input.device() === "gamepad");
@@ -2792,7 +2843,7 @@ function pressAction(action: Action, touchPress = false): boolean {
     return true;
   }
   if (action === "guide") {
-    window.open("/atlas", "_blank", "noopener");
+    reference.show("/atlas");
     return true;
   }
   const panels: Partial<Record<Action, string>> = {
@@ -2968,6 +3019,7 @@ function openStep(){
     atlas.selected="town";atlas.zoom=1;return show("map");
   }
   const place=goal.action||(goal.hint?"map":"questlog");
+  if(place==="fields"&&!p.dead)return openFields();
   if(place==="map"||place==="home"){
     atlas.selected=place==="home"?"town":next?.zone??destination(goal);
     atlas.zoom=1;
@@ -3059,6 +3111,15 @@ function focusStationRecipe(){
 
 const browserRecipes=recipeBrowser(modal,()=>p,openCatalogRecipe,()=>show("inventory",-1,false,undefined,"crafting"));
 
+function openFields(){
+    if(p.zone!==p.name)return guideHome();
+    show();
+    if(!p.fields.queue.length)send("stop");
+    building="fields";
+    fieldTool.open({world:()=>w,player:()=>p,send,close:()=>{show();paint();}});
+    paint();
+    return;
+}
 document.onclick = (e) => {
   if (gear.active()) return;
   const target = e.target as HTMLElement;
@@ -3197,6 +3258,12 @@ document.onclick = (e) => {
     modal.querySelector<HTMLElement>(".plan-filters [aria-pressed=true]")?.focus({preventScroll:true});
     return;
   }
+  if (op==="pipFallback"){
+    send("field","pip:"+k);
+    refreshPanel();
+    return;
+  }
+  if(op==="fields"&&!p.dead)return openFields();
   if (op === "paths" && (p.zone === p.name||isRegion(p.zone)) && !p.dead) {
     show();
     send("stop");
@@ -3278,7 +3345,8 @@ document.onclick = (e) => {
     building = key;
     paint();
   })) return;
-  if(op==="calendar"){show("calendar");return}
+  if(op==="meal"||op==="cookMeal"||op==="fast"||op==="feast"){send(op,k);refreshPanel();return;}
+ if(op==="calendar"){show("calendar");return}
  if(op==="sleep"||op==="wake"){send(op,k);show();if(run&&op==="sleep")run.paused=false;paint();return}
  if(p.sleepVote)return;
  if (op === "guideRecipe") {
@@ -3513,6 +3581,7 @@ document.onclick = (e) => {
     if (!room) paint();
     return;
   }
+  if(op==="offerMeal"){send(op,"",Number(k));return;}
   if (op === "escort") {
     const r = p.residents.find((a) => a.id === Number(k));
     if (!r || p.dead) return;
@@ -3552,6 +3621,20 @@ document.onclick = (e) => {
       op === "openQuest" || op === "sideQuest" ? k : k ? "invite-" + k : "main",
       k && (op === "questlog" || op === "viewRecruitment") ? 3 : 0,
     );
+  }
+  if (op === "journalGraph" || op === "journalList") {
+    e.preventDefault();
+    book.graph = op === "journalGraph";
+    const fromTracker = !!target.closest("#quest-tracker");
+    requestedQuest = fromTracker ? tracked()?.goal.reward : questIds.find((id) => id === k);
+    const current = requestedQuest ?? tracked()?.goal.reward;
+    if (current) book.chapter = chapters.indexOf(chapterFor(current));
+    if (fromTracker) return showBook("main", 1);
+    book.page = 1;
+    book.id = undefined;
+    refreshPanel();
+    modal.scrollTop = 0;
+    return;
   }
   if (op === "book" || op === "chapter" || op === "record") {
     book.page = op === "chapter" ? 1 : op === "record" ? 2 : Number(k);

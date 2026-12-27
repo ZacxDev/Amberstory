@@ -61,7 +61,11 @@ export function dependencies(nodes: AtlasNode[], edges: AtlasEdge[]) {
 export function health(
   graph: { nodes: AtlasNode[]; edges: AtlasEdge[] },
   campaign: ReturnType<typeof runCampaign>,
-  { town, prepared, delegator }: {
+  {
+    town,
+    prepared,
+    delegator,
+  }: {
     town: ReturnType<typeof townStudy>;
     prepared: ReturnType<typeof preparedStudy>;
     delegator: CampaignCheck;
@@ -77,6 +81,25 @@ export function health(
     ...recoveryStudy.checks,
     ...town.checks,
     ...prepared.checks,
+    {
+      id: "first-winter",
+      title: "First winter and the spring harvest",
+      status:
+        !prepared.winter.shortage &&
+        !prepared.winter.lost &&
+        prepared.winter.daily.every((d) => !d.fallen && d.able > 0) &&
+        town.winter.shortage > 0 &&
+        town.winter.daily.at(-1)!.food > 0 &&
+        !town.winter.daily.at(-1)!.hungry &&
+        town.winter.daily.at(-1)!.able > 0 &&
+        !town.winter.lost &&
+        !town.winter.events.length &&
+        !prepared.winter.events.length &&
+        town.winter.daily.every((d) => !d.fallen)
+          ? "pass"
+          : "fail",
+      detail: `Two equally defended towns, each with a cellar and the same wood. Starting with ${prepared.winter.start} dried portions, the stocked town ends winter with ${prepared.winter.daily[6].food}. Starting with ${town.winter.start}, the other spends ${(town.winter.shortage / 1500).toFixed(1)} hours hungry and holds ${town.winter.daily.at(-1)!.food} portions after the first spring day. Both towns use stored wood and five carried fiber to repair broken spears at the spring dawn. Compare both in Playtest timeline → First winter.`,
+    },
     delegator,
     ...controlStudy(),
     {
@@ -105,6 +128,7 @@ export function health(
     next: campaign.next,
     town: town.town,
     preparedTown: prepared.town,
+    winter: { stocked: prepared.winter, lean: town.winter },
     freshTown: campaign.town,
     supply,
     milestones: [...campaign.milestones, ...recoveryStudy.milestones],

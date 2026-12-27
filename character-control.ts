@@ -1,3 +1,4 @@
+import { endFast } from "./food-skills.ts";
 import {closePine} from "./pine-resin.ts";
 import { stopProcessing } from "./carcass.ts";
 import { forgetHold } from "./active-craft.ts";
@@ -86,7 +87,7 @@ export function activeResident(p: Player) {
     : member(p, p.controlledCharacterId);
 }
 function able(r: Resident) {
-  return !r.controlled && !r.fallen && !r.wounded && r.hp > 0;
+  return r.leavingFor===undefined && !r.controlled && !r.fallen && !r.wounded && r.hp > 0;
 }
 export function closestMember(p: Player,w?:World) {
   const list =
@@ -114,6 +115,8 @@ export function closestMember(p: Player,w?:World) {
 }
 
 function putDown(p: Player, r: Resident) {
+  if(p.pantry.rawMeat){r.packedMeat=p.pantry.rawMeat.pack;p.pantry.rawMeat.pack=[];}
+  r.packedMeals=p.pantry.pack; p.pantry.pack=[];
   const gear: Body["gear"] = {};
   const body = Object.fromEntries(
     personalKeys.map((key) => [key, p[key]]),
@@ -159,7 +162,7 @@ function putDown(p: Player, r: Resident) {
     y: p.y,
     hp: p.hp,
     rest: p.rest,
-    hunger: p.hunger,
+    foodSkills:p.foodSkills,diet:p.diet, hunger: p.hunger,
     hungerTicks: p.hungerTicks,
     exertion: p.exertion,
     moving: false,
@@ -193,7 +196,7 @@ function takeOver(p: Player, r: Resident) {
     y: r.y,
     hp: r.hp,
     rest: r.rest,
-    hunger: r.hunger,
+    foodSkills:r.foodSkills,diet:r.diet, hunger: r.hunger,
     hungerTicks: r.hungerTicks,
     exertion: r.exertion ?? 0,
     dead: r.hp <= 0,
@@ -235,6 +238,8 @@ function takeOver(p: Player, r: Resident) {
     activeRack: 0,
     activeWorkshop: 0,
   };
+  if(r.packedMeat){(p.pantry.rawMeat??={pack:[],shelf:[]}).pack=r.packedMeat;delete r.packedMeat;}
+  p.pantry.pack=r.packedMeals??[];delete r.packedMeals;
   for (const k of personalKeys)
     Object.assign(p, { [k]: body ? body[k] : defaults[k] });
   p.field.slow = body?.hindrance.slow ?? 0;
@@ -291,6 +296,7 @@ function takeOver(p: Player, r: Resident) {
 function transfer(w: World, p: Player, target: Resident) {
   const current = activeResident(p) ?? (p.founder ??= makeFounder(p));
   if (current === target) return;
+  endFast(p);
   stopService(p);
   forgetHold(p);
   closePine(p);
@@ -334,7 +340,7 @@ export function succession(w: World, p: Player) {
       y: p.y,
       hp: p.hp,
       rest: p.rest,
-      hunger: p.hunger,
+      foodSkills:p.foodSkills,diet:p.diet, hunger: p.hunger,
       hungerTicks: p.hungerTicks,
       status: p.dead ? "Fallen" : "Controlled",
       fallen: p.dead,

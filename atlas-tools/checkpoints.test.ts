@@ -7,6 +7,9 @@ import {
 } from "./checkpoints.ts";
 import { decodeRun } from "../playtest.ts";
 import { objective } from "../journal.ts";
+import { campaignCoverage } from "../campaign-checkpoints.ts";
+import { questIds } from "../quest-rewards.ts";
+import { questEdges } from "../quest-graph.ts";
 
 test("Traditional saves bracket every earned reward and replay the next actions independently", () => {
   const trace = traceTraditional();
@@ -37,6 +40,7 @@ test("Traditional saves bracket every earned reward and replay the next actions 
     assert.equal(p.harvest, -1, c.id);
     assert.ok(!p.craft && !p.dead && !p.offline, c.id);
     assert.equal(objective(p, w.t, w.drops, w).title, c.objective);
+    if (c.phase === "after") assert.deepEqual(new Set(c.earned),new Set(Object.keys(p.questHistory)));
     if (c.quest) {
       assert.equal(run.scenario, "fresh");
       assert.equal(
@@ -45,6 +49,18 @@ test("Traditional saves bracket every earned reward and replay the next actions 
         c.id,
       );
     }
+  }
+  const { coverage, nearest, after: saves } = campaignCoverage(checkpoints, questEdges(), questIds);
+  assert.equal(Object.keys(coverage).length, earned.length);
+  // The route ends immediately before First volley. Its prerequisite must
+  // lead to a real recorded world with a bow and no credit for the volley.
+  assert.equal(nearest.volley, "equip_bow");
+  for (const target of questIds) {
+    const earlier = nearest[target];
+    if (!earlier) continue;
+    const p = runs.get(saves.get(earlier)!.file)!.world.players[0];
+    assert.equal(p.questHistory[target], undefined);
+    assert.ok(Object.hasOwn(p.questHistory, earlier));
   }
   const before = runs.get("preventive-binding.json")!.world.players[0];
   const worn = runs.get("worn-binding.json")!;

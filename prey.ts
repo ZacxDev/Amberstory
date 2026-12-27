@@ -1,3 +1,5 @@
+import { fenceBlocked } from "./fence-grid.ts";
+import { grazing, fieldVisitor } from "./fences.ts";
 import { damageGame, type Hunted } from "./hunting-skill.ts";
 import { huntingStealth } from "./progression.ts";
 import { dayTicks } from "./clock.ts";
@@ -104,7 +106,7 @@ export function hitPrey(w: World, p: Player, a: Prey, damage: number) {
 
 // Rotate a blocked step along the bank or building. Allow an animal caught
 // under a newly placed foundation to walk out of its footprint.
-function step(a: Prey, angle: number, speed: number, obstacles: Point[]) {
+function step(a: Prey, angle: number, speed: number, obstacles: Point[], owner?:Player) {
   for (const turn of [0, 0.6, -0.6, 1.2, -1.2, 1.65, -1.65]) {
     const x = a.x + speed * Math.cos(angle + turn);
     const y = a.y + (speed * Math.sin(angle + turn)) / 1.45;
@@ -112,6 +114,7 @@ function step(a: Prey, angle: number, speed: number, obstacles: Point[]) {
     if (
       pt.x !== x ||
       pt.y !== y ||
+      (owner&&fenceBlocked(owner,a,pt))||
       obstacles.some((b) => dist(pt, b) < 78 && dist(pt, b) <= dist(a, b))
     )
       continue;
@@ -131,12 +134,23 @@ export function tickPrey(w: World, connected?: Set<number>) {
   w.prey.forEach((a, i) => {
     if (w.players.some(p=>p.name===a.zone && p.offline)) return;
     const local = players.filter((p) => p.zone === a.zone);
-    if (!local.length) return;
-    if (!a.hp) {
-      if (w.t < a.until || isSettled(w, a.zone)) return;
-      Object.assign(a, spawnPrey(names)[i]);
-    }
     const owner = w.players.find((p) => p.name === a.zone);
+    if (!a.hp) {
+      if (w.t < a.until) return;
+      if (isSettled(w, a.zone)) {
+        // One new visitor at the outskirts, at most once a season. Retain
+        // the existing actor index so quests and hunting targets stay valid.
+        const edge=fieldVisitor(w,owner,a);
+        if (!edge) return;
+        delete a.hunt;
+        Object.assign(a,spawnPrey(names)[i],edge);
+      } else if (local.length) Object.assign(a, spawnPrey(names)[i]);
+      else return;
+    }
+    if (!local.length) {
+      grazing(w,owner,a,i);
+      return;
+    }
     const obstacles = owner ? [...owner.buildings, ...owner.projects] : [];
     const hunter = local.find((p) => p.id === a.waryOf);
     const closest = local.reduce((near, p) =>
@@ -146,9 +160,10 @@ export function tickPrey(w: World, connected?: Set<number>) {
     if (noticed) startle(w, noticed, a, false);
     const pursued = hunter && dist(hunter, a) < 310;
     const threat = pursued ? hunter : (noticed ?? closest);
+    if (!pursued && grazing(w,owner,a,i)) return;
     if (w.t < a.fleeUntil || pursued) {
       const angle = Math.atan2((a.y - threat.y) * 1.45, a.x - threat.x);
-      if (!step(a, angle, a.kind === "rabbit" ? 14 : 16, obstacles))
+      if (!step(a, angle, a.kind === "rabbit" ? 14 : 16, obstacles, owner))
         a.stride = 0;
       a.goal = null;
       a.until = w.t + 34;
@@ -166,7 +181,7 @@ export function tickPrey(w: World, connected?: Set<number>) {
     }
     if (a.goal && w.t < a.until && dist(a, a.goal) > 3) {
       const angle = Math.atan2((a.goal.y - a.y) * 1.45, a.goal.x - a.x);
-      if (step(a, angle, a.kind === "rabbit" ? 3 : 2.5, obstacles)) return;
+      if (step(a, angle, a.kind === "rabbit" ? 3 : 2.5, obstacles, owner)) return;
     }
     if (a.goal) {
       a.goal = null;

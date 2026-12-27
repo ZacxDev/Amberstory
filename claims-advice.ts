@@ -20,6 +20,11 @@ export type Advice = {
 };
 
 export const claimAdvice: Record<string, Advice> = {
+  "field-rotation": {"on": "6bf166be51436243", "title": "Rotation and fallow", "short": "A rotation can rest a field, or grow legumes whose leftover plants pass nitrogen on to the next crops.", "act": "keep", "advice": "Fertility is one combined score, a fallow season assumes the ground stays covered, and harvested peas leave only a small credit."},
+  "field-peas": {"on": "1adc945d680bd932", "title": "Peas in a rotation", "short": "Peas are legumes and take much of the nitrogen they need from the air.", "act": "keep", "advice": "Planting peas promises no set yield or fertility gain, so Amberstory gives only a small rotation credit."},
+  "field-compost": {"on": "89309a0820674479", "title": "Compost and soil", "short": "Compost loosens garden soil and helps it hold air and water.", "act": "keep", "advice": "Making compost and its effect on fertility are both simplified, with no set preparation time or amount."},
+  "field-flax": {"on": "dff41b2617c59037", "title": "Fiber from cultivated flax", "short": "The fibers for cloth are found in the stems of flax.", "act": "keep", "advice": "One harvest gives fiber ready to use, skipping retting, drying and dressing."},
+  "field-fences": {"on": "1a9ec0f2817f36da", "title": "Protect a vegetable plot", "short": "A fence keeps rabbits away from crops.", "act": "keep", "advice": "The joined wooden fence stands in for a fine mesh barrier. Automatic gates, raid damage and losses are game rules."},
   "flint-supply": {
     on: "18c9502a450f6c59",
     title: "Where flint comes from",
@@ -756,11 +761,11 @@ export const claimAdvice: Record<string, Advice> = {
     advice: "This was already fixed in the game.",
   },
   "first-farming": {
-    on: "3f1cf7be6b68bceb",
+    on: "162a23142b9b9d4c",
     title: "Farming",
-    short: "People were growing cereals 10,000 years ago, before metal. The game’s farm has no seasons or crop choice.",
+    short: "People grew cereals around 10,000 years ago. Amberstory compresses growing seasons and harvest work into game days.",
     act: "keep",
-    advice: "The order is right and the farm stays simple.",
+    advice: "Keep the first planting accessible with a stone hoe.",
   },
   "timber-longhouses": {
     on: "3d9ecb24a5e43a95",
