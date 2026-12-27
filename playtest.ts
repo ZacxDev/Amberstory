@@ -1,3 +1,4 @@
+import { restorePantry } from "./pantry.ts";
 import {ensureCrossing} from "./regional.ts";
 import {publicStages} from "./public-works.ts";
 import {assignRegional,restoreStaff} from "./regional-staff.ts";
@@ -2038,6 +2039,7 @@ export function decodeRun(raw: string): Run {
       throw Error("Invalid town progress.");
     if (!validNightSnapshot(p.nightRisk,w.t)) throw Error("Invalid night risk snapshot.");
     restoreStorage(p);
+    restorePantry(p,w.t);
     const wheels = carriedWheels(p) + waitingWheels(p);
     const carts =
       p.handcart + parkedParts(p,'handcart') +

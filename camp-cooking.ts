@@ -1,3 +1,4 @@
+import { labelFood } from "./pantry.ts";
 import { holdComponent } from "./active-craft.ts";
 import {
   addStack,
@@ -75,6 +76,7 @@ export function startCampCraft(w: World, p: Player, key: string) {
 export function finishCampCraft(w: World, p: Player, key: CampCraft) {
   const recipe = campRecipes[key];
   if (!spend(p, recipe.cost)) return;
+  if(key==="food")labelFood(p,w.t,"pack","roast",recipe.amount);
   addStack(p, key, recipe.amount);
   p.craft = null;
   note(

@@ -32,7 +32,7 @@ test("a single actual activity drives each awake tick and Fitness discounts only
   assert.equal(saved.world.players[0].hungerTicks, 3.2);
   p.skills.fitness = skillStep * 20;
   assert.equal(fitnessSaving(p), 0.25);
-  assert.deepEqual(effortRates(p, "Chopping"), { hunger: 1.75, rest: 1.75 });
+  assert.deepEqual(effortRates(p, "Chopping"), { hunger: 3.25, rest: 1.75 });
   assert.deepEqual(effortRates(p, "Idle"), { hunger: 1, rest: 1 });
   const rest = p.rest;
   tick(w, new Set());
@@ -54,13 +54,13 @@ test("loaded cart motion, blocked work, automatic woodworking and passive firing
     worker = split.players[0];
   command(split, worker, { op: "saw" });
   tick(split);
-  assert.equal(worker.hungerTicks, 2);
-  tick(split);
   assert.equal(worker.hungerTicks, 4);
+  tick(split);
+  assert.equal(worker.hungerTicks, 8);
   assert.equal(playerActivity(worker, split.t), "Chopping");
   command(split, worker, { op: "pauseCraft" });
   tick(split);
-  assert.equal(worker.hungerTicks, 5);
+  assert.equal(worker.hungerTicks, 9);
   const forge = preset("smelting").world,
     smith = forge.players[0],
     f = smith.buildings.find((b) => b.kind === "furnace")!;
@@ -87,8 +87,8 @@ test("resident mining changes demand, starvation clock stays independent, rest r
   const daily = foodForecast(p).daily;
   for (let t = 1; t <= 600; t++) tickResidentNeeds(p, r, t);
   assert.ok(foodForecast(p).daily > daily);
-  assert.equal(r.hunger, 98);
-  assert.equal(r.hungerTicks, 360);
+  assert.equal(r.hunger, 95);
+  assert.equal(r.hungerTicks, 240);
   assert.ok(r.rest < 99);
   const pace = workRate(r);
   r.rest = 5;

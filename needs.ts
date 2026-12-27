@@ -1,3 +1,4 @@
+import { emptyPantry, type Diet, appetite, nourish, portion, type Food } from "./pantry.ts";
 import { workCrew } from "./residents.ts";
 import { atHome } from "./inventory.ts";
 import { homeMeals, takeMeal } from "./storage.ts";
@@ -20,7 +21,7 @@ const damageInterval = 100;
 const sampleTicks = dayTicks / 10;
 
 export function foodState() {
-  return { foodLog: { ticks: 0, bins: [] as number[], spent: [] as number[] } };
+  return { pantry:emptyPantry(),diet:undefined as Diet|undefined,foodLog: { ticks: 0, bins: [] as number[], spent: [] as number[] } };
 }
 
 // Each person carries their own partial interval through job changes and saves.
@@ -33,8 +34,9 @@ function advance(
 ) {
   if (person.hp <= 0) return;
   // Thirty seconds of smoothing keeps forecasts stable between swings.
+  cost=appetite(person,cost);
   const recent = person.exertion ?? 0;
-  if (recent || cost > 1) person.exertion = recent + (cost - 1 - recent) / 600;
+  if (recent || cost > 1) person.exertion = recent + (Math.max(0,cost - 1) - recent) / 600;
   person.hungerTicks =
     Math.round((person.hungerTicks + (person.hunger ? cost : 1)) * 1000000) /
     1000000;
@@ -48,6 +50,7 @@ function advance(
   feed(person, town, player);
 }
 function feed(person: Player | Resident, town: Player, player: boolean) {
+  let food: Food="ration";
   const traveller = ("assignment" in person && person.assignment || "companion" in person && person.companion) && person.escort?.zone !== town.name ? person : undefined;
   const meal = traveller?.personal?.findIndex(slot=>slot?.id==="food") ?? -1;
   if (traveller && meal>=0) {
@@ -56,10 +59,11 @@ function feed(person: Player | Resident, town: Player, player: boolean) {
     const ledger=traveller.companion?.gathered;
     if (ledger?.food && !--ledger.food)delete ledger.food;
   }
-  else if (traveller && !town.dead && traveller.escort?.zone===town.zone && dist(town,traveller)<interactionReach && town.food>0) town.food--;
-  else if (!traveller && (!player || atHome(town)) && takeMeal(town)) { // Paid from town storage
+  else if (traveller && !town.dead && traveller.escort?.zone===town.zone && dist(town,traveller)<interactionReach && town.food>0) {food=portion(town,"pack");town.food--;}
+  else if (!traveller && (!player || atHome(town)) && homeMeals(town)>0) {
+    food=portion(town,"shelf");takeMeal(town);
   }
-  else if (player && town.food > 0) town.food--;
+  else if (player && town.food > 0) {food=portion(town,"pack");town.food--;}
   else {
     if (person.hunger === 0 && person.hungerTicks >= damageInterval) {
       person.hp = Math.max(1, person.hp - 1);
@@ -67,8 +71,7 @@ function feed(person: Player | Resident, town: Player, player: boolean) {
     }
     return;
   }
-  person.hunger = 100;
-  person.hungerTicks = 0;
+  nourish(person,food);
 }
 
 // A newly available meal restores movement on this tick, before work is measured.

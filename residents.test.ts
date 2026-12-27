@@ -603,7 +603,7 @@ test("baskets improve each wild harvest, wear once per hit and stop helping when
   r.kit.tool = { id: "basket", uid: "k-0-1", hp: 1, locked: false };
   assert.equal(workRate(r), 1.25);
   run(w, 1);
-  assert.deepEqual(r.cargo, { kind: "food", amount: 4, foraged: true });
+  assert.deepEqual(r.cargo, { kind: "food", amount: 4, foraged: true, harvest:"herb" });
   assert.equal(r.kit.tool.hp, 0);
   assert.equal(workRate(r), 1);
   assert.equal(herb.hits, 1);
