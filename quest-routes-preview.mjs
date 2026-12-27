@@ -39,11 +39,44 @@ try {
       .getByText(title, { exact: true })
       .waitFor();
   };
+  const mapShortcut = page.locator(
+    '#quest-tracker > summary [data-op="journalGraph"]',
+  );
+  const inspectMap = async (key) => {
+    const tracker = page.locator("#quest-tracker");
+    const open = await tracker.evaluate((t) => t.open);
+    await mapShortcut.click();
+    const dialog = page.locator('dialog[open][data-panel="questlog"]');
+    await dialog.locator('.qm-detail [data-op="track:' + key + '"]').waitFor();
+    assert.equal(await tracker.evaluate((t) => t.open), open);
+    assert.equal(
+      await dialog.locator('[data-quest-node="defense"]').count(),
+      0,
+    );
+    assert.ok(await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth + 1));
+    await dialog.locator('[data-op="journalList"]').click();
+    await dialog.locator(".pages .folio").waitFor();
+    await dialog.locator('h2 [data-op="journalGraph"]').click();
+    await dialog
+      .locator(".journal-quest-map [data-quest-node]")
+      .first()
+      .waitFor({ state: "attached" });
+    await page.keyboard.press("Escape");
+  };
   await track("watch-rescue", "Rescue Moss");
+  await inspectMap("watch-rescue");
   await track("practice", "Reed’s spare spear");
   await track("woodworking", "First planks");
   await page.setViewportSize({ width: 390, height: 790 });
   await track("bronze-saw", "A bronze saw");
+  await inspectMap("bronze-saw");
+  await page.locator("#quest-tracker>summary span").click();
+  await page.locator('dialog [data-op="journalGraph:rescue"]').first().click();
+  await page.locator('.qm-detail [data-op="track:watch-rescue"]').click();
+  await page
+    .locator("#quest-tracker-body details:first-child")
+    .getByText("Rescue Moss", { exact: true })
+    .waitFor();
   await track("main", "The Bronze Age");
   assert.deepEqual(
     await page.evaluate(

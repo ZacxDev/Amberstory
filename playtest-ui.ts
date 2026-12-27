@@ -3,7 +3,8 @@ import { inspectionButton } from "./terrain-inspector";
 import { paintedName } from "./material-art";
 import {timeText,dayTicks,hourTicks} from "./clock";
 import {tick, note} from "./world";
-import {campaignList,campaignRun} from "./campaign-playtest";
+import {campaignExplorer,campaignRun,type CampaignProgress} from "./campaign-playtest";
+import type { QuestId } from "./quest-rewards";
 import {drain} from "./feedback";
 import { provinces } from "./field-data";
 import { roomArt } from "./rooms";
@@ -68,16 +69,17 @@ export function playtestMenu(
   step: () => void,
   clearInput: () => void,
   redraw:()=>void,
+  progress?:()=>CampaignProgress,
 ) {
   const box = document.createElement("dialog");
   box.id = "playtest-menu";
   box.setAttribute("aria-labelledby", "test-heading");
   box.innerHTML = `<h2 id="test-heading"><span>${icon(FlaskConical)} Playtest</span><button aria-label="Close playtest menu">${icon(X)}</button></h2>
     <p class="test-hint">Separate solo slot · Your campaign stays in its own save.</p>
-    <div class="test-controls"></div>
-    <details class="test-loot" hidden><summary>Loot controls</summary></details>
     <div class="test-tabs" role="group" aria-label="Playtest type"></div>
     <div class="campaign-list"></div>
+    <div class="test-controls"></div>
+    <details class="test-loot" hidden><summary>Loot controls</summary></details>
     <div class="test-filter"><h3>Scenarios</h3><select aria-label="Scenario category"><option value="">All scenarios</option></select></div>
     <div class="test-presets"></div>
     <h3>Saved checkpoints</h3>
@@ -86,7 +88,11 @@ export function playtestMenu(
     <div class="test-list"></div>
     <div class="test-message" role="status"></div>`;
   box.querySelector(".test-controls")!.after(inspectionButton(box));
-  box.onclose = () => box.remove();
+  let opening = 0;
+  box.onclose = () => {
+    opening++;
+    box.remove();
+  };
   const find = (s: string) => box.querySelector<HTMLElement>(s)!;
   const message = (s: string) => (find(".test-message").textContent = s);
   const bar = document.createElement("div");
@@ -184,13 +190,14 @@ export function playtestMenu(
     return (id.startsWith("after-")?"After · ":"Before · ")+title;
   }
   let loading = false;
-  async function launch(id:string,hash:string){
+  async function launch(id:string,hash:string,towards?:QuestId){
     if(loading)return;
     loading=true;
+    const caller=opening;
     message("Loading checkpoint…");
     try{
-      const next=await campaignRun(id,hash);
-      if(box.open)load(next);
+      const next=await campaignRun(id,hash,towards);
+      if(box.open&&caller===opening)load(next);
     }catch{message("Could not open this version of the checkpoint. Reload the game to refresh the campaign list.");}
     finally{loading=false;}
   }
@@ -234,6 +241,7 @@ export function playtestMenu(
     const advance = button("1 tick", () => {
       run.paused = true;
       step();
+      if(!campaign.hidden)void refreshCampaign();
       refreshControls();
       refreshBar();
     });
@@ -262,7 +270,7 @@ export function playtestMenu(
  summary.textContent="Advancing · "+timeText(run.world.t);
  await new Promise(r=>setTimeout(r,0));
  }
- redraw();refreshBar();save();refreshControls();
+ redraw();refreshBar();save();refreshControls();if(!campaign.hidden)void refreshCampaign();
  }));
  }
  controls.append(row, tip,jumps);
@@ -359,6 +367,16 @@ export function playtestMenu(
   type Category = typeof categories[number];
   let category:Category = !run || run.origin || run.scenario==="fresh" ? "Campaign" : stress.has(run.scenario)?"Stress tests":"Feature tests";
   const campaign = find(".campaign-list");
+  const refreshCampaign = campaignExplorer(
+    campaign,
+    launch,
+    () => progress?.() ?? (run ? { player: run.world.players[0] } : undefined),
+    () => {
+      const target = find(".test-controls").querySelector("button") ?? find(".terrain-toggle");
+      target.scrollIntoView({ block: "start" });
+      target.focus({ preventScroll: true });
+    },
+  );
   const tabs = find(".test-tabs");
   for(const name of categories) tabs.append(button(name,()=>selectCategory(name)));
   function selectCategory(next:Category) {
@@ -368,8 +386,9 @@ export function playtestMenu(
     campaign.hidden=!story;
     find(".test-filter").hidden=story;
     find(".test-presets").hidden=story;
+    box.classList.toggle("campaign-open",story);
     if(story){
-      if(!campaign.querySelector("details"))void campaignList(campaign,launch);
+      void refreshCampaign();
       return;
     }
     filter.replaceChildren(new Option("All scenarios",""));
