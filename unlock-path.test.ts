@@ -6,16 +6,20 @@ import { catalogGoal, guideGoal, nextCraft } from "./catalog-guide.ts";
 import { recipeGoal, recipeTarget } from "./craft-guide.ts";
 import { industryRecipes } from "./industry.ts";
 import { isMaterial, type Material } from "./inventory.ts";
-import { objective } from "./journal.ts";
+import { objective, questTargets } from "./journal.ts";
 import { preset, scenarios, type Scenario } from "./playtest.ts";
 import { freshWorld, walker } from "./progression-quantities.ts";
+import { assembleTool } from "./axe-model.ts";
+import { withTools } from "./tool-fixture.ts";
 import { completeQuest, prize, type QuestId } from "./quest-rewards.ts";
 import { inspectRecipe } from "./recipe-book.ts";
 import { contacts, hostSpot } from "./rooms.ts";
 import { mossCamp, rescueVictory } from "./tutorial.ts";
 import { outline, passed, pathGuide, reached, recipeBook, resolvePath, targetName, targets, type Step } from "./unlock-path.ts";
 import { contactRules } from "./unlock-rules.ts";
-import { hostActive, type Kind, type World } from "./world.ts";
+import { homeOptions } from "./residents.ts";
+import { equippedMelee } from "./weapons.ts";
+import { command, hostActive, type Kind, type World } from "./world.ts";
 
 const panels = ["town", "map", "questlog", "inventory", "build", "nature", "townPage:armory", "townPage:storage", "home"];
 const lead = (w: World, id: string) => {
@@ -260,7 +264,7 @@ function follow(w: World, goals: string[]) {
       if (steps.length === 1 && next.id === last) break;
     }
   }
-  return { p, done };
+  return { w, p, done };
 }
 
 test("following the guide from a fresh save makes arrows, hires a fletcher, casts a bronze axe, recruits Ember and forges iron", () => {
@@ -279,6 +283,151 @@ test("each of those can also be the first and only goal", () => {
   const forge = follow(freshWorld(), ["station-ironBar"]).p;
   assert.ok(forge.ironBar + forge.storage.ironBar > 0);
   assert.ok(contactRules.forge.quest! in forge.questHistory);
+});
+
+// The next three were found by atlas-tools/autoplay.ts, which plays by these
+// directions with no shortcuts.
+test("fighting with the axe does not hide the spear lessons", () => {
+  const { w, p } = follow(freshWorld(), ["quest-rack"]);
+  command(w, p, { op: "selectMelee", key: "axe" });
+  assert.equal(equippedMelee(p), "axe");
+  assert.ok(!("craft_spear" in p.questHistory));
+  for (const id of ["quest-gather_spear", "quest-craft_spear", "quest-equip_spear"])
+    assert.equal(resolvePath(p, id).steps.at(-1)?.id, "tool-spear", id);
+});
+
+test("fetching grass from the next region does not send the player straight back", () => {
+  const { w, p } = walker(freshWorld());
+  withTools(p, ["axe", "pickaxe"]);
+  const mow = (zone: string) => { for (const n of w.nodes) if (n.zone === zone && n.kind === "grass") n.ready = 1e6; };
+  mow(p.name);
+  Object.assign(p, { wood: 1, stone: 1 });
+  const guide = () => pathGuide(w, p, "hand-hammer").goal;
+  assert.equal(guide().hint, "Outskirts");
+  p.zone = "Outskirts";
+  assert.deepEqual([guide().hint, guide().gather], [undefined, ["fiber"]]);
+  p.fiber = 2; // Cord is twisted by hand, wherever the player stands.
+  assert.equal(guide().hint, "inventory");
+});
+
+test("a worn-out pickaxe is mended before the guide asks for stone", () => {
+  const { w, p } = walker(freshWorld());
+  withTools(p, ["axe", "pickaxe", "hammer"]);
+  p.toolCondition.pickaxe = assembleTool("pickaxe", "plantCord");
+  p.toolCondition.pickaxe.hp = p.toolCondition.pickaxe.parts!.cord.hp = 0;
+  for (const n of w.nodes) if (n.zone === p.name && n.kind === "pebble") n.ready = 1e6;
+  assert.ok(w.nodes.some((n) => n.zone === p.name && n.kind === "rock" && !n.ready));
+  p.wood = 20;
+  p.cleared.tree = 2;
+  const { goal, next } = pathGuide(w, p, "plan-rack");
+  assert.equal(next!.id, "build-rack");
+  assert.deepEqual([goal.title, goal.tool, goal.gather], ["Repair your pickaxe", "pickaxe", ["fiber"]]);
+});
+
+test("a few pebbles at home do not hide the rocks of the next region", () => {
+  const { w, p } = walker(freshWorld());
+  withTools(p);
+  Object.assign(p, { wood: 20 });
+  p.cleared.tree = 2;
+  for (const n of w.nodes) if (n.zone === p.name && n.kind === "rock") n.ready = 1e9;
+  assert.ok(w.nodes.some((n) => n.zone === p.name && n.kind === "pebble" && !n.ready));
+  assert.equal(questTargets(w, p, ["stone"]).size, 0); // A working pickaxe passes pebbles by.
+  assert.equal(pathGuide(w, p, "plan-rack").goal.hint, "Outskirts");
+});
+
+test("supplies for a building are gathered where they are, not marched past", () => {
+  const { w, p } = walker(freshWorld());
+  withTools(p);
+  p.wood = 20;
+  p.cleared.tree = 2;
+  for (const n of w.nodes) if (n.zone === p.name && n.kind === "rock") n.ready = 1e9;
+  const guide = () => pathGuide(w, p, "plan-rack").goal;
+  assert.equal(guide().hint, "Outskirts");
+  p.zone = "Outskirts";
+  assert.deepEqual([guide().hint, guide().gather], [undefined, ["stone"]]);
+  p.stone = 2;
+  assert.equal(guide().hint, "Home");
+  // The same for a tool.
+  Object.assign(p, { stone: 0, fiber: 2, zone: p.name });
+  delete p.equipped.hammer;
+  for (const n of w.nodes) if (n.zone === p.name && n.kind === "pebble") n.ready = 1e9;
+  assert.equal(pathGuide(w, p, "hand-hammer").goal.hint, "Outskirts");
+  p.zone = "Outskirts";
+  assert.ok(pathGuide(w, p, "hand-hammer").goal.gather.includes("stone"));
+});
+
+test("a quest that needs grass leads to where it still grows", () => {
+  const { w, p } = follow(freshWorld(), ["quest-firstGear"]);
+  completeQuest(w, p, "practice");
+  p.zone = p.name;
+  p.fiber = p.storage.fiber = p.binding = p.storage.binding = 0;
+  for (const n of w.nodes) if (n.zone === p.name && n.kind === "grass") n.ready = 1e9;
+  assert.ok(w.nodes.some((n) => n.zone === "Outskirts" && n.kind === "grass" && !n.ready));
+  const { goal, next } = pathGuide(w, p, "quest-repair");
+  assert.deepEqual([next!.id, goal.reward, goal.hint], ["quest-repair", "repair", "Outskirts"]);
+});
+
+test("a cottage bed and hearth do not wait for the watch to be complete", () => {
+  const { w, p } = follow(freshWorld(), ["quest-patrol", "quest-house"]);
+  assert.ok(!("fletcher" in p.questHistory));
+  assert.equal(resolvePath(p, "quest-bed").steps.at(-1)?.id, "furnish-house-0");
+  assert.equal(resolvePath(p, "quest-hearth").steps.at(-1)?.id, "furnish-house-1");
+  p.storage.plank += 9; p.storage.leather += 3; p.storage.stone += 9; p.storage.wood += 9;
+  assert.match(pathGuide(w, p, "quest-bed").goal.tip, /Enter the cottage/);
+  follow(w, ["quest-bed", "quest-hearth"]);
+  assert.ok("bed" in p.questHistory && "hearth" in p.questHistory);
+});
+
+test("the way to a specialist does not turn back halfway", () => {
+  const { w, p } = follow(freshWorld(), ["quest-volley", "quest-farm"]);
+  p.food = 20;
+  const spare = p.buildings.find((b) => b.kind === "tent")!;
+  while (resolvePath(p, "quest-pip").steps.length > 1) p.buildings.push({ ...spare, uid: p.nextSite++, x: p.nextSite * 40 - 400, placed: spare.placed!.map((f) => ({ ...f })) });
+  for (const [zone, hint] of [[p.name, "Outskirts"], ["Outskirts", "Crossroads"], ["Crossroads", "meetfarm"]]) {
+    p.zone = zone;
+    assert.equal(pathGuide(w, p, "quest-pip").goal.hint, hint, zone);
+  }
+});
+
+test("Ember needs a bed nobody sleeps in", () => {
+  const { p } = follow(freshWorld(), ["quest-fletcher", "quest-harvest", "quest-bed", "quest-hearth"]);
+  const house = p.buildings.find((b) => b.kind === "house")!;
+  const beds = () => homeOptions(p).find((h) => h.cottage)!.free;
+  for (const r of p.residents) if (beds()) r.home = house.uid!;
+  assert.equal(beds(), 0);
+  const ids = () => resolvePath(p, "quest-ember").steps.map((s) => s.id);
+  assert.deepEqual(ids().slice(-2), ["furnish-house-0", "quest-ember"]);
+  house.placed!.push({ x: 0, y: 200, index: 0, flip: false });
+  assert.deepEqual(ids(), ["quest-ember"]);
+  // A free cottage bed still wants its own hearth.
+  house.placed = house.placed!.filter((f) => f.index !== 1);
+  p.buildings.push({ ...house, uid: p.nextSite++, placed: [{ x: 0, y: 200, index: 1, flip: false }] });
+  assert.deepEqual(ids().slice(-2), ["furnish-house-1", "quest-ember"]);
+});
+
+test("ironstone is looked for in the next region once Whisperwood is mined out", () => {
+  const { w, p } = follow(freshWorld(), ["quest-visit"]);
+  for (const n of w.nodes) if (n.zone === "Deepwood" && n.kind === "ore") n.ready = 1e9;
+  const way = [p.name, "Outskirts", "Deepwood", "Ridge"].map((zone) => {
+    p.zone = zone;
+    const { next, goal } = pathGuide(w, p, "quest-ore");
+    assert.deepEqual([next!.id, goal.reward], ["quest-ore", "ore"]);
+    return goal.hint ?? goal.gather.join();
+  });
+  assert.equal(way.at(-2), "Ridge");
+  assert.equal(way.at(-1), "ore");
+  assert.ok(!way.includes(""));
+});
+
+test("a site is only left to a builder when there is one", () => {
+  const { p } = follow(freshWorld(), ["quest-fern"]);
+  const { hammer } = p.toolCondition;
+  for (const part of Object.values(hammer!.parts!)) part.hp = 0;
+  hammer!.hp = 0;
+  const mending = () => resolvePath(p, "plan-weaver").steps.some((s) => s.id === "tool-hammer");
+  assert.ok(mending(), "nobody else can build");
+  p.residents[0].job = "build";
+  assert.ok(!mending(), "the builder can");
 });
 
 test("another Produce shelf can still be a goal after the farm lesson", () => {
