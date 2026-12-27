@@ -1,3 +1,4 @@
+import { grazing } from "./fences.ts";
 import { damageGame, type Hunted } from "./hunting-skill.ts";
 import { scatter } from "./hunting.ts";
 import { leaveCarcass } from "./carcass.ts";
@@ -258,15 +259,15 @@ export function tickWildlife(w: World, connected?: Set<number>) {
       // Leaving the fight clears aggression, not wounds.
       b.target = -1;
     }
+    const town=w.players.find(p=>p.name===b.zone);
+    if(grazing(w,town,b,i))return;
     // Idle for a while at each foraging patch before crossing to the next one.
     const phase = Math.floor((w.t + i * 49) / 120) + i;
     const spot = {
       x: b.anchor.x + Math.sin(phase * 2.4) * 39,
       y: b.anchor.y + Math.cos(phase * 2.4) * 15,
     };
-    const occupied = w.players
-      .find((p) => p.name === b.zone)
-      ?.buildings.find((s) => dist(s, spot) < 89);
+    const occupied = town?.buildings.find((s) => dist(s, spot) < 89);
     if (occupied) spot.x += spot.x >= occupied.x ? 98 : -98;
     walk(b, spot, 1.1);
   });
