@@ -1,3 +1,4 @@
+import { fullnessLimit } from "./food-skills.ts";
 import { bindAtlas, decorateAtlas } from "./atlas-links";
 import "./atlas-links.css";
 import {recipeBrowser,catalogLink,catalogShell} from "./recipe-browser";
@@ -1022,7 +1023,7 @@ function skillsPanel() {
         equippedSummary(p) +
         '<details class="skill-help"><summary>Training, movement and hunger</summary><p>Hunger · ' +
         p.hunger +
-        "/100. At 25, you eat one food automatically, first from home storage if available, then from your pack. Running out slows you down. At zero you lose health down to 1 HP. Eating to heal is separate.</p>" +
+        "/"+fullnessLimit(p)+". Open Time and rest → Meals to train Gluttony or Fasting. Unless fasting, at 25 you eat the oldest available meal. Running out slows you down. At zero you lose health down to 1 HP. Eating to heal is separate.</p>" +
         "<p>Shift · Combat roll (" +
         fitness(p).rollDelay / 20 +
         "s cooldown). J · Jump (" +
@@ -1930,7 +1931,7 @@ function update(sel: string, html: string) {
         ? modal.querySelector<HTMLButtonElement>("button:focus")?.dataset.op
         : undefined;
     const disclosures = root === modal
-      ? Array.from(root.querySelectorAll(".guide-topics details[open],.skill-help[open],.pantry[open]"),d=>d.querySelector("summary")?.textContent)
+      ? Array.from(root.querySelectorAll(".guide-topics details[open],.skill-help[open],.pantry[open]"),d=>d.matches(".pantry")?"pantry":d.querySelector("summary")?.textContent)
       : [];
     const foldedTools=!!root.querySelector(".service-equipment:not([open])");
     const offsets=Array.from(root.querySelectorAll<HTMLElement>("[data-scroll]"),node=>[node.dataset.scroll!,node.scrollTop] as const);
@@ -1942,7 +1943,7 @@ function update(sel: string, html: string) {
     if (root === modal && tab === "settings") document.dispatchEvent(new Event("amberstory:display"));
     if(foldedTools)root.querySelector(".service-equipment")?.removeAttribute("open");
     if (disclosures.length) for(const d of root.querySelectorAll<HTMLDetailsElement>(".guide-topics details,.skill-help,.pantry"))
-      d.open=disclosures.includes(d.querySelector("summary")?.textContent);
+      d.open=disclosures.includes(d.matches(".pantry")?"pantry":d.querySelector("summary")?.textContent);
     if (root===modal || sel==="#toast" || sel.endsWith("-tracker-body")) paintHints(root);
     for(const [key,top] of offsets){
       const pane=root.querySelector<HTMLElement>('[data-scroll="'+key+'"]');
@@ -3278,7 +3279,7 @@ document.onclick = (e) => {
     building = key;
     paint();
   })) return;
-  if(op==="meal"||op==="cookMeal"){send(op,k);refreshPanel();return;}
+  if(op==="meal"||op==="cookMeal"||op==="fast"||op==="feast"){send(op,k);refreshPanel();return;}
  if(op==="calendar"){show("calendar");return}
  if(op==="sleep"||op==="wake"){send(op,k);show();if(run&&op==="sleep")run.paused=false;paint();return}
  if(p.sleepVote)return;

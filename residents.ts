@@ -130,6 +130,7 @@ export type Resident = Point &
     hungerTicks: number;
     rest: number;
     exertion?: number;
+    foodSkills?: import("./food-skills.ts").FoodSkills;
     diet?: Diet;
     packedMeals?: Batch[];
     packedMeat?: Batch[];

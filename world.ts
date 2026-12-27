@@ -1,3 +1,4 @@
+import { ate } from "./food-skills.ts";
 import { validateJourneys, tickDepartures, offerMeal } from "./departures.ts";
 import { spoil, spoilDrops, dropMeals, recoverMeals, labelFood, restorePantry, syncPantry, foodCommand } from "./pantry.ts";
 import {people,person,actorId,contactId,merchantId,inReach} from "./social-identity.ts";
@@ -2508,12 +2509,12 @@ function execute(w: World, p: Player, c: Command) {
     p.xp += 2;
   }
   if (op === "offerMeal") return offerMeal(w,p,i);
-  if (op === "meal" || op === "cookMeal") return note(w,p,foodCommand(w,p,op,key));
+  if (op === "meal" || op === "cookMeal" || op==="feast" || op==="fast") return note(w,p,foodCommand(w,p,op,key));
   if (op === "eat") {
     if (p.hp >= 100) return fail("Already at full health");
     if (!spend(p, { food: 4 })) return fail();
     p.hp = Math.min(100, p.hp + 40);
-    p.hunger = 100;
+    p.hunger = Math.max(100,p.hunger);ate(p);
     p.hungerTicks = 0;
     p.xp += 1;
   }

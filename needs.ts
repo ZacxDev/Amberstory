@@ -1,3 +1,4 @@
+import { type FoodSkills, durationBonus, fasting, train, endFast } from "./food-skills.ts";
 import { emptyPantry, type Diet, appetite, nourish, portion, type Food } from "./pantry.ts";
 import { workCrew } from "./residents.ts";
 import { atHome } from "./inventory.ts";
@@ -21,7 +22,7 @@ const damageInterval = 100;
 const sampleTicks = dayTicks / 10;
 
 export function foodState() {
-  return { pantry:emptyPantry(),diet:undefined as Diet|undefined,foodLog: { ticks: 0, bins: [] as number[], spent: [] as number[] } };
+  return { foodSkills:undefined as FoodSkills|undefined,pantry:emptyPantry(),diet:undefined as Diet|undefined,foodLog: { ticks: 0, bins: [] as number[], spent: [] as number[] } };
 }
 
 // Each person carries their own partial interval through job changes and saves.
@@ -34,7 +35,7 @@ function advance(
 ) {
   if (person.hp <= 0) return;
   // Thirty seconds of smoothing keeps forecasts stable between swings.
-  cost=appetite(person,cost);
+  cost=appetite(person,cost)/durationBonus(person);
   const recent = person.exertion ?? 0;
   if (recent || cost > 1) person.exertion = recent + (Math.max(0,cost - 1) - recent) / 600;
   person.hungerTicks =
@@ -47,7 +48,7 @@ function advance(
       : 0;
   }
   if (person.hunger > hungry) return;
-  feed(person, town, player);
+  if(!player||!fasting(person))feed(person, town, player);
 }
 function feed(person: Player | Resident, town: Player, player: boolean) {
   let food: Food="ration";
@@ -79,7 +80,7 @@ function feed(person: Player | Resident, town: Player, player: boolean) {
 export function feedBeforeMovement(p: Player) {
   if (
     !p.bot &&
-    !p.dead &&
+    !p.dead && !fasting(p) &&
     p.hunger <= hungry &&
     (p.food > 0 || (atHome(p) && homeMeals(p) > 0))
   )
@@ -160,10 +161,11 @@ export function tickPlayerNeeds(w: World, p: Player, online = true) {
     }
   }
   log.ticks++;
-  if (p.dead) return;
+  if (p.dead){endFast(p);return;}
   const before = p.hunger;
   advance(p, p, true, effortRates(p, playerActivity(p, w.t)).hunger);
-  if (p.hunger === hungry && before > hungry)
+  const reward=train(p,w.t);if(reward)note(w,p,reward);
+  if (!fasting(p)&&p.hunger === hungry && before > hungry)
     note(
       w,
       p,

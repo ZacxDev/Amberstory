@@ -772,3 +772,8 @@ Meals lists the first expiry for each kind of food. Mushrooms, stew and raw meat
 
 ### Hungry residents on the road
 A settled resident who runs out of hunger warns the town, then warns again after two hours. Three hours at zero starts a journey to a neighbor. Restock before departure, catch up with a meal to bring them back, or follow the signs and protect them against monsters. Their bed stays reserved until they arrive or die. On arrival they join the new workforce with their name, skills and social identity. Town equipment and supplies stay with the original town. Vacant specialist roles get new candidates. The founder and the currently led character are exempt.
+
+### Training at mealtimes
+Open Time and rest → Meals. The character you lead can eat an extra portion at full capacity for a Gluttony rank. Each rank adds 10 capacity up to 150. Movement is 20% slower above 100. Another rank requires both a day and dropping below 50. Automatic meals never train it.
+
+Begin a fast to pause automatic meals. Six uninterrupted hours at 1–25 hunger award a Fasting rank. Each rank extends the time between hunger points by 5%, up to 25%. Existing hunger penalties apply. Eating, switching characters or reaching zero interrupts the fast. Another award requires both two days and eating above 75. Atlas tracks both ranks and qualifying minutes.

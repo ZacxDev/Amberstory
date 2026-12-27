@@ -1,3 +1,12 @@
+import {
+  ate,
+  feast,
+  fasting,
+  fullnessLimit,
+  trainingPanel,
+  toggleFast,
+  validFoodSkills,
+} from "./food-skills.ts";
 import { atHome, accessible, spend } from "./inventory.ts";
 import { cookingFire } from "./camp-cooking.ts";
 import type { Player, World } from "./world.ts";
@@ -255,6 +264,7 @@ export function restorePantry(p: Player, t: number) {
       throw Error("Invalid food batch");
   }
   for (const person of [p, ...p.residents, ...(p.founder ? [p.founder] : [])]) {
+    if (!validFoodSkills(person, t)) throw Error("Invalid food skills");
     const d = person.diet;
     if (
       d &&
@@ -287,7 +297,8 @@ export function portion(p: Player, place: Place) {
 }
 export function nourish(person: Person, food: Food) {
   const [, full, , hours] = dishes[food];
-  person.hunger = Math.min(100, person.hunger + full);
+  person.hunger = Math.min(fullnessLimit(person), person.hunger + full);
+  ate(person);
   person.hungerTicks = 0;
   person.diet = { meal: food, remaining: hours * hourTicks };
 }
@@ -331,8 +342,14 @@ function consume(p: Player, food: Food) {
 }
 export function foodCommand(w: World, p: Player, op: string, key: string) {
   syncPantry(p, w.t);
+  if (op === "fast") return toggleFast(p, w.t);
+  if (op === "feast")
+    return feast(p, w.t, () => {
+      const selected = oldest(p, Object.keys(dishes) as Food[]);
+      return !!selected && consume(p, selected.b.food);
+    });
   if (op === "meal") {
-    if (!validFood(key) || p.hunger >= 100 || !consume(p, key))
+    if (!validFood(key) || p.hunger >= fullnessLimit(p) || !consume(p, key))
       return "Choose available food while hungry";
     nourish(p, key);
     return dishes[key][0] + " · " + p.hunger + " fullness";
@@ -397,13 +414,13 @@ export function pantryPanel(w: World, p: Player) {
         ? "<br>First spoils in " + Math.ceil(remaining / hourTicks) + "h"
         : "";
       return count
-        ? `<section><div><strong>${name} ×${count}</strong><br>+${full} fullness${power ? " · +" + power + "% lasting power for " + hours + "h" : ""}${life}</div><button data-op="meal:${k}" ${p.hunger >= 100 ? "disabled" : ""}>Eat</button></section>`
+        ? `<section><div><strong>${name} ×${count}</strong><br>+${full} fullness${power ? " · +" + power + "% lasting power for " + hours + "h" : ""}${life}</div><button data-op="meal:${k}" ${p.hunger >= fullnessLimit(p) ? "disabled" : ""}>Eat</button></section>`
         : "";
     })
     .join("");
   const d = p.diet;
-  return `<details class="pantry" data-scroll="pantry"><summary>Meals · ${p.hunger}/100${d?.meal && d.remaining ? " · " + dishes[d.meal][0] + " · " + Math.ceil(d.remaining / hourTicks) + "h left" : ""}</summary>
- <p>At 25 hunger, a meal is taken automatically. Home supplies are available in town. Eating for fullness does not heal injuries.</p>
+  return `<details class="pantry" data-scroll="pantry"><summary>Meals · ${p.hunger}/${fullnessLimit(p)}${d?.meal && d.remaining ? " · " + dishes[d.meal][0] + " · " + Math.ceil(d.remaining / hourTicks) + "h left" : ""}</summary>
+ <p>${fasting(p) ? "Fasting · Automatic meals paused." : "At 25 hunger, a meal is taken automatically."} Home supplies are available in town. Eating for fullness does not heal injuries.</p>
  ${cards || "<p>No meals here.</p>"}<p>Dry produce anywhere. Dried and smoked food keep for 7 days.</p><button data-op="cookMeal:dried">Dry mushrooms, herbs or grain</button><p>At a fueled campfire</p><button data-op="cookMeal:smoked">Smoke roast meat</button>
- <button data-op="cookMeal:stew">Mushrooms → stew</button> <button data-op="cookMeal:flatbread">Grain → flatbread</button><p>${p.pantry.cellar ? "Cellar · stored food ages at half speed" : '<button data-op="cookMeal:cellar">Build cellar · 10 wood + 15 stone</button>'} · ${p.pantry.spoiled ?? 0} spoiled</p></details>`;
+ <button data-op="cookMeal:stew">Mushrooms → stew</button> <button data-op="cookMeal:flatbread">Grain → flatbread</button><p>${p.pantry.cellar ? "Cellar · stored food ages at half speed" : '<button data-op="cookMeal:cellar">Build cellar · 10 wood + 15 stone</button>'} · ${p.pantry.spoiled ?? 0} spoiled</p>${trainingPanel(p, w.t)}</details>`;
 }

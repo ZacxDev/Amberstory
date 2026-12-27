@@ -1,3 +1,4 @@
+import { endFast } from "./food-skills.ts";
 import {closePine} from "./pine-resin.ts";
 import { stopProcessing } from "./carcass.ts";
 import { forgetHold } from "./active-craft.ts";
@@ -161,7 +162,7 @@ function putDown(p: Player, r: Resident) {
     y: p.y,
     hp: p.hp,
     rest: p.rest,
-    diet:p.diet, hunger: p.hunger,
+    foodSkills:p.foodSkills,diet:p.diet, hunger: p.hunger,
     hungerTicks: p.hungerTicks,
     exertion: p.exertion,
     moving: false,
@@ -195,7 +196,7 @@ function takeOver(p: Player, r: Resident) {
     y: r.y,
     hp: r.hp,
     rest: r.rest,
-    diet:r.diet, hunger: r.hunger,
+    foodSkills:r.foodSkills,diet:r.diet, hunger: r.hunger,
     hungerTicks: r.hungerTicks,
     exertion: r.exertion ?? 0,
     dead: r.hp <= 0,
@@ -295,6 +296,7 @@ function takeOver(p: Player, r: Resident) {
 function transfer(w: World, p: Player, target: Resident) {
   const current = activeResident(p) ?? (p.founder ??= makeFounder(p));
   if (current === target) return;
+  endFast(p);
   stopService(p);
   forgetHold(p);
   closePine(p);
@@ -338,7 +340,7 @@ export function succession(w: World, p: Player) {
       y: p.y,
       hp: p.hp,
       rest: p.rest,
-      diet:p.diet, hunger: p.hunger,
+      foodSkills:p.foodSkills,diet:p.diet, hunger: p.hunger,
       hungerTicks: p.hungerTicks,
       status: p.dead ? "Fallen" : "Controlled",
       fallen: p.dead,
