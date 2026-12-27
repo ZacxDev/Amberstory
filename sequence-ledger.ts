@@ -1,6 +1,7 @@
 // Explains every change in a town's possessions by something that visibly
 // happened: an order completed, a patch was cut, a meal was eaten. Whatever has
 // no such cause is an error. Test support for sequences.test.ts.
+import { dayTicks } from "./clock.ts";
 import { founderId } from "./character-control.ts";
 import { isMaterial, type Stack } from "./inventory.ts";
 import { census, line, loaded, minus, plus, show, type Totals } from "./sequence-census.ts";
@@ -70,6 +71,7 @@ type Person = {
   toll: Totals;
   craft?: { id: string; batches: number };
   searching: boolean;
+  lastBasketMealDay?: number;
   tool?: string;
   cargo?: string;
   fletching: number;
@@ -110,6 +112,7 @@ function people(p: Player): Person[] {
       toll: fallToll(p.bag, true, p.gold),
       craft: craftOf(p.craft),
       searching: !!lead?.search,
+      lastBasketMealDay: lead?.wildFood?.amount === 9 ? lead.wildFood.day : undefined,
       tool: lead?.kit.tool?.id,
       cargo: lead?.cargo?.kind,
       fletching: fletching(lead),
@@ -126,6 +129,7 @@ function people(p: Player): Person[] {
       toll: fallToll(stacksOf(r), false, gold),
       craft: craftOf(r.body?.craft),
       searching: !!r.search,
+      lastBasketMealDay: r.wildFood?.amount === 9 ? r.wildFood.day : undefined,
       tool: r.kit.tool?.id,
       cargo: r.cargo?.kind,
       fletching: fletching(r),
@@ -208,7 +212,11 @@ function explainTown(a: Town, b: Town, now: number, ticking: boolean, c: Causes)
     if (ticking && is.cargo && !was.cargo) {
       // A bare-ground search yields a meal without cutting a patch.
       if (was.searching && !is.searching) c.add("foraged by " + was.id, { food: 1 });
-      if (is.cargo === "food" && was.tool === "basket") c.add("basket carried by " + was.id, { food: 1 });
+      // With nine already gathered the final search only fits one meal.
+      // Use the count before the search, independent of the actual haul.
+      if (is.cargo === "food" && was.tool === "basket" &&
+          was.lastBasketMealDay !== Math.floor(now / dayTicks))
+        c.add("basket carried by " + was.id, { food: 1 });
       if (is.cargo === "fiber" && was.tool === "sickle") c.add("sickle used by " + was.id, { fiber: 1 });
     }
   }
