@@ -1,3 +1,6 @@
+import {timeline} from "../playtest-history.ts";
+import {dayTicks} from "../clock.ts";
+import {Autoplayer,freshSolo} from "./autoplay.ts";
 // The long simulations behind a report. Each starts its own world from a fixed
 // seed and returns plain data, so they can run side by side in any order.
 // ATLAS_JOBS is how many to run at once. The default of one keeps a build in
@@ -11,7 +14,16 @@ import { campaign, delegator } from "./campaign.ts";
 import { playstyles, profiles } from "./playstyles.ts";
 import { preparedStudy, townStudy } from "./town-study.ts";
 
-const studies = { campaign, town: townStudy, prepared: preparedStudy, delegator };
+function automatic(){
+ const w=freshSolo(5174), record=timeline(w,"automatic");
+ class ObservedPlayer extends Autoplayer {
+   tick(){super.tick();record.observe();}
+ }
+ const outcome=new ObservedPlayer(w,12*dayTicks).finish();
+ if(outcome.stop || outcome.missing.length) throw Error("Incomplete Atlas playthrough: "+JSON.stringify(outcome.stop));
+ return {...record.read(),quests:outcome.quests,plans:outcome.plans.length,regions:outcome.regions.length,outposts:outcome.outposts.length,deaths:outcome.deaths.length};
+}
+const studies = { automatic,campaign, town: townStudy, prepared: preparedStudy, delegator };
 // The campaign already plays the baseline.
 for (const { id, scope } of profiles)
   if (scope !== "baseline") studies["style:" + id] = () => playstyles(undefined, id)[0];

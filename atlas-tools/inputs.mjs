@@ -15,7 +15,10 @@ export function inputs(...entries) {
     if (found.has(file)) continue;
     const text = readFileSync(join(root, file), "utf8");
     found.set(file, digest(text));
-    for (const [, name] of text.matchAll(imported)) {
+    // Type-only edges never load at runtime. In particular the quantity
+    // walker uses graph types without importing the Atlas file scanner.
+    const runtime = text.replace(/^\s*import type\s*\{[^}]*\}\s*from\s*["'][^"']+["'];?/gm, "");
+    for (const [, name] of runtime.matchAll(imported)) {
       const path = posix.join(posix.dirname(file), name);
       queue.push(/\.\w+$/.test(path) ? path : path + ".ts");
     }

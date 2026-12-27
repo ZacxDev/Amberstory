@@ -1,3 +1,4 @@
+import { decorateAtlas } from "./atlas-links";
 import { wearableIcon } from "./avatar";
 import { inspectPreview } from "./wardrobe-mirror";
 import {positionPreview, previewPosition} from "./preview-placement";
@@ -221,7 +222,7 @@ function details(p: Player, piece: Piece, heading: string, thumb: Thumb) {
   const count = g?.set ? (setCounts(p)[g.set] ?? 0) : 0;
   return `<div class="gear-sheet" data-rarity="${g?.rarity ?? "common"}">
     <small>${heading}</small>
-    <div class="gear-name">${tool?.parts ? axeIcon(tool.parts.cord.id,tool.parts.head.id) : itemPicture(id, g, thumb)}<div><b>${tool?.parts ? toolNames[headTool[tool.parts.head.id]] : g ? gearTitle(g) : item.name}</b>
+    <div class="gear-name" data-record="item:${id}">${tool?.parts ? axeIcon(tool.parts.cord.id,tool.parts.head.id) : itemPicture(id, g, thumb)}<div><b>${tool?.parts ? toolNames[headTool[tool.parts.head.id]] : g ? gearTitle(g) : item.name}</b>
       <small>${g ? cap(g.rarity) + " · Item Lv " + g.level : "Standard"} · ${item.slot === "spear" ? "Weapon" : cap(item.slot)}</small>
     </div></div>
     ${tool?.parts ? `<small>${materialName(tool.parts.head.id)} · Branch · ${materialName(tool.parts.cord.id)}${id==="axe" ? " · "+Math.round(100 * cuttingRate(undefined,tool))+"% plank speed":""}</small>` : id === "axe" && tool && !g ? `<small>Stone head · Wooden handle · ${tool.woven ? "Woven binding" : "Fiber cord"}</small>` : ""}
@@ -743,6 +744,7 @@ export function gearControls(
       selected.html = html;
       dialog.innerHTML = html;
       if (!handRepair && ref.kind !== "worn") inspectPreview(dialog,p,item);
+      decorateAtlas(dialog);
       if (focused)
         dialog
           .querySelector<HTMLButtonElement>(

@@ -1,3 +1,4 @@
+import {referenceIds,characters} from "../atlas-links.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { extract } from "./graph.ts";
@@ -12,6 +13,7 @@ test("game graph is reproducible, grounded, and complete over audited registries
   assert.equal(JSON.stringify(graph), JSON.stringify(await extract()));
   const ids = new Set(graph.nodes.map((n) => n.id));
   assert.equal(ids.size, graph.nodes.length);
+  for(const id of [...referenceIds(),...characters.values()])assert.ok(ids.has(id),id);
   for (const k of Object.keys(scenarios)) assert.ok(ids.has("preset:" + k), k);
   for (const k of questIds) assert.ok(ids.has("quest:" + k), k);
   for (const k of Object.keys(industryRecipes))

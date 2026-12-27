@@ -75,7 +75,7 @@ try {
     .locator("#pointer-review")
     .screenshot({ path: "/tmp/pointer-review.png" });
   await page.locator("#pointer-review").evaluate((el) => el.remove());
-  await hover(op("settings"), "Field guide");
+  await hover(op("settings"), "Settings");
   await shot("hud");
   await hover(op("calendar"), "Day");
   await op("town").click();

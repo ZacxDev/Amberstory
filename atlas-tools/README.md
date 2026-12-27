@@ -101,3 +101,10 @@ Create an array of aggregate counts in the ignored folder `atlas-private/`, for 
 ```
 
 Run `npm run atlas:private -- atlas-private/counts.json`. Open `atlas-private/index.html` and choose Audit. The only accepted fields are a known record ID and nonnegative whole counts. The report embeds those counts, so keep it private. No command reads raw playtest logs, worlds, browser sessions or save files. Named snapshots and CI artifacts are generated without observations.
+
+
+## Playtest timeline
+
+Balance → Simulations → Playtest timeline includes the automatic player, the prepared town and the unprepared town. Each trace uses seed 5174 and the real simulation. Inspect a point on the graph or move the range control to read the other metrics for the same tick. The town comparison uses elapsed time from the same starting tick. Save CSV exports samples from the selected run or pair.
+
+My F8 playtest uses a separate numeric series in local storage on the game origin. It follows the active playtest when the game saves. Starting or loading another test resets the series. Reloading the same saved tick resumes it. The initial sampling interval is 300 ticks, with a current point on each save and progressive thinning to keep the series bounded. The generated Atlas never incorporates the player's saved game or local timeline. Run `node --import tsx atlas-links-preview.mjs` after building both the game and Atlas to verify the cross-tab flow.

@@ -322,6 +322,10 @@ test("a worn-out pickaxe is mended before the guide asks for stone", () => {
   const { goal, next } = pathGuide(w, p, "plan-rack");
   assert.equal(next!.id, "build-rack");
   assert.deepEqual([goal.title, goal.tool, goal.gather], ["Repair your pickaxe", "pickaxe", ["fiber"]]);
+  // Stone has run out locally but the grass for a new cord is still here.
+  for (const n of w.nodes) if (n.zone === p.name && n.kind === "rock") n.ready = 1e6;
+  const remote = pathGuide(w, p, "plan-rack").goal;
+  assert.deepEqual([remote.tool,remote.gather], ["pickaxe", ["fiber"]]);
 });
 
 test("a few pebbles at home do not hide the rocks of the next region", () => {

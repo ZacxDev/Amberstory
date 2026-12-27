@@ -143,9 +143,10 @@ function supplies(w: World, p: Player, title: string, gather: Material[]): Goal 
     return { ...base, ...find, hint: find.hint, action: find.hint || find.gather.length ? base.action : "map" };
   }
   const to = regionsWith(w, p, k)[0], here = to && region(p.zone) === to && !p.zone.includes("/");
-  // It is here, but nothing can be marked while the tool for it is worn out.
+  // Check the tool before routing to another region. Otherwise a worn
+  // pickaxe can send the player back and forth between stone and grass.
   const tool = k === "wood" ? "axe" : k === "stone" ? "pickaxe" : undefined;
-  if (here && tool && toolError(p, tool)) {
+  if (to && tool && toolError(p, tool)) {
     const mend = objective(p, w.t, w.drops, w, { tool }), rest = mend.gather.filter((g) => g !== k);
     if (!mend.gather.length || questTargets(w, p, mend.gather, true).size) return mend;
     if (rest.length) return { ...supplies(w, p, mend.title, rest), tool };
@@ -321,7 +322,9 @@ class Planner {
       this.quest("arrowDelivery");
       this.need({ openBed: true });
       return this.add({ id: "person-fletcher", label: "Welcome the next settler", person: "fletcher",
-        guide: (w) => questGuide("fletcher")(w, p) });
+        guide: (w) => owned(p,"food") < 10
+          ? supplies(w, p, "Gather food for the next settler", ["food"])
+          : questGuide("fletcher")(w, p) });
     }
     if (!this.once("person-" + key)) return;
     const rule = contactRules[key], name = nameOf(key);
@@ -404,10 +407,10 @@ class Planner {
       const zone = ores.includes(k) ? (k === "ore" ? "Deepwood" : "Willowfen")
         : Object.hasOwn(goods, k) ? regions.find((z) => provinces[z].goods.includes(k as Good)) : undefined;
       const old = this.steps.find((s) => s.id === "find-" + k);
-      this.add({ id: "find-" + k, label, zone, amount: n, guide: (w) => this.fetch(w, k, old?.amount ?? short) });
+      this.add({ id: "find-" + k, label, zone, amount: n, guide: (w) => this.findSupply(w, k, old?.amount ?? short) });
       const step = this.steps.find((s) => s.id === "find-" + k)!;
       step.label = "Bring " + step.amount + " " + labels[k].toLowerCase();
-      step.guide = (w) => this.fetch(w, k, step.amount);
+      step.guide = (w) => this.findSupply(w, k, step.amount);
       return [];
     }
     this.shortest(makers.map((r) => () => {
@@ -422,7 +425,7 @@ class Planner {
   home(w: World, goal: Partial<Goal> & Pick<Goal, "title" | "tip">) {
     return travel(w, this.p, directed({ action: "guideRecipe", ...goal }), "town");
   }
-  fetch(w: World, k: string, n: number): Goal {
+  findSupply(w: World, k: string, n: number): Goal {
     const { p } = this, title = "Bring " + n + " " + labels[k].toLowerCase();
     const zones = regionsWith(w, p, k), here = zones.includes(region(p.zone)) && !p.zone.includes("/");
     const goal = directed({ title, tip: acquisition[k], action: "guideRecipe" });
@@ -460,7 +463,7 @@ class Planner {
       const name = plans[kind][0], label = "Build " + article(name);
       this.add({ id: "build-" + kind, label, entry, quest: undefined, gather, guide: (w) => {
         const goal = objective(p, w.t, w.drops, w, { build: kind });
-        if (goal.action === "home" && gather.length) return supplies(w, p, label, gather);
+        if (gather.length && (goal.action === "home" || goal.hint?.startsWith("work-"))) return supplies(w, p, label, gather);
         if (goal.gather.length && !goal.hint && !questTargets(w, p, goal.gather).size)
           return { ...supplies(w, p, goal.title, goal.gather), steps: goal.steps };
         return travel(w, p, goal, goal.action === "home" ? "town" : destination(goal));

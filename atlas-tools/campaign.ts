@@ -326,7 +326,7 @@ export function campaign() {
   ];
   coverage(
     "species",
-    "Field guide sightings",
+    "Regional actions sightings",
     species,
     p.field.seen,
     "species recorded",
@@ -503,6 +503,7 @@ function develop(w: World, built: Set<Kind>, policy: Policy) {
   build("tower");
   if (policy.rescue === "afterTower") {
     // Refill from town food after the quarry trip, before the rescue.
+    if (p.hp < 100) ensure("food", 4 * Math.ceil((100 - p.hp) / 40));
     while(p.hp<100 && p.food+p.storage.food>=4){
       const prior=p.hp;
       command(w,p,{op:"eat"});

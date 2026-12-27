@@ -9,6 +9,9 @@ export const craftTicks = 100,
   growthTicks = 1200,
   restockTicks = 400;
 export const arrowTicks = 200;
+// Keep the first delivery prompt even on a farm waiting for Pip to arrive.
+export const farmTicks = (p: Player, r: { harvestedFarm?: boolean }) =>
+  p.farmDelivery || r.harvestedFarm ? 4800 : craftTicks;
 export type Output = { at: number; text: string; item?: Product };
 export type Product =
   | "leather"
@@ -152,12 +155,12 @@ export function productionStatus(
         r.status === "Farming" &&
         Math.hypot(r.x - b.x, (r.y - b.y) * 1.45) < 55,
     );
-    if (worker) return working("food", "Farming", worker.progress, craftTicks);
+    if (worker) return working("food", "Farming", worker.progress, farmTicks(p,worker));
   }
   if (b.kind === "farm" && b === farmSite(p)) {
     const farmer = p.residents.find((r) => r.specialty === "farm");
     if (farmer?.status === "Farming")
-      return working("food", "Farming", farmer.progress, craftTicks);
+      return working("food", "Farming", farmer.progress, farmTicks(p,farmer));
     if (farmer?.cargo)
       return { state: "waiting", item: "food", label: "Delivering food" };
     if (p.herd.growth)

@@ -27,6 +27,7 @@ export type ClaimView = {
 };
 const hand = (k: string) => "recipe:hand:" + k;
 const alias: Record<string, string[]> = {
+  "currency:gold": ["weighed-trade"],
   "enemy:boar": ["mixed-wildlife"],
   "resource:boar": ["mixed-wildlife"],
   "resource:bird": ["mixed-wildlife"],
@@ -52,11 +53,10 @@ const recordIds: Record<string, (k: string, nodes: Map<string, AtlasNode>) => st
   lamps: (k) => ["lighting:" + k],
   paths: (k) => ["surface:" + k],
   publicWorks: () => ["system:town"],
-  // Wild animals have no records of their own.
-  animals: () => ["system:wildlife"],
-  species: () => ["system:wildlife"],
+  animals: (k) => ["system:wildlife","animal:"+k],
+  species: (k,nodes) => ["system:wildlife",nodes.has("animal:"+k)?"animal:"+k:"resource:"+k],
 };
-const labelled = new Set(["material", "recipe", "kit", "good", "project", "plan", "item",
+const labelled = new Set(["currency", "animal", "material", "recipe", "kit", "good", "project", "plan", "item",
   "furnishing", "enemy", "resource", "gem", "lighting"]);
 // Every other kind of record, and why it needs no claim. A new kind stops the
 // Atlas until it is added here or above.

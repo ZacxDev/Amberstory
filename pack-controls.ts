@@ -1,3 +1,4 @@
+import { decorateAtlas } from "./atlas-links";
 import { loadReason, workKey } from "./work-slot-ui";
 import { stationSite } from "./stations";
 import { catalog } from "./equipment";
@@ -319,6 +320,7 @@ export function packControls(
       '</p><button type="button">Cancel</button> <button type="submit">' +
       action +
       "</button></form>";
+    decorateAtlas(box);
     document.body.append(box);
     box.onclose = () => {
       box.remove();

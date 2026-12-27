@@ -150,6 +150,8 @@ export function journey(nodes: AtlasNode[], edges: Edge[], claims: ClaimRecord[]
   function place(n: AtlasNode): number | undefined {
     const [kind, ...rest] = n.id.split(":"), key = rest.join(":");
     if (zone.has(n.id)) return stopOf(arrivals[zone.get(n.id)!]);
+    if (kind === "animal") return stopOf(arrivals[String(n.details.region ?? (key === "rabbit" ? "town" : "Outskirts"))]);
+    if (kind === "currency") return stopOf("reed");
     if (kind === "material") return at.get("m:" + key);
     if (kind === "recipe") {
       const id = key.replace(/^drySinew$/, "dry").replace(/^roastMeat$/, "camp:food");

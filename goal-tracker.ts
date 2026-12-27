@@ -16,7 +16,7 @@ export function nextAction(step: Step | undefined, goal: Goal): [string, string]
   if (step?.open) return [step.open, "Visit workshop"];
   const place = goal.action || (goal.hint ? "map" : "questlog");
   const names: Record<string, string> = { town: "Open Town", map: "Open map", home: "Open map", inventory: "Open Character",
-    build: "Open Build", nature: "Field guide", "townPage:armory": "Open armory", "townPage:storage": "Find storage" };
+    build: "Open Build", nature: "Regional actions", "townPage:armory": "Open armory", "townPage:storage": "Find storage" };
   return names[place] ? ["openStep", names[place]] : ["openStep", "Quest journal"];
 }
 
