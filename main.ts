@@ -3019,6 +3019,7 @@ function openStep(){
     atlas.selected="town";atlas.zoom=1;return show("map");
   }
   const place=goal.action||(goal.hint?"map":"questlog");
+  if(place==="fields"&&!p.dead)return openFields();
   if(place==="map"||place==="home"){
     atlas.selected=place==="home"?"town":next?.zone??destination(goal);
     atlas.zoom=1;
@@ -3110,6 +3111,15 @@ function focusStationRecipe(){
 
 const browserRecipes=recipeBrowser(modal,()=>p,openCatalogRecipe,()=>show("inventory",-1,false,undefined,"crafting"));
 
+function openFields(){
+    if(p.zone!==p.name)return guideHome();
+    show();
+    if(!p.fields.queue.length)send("stop");
+    building="fields";
+    fieldTool.open({world:()=>w,player:()=>p,send,close:()=>{show();paint();}});
+    paint();
+    return;
+}
 document.onclick = (e) => {
   if (gear.active()) return;
   const target = e.target as HTMLElement;
@@ -3253,15 +3263,7 @@ document.onclick = (e) => {
     refreshPanel();
     return;
   }
-  if(op==="fields" && !p.dead){
-    if(p.zone!==p.name)return guideHome();
-    show();
-    if(!p.fields.queue.length)send("stop");
-    building="fields";
-    fieldTool.open({world:()=>w,player:()=>p,send,close:()=>{show();paint();}});
-    paint();
-    return;
-  }
+  if(op==="fields"&&!p.dead)return openFields();
   if (op === "paths" && (p.zone === p.name||isRegion(p.zone)) && !p.dead) {
     show();
     send("stop");

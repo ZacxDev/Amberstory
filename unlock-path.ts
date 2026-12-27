@@ -150,6 +150,9 @@ function supplies(w: World, p: Player, title: string, gather: Material[]): Goal 
     const mend = objective(p, w.t, w.drops, w, { tool }), rest = mend.gather.filter((g) => g !== k);
     if (!mend.gather.length || questTargets(w, p, mend.gather, true).size) return mend;
     if (rest.length) return { ...supplies(w, p, mend.title, rest), tool };
+    // The pick cannot mine its own replacement head. Stay with the
+    // repair action instead of pointing to a deposit that requires it.
+    return {...mend, tool, gather:[], action:"inventory", hint:"inventory", tip:"Repair the "+tool+" first. Use loose material, a spare or supplies from the market."};
   }
   return here ? base : to ? travel(w, p, base, to)
     : { ...base, tip: materialName(k) + " is growing back. Check the world map for another source.", action: "map" };

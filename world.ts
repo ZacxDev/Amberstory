@@ -1951,7 +1951,7 @@ export function covered(w: World, n: Node) {
   const owner = w.players.find((p) => p.name === n.zone);
   return (
     !!owner &&
-    (!!owner.paths?.[pathId(n.x,n.y)] || owner.buildings.some((b) => coversNode(b, n)) || owner.rubble.some((b) => coversNode(b,n)) ||
+    (!!owner.fields?.tiles[pathId(n.x,n.y)] || !!owner.paths?.[pathId(n.x,n.y)] || owner.buildings.some((b) => coversNode(b, n)) || owner.rubble.some((b) => coversNode(b,n)) ||
       owner.projects.some((j) => !j.upgrade && coversNode(j, n)))
   );
 }

@@ -177,6 +177,7 @@ export function freezeTowns(w: World) {
     if (!p.offline || p.bot) continue;
     frozen.add(p.name);
     freezePantry(p);
+    for(const t of Object.values(p.fields.tiles))if(t.crop){if(t.lastSeason===t.sown)t.lastSeason!++;t.sown!++;t.ripe!++;}
     for (const k of [
       "raid",
       "raidAt",

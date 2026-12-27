@@ -176,6 +176,7 @@ export type Resident = Point &
       foraged?: boolean;
       harvest?: "mushroom"|"herb";
       farmLevel?: number;
+      peas?:true;
     };
     cool: number;
     progress: number;
@@ -1698,7 +1699,7 @@ export function tickResidents(w: World, p: Player, online = true) {
           r.status = "Needs storage space";
           continue;
         }
-        if(cargo.kind==="food")labelFood(p,w.t,"shelf",cargo.farmLevel?"grain":cargo.harvest??"mushroom",delivered);
+        if(cargo.kind==="food")labelFood(p,w.t,"shelf",cargo.peas?"peas":cargo.farmLevel?"grain":cargo.harvest??"mushroom",delivered);
         p.storage[cargo.kind] += delivered;
         cargo.amount -= delivered;
         if (cargo.kind === "food") trackFood(p, delivered);
@@ -1730,7 +1731,7 @@ export function tickResidents(w: World, p: Player, online = true) {
           if (farm)
             farm.output = {
               at: w.t,
-              text: "Stored " + delivered + " food",
+              item:cargo.kind==="fiber"?"fiber":"food",text:"Stored "+delivered+" "+cargo.kind,
             };
         }
         delete r.cargo;
@@ -1776,6 +1777,7 @@ export function tickResidents(w: World, p: Player, online = true) {
       changeJob(p,r,p.fields.fallback);
     }
     if(r.specialty&&!pip){expert(w,p,r);continue;}
+    if((pip||r.priorities?.includes("farm"))&&r.job!=="idle"&&r.job!=="farm")p.fields.fallbackTicks=(p.fields.fallbackTicks??0)+1;
     // Losing access to a workplace pauses the job. Rebuilding resumes it.
     if (!jobUnlocked(p, r.job)) {
       r.status = "Needs workplace";

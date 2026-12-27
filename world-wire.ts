@@ -87,6 +87,7 @@ export function viewFor(w: World, id: number) {
             pathUndo: undefined,
             rubble: p.rubble.map(({kind,x,y,level,uid,flip,raidDamage})=>({kind,x,y,level,uid,flip,raidDamage})),
             buildings: p.buildings.map(({workItem,workOrigin,...site})=>site),
+            fields:{...p.fields,savedSoil:undefined,queue:[],progress:0,seeds:{barley:0,peas:0,flax:0},hoe:0,compost:0},
             pantry: {pack:[],shelf:[]},
             bag: [],
             gearChest: [],

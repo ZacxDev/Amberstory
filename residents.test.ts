@@ -157,7 +157,7 @@ test("workers return to rest, resume next morning, and leave a vacancy after a c
 // crops need no work until tomorrow unless this test asks for a whole harvest.
 function planted(w: World, size = 4, ripe = 1) {
   const p = w.players[0],
-    ids = starterPlot(w, p);
+    ids = Object.keys(p.fields.tiles).length ? Object.keys(p.fields.tiles).map(Number) : starterPlot(w, p);
   for (let y = -9; y <= 9 && ids.length < size; y++)
     for (let x = -10; x <= 10 && ids.length < size; x++) {
       const id = pathId(x * 32, y * 24);
