@@ -20,6 +20,7 @@ const dishes = {
   mushroom: ["Mushrooms", 65, 5, 4],
   herb: ["Herbs", 55, 10, 6],
   grain: ["Grain", 75, 10, 6],
+  peas: ["Field peas", 75, 10, 6],
   honey: ["Honey", 40, 30, 3],
   rawMeat: ["Raw meat", 35, 0, 0],
   roast: ["Roast meat", 80, 25, 8],
@@ -44,6 +45,7 @@ const days: Record<Food, number> = {
   mushroom: 2,
   herb: 3,
   grain: 5,
+  peas: 5,
   roast: 3,
   rawMeat: 2,
   stew: 2,
@@ -377,7 +379,7 @@ export function foodCommand(w: World, p: Player, op: string, key: string) {
         ? ["grain"]
         : key === "smoked"
           ? ["roast"]
-          : ["mushroom", "herb", "grain"];
+          : ["mushroom", "herb", "grain", "peas"];
   const selected = oldest(p, sources);
   if (!selected) return "Need " + sources.map((k) => dishes[k][0]).join(" or ");
   // Convert in place. No free slot needed and the physical count never changes.
@@ -388,6 +390,7 @@ export function foodCommand(w: World, p: Player, op: string, key: string) {
   return "Made " + dishes[key][0];
 }
 function mealIcon(food: Food) {
+  if(food==="peas")return '<svg class="meal-art" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 23Q7 8 30 5Q23 29 3 23Z" fill="#568342" stroke="#314328" stroke-width="2"/><g fill="#bddc65" stroke="#385a27"><circle cx="10" cy="19" r="4"/><circle cx="16" cy="15" r="4"/><circle cx="23" cy="11" r="4"/></g></svg>';
   const asset =
     food === "grain"
       ? "straw-sheaves"
@@ -458,6 +461,6 @@ export function pantryPanel(w: World, p: Player) {
   const d = p.diet;
   return `<details class="pantry" data-scroll="pantry"><summary>Meals · ${p.hunger}/${fullnessLimit(p)}${d?.meal && d.remaining ? " · " + dishes[d.meal][0] + " · " + Math.ceil(d.remaining / hourTicks) + "h left" : ""}</summary>
  <p>${fasting(p) ? "Fasting · Automatic meals paused." : "At 25 hunger, a meal is taken automatically."} Home supplies are available in town. Eating for fullness does not heal injuries.</p>
- ${cards || "<p>No meals here.</p>"}<p>Dry produce anywhere. Dried and smoked food keep for 7 days.</p><button data-op="cookMeal:dried">Dry mushrooms, herbs or grain</button><p>At a fueled campfire</p><button data-op="cookMeal:smoked">Smoke roast meat</button>
+ ${cards || "<p>No meals here.</p>"}<p>Dry produce anywhere. Dried and smoked food keep for 7 days.</p><button data-op="cookMeal:dried">Dry mushrooms, herbs, grain or peas</button><p>At a fueled campfire</p><button data-op="cookMeal:smoked">Smoke roast meat</button>
  <button data-op="cookMeal:stew">Mushrooms → stew</button> <button data-op="cookMeal:flatbread">Grain → flatbread</button><p>${p.pantry.cellar ? "Cellar · stored food ages at half speed" : '<button data-op="cookMeal:cellar">Build cellar · 10 wood + 15 stone</button>'} · ${p.pantry.spoiled ?? 0} spoiled</p>${trainingPanel(p, w.t)}</details>`;
 }

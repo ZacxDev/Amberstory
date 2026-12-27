@@ -20,6 +20,29 @@ globalThis.amberTimeline = (snapshot, { e, link, table }) => {
       stone: "Stored stone",
       gold: "Gold",
     },
+    Fields: {
+      land: "Cultivated cells",
+      fallow: "Fallow cells",
+      barley: "Barley growing",
+      peas: "Peas growing",
+      flax: "Flax growing",
+      soil: "Average fertility",
+      poor: "Poor soil cells",
+      fair: "Fair soil cells",
+      rich: "Rich soil cells",
+      stockBarley: "Barley seed",
+      stockPeas: "Pea seed",
+      stockFlax: "Flax seed",
+      forecast: "Standing crop yield",
+      picked: "Harvested portions and fiber",
+      cropEaten: "Crops eaten by wildlife",
+      cropStolen: "Crops stolen",
+      cropDamaged: "Crops trampled",
+      farmHours: "Fieldwork hours",
+      otherHours: "Fallback hours",
+      compost: "Compost in stock",
+      breaches: "Broken fence segments",
+    },
     Town: {
       residents: "Residents",
       leaving: "Leaving town",
@@ -76,6 +99,7 @@ globalThis.amberTimeline = (snapshot, { e, link, table }) => {
       const v = JSON.parse(localStorage.getItem(key));
       if (Array.isArray(v?.frames))
         for (const f of v.frames) {
+          for(const k of Object.keys(metrics.Fields))f[k]??=0;
           f.leaving ??= 0;
           f.emigrated ??= 0;
           f.lostOnTrail ??= 0;

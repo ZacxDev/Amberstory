@@ -88,12 +88,13 @@ test("a blocked delivery stays in hand, partial deposits count once and the awar
   );
 });
 
-test("a farmer retains the original harvest tier and pays once after changing jobs", () => {
+test("a legacy farm load retains its harvest tier and pays once after changing jobs", () => {
   const { w, p, r } = camp();
   const farm = { ...site("farm", 155, 0), uid: 2, level: 3 };
   p.buildings.push(farm);
   p.storage.wood = 200;
-  Object.assign(r, { x: 155, y: 35, job: "farm", progress: 99 });
+  // A saved shipment can outlive the old tier-based production timer.
+  Object.assign(r, { x: 155, y: 35, job: "farm", cargo:{kind:"food",amount:3,farmLevel:3} });
   tickResidents(w, p);
   assert.equal(r.cargo?.amount, 3);
   r.job = "idle";

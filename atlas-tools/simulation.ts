@@ -1,3 +1,6 @@
+import { starterPlot } from "./starter-plot.ts";
+import { soilAt } from "../fields.ts";
+import { fieldStudy, enclosureStudy } from "./farm-study.ts";
 import { socialStudy } from "./social-study.ts";
 import {leaveCarcass,isCarcass} from "../carcass.ts";
 // Offline measurements. The only inputs are shipped rules, synthetic fixtures
@@ -504,6 +507,12 @@ function foodSources():Simulation{
     p.specialists=[];
     p.residents=p.residents.filter(r=>!r.specialty).slice(0,1);
     p.buildings.find(b=>b.kind==="farm")!.level=1;
+    // Keep crop readiness identical across labor trials. This measures the
+    // harvesting window and the trip to storage, not a season's production.
+    p.fields.tiles={};
+    for(const id of starterPlot(w,p)){
+      p.fields.tiles[id]={...soilAt(w,p,id),tilled:true,crop:"barley",sown:0,ripe:w.t+10};
+    }
     p.residents[0].job=job;
     const initial=p.storage.food;
     stepUntil(w,()=>false,1200);
@@ -530,7 +539,7 @@ function foodSources():Simulation{
   }
   return {id:"sim:food-sources",system:"system:survival",title:"Food from labor and game",source:source("carcass","tickProcessing"),seeds:[seed],
     description:"Resident food delivered in one minute and player output per minute of meat processing and cooking.",
-    assumptions: ["One general worker on the town preset with a level 1 furnished farm. Counts net storage changes over 1,200 ticks.",
+    assumptions: ["One general worker on the town preset. Four barley cells ripen after ten ticks. Counts net storage changes over 1,200 ticks during harvest. This rate only applies while there are crops to collect.",
       "For each species, one seeded carcass at a lit campfire, fresh knife and level 1 Processing. Only meat is taken.",
       "Hunting rates exclude searches, combat, travel and setup. They measure processing capacity, not sustainable daily income."],rows};
 }
@@ -805,9 +814,35 @@ export async function simulate(): Promise<{
   social: ReturnType<typeof socialStudy>;
 }> {
   const social = socialStudy();
+  const plots = fieldStudy();
+  const fieldSource = source("fields", "tickFieldwork");
   return {
     social,
-    curves: curvesFromRules(),
+    curves: [
+      ...curvesFromRules(),
+      {
+        id: "curve:field-soil",
+        system: "system:survival",
+        title: "Fertility through two years",
+        description: "Four identical plots start in spring at season zero. The lines track mean soil fertility after each season. See Crop rotation and harvests for the work, compost and food behind each line.",
+        source: fieldSource,
+        xLabel: "Seasons elapsed",
+        yLabel: "Mean fertility (0–100)",
+        series: plots.map(({ label, start, rows }) =>
+          series(label, range(0, rows.length), n => n ? rows[n - 1]["Ending fertility"] : start)),
+      },
+      {
+        id: "curve:field-food",
+        system: "system:survival",
+        title: "Food from four planting plans",
+        description: "Cumulative food collected by each four-cell plot before meals and spoilage. Flax yields fiber, so a rotation can hold soil fertility yet produce fewer meals than another plan.",
+        source: fieldSource,
+        xLabel: "Seasons elapsed",
+        yLabel: "Food harvested",
+        series: plots.map(({ label, rows }) =>
+          series(label, range(0, rows.length), n => rows.slice(0, n).reduce((sum, row) => sum + row.Food, 0))),
+      }
+    ],
     simulations: [
       workshop(),
       watches(),
@@ -818,6 +853,35 @@ export async function simulate(): Promise<{
       gathering(),
       settlements(),
       smelting(),
+      {
+        id: "sim:field-plans",
+        system: "system:survival",
+        title: "Crop rotation and harvests",
+        source: fieldSource,
+        seeds: [seed],
+        description: "Compare four planting plans on the same four cells over two years. Each row covers one season. Barley and peas produce food, flax produces fiber and fallow leaves the soil unplanted.",
+        assumptions: [
+          "Each plan starts with the same hand hoe, seed stock and soil. Use normal crop growth times with one planting per growing season. Rotation alternates barley, peas and flax. Rested soil substitutes fallow for flax.",
+          "Only the compost trial begins with 24 prepared doses. Treat each eligible cell after harvest. Every plan clears weeds before harvest and rests through winter.",
+          "Fertility is the four-cell mean. Work counts active tool and tending time at 20 ticks per second. Travel, gathering supplies, hunger, spoilage, residents and visitors are outside this comparison.",
+          "These measurements describe the game rules. The soil score and harvest amounts are game balance values.",
+        ],
+        rows: plots.flatMap(plot => plot.rows),
+      },
+      {
+        id: "sim:crop-loss",
+        system: "system:survival",
+        title: "Fences, wildlife and raiders",
+        source: source("fences", "raidCrops"),
+        seeds: [seed],
+        description: "Follow one visitor approaching the same unguarded barley plant. Compare clear ground with an open or closed gate. A closed gate can buy time for defenders.",
+        assumptions: [
+          "At eight hours after dawn, start one rabbit or one raider three cells east of the crop. Each trial ends at the first crop loss or after 30 seconds.",
+          "Build four connected panels and convert the eastern panel to a gate in the fenced trials. Wood is the total build cost. No guards, town wall, repairs or player intervention.",
+          "A rabbit approaches ripe barley. The raider encounters either a growing plant past halfway or a ripe one. Each row measures a single visit, so it cannot predict the frequency of attacks.",
+        ],
+        rows: enclosureStudy(),
+      },
       {
         id: "sim:social-month",
         system: "system:social",

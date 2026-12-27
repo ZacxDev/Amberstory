@@ -1,3 +1,4 @@
+import { growFields } from "../fields.ts";
 import { deposit } from "../inventory.ts";
 import { labelFood, syncPantry } from "../pantry.ts";
 import { timeline } from "../playtest-history.ts";
@@ -217,6 +218,12 @@ export function firstWinter(stocked: boolean) {
     p = w.players[0];
   prepareTown(w);
   startLater(w, 21);
+  // The preset jumps across three seasons. Apply the boundary that would
+  // otherwise be missed so no spring crop skips the winter kill.
+  const dawn = w.t - (w.t % dayTicks);
+  for(const town of w.players) growFields({...w,t:dawn}, town, 0);
+  if(Object.values(p.fields.tiles).some(t=>t.crop))
+    throw Error("Standing crop survived the first frost");
   p.storage.food = 0;
   p.food = 0;
   syncPantry(p, w.t);

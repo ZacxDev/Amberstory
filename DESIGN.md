@@ -363,7 +363,7 @@ Use a stable ID per quest. The simulation grants the reward to its player at com
 | Optional wagon workshop, two wheels, assemble cart, place a chest at home | 35 / 20 / 40 / 60 | 15 Carrying XP on placement |
 | Recruit Pip | 30 | |
 | Establish a farm | 40 | 4 wood and 2 food |
-| Place Produce, assign Pip | 20 each | |
+| Confirm a field plan, assign Pip | 20 each | |
 | First harvest | 35 | 5 Foraging XP and basic weapon recipes |
 | Furnish a hearth | 20 | |
 | Recruit Ember | 50 | Ore repair recipe |
@@ -536,7 +536,7 @@ Gate invitations draw food from storage first, then the pack. Specialists live o
 | Moss | Home camp after rescue | Tent or cottage | Free bed only |
 | Later settlers | East gate | Tent or cottage | 10 food and 15 gold |
 | Reed, first defender | Maplewilds | Tent or cottage | 10 carried food and 15 gold |
-| Pip, farmer | King’s Crossing after first patrol | Tent or cottage | 6 carried food and a completed farm |
+| Pip, farmer | King’s Crossing after first patrol | Tent or cottage | 6 carried food and four planted cells |
 | Ember, smith | Maplewilds | Cottage with a hearth in the same room | 6 food and Pip in town |
 | Saffron, merchant | King’s Crossing | Cottage | 6 food and at least three residents |
 | Rowan, warden | Whisperwood | Tent or cottage | 6 food and a working wall or a watchtower |
@@ -654,7 +654,7 @@ Wilderness patrols are anchored at dens or night spawn locations. Unoccupied mob
 
 Pace affects walking, work, gathering and combat. Hunger alone cannot cause permanent death or departure. Continue the daily shelter and safety check. An unmet need adds 20 stress, a healthy day removes 40. At 40, 60 and 80 stress reduce productivity to 90%, 75% and 60%. At 100 the resident leaves, returning equipment and cargo. If the last general worker leaves, Fern can return after 15 seconds.
 
-Foragers search within 500 units of town center and avoid threats within 135 units along their approach. Town herbs and mushrooms regrow while occupied. A forager can gather eight meals per day, ten with a basket. Count food at harvest and preserve the count through reassignment and reloading. Leave a patch intact when it would exceed the remaining allowance and search clear ground instead. A basket adds 25% work rate and one extra food per patch. Each farm furnished with Produce has one, two or three worker places by level. Farmers work independently of Pip and deliver the farm level in food each harvest. Pip adds a separate delivery of 2, 3 or 4. Before Pip’s first delivery each farmer has one introductory harvest at 100 work units. Later harvests cost 4,800 work units. Hoes add 20% and sickles 30% work rate. Use ten rolling three-minute bins for food production. Include harvested food and meals produced at home. Ignore transfers, gifts and rewards as income. Estimate daily meal demand from each resident’s recent exertion and the player’s when home. Show other spending from storage separately. Estimate days to empty as stored food divided by the daily shortfall. Show Sustainable when production meets demand. Keep the configurable reserve of 0–10 days (default 2).
+Foragers search within 500 units of town center and avoid threats within 135 units along their approach. Town herbs and mushrooms regrow while occupied. A forager can gather eight meals per day, ten with a basket. Count food at harvest and preserve the count through reassignment and reloading. Leave a patch intact when it would exceed the remaining allowance and search clear ground instead. A basket adds 25% work rate and one extra food per patch. A planned field has one worker place per four cells, rounded up. An assigned Pip can work alongside them. Work is seasonal, with a separate reserved cell per worker. Check the actual tiles for work and yield. Use ten rolling three-minute bins for food production. Include harvested food and meals produced at home. Ignore transfers, gifts and rewards as income. Estimate daily meal demand from each resident’s recent exertion and the player’s when home. Show other spending from storage separately. Estimate days to empty as stored food divided by the daily shortfall. Show Sustainable when production meets demand. Keep the configurable reserve of 0–10 days (default 2).
 
 ### Raid readiness
 
@@ -790,3 +790,13 @@ Begin a fast to pause automatic meals. Six uninterrupted hours at 1–25 hunger 
 Spring, summer, autumn and winter last seven days each. The first dawn in a migrated world counts as Spring 1 without moving the simulation clock. Growth and all needs still run on the same ticks. In winter the fields rest, each picked wild food node yields a single portion, and foragers find one portion per day or two with a basket. Each home with beds burns one stored wood at dawn or when supplies arrive. Unheated households and travelers use 25% more food.
 
 Time and rest reports the season, current heating and wood requirements. Atlas → Simulations → Playtest timeline → First winter compares two defended town presets starting at the first winter dawn. Each has a cellar and 75 stored wood after setup. Start with 65 or 31 dried portions. Repair broken spears at spring dawn with five carried fiber and stored wood. The comparison covers the full winter and the first spring day, including the fourth raid. The smaller reserve must run short and recover without losing people or buildings.
+
+
+### Fields and fences
+In Build → Fields, drag out a rectangle or select a single cell on the 32 × 24 grid. Make a hand hoe in Supplies after building a Trestle Bench. It costs two wood, two flakes and one plant cord. Plan + work queues a walk to each selected tile. Clear debris, till, sow, weed and harvest as work comes due. Confirm four planted tiles to establish a farm, then meet Pip at King’s Crossing. Confirm a planting plan for Pip and assign the specialist in Town. A farm shed adds capacity for 24 more seeds per crop per level. A furnished legacy farm receives outdoor rows and a shared hoe on migration. Its indoor decorations no longer yield free food or timber.
+
+Barley and peas feed the town. Flax yields fiber. Each crop spends a seed and returns one on successful harvest if storage allows. A lost crop loses its seed. Repeating a crop depletes soil faster. Rotate, allow managed fallow time, or apply compost once between harvests. Spoilage contributes one compost per two portions. Mix another with two fiber. Heatmap colors represent fertility below 40, 40–69 or at least 70. Winter pauses fields and leaves debris where unharvested crops stood.
+
+The Farm priority yields to the next eligible task when no fieldwork is due. Pip has a separate fallback in Town. Fence lines connect on cell edges. Gates open for workers and close behind them. Animals seek exposed crops and raiders can breach panels, steal produce or trample plants. Damage leaves recoverable soil. Use the Atlas field comparisons and Playtest timeline → Fields to check the costs and outcomes. Keep the manual, automated and restored-world behavior covered by fields.test.ts, fences.test.ts and fields-preview.mjs.
+
+The five additional source records are available for review in Atlas. Their version-checked Tangent import in docs/field-claims.json is pending. These are proposed evidence records, not operator approvals. Timing, exact costs, the numerical fertility model, gate behavior and raid outcomes are game rules.

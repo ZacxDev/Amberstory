@@ -1,0 +1,287 @@
+body.field-mode :is(footer, #moves, #touch-pad, #toast, #escort-hud) {
+  display: none !important;
+}
+dialog .build-extras > div:has(.field-link) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+dialog .build-extras > div:has(.field-link) .lighting-link {
+  padding-inline: 4px;
+  gap: 4px;
+}
+#field-tools {
+  position: fixed;
+  z-index: 12;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: max(12px, env(safe-area-inset-bottom));
+  width: min(96vw, 535px);
+  max-height: 80dvh;
+  overflow: auto;
+  border: 2px solid #372010;
+  border-radius: 18px;
+  background: var(--walnut, linear-gradient(#85592f, #3f281c));
+  color: var(--cream, #fff1c5);
+  box-shadow: var(--carve, inset 0 0 0 2px #d8af72, 0 3px 13px #35190688);
+  padding: 13px;
+  display: grid;
+  gap: 8px;
+  font:
+    800 13px/1.25 Nunito,
+    sans-serif;
+  overscroll-behavior: contain;
+}
+#field-tools [hidden] {
+  display: none !important;
+}
+#field-tools :is(button, select, input) {
+  min-width: 0;
+  min-height: 34px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border-default);
+  font:
+    800 13px/1.22 Nunito,
+    sans-serif;
+  background: var(--surface-panel);
+  color: var(--text-primary);
+  box-shadow: 0 2px #2c160f91;
+  cursor: var(--maple-action);
+  touch-action: manipulation;
+}
+#field-tools input {
+  cursor: text;
+  user-select: text;
+}
+#field-tools button:hover {
+  transform: none;
+}
+#field-tools button:focus-visible {
+  outline: 2px solid #fff1c7;
+}
+#field-tools button:disabled {
+  opacity: 0.65;
+  cursor: default;
+  filter: saturate(0.35);
+}
+#field-tools
+  button:is(
+    [aria-pressed="true"],
+    [data-field="start"],
+    [data-field="confirm"],
+    [data-field="done"]
+  ) {
+  color: #fff1d5;
+  background: linear-gradient(#527549, #304a2e);
+  border-color: #fac979;
+  box-shadow:
+    0 2px #30190d99,
+    inset 0 1px #a9bf74;
+}
+#field-tools :is(svg, img) {
+  height: 18px;
+  width: 18px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+#field-tools
+  :is(
+    .ft-head,
+    .ft-footer,
+    .ft-action-row,
+    .ft-naming,
+    .ft-fence-tools,
+    .ft-stock
+  ) {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+#field-tools :is(.ft-head, .ft-action-row, .ft-fence-tools, .ft-stock) button {
+  flex: 1 1 auto;
+}
+#field-tools [data-field-tab] {
+  display: grid;
+  gap: 8px;
+}
+#field-tools .ft-info {
+  text-align: center;
+  min-height: 38px;
+  overflow-wrap: anywhere;
+}
+#field-tools .ft-info b {
+  font:
+    700 15px/1.3 Lora,
+    Georgia,
+    serif;
+}
+#field-tools .ft-info small {
+  margin-top: 3px;
+  display: block;
+  color: #ffdda7;
+  font-size: 12px;
+}
+#field-tools .ft-footer {
+  min-height: 18px;
+  text-align: center;
+  font-size: 12px;
+  color: #ffdda7;
+}
+#field-tools .ft-footer small {
+  font-size: inherit;
+  flex: 1;
+}
+#field-tools .ft-season-row,
+#field-tools .ft-scale {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+#field-tools .ft-season-row label {
+  display: block;
+  color: #f4ddb7;
+  font-size: 12px;
+}
+#field-tools .ft-season-row select {
+  width: 100%;
+  display: block;
+  margin-top: 3px;
+  padding: 4px 6px;
+}
+#field-tools .ft-season-row .current {
+  color: #ffe18e;
+}
+#field-tools .ft-season-row .current:before {
+  content: "◆ ";
+  color: #f5c768;
+}
+#field-tools .ft-scale span {
+  text-align: center;
+  padding: 4px;
+  border-radius: 6px;
+  color: #fff8dc;
+  font-size: 11px;
+}
+#field-tools .ft-scale span:first-child {
+  background: #90361c;
+}
+#field-tools .ft-scale span:nth-child(2) {
+  background: #925c17;
+  color: #fff2c7;
+}
+#field-tools .ft-scale span:last-child {
+  background: #247040;
+}
+#field-tools .ft-stock button {
+  text-align: left;
+  justify-content: flex-start;
+  flex: 1;
+}
+#field-tools .ft-stock img {
+  width: 32px;
+  height: 32px;
+}
+#field-tools .ft-stock small {
+  font-size: 11px;
+  display: block;
+  opacity: 0.9;
+}
+#field-tools .ft-cost {
+  flex: 1;
+}
+#field-tools .ft-naming input {
+  flex: 1;
+}
+#field-tools [data-field="remove"]:enabled,
+#field-tools [data-field="cancel"] {
+  color: #fff1d5;
+  background: #92472c;
+}
+@media (max-width: 500px), (max-height: 570px) {
+  #field-tools {
+    padding: 9px;
+    gap: 6px;
+    bottom: max(6px, env(safe-area-inset-bottom));
+  }
+  #field-tools :is(button, select, input) {
+    font-size: 11px;
+    min-height: 35px;
+    padding: 4px;
+    gap: 3px;
+  }
+  #field-tools input {
+    font-size: 16px;
+  }
+  #field-tools
+    :is(
+      .ft-head,
+      .ft-footer,
+      .ft-action-row,
+      .ft-naming,
+      .ft-stock,
+      .ft-fence-tools
+    ) {
+    gap: 4px;
+  }
+  #field-tools :is(.ft-head, .ft-stock) :is(svg, img) {
+    width: 15px;
+    height: 15px;
+  }
+  #field-tools .ft-head span {
+    display: none;
+  }
+  #field-tools .ft-info b {
+    font-size: 13px;
+  }
+  #field-tools .ft-info small,
+  #field-tools .ft-footer,
+  #field-tools .ft-stock small {
+    font-size: 11px;
+  }
+  #field-tools .ft-stock img {
+    display: none;
+  }
+  #field-tools .ft-stock button {
+    justify-content: center;
+  }
+  #field-tools .ft-season-row select {
+    padding-inline: 3px;
+  }
+  #field-tools .ft-scale span {
+    padding: 3px 0;
+    font-size: 10px;
+  }
+}
+@media (max-height: 500px) and (min-width: 600px) {
+  #field-tools {
+    left: 7px;
+    transform: none;
+    width: min(44vw, 400px);
+    max-height: 93dvh;
+  }
+}
+
+.field-duty {
+  margin-top: 8px;
+  padding: 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border-default);
+  background: var(--surface-panel);
+  color: var(--text-primary);
+}
+.field-duty small {
+  font-size: 12px;
+  display: block;
+  margin: 5px 0;
+}
+.field-duty > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 6px;
+}
+.field-duty button[aria-pressed="true"] {
+  background: #315b44;
+  color: #fff4cf;
+  outline: 2px solid #ffc85d;
+}

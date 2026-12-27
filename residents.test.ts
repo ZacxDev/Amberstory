@@ -1,3 +1,6 @@
+import { starterPlot } from "./atlas-tools/starter-plot.ts";
+import { soilAt, forecastYield, fieldReason } from "./fields.ts";
+import { pathCenter, pathId } from "./paths.ts";
 import {
   grantWorkerTool,
   grantKit,
@@ -150,31 +153,59 @@ test("workers return to rest, resume next morning, and leave a vacancy after a c
   assert.ok(p.arrival > w.t);
   assert.equal(p.residents.length, 0);
 });
-test("Pip requires a furnished farm, carries the harvest to storage and returns to idle if it is destroyed", () => {
+// Plant a real outdoor plot. The ripest cell is ready now and the other
+// crops need no work until tomorrow unless this test asks for a whole harvest.
+function planted(w: World, size = 4, ripe = 1) {
+  const p = w.players[0],
+    ids = Object.keys(p.fields.tiles).length ? Object.keys(p.fields.tiles).map(Number) : starterPlot(w, p);
+  for (let y = -9; y <= 9 && ids.length < size; y++)
+    for (let x = -10; x <= 10 && ids.length < size; x++) {
+      const id = pathId(x * 32, y * 24);
+      if (!ids.includes(id) && !fieldReason(w, p, id)) ids.push(id);
+    }
+  assert.equal(ids.length, size);
+  p.fields.established = true;
+  return ids.map(
+    (id, i) =>
+      (p.fields.tiles[id] = {
+        ...soilAt(w, p, id),
+        tilled: true,
+        crop: "barley" as const,
+        sown: 0,
+        ripe: i < ripe ? w.t : w.t + 36000,
+      }),
+  );
+}
+
+test("Pip carries the harvest from a planted plot without a shed, then takes fallback work", () => {
   const { w, p } = camp();
+  const [tile] = planted(w),
+    expected = forecastYield(tile);
   p.recruits.push("farm");
-  const farm = site("farm", -270, 110);
-  farm.placed = [];
-  p.buildings.push(farm);
   command(w, p, { op: "assign", key: "farm" });
   const pip = p.residents.find((r) => r.specialty === "farm")!;
-  run(w, 350);
   assert.equal(pip.bed, false);
-  assert.equal(pip.status, "Needs Produce");
-  assert.equal(p.storage.food, 0);
-  farm.placed.push({ index: 2, x: 0, y: 0, flip: false });
-  run(w, 100);
+  Object.assign(pip, pathCenter(tile.id));
+  run(w, 150, () => !!pip.cargo);
   assert.equal(pip.status, "Hauling");
+  assert.equal(pip.cargo?.amount, expected);
+  assert.equal(p.fields.harvested.barley, expected);
+  assert.equal(tile.crop, undefined);
   assert.equal(p.storage.food, 0);
-  run(w, 150, () => p.farmDelivery);
-  assert.equal(p.storage.food, 2);
-  p.buildings.pop();
+  run(w, 450, () => p.farmDelivery);
+  assert.ok(p.farmDelivery);
+  assert.equal(p.storage.food, expected);
+  p.fields.seeds.barley = 0;
   run(w, 2);
-  assert.ok(p.recruits.includes("farm"));
-  assert.equal(pip.status, "Idle");
+  assert.equal(pip.status, "Field ready");
+  p.fields.fallback = "food";
+  run(w, 2);
+  assert.equal(pip.job, "food");
+  assert.ok(p.specialists.includes("farm"));
   loseResident(p, pip, w.t);
-  assert.equal(p.recruits.length, 0);
+  assert.equal(p.specialists.length, 0);
 });
+
 test("legacy assignments migrate into distinct residents and restoration is idempotent", () => {
   const { w, p } = camp();
   p.workers = 2;
@@ -427,16 +458,23 @@ test("one-time headcounts use idle residents, never reshuffle on low food, and s
     });
   p.buildings.push({ ...site("farm", 160, 0), uid: 11, level: 3 });
   p.nextSite = 12;
+  const crops = planted(w, 12, 12);
   ensureResidents(p);
   assert.equal(p.residents.filter((a) => a.bed).length, 201);
   assert.equal(new Set(p.residents.map((a) => a.name)).size, 201);
   assignWorker(p, "wood", r.id);
   p.storage.food = 500;
   assert.ok(setTarget(p, "farm", 3));
+  p.residents
+    .filter((a) => !a.specialty && a.job === "farm")
+    .forEach((a, i) => Object.assign(a, pathCenter(crops[i].id)));
   assert.ok(setTarget(p, "food", 47));
   const count = (job: string) =>
     p.residents.filter((a) => a.job === job).length;
-  assert.equal(count("farm"), 3);
+  assert.equal(
+    p.residents.filter((a) => !a.specialty && a.job === "farm").length,
+    3,
+  );
   assert.equal(count("food"), 47);
   assert.equal(r.job, "wood");
   p.storage.food = 0;
@@ -450,7 +488,10 @@ test("one-time headcounts use idle residents, never reshuffle on low food, and s
   assert.equal(count("food"), 47);
   assert.ok(setTarget(p, "food", 16));
   assert.equal(count("food"), 16);
-  assert.equal(count("farm"), 3);
+  assert.equal(
+    p.residents.filter((a) => !a.specialty && a.job === "farm").length,
+    3,
+  );
   assert.deepEqual(p.jobTargets, {});
   run(w, 400);
   assert.ok(p.storage.food > 0);
@@ -493,26 +534,22 @@ test("Fern learns preferred work faster and keeps separate job levels after relo
   assert.equal(owner.residents[0].skills.wood, 2);
 });
 
-test("separate farm and foraging roles enforce Produce and respect capacity without Pip", () => {
+test("farm and foraging roles use separate skills and cultivated area limits work without Pip", () => {
   const { w, p, r } = camp();
   p.workers = 4;
   ensureResidents(p);
-  const farm = {
-    ...site("farm", 180, 50),
-    uid: 12,
-    placed: [] as { x: number; y: number; index: number; flip: boolean }[],
-  };
-  p.buildings.push(farm);
   assert.equal(farmCapacity(p), 0);
   assert.equal(assignWorker(p, "farm", r.id), undefined);
-  farm.placed.push({ index: 2, x: 120, y: 0, flip: false });
+  const [tile] = planted(w),
+    expected = forecastYield(tile);
   assert.equal(farmCapacity(p), 1);
   assert.ok(assignWorker(p, "farm", r.id));
   assert.equal(assignWorker(p, "farm", p.residents[1].id), undefined);
-  Object.assign(r, { x: farm.x, y: farm.y });
+  Object.assign(r, pathCenter(tile.id));
   r.skills.food = 1800;
   run(w, 500, () => p.storage.food > 0);
-  assert.equal(p.storage.food, 1);
+  assert.equal(p.storage.food, expected);
+  assert.equal(p.fields.harvested.barley, expected);
   assert.ok(r.skills.farm > 0);
   assert.equal(r.skills.food, 1800);
   assert.equal(p.farmDelivery, false);
@@ -523,7 +560,7 @@ test("separate farm and foraging roles enforce Produce and respect capacity with
     assert.equal(r.skills.farm, experience);
     assert.equal(r.skills.food, 1800);
   }
-  farm.level = 3;
+  planted(w, 12);
   assert.equal(farmCapacity(p), 3);
   assert.ok(setTarget(p, "farm", 3));
   assert.equal(setTarget(p, "farm", 4), false);
@@ -1074,8 +1111,7 @@ test("waiting priority lists remain reserved, respect locks and can be cleared o
 
 test("priority workers finish hauling before switching, respect farm places, and leave inactive shifts to the guard", () => {
   const { w, p, r } = camp(false);
-  const farm = site("farm", 90, 40);
-  p.buildings.push(farm);
+  const [tile] = planted(w);
   p.workers = 2;
   ensureResidents(p);
   const second = p.residents[1];
@@ -1091,6 +1127,9 @@ test("priority workers finish hauling before switching, respect farm places, and
   assert.equal(p.storage.food, 2);
   run(w, 1);
   assert.equal(r.job, "farm");
+  tile.ripe = w.t + 30000;
+  run(w, 1);
+  assert.equal(r.job, "food", "no seasonal work, fall through immediately");
   grantKit(p, "woodenSpear");
   setPriorities(p, r.id, ["farm", "guard"]);
   w.t = 24000;

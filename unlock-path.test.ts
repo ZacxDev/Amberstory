@@ -21,7 +21,7 @@ import { homeOptions } from "./residents.ts";
 import { equippedMelee } from "./weapons.ts";
 import { command, hostActive, type Kind, type World } from "./world.ts";
 
-const panels = ["town", "map", "questlog", "inventory", "build", "nature", "townPage:armory", "townPage:storage", "home"];
+const panels = ["fields","town", "map", "questlog", "inventory", "build", "nature", "townPage:armory", "townPage:storage", "home"];
 const lead = (w: World, id: string) => {
   const guide = pathGuide(w, w.players[0], id);
   const { goal, next } = guide;
@@ -201,7 +201,8 @@ function follow(w: World, goals: string[]) {
       g.live(5, () => "fletcher" in p.questHistory, "fletcher");
     },
     pip: () => void g.invite("farm"),
-    produce: () => g.furnish("farm", 2),
+    farm: () => g.plant(),
+    produce: () => g.confirmPlot(),
     farmer: () => { g.at(p.name, { x: 0, y: 65 }); g.act({ op: "assign", key: "farm" }); },
     harvest: () => g.live(12000, () => "harvest" in p.questHistory, "harvest"),
     ember: () => void g.invite("forge"),

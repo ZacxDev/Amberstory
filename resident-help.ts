@@ -330,14 +330,8 @@ export function priorityBlocker(p: Player, r: Resident, job: Job) {
     !p.buildings.some((b) => b.kind === "bench")
   )
     return "Needs bench";
-  if (
-    job === "farm" &&
-    !p.buildings.some(
-      (b) =>
-        b.kind === "farm" && (!b.placed || b.placed.some((f) => f.index === 2)),
-    )
-  )
-    return "Needs Produce";
+  if (job === "farm" && !Object.keys(p.fields.tiles).length)
+    return "Needs field plan";
   if (
     job === "plank" &&
     (!p.buildings.some((b) => b.kind === "bench") || p.storage.wood < 4)
@@ -455,14 +449,14 @@ export function residentAlerts(p: Player, r: Resident) {
         });
         break;
       }
-      case "Needs Produce":
+      case "Needs field plan":
       case "No farm place":
         action(
           why,
-          "farm",
-          "Each farmer needs a place on a farm furnished with Produce. Enter the farm to furnish it.",
-          "build",
-          "Open Build",
+          "kit-hoe",
+          "Select ground and save a planting plan. Workers return whenever fieldwork is due.",
+          "fields",
+          "Open Fields",
         );
         break;
       case "Needs spear":

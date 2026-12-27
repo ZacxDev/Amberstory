@@ -268,9 +268,9 @@ export function invitation(p: Player, t: number, key: string) {
     case "farm":
       checks.push(
         requirement(
-          "Farm built",
+          "Farm · plant four cells",
           "farm",
-          p.buildings.filter((b) => b.kind === "farm").length,
+          Number(p.fields.established||p.buildings.some(b=>b.kind==="farm"&&!b.shed)),
         ),
       );
       break;

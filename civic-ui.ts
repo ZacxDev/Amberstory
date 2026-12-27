@@ -152,7 +152,7 @@ export function jobReason(p: Player, job: string, r?: Resident) {
     r?.job !== "farm" &&
     count(p, "farm") >= farmCapacity(p)
   )
-    return "Furnish a farm with Produce or upgrade it for more places";
+    return "Plan more tiles in Build → Fields";
   if ((job === "plank" || job === "fletcher") && !levels(p, "bench"))
     return "Build a workbench";
   if (job === "leather" && !levels(p, "rack")) return "Build a tanning rack";
@@ -164,7 +164,7 @@ export const workNotes: Record<Job, string> = {
   wood: "Requires a working axe",
   stone: "Requires a working pickaxe",
   food: "Up to 8 food a day · 10 with a basket",
-  farm: "Plants by hand · hoe or sickle optional",
+  farm: "Seasonal · Works when needed, then takes the next priority",
   fiber: "Gathers grass by hand · sickle optional",
   lamp:"Tends fixtures with stored wood and lamp oil · Rechecks before dusk",
   build: "Builds projects, then repairs damage",

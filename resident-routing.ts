@@ -1,3 +1,4 @@
+import { fenceBlocked, fenceWaypoint } from "./fence-grid.ts";
 import { pathBonus, pathCenter, surfaces, type PathMap } from "./paths.ts";
 import { dist, type Player, type Point } from "./world.ts";
 import { onLand } from "./terrain.ts";
@@ -255,6 +256,19 @@ export function openSide(p: Player, target: Point) {
 }
 
 export function waypoint(
+  p: Player, r: Point, target: Point, map?:PathMap,stop=0,
+  wilderness=false,zone=p.name,
+) {
+  if(!wilderness&&zone===p.name&&fenceBlocked(p,r,target,true))
+    return fenceWaypoint(p,r,target,"resident");
+  const next=stationWaypoint(p,r,target,map,stop,wilderness,zone);
+  // Keep paved routes unless they would cut through a new fence.
+  if(next&&!wilderness&&zone===p.name&&fenceBlocked(p,r,next,true))
+    return fenceWaypoint(p,r,next,"resident");
+  return next;
+}
+
+function stationWaypoint(
   p: Player,
   r: Point,
   target: Point,

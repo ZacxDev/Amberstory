@@ -90,7 +90,7 @@ test("building, role and delivery requirements follow present state without awar
   assert.equal(rescue[1].atlas, "plan:bench");
   assert.equal(requirements("rack")[0].quest, "craft_hammer");
   assert.equal(requirements("farmer", p)[0].met, true);
-  assert.equal(requirements("farmer", p)[1].atlas, "furnishing:farm:2");
+  assert.equal(requirements("farmer", p)[1].atlas, "quest:produce");
   assert.equal(requirements("harvest", p)[0].quest, "farmer");
   assert.equal(requirements("harvest", p)[0].met, false);
   const delivery = requirements("ember", p)[1];

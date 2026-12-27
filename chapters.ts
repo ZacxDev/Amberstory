@@ -65,9 +65,9 @@ export const chapters = [
     "farm",
     "Pip knows how to turn a plot of land into a steady food supply.",
     {
-      farm: "Build a farm for Pip to work in.",
+      farm: "Craft a hand hoe at a Trestle Bench. Plan and plant four cells under Build → Fields.",
       pip: "Meet Pip at King’s Crossing with six food, a farm and an open bed.",
-      produce: "Furnish the farm with a produce plot.",
+      produce: "Confirm a repeating field plan for Pip under Build → Fields.",
       farmer: "Assign Pip to farm work.",
       harvest: "Bring the first crop into town storage.",
     },

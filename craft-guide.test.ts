@@ -83,7 +83,7 @@ test("Workplace, supply and weapon blockers show the relevant action", () => {
   for (const [job, status, op] of [
     ["archer", "Out of arrows", "arrowRecipe"],
     ["guard", "Needs spear", "townPage:armory"],
-    ["farm", "Needs Produce", "build"],
+    ["farm", "Needs field plan", "fields"],
     ["fletcher", "Needs bench", "build"],
   ] as const) {
     r.job = job;

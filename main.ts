@@ -48,6 +48,7 @@ import {nightWatch,watchAlert,attackSummary,damagedSites,siteKey} from "./night-
 import {dist as watchDistance, interactionReach as watchReach} from "./world";
 import { serviceEquipment, serviceSite } from "./work-slot-ui";
 import "./build-catalog.css";
+import { fieldsLink, fieldTool } from "./fields-ui";
 import { pathLink, pathTool } from "./path-ui";
 import {paintHints} from "./binding-hints";
 import { createControls, controlsPanel, bindControlsPanel, keyHint, rebindAction, type Action } from "./controls";
@@ -444,7 +445,8 @@ el("#toast").textContent = "Growing your village…";
 const { render, highlightHome, gamepadAim, gamepadUse, resetTarget, aim, cancelAim, repeatTarget, holdingTarget } =
   await scene(
     (a, key, networkId) => {
-      if (p.dead || building === "paths") return;
+      if (p.dead || building === "paths" || building === "fields") return;
+      if (!building && key.startsWith("fieldgate-")) return send("fence","toggle",-1,0,0,[Number(key.slice(10))]);
       if (building) {
         if(building.startsWith("public-")){
           const kind=building.slice(7);
@@ -770,7 +772,7 @@ function buildPanel() {
       ${cards}${planFilter==="All"?publicPlans(w,p):""}
     </div>
     <div class="build-extras"><h3>Landscaping</h3>
-      <div>${pathLink()}${lightingLink(w,p)}</div>
+      <div>${pathLink()}${fieldsLink()}${lightingLink(w,p)}</div>
     </div>
   </div>`;
 }
@@ -806,7 +808,7 @@ function toolBelt() {
 }
 
 function canFlip(){
-  return !!building && building!=="paths" && !building.startsWith("public-") && !building.startsWith("light-") && building!=="hauled";
+  return !!building && building!=="paths" && building!=="fields" && !building.startsWith("public-") && !building.startsWith("light-") && building!=="hauled";
 }
 function secondaryHints(){
   actionHints(a=>keyHint(a),a=>keyHint(a,"keyboard"),canFlip());
@@ -2072,6 +2074,7 @@ function show(
   if(k!=="workshop")selectArrowPart(p);
   if (k === "build") planFilter = "All";
   if (building === "paths") pathTool.close();
+  fieldTool.close();
   if (guide || residentGuide) cache.delete("dialog");
   confirmClear=undefined;
   walkSite=undefined;
@@ -2324,6 +2327,7 @@ function paint(impacts: Impact[] = drain(w), initial = false) {
   } else if (tab === "death") show();
   if (lastZone !== p.zone) {
     if (building === "paths") pathTool.close();
+    fieldTool.close();
     if (lastZone) clearActions();
     lastZone = p.zone;
     regionAmbience(p.zone);
@@ -2501,7 +2505,7 @@ function paint(impacts: Impact[] = drain(w), initial = false) {
   update(
     "#toast",
     building
-      ? building === "paths" ? "" : building.startsWith("public-") ? (building==="public-bridge"?"Place at the southern river marker":"Choose clear ground · "+publicTitle[building.slice(7) as PublicKind]) : building.startsWith("light-") ? lightingHint(building) : building === "hauled"
+      ? building === "paths" || building === "fields" ? "" : building.startsWith("public-") ? (building==="public-bridge"?"Place at the southern river marker":"Choose clear ground · "+publicTitle[building.slice(7) as PublicKind]) : building.startsWith("light-") ? lightingHint(building) : building === "hauled"
         ? "Click nearby when green to place the chest · Esc cancels"
         : building.includes(":")
           ? (building.endsWith(":1") ? "Free" : "Grid") +
@@ -2596,6 +2600,7 @@ const input = createControls({
   release: (action) => {
     if(action==="attack")singleThrow=false;
     if (building === "paths" && action === "use") pathTool.release();
+    if (building === "fields" && action === "use") fieldTool.release();
   },
   changed: refreshHints,
   placing: () => !!building,
@@ -2625,6 +2630,7 @@ function refreshHints() {
 refreshHints();
 function clearActions() {
   pathTool.abort();
+  fieldTool.abort();
   input.clear();
   touch.reset();
   resetTarget();
@@ -2674,7 +2680,8 @@ function frame() {
   const { dx, dy } = keyboard(),
     pointer = aim();
   const stick = input.aim();
-  if (building === "paths") pathTool.steer(stick.dx, stick.dy);
+  if (building === "fields") fieldTool.steer(stick.dx, stick.dy);
+  else if (building === "paths") pathTool.steer(stick.dx, stick.dy);
   else if (!tab && (stick.dx || stick.dy)) gamepadAim(stick.dx, stick.dy);
   if (holdingTarget() && (dx || dy)) cancelAim();
   if (holdingTarget()) {
@@ -2690,7 +2697,7 @@ function frame() {
     send("stop");
     walking = false;
   }
-  if (!tab && building !== "paths" && !holdingTarget() && !travelBlocked()) {
+  if (!tab && building !== "paths" && building !== "fields" && !holdingTarget() && !travelBlocked()) {
     if (input.held("attack")) {
       if (!singleThrow && !p.focus && !p.target && w.t>=p.cool && !(p.weaponMode==="ranged" && p.readyThrow)){
         gamepadUse(true);
@@ -2763,6 +2770,7 @@ function pressAction(action: Action, touchPress = false): boolean {
     return true;
   }
   if (p.dead || tab === "creator") return false;
+  if (building === "fields") return fieldTool.press(action);
   if (building === "paths") {
     if (["up", "down", "left", "right"].includes(action)) return true;
     return pathTool.press(action, input.device() === "gamepad");
@@ -3011,6 +3019,7 @@ function openStep(){
     atlas.selected="town";atlas.zoom=1;return show("map");
   }
   const place=goal.action||(goal.hint?"map":"questlog");
+  if(place==="fields"&&!p.dead)return openFields();
   if(place==="map"||place==="home"){
     atlas.selected=place==="home"?"town":next?.zone??destination(goal);
     atlas.zoom=1;
@@ -3102,6 +3111,15 @@ function focusStationRecipe(){
 
 const browserRecipes=recipeBrowser(modal,()=>p,openCatalogRecipe,()=>show("inventory",-1,false,undefined,"crafting"));
 
+function openFields(){
+    if(p.zone!==p.name)return guideHome();
+    show();
+    if(!p.fields.queue.length)send("stop");
+    building="fields";
+    fieldTool.open({world:()=>w,player:()=>p,send,close:()=>{show();paint();}});
+    paint();
+    return;
+}
 document.onclick = (e) => {
   if (gear.active()) return;
   const target = e.target as HTMLElement;
@@ -3240,6 +3258,12 @@ document.onclick = (e) => {
     modal.querySelector<HTMLElement>(".plan-filters [aria-pressed=true]")?.focus({preventScroll:true});
     return;
   }
+  if (op==="pipFallback"){
+    send("field","pip:"+k);
+    refreshPanel();
+    return;
+  }
+  if(op==="fields"&&!p.dead)return openFields();
   if (op === "paths" && (p.zone === p.name||isRegion(p.zone)) && !p.dead) {
     show();
     send("stop");

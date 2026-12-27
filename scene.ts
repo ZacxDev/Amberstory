@@ -9,6 +9,8 @@ import { cords, headTool } from "./axe-model";
 import {creatureFrames, creaturePose, locomotion, poseBody, strideArt} from "./creature-motion";
 import {riverLayer} from "./river-paint";
 import {pathLayer} from "./path-render";
+import { fieldTool } from "./fields-ui";
+import { fieldLayer, nearbyGate } from "./field-render";
 import {pathTool} from "./path-ui";
 import {pathCenter,pathWidth,pathHeight,pathId} from "./paths";
 import { hiveInfo } from "./colonies";
@@ -173,7 +175,7 @@ export async function scene(
         animals.map((a) => a.id),
         Object.keys(beasts).map((k) => artFor(k as Species)),
         patchKeys.map((k) => patches[k]![3]),
-        ["waystation", "fieldbook"],
+        ["waystation", "fieldbook","kit-hoe"],
       )
       .concat(Array.from({ length: 6 }, (_, i) => "npc" + i));
   await Promise.all(
@@ -247,12 +249,13 @@ export async function scene(
   const banks=riverLayer(textures.pebble.source.resource);
   const inspectTerrain=terrainInspector(app.canvas,point);
   const roads=pathLayer();
+  const fields=fieldLayer(things);
   const snow=new Sprite();
   snow.anchor.set(.5);
   const flakes=new Graphics();
   flakes.eventMode="none";app.stage.addChild(flakes);
   const reduceMotion=matchMedia("(prefers-reduced-motion: reduce)");
-  root.addChild(bg, snow,banks.sprite, roads.sprite, inspectTerrain.sprite, grid, tentGrid,coverage, warnings, things);
+  root.addChild(bg, snow,banks.sprite, roads.sprite, fields.ground, inspectTerrain.sprite, grid, tentGrid,coverage, warnings, things,fields.overlay);
   function showThreat(attack: Threat, enemy: Sprite) {
     const { radius, progress, lift } = warning(attack, w.t);
     const { x, y } = attack;
@@ -435,6 +438,7 @@ export async function scene(
     };
   }
   pathTool.attach(app.canvas,point);
+  fieldTool.attach(app.canvas,point);
   function containsPoint(a: Point, target: (typeof hits)[number]) {
     const { a: b, k, h, width, sprite, mask: art } = target;
     const moving = sprite && /^(enemy|boar|animal|wild)-/.test(k);
@@ -1263,6 +1267,11 @@ export async function scene(
       return s;
     }
     const owner = w.players.find((a) => a.name === p.zone);
+    fields.update(w,owner,placing==="fields"?fieldTool.preview(w,p):undefined);
+    if(!placing&&!mode&&owner===p&&!p.dead){
+      const gate=nearbyGate(p,interactionReach);
+      if(gate)tag("actfieldgate-"+gate.id,gate.open?"Close field gate":"Open field gate",gate.at,34,"resident duty-icon",art(gate.open?"trail-open":"trail-closed"));
+    }
     const located =
       home && performance.now() < home.until ? findHome(home.uid) : undefined;
     if (home && !located) {
@@ -2879,6 +2888,13 @@ export async function scene(
             ? m.dir.x < 0
             : pose.flip;
         if (left) sprite.scale.x *= -1;
+        if(action==="gather" && a.fields?.work==="till" && a.fields.progress>0) {
+          const side=left?-1:1;
+          const hoe=draw("hoe-"+a.id,"kit-hoe",{x:sprite.x+side*15,y:sprite.y-24},33,"",false,false);
+          hoe.anchor.set(.18,.88);hoe.scale.x*=side;
+          hoe.rotation=side*(fx.reduced.matches?1:.15+1.8*Math.sin(a.fields.progress*Math.PI));
+          hoe.zIndex=sprite.zIndex+1;
+        }
         sprite.rotation = 0;
         sprite.anchor.y = 1;
         if (rolling) {
@@ -3114,7 +3130,7 @@ export async function scene(
       ghost.alpha=.8;
       ghost.tint=publicPlacement(w,p,kind,mouse)?0xff6358:0xccffb0;
       ghost.zIndex=1000;
-    } else if (placing&&!placing.startsWith("light-")) {
+    } else if (placing&&placing!=="fields"&&!placing.startsWith("light-")) {
       const [id, flip, move, free] = placing.split(":");
       const pt = indoor ? placement(mouse, free === "1") : mouse;
       const ghost = draw(

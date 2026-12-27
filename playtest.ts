@@ -1,3 +1,5 @@
+import {seedLegacyFarm,restoreFields} from "./fields.ts";
+import {restoreFences} from "./fences.ts";
 import { restoreSeasons } from "./seasons.ts";
 import {validateJourneys} from "./departures.ts";
 import { syncPantry, restorePantry } from "./pantry.ts";
@@ -557,7 +559,7 @@ export function preset(scenario: Scenario): Run {
     for (const stage of ["gather","craft","equip"] as const)
       hero.questHistory[`${stage}_${tool}`] ??= -1;
   }
-  for(const p of run.world.players){fitTownPaths(p); syncPantry(p,run.world.t);}
+  for(const p of run.world.players){fitTownPaths(p); syncPantry(p,run.world.t);seedLegacyFarm(run.world,p);}
   return run;
 }
 function makePreset(scenario: Scenario): Run {
@@ -2112,6 +2114,7 @@ export function decodeRun(raw: string): Run {
   restoreEnemyLevels(w);
   clearWestTrail(w.nodes);
   restorePaths(w,layout);
+  for(const p of w.players){restoreFields(w,p);restoreFences(p);}
   return run;
 }
 
