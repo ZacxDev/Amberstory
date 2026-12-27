@@ -45,7 +45,6 @@ import {
   playerHome,
   homeCapacity,
   structureUid,
-  hasFurniture,
   hammerPhase,
 } from "./construction";
 import { specialists } from "./rooms";
@@ -285,7 +284,8 @@ export function assignmentArt(
 const groups: [string, Exclude<Job, "idle">[]][] = [
   ["Food", ["food"]],
   ["Materials", ["wood", "stone", "fiber"]],
-  ["Production", ["farm", "build","repair","lamp"]],
+  ["Seasonal", ["farm"]],
+  ["Production", ["build","repair","lamp"]],
   ["Crafting", ["craft", "plank", "leather", "fletcher"]],
   ["Defense", ["guard", "archer"]],
 ];
@@ -370,6 +370,7 @@ function priorityPanel(p: Player, r: Resident, jobs: Job[], btn: Button) {
   return `<div class="activity-priorities" data-worker="${r.id}">
     <div class="priority-heading" title="Drag to rank or use Shift + Enter to append a focused job"><strong>Priorities</strong>${jobs.length > 1 ? btn(priorityCommand(r, []), "Clear priorities for " + r.name, "Clear priorities") : "<small>Drag to rank · Click for one job</small>"}</div>
     <ol class="priority-list" aria-label="Job priorities">${rows}</ol>
+    ${jobs.includes("farm")?`<small>Seasonal · Farm work runs only when due. Drag another job below it for the rest of the season.</small>`:""}
   </div>`;
 }
 
@@ -404,10 +405,22 @@ function activityPanel(
     const kind = r.specialty as Kind,
       place = plans[kind][0];
     const assigned = p.specialists.includes(kind);
-    const detail =
-      assigned && kind === "farm" && !hasFurniture(p, "farm", 2)
-        ? "Place Produce in the farm"
-        : assigned
+    if(kind==="farm"){
+      const choices=["idle","food","wood","stone","fiber"] as const;
+      const links=choices.map(job=>{
+        const title=job==="idle"?"Rest":workerJobs[job];
+        return btn("pipFallback:"+job,title,undefined,job==="idle"||jobUnlocked(p,job)?"":"Unlock this job first")
+          .replace("<button ", '<button aria-pressed="'+(p.fields.fallback===job)+'" ');
+      }).join("");
+      return `<div class="specialist-action">${art("kit-hoe")}<b>Seasonal · ${assigned?"Fields first":"Available"}</b>${
+        !accessible(p)?btn("guideHome","Show walking route"):
+        assigned?btn("unassign:farm","Unassign"):
+        btn("assign:farm","Assign to fields",undefined,p.fields.established?"":"Plant four tiles first")
+      }</div><div class="field-duty"><b>When fieldwork is finished</b>
+       <small>Return to the fields when planting, clearing, weeding or harvesting is due. Otherwise do the selected job.</small>
+       <div>${links}</div>${btn("fields","Inspect fields")}</div>`;
+    }
+    const detail = assigned
           ? "Working at " + place
           : !levels(p, kind)
             ? "Build the " + place
