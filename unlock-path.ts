@@ -407,10 +407,10 @@ class Planner {
       const zone = ores.includes(k) ? (k === "ore" ? "Deepwood" : "Willowfen")
         : Object.hasOwn(goods, k) ? regions.find((z) => provinces[z].goods.includes(k as Good)) : undefined;
       const old = this.steps.find((s) => s.id === "find-" + k);
-      this.add({ id: "find-" + k, label, zone, amount: n, guide: (w) => this.fetch(w, k, old?.amount ?? short) });
+      this.add({ id: "find-" + k, label, zone, amount: n, guide: (w) => this.findSupply(w, k, old?.amount ?? short) });
       const step = this.steps.find((s) => s.id === "find-" + k)!;
       step.label = "Bring " + step.amount + " " + labels[k].toLowerCase();
-      step.guide = (w) => this.fetch(w, k, step.amount);
+      step.guide = (w) => this.findSupply(w, k, step.amount);
       return [];
     }
     this.shortest(makers.map((r) => () => {
@@ -425,7 +425,7 @@ class Planner {
   home(w: World, goal: Partial<Goal> & Pick<Goal, "title" | "tip">) {
     return travel(w, this.p, directed({ action: "guideRecipe", ...goal }), "town");
   }
-  fetch(w: World, k: string, n: number): Goal {
+  findSupply(w: World, k: string, n: number): Goal {
     const { p } = this, title = "Bring " + n + " " + labels[k].toLowerCase();
     const zones = regionsWith(w, p, k), here = zones.includes(region(p.zone)) && !p.zone.includes("/");
     const goal = directed({ title, tip: acquisition[k], action: "guideRecipe" });

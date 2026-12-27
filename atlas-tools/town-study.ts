@@ -1,3 +1,4 @@
+import {timeline} from "../playtest-history.ts";
 import { dayTicks, hungry } from "../clock.ts";
 import { preset } from "../playtest.ts";
 import { maintenance } from "./maintenance.ts";
@@ -52,6 +53,7 @@ export function unattended(w: World, days = 7) {
     roster = p.residents.map((r) => r.id);
   const start = p.storage.food;
   const observe = maintenance(p);
+  const history=timeline(w,"town");
   let raids = 0;
   let inflow = 0,
     mealsTaken = 0,
@@ -78,6 +80,7 @@ export function unattended(w: World, days = 7) {
       const fighting = p.underAttack;
       tick(w);
       if (!fighting && p.underAttack) raids++;
+      history.observe();
       const work = observe();
       breaks += work.breaks;
       replacements += work.replacements;
@@ -136,7 +139,7 @@ export function unattended(w: World, days = 7) {
     });
   }
   const sustained = daily.at(-1)?.sustained ?? false;
-  return { start, standing, roster, raids, shortage, unsafe, lost, daily, events, sustained };
+  return { history:history.read(), start, standing, roster, raids, shortage, unsafe, lost, daily, events, sustained };
 }
 type Week = ReturnType<typeof unattended>;
 // Say what emptied the stores. Food under a ruined store is held, not eaten.

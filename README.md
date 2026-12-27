@@ -56,11 +56,17 @@ Original code and documentation are [MIT licensed](LICENSE). The [project art](A
 
 ## Settings and solo pause
 
-Open the gear or press **O** to pause your campaign. **Esc** opens Settings during play. It first cancels a plan or an active hold, or backs out of an open menu. Settings stays paused when you open Controls, the field guide or another panel from it. Return to Settings and choose **Resume** or **Save and resume**. Closing Settings also resumes play.
+Open the gear or press **O** to pause your campaign. **Esc** opens Settings during play. It first cancels a plan or an active hold, or backs out of an open menu. Settings stays paused when you open Controls, the Quest Journal or another panel from it. Return to Settings and choose **Resume** or **Save and resume**. Closing Settings also resumes play.
 
 Switching to another browser tab pauses your campaign until you return and choose **Resume**. Ordinary menus opened directly keep time moving. Multiplayer stays live. Solo playtests also pause in Settings and retain their previous pause and speed controls.
 
 Adjust music and effects separately in Settings. The speaker buttons mute each channel without losing its level. Display lets you zoom, reset the percentage or switch to fullscreen in supported browsers. Sound and zoom preferences stay on this device.
+
+## Playtest timeline
+
+Open **Settings → Simulations** or **Atlas → Balance → Simulations → Playtest timeline**. Switch between the automatic player, the prepared and unprepared towns, and **My F8 playtest**. Choose a metric and move the time slider to read all indicators at that moment. **Latest** follows the newest sample. **Save CSV** exports the displayed runs.
+
+An active F8 playtest saves its timeline in this browser on the game’s origin. The chart refreshes in a second tab as the game saves. A new scenario or restored checkpoint starts a new timeline. The downloaded Atlas contains the built-in studies only.
 
 ## Controls and shortcuts
 
@@ -74,7 +80,7 @@ Open the gear button → **Controls**, or press **O** and choose Controls. Selec
 | I, C, X | Character, equipment, hand crafting |
 | T, P, V | Town, companions, building plans |
 | U, [ and ] | Open character roster, previous character, next character |
-| B, L, Y, H | Field book, lighting, diplomacy, defense |
+| B, L, Y, H | Atlas, lighting, diplomacy, defense |
 | R, G | Switch weapons or flip plans, toggle the furnishing grid |
 | O, Esc, F8 | Settings, back, solo playtests |
 
@@ -181,7 +187,7 @@ Run `PORT=5174 node --import tsx playtest-preview.mjs` to exercise the menu, Fer
 
 ## Character and movement
 
-Choose your hair, eyes, skin, starting clothes, hat and pin in the opening preview. Starter outfits are clothing only. Choose a cream beanie, forest beret, sun hat, sailor cap or no hat. You can change hair, eyes and skin later through **Field guide → Customize character**. Manage worn items through **Character**. Existing saves keep their outfits, including previously worn knight gear.
+Choose your hair, eyes, skin, starting clothes, hat and pin in the opening preview. Starter outfits are clothing only. Choose a cream beanie, forest beret, sun hat, sailor cap or no hat. You can change hair, eyes and skin later through **Settings → Customize character**. Manage worn items through **Character**. Existing saves keep their outfits, including previously worn knight gear.
 
 - Hover over an icon or use **Tab** to see its label. The arrow changes to a pointing glove over interactive targets. When placing a building, aim with the center of the gold sight.
 - Click a target or its label to walk over and act once. Hold to keep chopping, mining, hammering or attacking the same target. Release to stop. A door, chest or conversation opens once per press. Start a drag on empty ground to steer. WASD and arrow keys also move.
@@ -191,9 +197,9 @@ Choose your hair, eyes, skin, starting clothes, hat and pin in the opening previ
 
 ## Music and impact effects
 
-Click or press a key to start “Lantern Brook”, an original 32-bar instrumental loop synthesized in the browser. Open the Field guide to mute music or sound effects independently. The browser remembers both choices across solo play and online rooms.
+Click or press a key to start “Lantern Brook”, an original 32-bar instrumental loop synthesized in the browser. Open Settings to mute music or sound effects independently. The browser remembers both choices across solo play and online rooms.
 
-Harvesting, combat and pickups produce sound and animation on successful actions. The server sends these events with room updates. Only players in the same zone see and hear them. Rabbits and deer roam in the shared simulation and flee when tapped or approached. Hunt boars or use a spear for regional game marked as huntable in the field guide. Reduced motion settings limit particle travel and suppress the extra wildlife hops, monster recoil and loot flight.
+Harvesting, combat and pickups produce sound and animation on successful actions. The server sends these events with room updates. Only players in the same zone see and hear them. Rabbits and deer roam in the shared simulation and flee when tapped or approached. Hunt boars or use a spear for regional game marked as huntable in the Atlas. Reduced motion settings limit particle travel and suppress the extra wildlife hops, monster recoil and loot flight.
 
 ## Founding a settlement
 
@@ -343,15 +349,15 @@ Two roads leave Home Vale. Take the original trail to the Maplewilds for Reed or
 
 Try [Willowfen](http://127.0.0.1:5174/?playtest=willowfen) or [Moonstone Ridge](http://127.0.0.1:5174/?playtest=ridge) under F8 → Exploration. Both start paused. As with any preset, save your active test to a named checkpoint first if you want to return to it.
 
-## Regional field guide
+## Atlas and regional actions
 
 Inspect the wild hive beyond the northern trees in Home Vale. Watch the bees visit flowers and bring back nectar. Take individual capped combs or use **Harvest surplus** to keep enough food for the colony. Emptying its reserves for too long costs workers. A healthy flowering meadow can refill a medium hive in roughly three game days. Pollinated herbs and flax yield one extra unit.
 
 Check the nearby bee count before harvesting. If bees give chase, use **Run away** or move away from the hive. Guards leave bees alone. A deliberate swat kills a worker. Leave the hive area to escape. Returning workers can join the chase for up to 20 seconds or five stings. Each sting kills the bee, deals 3 base damage and refreshes Poisoned for 10 seconds. Poison costs 1 HP every 2 seconds. Well-fed colonies grow back over time. Harvesting trains Beekeeping and keeps Honeycomb in the field satchel for existing recipes. Try **F8 → Field tests → Guarded hive**.
 
-Press **B** to open your field guide. You can also select a region in **World map** and choose **Open field guide**. Approach animals, enemies and gathering spots to record them. Peaceful visitors can be observed. A working spear lets you hunt foxes, muskrats, snowshoe hares and mountain goats. A golden rabbit, silver stag or azure butterfly is worth watching for.
+Press **B** to open the Atlas. Select a region in **World map** and choose **Regional actions** to work there. Approach animals, enemies and gathering spots to record them. Peaceful visitors can be observed. A working spear lets you hunt foxes, muskrats, snowshoe hares and mountain goats. A golden rabbit, silver stag or azure butterfly is worth watching for.
 
-- **Wildlife** lists known habitats, attack warnings and regional guardian clues. Main roads see occasional monsters. Expect tougher encounters off the road. When you clear a den, its return timer continues while you travel.
+- **Explore** lets you approach discovered habitats and trade nightglass. Open the region in Atlas for wildlife and resources. Main roads see occasional monsters. Expect tougher encounters off the road. When you clear a den, its return timer continues while you travel.
 - **Materials** shows uses, carried amounts and stored supplies. Regional ingredients have their own satchel. Choose **Walk and gather** for a local patch. Open a town storage container, then **Field satchel → Deposit all** to store supplies. At home the workshop uses the shelf first.
 - **Sets** lets you tailor a specific piece at home or claim your first regional reward. Equip two or four working pieces for bonuses. Enter Ember’s forge with an unlocked set piece in your pack. The forge must support the resulting item level. Each reforge spends one iron, silver and spirit resin.
 - **Workshop** makes six permanent improvements, trail cakes and healing tonics. Bring tonics for poison in the marsh.
@@ -581,7 +587,7 @@ Click the **Quest Journal** heading to open the book. Use its chevron to collaps
 
 Recruit Ember to learn **Ore repair**. In **Character → Craft**, select a damaged basic tool and choose **Ore repair** to restore it for one ore. Defending your town after forging the Ember Blade earns **Warden’s plume**, a unique pin with one armor. If your pack is full, free a slot and open Inventory at home to take it from storage.
 
-Try [Combined rewards](http://127.0.0.1:5174/?playtest=combo) and press **F**. You can move throughout the quest banner, player fanfare and skill celebration. Use **Field guide** to mute effects. Reduced motion keeps the announcements without moving particles.
+Try [Combined rewards](http://127.0.0.1:5174/?playtest=combo) and press **F**. You can move throughout the quest banner, player fanfare and skill celebration. Use **Settings** to mute effects. Reduced motion keeps the announcements without moving particles.
 
 Every ten levels, player, town and skill celebrations become more elaborate. Compare [level 10](http://127.0.0.1:5174/?playtest=level-10), [level 20](http://127.0.0.1:5174/?playtest=level-20) and [level 30](http://127.0.0.1:5174/?playtest=level-30). Press **F** in each to trigger both reveals. Run `node level-preview.mjs` to check them in an isolated browser.
 
@@ -608,7 +614,7 @@ Residents route around buildings and construction sites on the way to work and b
 
 ## Local gameplay diagnostics
 
-When playing on the same machine via HTTP loopback, the game records events by default. Open Field guide to pause diagnostics or mark the moment of an issue. The marker is optional. The game does not log raw keystrokes, screenshots, browser identity, page URLs or multiplayer invite codes. Remote players do not send diagnostics.
+When playing on the same machine via HTTP loopback, the game records events by default. Open Settings to pause diagnostics or mark the moment of an issue. The marker is optional. The game does not log raw keystrokes, screenshots, browser identity, page URLs or multiplayer invite codes. Remote players do not send diagnostics.
 
 Logs persist in the git-ignored `.diagnostics/game.ndjson` beside this README. At 2 MiB the server rotates the file to `.diagnostics/previous.ndjson`, replacing the previous archive. The server does not provide a read endpoint. To review an issue, find the latest relevant marker or click and filter on its random per-page session ID. Automated browser checks can also create sessions and markers.
 

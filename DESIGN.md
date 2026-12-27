@@ -42,7 +42,11 @@ On automatic succession, protect the incoming member for 60 ticks, clear held ac
 
 Use [control cases](character-control.test.ts), [founder work](founder.test.ts), [rescue](rescue-control.test.ts), [issued equipment](controlled-kit.test.ts), [WebSocket seats](world-service.test.ts) and [desktop and phone controls](roster-preview.mjs) to exercise this contract.
 
-## The field book and Maplevale
+## Atlas and Maplevale
+
+Use the Atlas as the reference through Settings or B. In panels, link names, pictures and ingredients to their records. Keep controls, drag targets and world interactions functional. World map → Regional actions keeps the satchel, equipment sets, workshop, trade, field travel and settlement operations.
+
+The Atlas timeline compares the automatic player and seven-day studies with numeric snapshots sampled every 300 ticks. F8 keeps a separate rolling history in local browser storage, thinning older observations as the series grows. Keep private saves and checkpoints out of generated reports. Check [the timeline and Atlas links](atlas-links-preview.mjs).
 
 The HUD journal title opens the book and its chevron folds the tracker. Offer Active, Quest lines, Completed and Recruitment views. A recorded ID belongs to exactly one chapter. Show only revealed step names, keep inferred history separate from earned rewards and never pay for viewing a record. A selected side quest or invitation can take over gold guidance. Clearing it or finishing it restores automatic guidance. Selecting a region waypoint temporarily overrides travel directions until arrival. Keep previous quest IDs, active test keys, checkpoints and campaign saves intact.
 
@@ -181,7 +185,7 @@ Outdoor crossings fade through black over 250 ms out and 350 ms in. Briefly show
 
 ## Habitats and regional progression
 
-Use [regional field data](field-data.ts) for habitat locations, signature equipment and recipes. Preserve zone keys, save and playtest slots, old inventory and harvested resource indices. Existing designs keep their gear IDs and bonuses. New set drops draw from the current region’s hood, coat, gloves and boots. Per-player sighting, material, collection and first-victory records live on the player. Dens, outposts, harvesting and animal availability are shared world state. The field guide opens with **B**, from the world map, or via the inventory satchel.
+Use [regional field data](field-data.ts) for habitat locations, signature equipment and recipes. Preserve zone keys, save and playtest slots, old inventory and harvested resource indices. Existing designs keep their gear IDs and bonuses. New set drops draw from the current region’s hood, coat, gloves and boots. Per-player sighting, material, collection and first-victory records live on the player. Dens, outposts, harvesting and animal availability are shared world state. Press **B** for Atlas. Access regional actions from the world map or via the inventory satchel.
 
 | Region | Signature set | First reward | Specialties |
 | --- | --- | --- | --- |

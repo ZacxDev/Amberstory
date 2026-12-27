@@ -26,6 +26,8 @@ const gathered: Record<string, string> = {
 export function picture(n: AtlasNode): string | undefined {
   const [kind, ...rest] = n.id.split(":"), key = rest.join(":");
   if (kind === "material") return painted(materialArt[key as Material]);
+  if (kind === "animal") return painted(key) ?? painted(key+"0");
+  if (kind === "currency") return painted("gold");
   if (kind === "item") return painted(items[key]);
   if (kind === "recipe") {
     const out = String(n.details.output ?? rest.at(-1));

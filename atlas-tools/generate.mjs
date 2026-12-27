@@ -26,6 +26,13 @@ async function assemble() {
   const evidenceFiles = scan();
   const studies = await running;
   const run = studies.campaign;
+  measurements.simulations.unshift({
+    id:"sim:timeline", title:"Playtest timeline", system:"system:town",
+    source:"playtest-history.ts:1",seeds:[5174],
+    description:"Follow a fresh run, compare two towns over seven days, or inspect your own F8 playtest.",
+    assumptions:["20 ticks per second. Each game day lasts 36,000 ticks."],
+    rows:[{Run:"Automatic player", Quests:studies.automatic.quests.length}]
+  });
   const file = "atlas-tools/campaign.ts";
   const line =
     readFileSync(join(root, file), "utf8")
@@ -45,6 +52,7 @@ async function assemble() {
   report.checks.push(...basis.checks, ...measurements.social.checks);
   const data = {
     schemaVersion: 1,
+    automatic:studies.automatic,
     name: "Amberstory",
     version,
     sourceHash,

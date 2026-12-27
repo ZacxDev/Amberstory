@@ -83,11 +83,8 @@ try {
   assert.equal(await read(20), initial + 4);
   await press("Escape");
   await panel("settings");
-  await op("natural");
-  await panel("nature");
+  await page.locator('dialog[open] a[href="/atlas"]').waitFor();
   assert.equal(await read(10), initial + 4);
-  await press("Escape");
-  await panel("settings");
   await op("music");
   await page.locator("[data-volume=effects]").fill("35");
   await op("adjustZoom:in");

@@ -19,9 +19,7 @@ import {
   projectKeys,
   projects,
   provinces,
-  respawnSeconds,
   sources,
-  specialties,
   type Good,
 } from "./field-data";
 import {
@@ -58,7 +56,7 @@ const btn = (op: string, title: string, disabled = false) =>
   title +
   "</button>";
 const pages = [
-  "Wildlife",
+  "Explore",
   "Materials",
   "Sets",
   "Workshop",
@@ -151,7 +149,7 @@ export function regionalMap(w: World, p: Player, z: Region) {
           : "Guardian " + (remembers(p, d.id) ? "located" : "unknown"))
       : "") +
     "</p>" +
-    btn("natural:" + z, "Open field guide")
+    btn("natural:" + z, "Regional actions") + ` <a href="/atlas#/map/region:${z}" target="_blank" rel="noopener">Region in Atlas ↗</a>`
   );
 }
 export function naturePanel(w: World, p: Player) {
@@ -204,90 +202,25 @@ export function naturePanel(w: World, p: Player) {
   if (guide.page === 0) {
     const list = animals.flatMap((a, i) => {
       if (a.zone !== z) return [];
-      const known = remembers(p, a.id);
-      return card(
-        a.id,
-        known ? a.name : "Undiscovered animal",
-        known
-          ? a.id === "bee" ? "Defensive · Pollinates flowers. Retreat from the hive to escape pursuit." : a.rare
-            ? "Rare sighting · +10 XP on first observation"
-            : a.hunt
-              ? "Wild game · Click to hunt. Approach slowly or use a ranged weapon."
-              : "Peaceful · Observe from nearby"
-          : "Search the region to record this species.",
-        known && (a.id === "bee" ? p.zone === p.name : p.zone === z)
-          ? btn(
+      if (!remembers(p,a.id) || (a.id==="bee" ? p.zone!==p.name : p.zone!==z))return [];
+      return card(a.id,a.name,"",btn(
               a.id === "bee" ? "fieldWalk:patch:"+patchKeys.indexOf("honey") : "fieldWalk:wild:" + i,
               a.id === "bee" ? "Inspect hive" : a.hunt ? "Locate" : "Observe",
               !!w.habitats.due[z + "-" + i] || !animalPresent(w, i, p.zone),
-            )
-          : "",
-        !known,
-      );
+            ));
     });
-    for (const id of familiar(z)) {
-      const known = remembers(p, id);
-      list.unshift(
-        card(
-          id === "boar" ? id : id + "0",
-          known ? id[0].toUpperCase() + id.slice(1) : "Undiscovered animal",
-          known
-            ? id === "boar"
-              ? "Defensive · Hunt for hides or tame on a furnished farm."
-              : id === "deer" ? "Timid · Bucks carry antlers. Click to hunt." : "Timid · Flees when startled. Click to hunt."
-            : "Search the region to record this species.",
-          "",
-          !known,
-        ),
-      );
-    }
     const shown = new Set();
     const monsters = dens.flatMap((d, i) => {
       if (d.zone !== z || shown.has(d.id)) return [];
       shown.add(d.id);
-      const known = remembers(p, d.id),
-        k = specialties[d.id];
-      const left = (w.habitats.due[i] ?? 0) - w.t;
-      return card(
-        artFor(d.id),
-        known
-          ? beasts[d.id][0] + " · Lv " + monsterLevel({level:d.level,species:d.id},w.t)
-          : d.rank === "guardian"
-            ? "Regional guardian"
-            : "Unknown creature",
-        known
-          ? d.rank +
-              " · " +
-              beasts[d.id][1] +
-              " · " +
-              beasts[d.id][2] +
-              (k ? " Yields " + goods[k] + "." : "") +
-              " " +
-              (left > 0
-                ? "Cleared · " + growthTime(left) + " remaining."
-                : "Return interval " +
-                  growthTime(respawnSeconds[d.rank] * 20) + ".")
-          : d.rank === "guardian"
-            ? def.clue
-            : "Look beyond the main road.",
-        known && p.zone === z
-          ? btn("fieldWalk:den:" + i, "Approach habitat")
-          : "",
-        !known,
-      );
+      if (!remembers(p,d.id) || p.zone!==z) return [];
+      const left=(w.habitats.due[i]??0)-w.t;
+      return card(artFor(d.id),beasts[d.id][0]+" · Lv "+monsterLevel({level:d.level,species:d.id},w.t),
+        left>0?growthTime(left)+" until return":"",btn("fieldWalk:den:"+i,"Approach habitat"));
     });
-    const afterDark=nightVisitors[z].map(id=>{
-      const known=remembers(p,id);
-      return card(artFor(id),known?beasts[id][0]:"Unknown night visitor",known?beasts[id][1]+" · "+beasts[id][2]:"Explore after dusk.","",!known)
-    }).join("");
-    content =
-      "<p>" +
-      def.clue +
-      '</p><div class="ec-grid">' +
-      list.join("") +
-      monsters.join("") +
-      "</div>"+(afterDark?'<h3>Night visitors</h3><div class="ec-grid">'+afterDark+'</div>':"")+
-      '<p>Nightglass × '+f.nightglass+' · Defeat night visitors and trade their shards at home.</p>'+
+    content = `<p><a href="/atlas#/map/region:${z}" target="_blank" rel="noopener">Wildlife and resources in the Atlas ↗</a></p>`+
+      '<div class="ec-grid">'+list.join("")+monsters.join("")+'</div>'+
+      '<p>Nightglass × '+f.nightglass+' · Trade shards at home.</p>'+
       btn("fieldNightglass:oil","1 shard → 2 oil",!home||f.nightglass<1)+btn("fieldNightglass:moonstone","3 shards → 1 moonstone",!home||f.nightglass<3);
   } else if (guide.page === 1) {
     const keys = goodKeys.filter((k) =>

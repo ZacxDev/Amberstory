@@ -122,7 +122,7 @@ export class Autoplayer extends Hero {
   pursue(goal: string, done = () => this.done(goal), limit = 400) {
     const { w, p } = this;
     if (/^(region|outpost)-/.test(goal)) {
-      if (!targetName(goal)) this.stray("Has no goal for regional rewards or outposts", "used the field guide");
+      if (!targetName(goal)) this.stray("Has no goal for regional rewards or outposts", "used regional actions");
       return goal.startsWith("region-") ? this.reward(goal.slice(7) as Region) : this.settlePost(goal.slice(8) as Region);
     }
     let same = 0, before = "";

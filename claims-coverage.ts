@@ -251,6 +251,7 @@ export const contentTables: Record<string, TableEntry> = {
     unlock-rules.ts:rescueNeed unlock-rules.ts:practiceNeed unlock-rules.ts:jobGates unlock-rules.ts:workplaces
     unlock-rules.ts:kitGates unlock-rules.ts:serviceGates unlock-rules.ts:contactRules unlock-rules.ts:questRules`),
   ...none("invented places, people, quests and stories", `
+    atlas-links.ts:villagers atlas-links.ts:characters
     chapters.ts:chapters field-book.ts:book field-data.ts:provinces field-data.ts:partNames
     field-data.ts:skins field-data.ts:specialties field-guide.ts:guide geography.ts:names
     geography.ts:valley geography.ts:regions geography.ts:trails geography.ts:settlementTrails geography.ts:bridgeSite military.ts:rallyPoints

@@ -1,0 +1,91 @@
+#timeline nav,
+.series-tools,
+.series-key {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 12px;
+}
+#timeline nav a {
+  padding: 6px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--control);
+  text-decoration: none;
+}
+#timeline nav .active {
+  background: var(--action);
+  color: var(--page);
+}
+.series-tools {
+  justify-content: space-between;
+}
+#timeline .plot {
+  width: 100%;
+  height: auto;
+  display: block;
+  cursor: crosshair;
+  fill: var(--ink);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+#timeline #instant {
+  width: 100%;
+  accent-color: var(--action);
+  cursor: ew-resize;
+  padding: 0;
+}
+#timeline output {
+  display: block;
+  text-align: center;
+  font-size: 13px;
+  color: var(--fine);
+}
+.series-key {
+  gap: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.series-values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(255px, 100%), 1fr));
+  gap: 8px 20px;
+}
+.series-values button {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 5px 8px;
+  background: transparent;
+  border-color: transparent;
+  font-weight: 500;
+}
+.series-values button:hover,
+.series-values button[aria-pressed="true"] {
+  background: var(--hover);
+  border-color: var(--control);
+  color: var(--ink);
+}
+.series-values b {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#timeline .series-note {
+  color: var(--fine);
+  font-size: 13px;
+}
+#timeline details summary {
+  cursor: pointer;
+}
+@media (max-width: 600px) {
+  #timeline .plot {
+    font-size: 19px;
+  }
+  #timeline nav a {
+    font-size: 13px;
+  }
+  #timeline .series-key {
+    font-size: 14px;
+  }
+}

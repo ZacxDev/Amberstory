@@ -384,6 +384,15 @@ try {
     await download();
     await check();
     await tab("Simulations");
+    await page.locator("#timeline .plot").waitFor();
+    await page.locator('#timeline a[href$="run=compare"]').click();
+    await page.locator("#metric").selectOption("raids");
+    await page.locator("#timeline .series-key strong").nth(1).waitFor();
+    await page.locator("#instant").focus();
+    await page.keyboard.press("Home");
+    assert.match(await page.locator("#timeline output").innerText(), /Day 1/);
+    await page.locator("#latest").click();
+    await page.locator("#timeline details").first().evaluate(el=>el.open=true);
     await check();
     await tab("Audit");
     await check();

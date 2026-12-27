@@ -325,7 +325,7 @@ export function campaign() {
   ];
   coverage(
     "species",
-    "Field guide sightings",
+    "Regional actions sightings",
     species,
     p.field.seen,
     "species recorded",

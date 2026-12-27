@@ -21,7 +21,7 @@ export const actions = {
   town: "Town",
   build: "Build",
   journal: "Quest journal",
-  guide: "Field book",
+  guide: "Atlas",
   lights: "Lighting",
   party: "Companions",
   roster: "Switch character",

@@ -170,7 +170,7 @@ export function huntAnimal(w: World, p: Player, key: string) {
   if (animal && !huntable(id)) {
     if (gap <= interactionReach && !animal.rare) {
       if (!p.field.seen.includes(id)) p.field.seen.push(id);
-      note(w, p, animal.name + " · Recorded in your field guide");
+      note(w, p, animal.name + " · Sighting recorded");
     }
     return;
   }

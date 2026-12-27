@@ -102,7 +102,7 @@ export function treasurePanel(w: World, p: Player, btn: Button, thumb: Thumb) {
 }
 
 export const cartGuide =
-  "Use Trade in the Field guide to haul up to 100 supplies. Or pull an empty handcart to a shared chest, load it with everything inside and walk home to place it as town storage. Unhitch to fight. Pulling doubles hunger while moving and slows you to 65% of walking speed, or 50% when loaded.";
+  "Use Trade in the Regional actions to haul up to 100 supplies. Or pull an empty handcart to a shared chest, load it with everything inside and walk home to place it as town storage. Unhitch to fight. Pulling doubles hunger while moving and slows you to 65% of walking speed, or 50% when loaded.";
 
 export function cartStatus(p: Player, btn: Button) {
   const c = p.cart;

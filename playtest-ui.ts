@@ -1,3 +1,4 @@
+import { localHistory, clearHistory } from "./playtest-history";
 import { inspectionButton } from "./terrain-inspector";
 import { paintedName } from "./material-art";
 import {timeText,dayTicks,hourTicks} from "./clock";
@@ -43,7 +44,7 @@ export async function startPlaytest(params: URLSearchParams) {
   if (!params.has("playtest") || params.has("room")) return;
   const key = params.get("playtest")!;
   // A preset link starts a new test. A refresh resumes this slot.
-  if (key) history.replaceState(null, "", "?playtest");
+  if (key) {clearHistory();history.replaceState(null, "", "?playtest");}
   if (key==="worn-binding" || key==="preventive-binding" || key==="campaign") {
     try { return await campaignRun(key==="campaign"?params.get("step")??"before-gather_axe":key); }
     catch { loadError="Could not load that campaign checkpoint. The current test was kept."; }
@@ -94,7 +95,14 @@ export function playtestMenu(
   let storageError = false;
   function write(key: string, value: Run) {
     try {
-      localStorage.setItem(key, encodeRun(value));
+      const data=encodeRun(value);
+      try { localStorage.setItem(key,data); }
+      catch (error) {
+        // A full browser store must always prioritize saves over the chart.
+        if (!(error instanceof DOMException) || error.name !== "QuotaExceededError") throw error;
+        clearHistory();
+        localStorage.setItem(key,data);
+      }
       if (storageError) {
         storageError = false;
         refreshBar();
@@ -107,11 +115,13 @@ export function playtestMenu(
       return false;
     }
   }
+  const historyLog = run ? localHistory(run.world,run.scenario) : undefined;
   function save() {
-    if (run && !switching) write(activeKey, run);
+    if (run && !switching && write(activeKey, run)) historyLog?.save();
   }
   function load(value: Run) {
     if (switching || !write(activeKey, value)) return;
+    clearHistory();
     switching = true;
     location.replace("?playtest");
   }
@@ -217,9 +227,11 @@ export function playtestMenu(
     }
     const summary = document.createElement("strong");
     summary.textContent = runName(run) + " · "+timeText(run.world.t)+" · Tick " + run.world.t;
+    const charts=document.createElement("a");
+    charts.href="/atlas#/simulations/sim:timeline?run=local"; charts.target="_blank"; charts.rel="noopener"; charts.textContent="Playtest timeline ↗";charts.onclick=save;
     const restart = button("Restart", () => run.origin ? launch(run.origin.id,run.origin.sourceHash) : load(preset(run.scenario)));
     restart.insertAdjacentHTML("afterbegin", icon(RotateCcw));
-    controls.append(summary, restart, button("Return to main game", back));
+    controls.append(summary, charts, restart, button("Return to main game", back));
     if(exercise(run))controls.append(button("Continue story",()=>{
       run.completed=true;
       save(); box.close(); redraw();
@@ -253,7 +265,7 @@ export function playtestMenu(
  run.paused=true;for(const b of controls.querySelectorAll("button"))b.disabled=true;const target=run.world.t+count;
  while(box.open&&run.world.t<target){
  const chunk=Math.min(target-run.world.t,300);
- for(let n=0;n<chunk;n++){tick(run.world);drain(run.world)}
+ for(let n=0;n<chunk;n++){tick(run.world);historyLog?.observe();drain(run.world)}
  summary.textContent="Advancing · "+timeText(run.world.t);
  await new Promise(r=>setTimeout(r,0));
  }
@@ -504,6 +516,7 @@ export function playtestMenu(
   let previous = run && milestones(run.world);
   function observe() {
     if (!run || !previous || switching) return;
+    historyLog?.observe();
     if(!run.completed && finishedExercise(run)){
       run.completed=true;
       note(run.world,run.world.players[0],"Playtest complete · Your adventure continues");

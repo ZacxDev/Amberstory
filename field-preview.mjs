@@ -39,7 +39,8 @@ const state = () =>
     return JSON.parse(localStorage[key]).world.players[0];
   }, activeKey);
 const book = async () => {
-  await page.keyboard.press("b");
+  await page.locator('footer [data-op="map"]').click();
+  await page.locator('dialog[open] [data-op^="natural:"]').first().click();
   await page.locator(".ec-book").waitFor();
 };
 try {

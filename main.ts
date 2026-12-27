@@ -1,3 +1,5 @@
+import { bindAtlas, decorateAtlas } from "./atlas-links";
+import "./atlas-links.css";
 import {recipeBrowser,catalogLink,catalogShell} from "./recipe-browser";
 import {stationFor,type Entry} from "./recipe-book";
 import {catalogId,guideGoal} from "./catalog-guide";
@@ -322,6 +324,7 @@ let w = run?.world ?? world(undefined, true),
   lastZone = "";
 const pause = soloPause(!room);
 bindSettings(modal, refreshPanel);
+bindAtlas();
 const saveKey = "maple.world.7";
 const appearanceKey = room ? "maple.look.online."+room : run ? "maple.playtest.look" : "maple.look";
 loadPartChoices(room ? "room."+room : run ? "playtest" : "solo");
@@ -645,7 +648,7 @@ function buildPanel() {
               (short ? "Gather the missing materials first" : ""),
           );
           return row(
-            art(roomArt(room.kind + "-" + i)),
+            art(roomArt(room.kind + "-" + i)).replace("<img",`<img data-record="furnishing:${room.kind}:${i}"`),
             "<b>" + name + "</b><br>" + requirements(p, recipe),
             guided && i === guided.index
               ? planAction(craft, guided.picture)
@@ -694,7 +697,7 @@ function buildPanel() {
     p.projects
       .map((j) =>
         row(
-          art(roomArt(j.kind)),
+          art(roomArt(j.kind)).replace("<img",`<img data-record="plan:${j.kind}"`),
           "<b>" +
             plans[j.kind][0] +
             "</b>" +
@@ -733,7 +736,7 @@ function buildPanel() {
           full ? "Town has reached the building limit" : "",
         );
         return row(
-          art(roomArt(k)),
+          art(roomArt(k)).replace("<img",`<img data-record="plan:${k}"`),
           `<b>${name}</b><small>${desc}</small>` + cost(k),
           suggested(k) && !full && !residentGuide
             ? planAction(place, k)
@@ -1953,6 +1956,7 @@ function update(sel: string, html: string) {
         )
         ?.focus({ preventScroll: true });
     if (sel !== "header") decorateAmounts(root);
+    if(root===modal || sel.endsWith("-tracker-body") || sel==="#escort-hud" || sel==="#toast") decorateAtlas(root);
     if (root === modal) {
       if (assembling && tab === "inventory" && packView === "crafting") {
         const slot = selectedSlot(p,assemblyTool);
@@ -2176,7 +2180,7 @@ function refreshPanel() {
         creator: "Your adventurer",
         questlog: "Quest journal",
         calendar:"Time and rest",inventory: "Character",
-        nature: "Maplevale field guide",
+        nature: "Regional actions",
         lighting: "Lighting",
         settings: "Settings",
         controls: "Controls",
@@ -2399,7 +2403,7 @@ function paint(impacts: Impact[] = drain(w), initial = false) {
       hungerHud(p)+restMeter(p) + statusCue(p,initial) +
       '</div></div><div class="buttons">' +
       (run ? "" : btn("online", "Multiplayer", icon(Users)+(room?"<small>"+online.count+"</small>":""))) +
-      btn("settings", "Settings and field guide", icon(Settings)) +
+      btn("settings", "Settings", icon(Settings)) +
       "</div>",
   );
   paintClock(el("#world-clock"),w,p);
@@ -2765,6 +2769,10 @@ function pressAction(action: Action, touchPress = false): boolean {
     if(target!==undefined)lead(target);
     return true;
   }
+  if (action === "guide") {
+    window.open("/atlas", "_blank", "noopener");
+    return true;
+  }
   const panels: Partial<Record<Action, string>> = {
     roster:"roster",
     inventory: "inventory",
@@ -2776,7 +2784,7 @@ function pressAction(action: Action, touchPress = false): boolean {
     party: "town",
     build: "build",
     journal: "questlog",
-    guide: "nature",
+
     lights: "lighting",
     diplomacy: "diplomacy",
     defense: "raid",
@@ -2809,11 +2817,6 @@ function pressAction(action: Action, touchPress = false): boolean {
     if (action === "map") {
       atlas.selected = atlas.waypoint ?? region(p.zone);
       atlas.zoom = 1;
-    }
-    if (action === "guide") {
-      guide.zone = region(p.zone);
-      guide.page = 0;
-      guide.owned = false;
     }
     show(panel, -1, false, undefined, action === "skills" ? "skills" :
       action === "craft" ? "crafting" : action === "character" ? "bags" : undefined);

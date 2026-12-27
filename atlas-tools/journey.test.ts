@@ -19,9 +19,9 @@ const title = (claim: string) => base.stops[stop(claim)]?.title;
 test("every claim has exactly one place in the game", () => {
   const all = [...base.stops.flatMap((s) => s.claims), ...base.throughout];
   assert.deepEqual([...all].sort(), Object.keys(claims).sort());
-  // These are about the wildlife as a whole, or metals not in the game yet.
+  // Wildlife now has a first encounter in its region. Only planned metals remain.
   assert.deepEqual([...base.throughout].sort(),
-    ["american-small-game", "cat-origins", "chicken-origins", "horse-origins", "planned-metals"]);
+    ["planned-metals"]);
   // New content must find a stop too. Systems only group other records.
   const placed = new Set(base.stops.flatMap((s) => s.records));
   assert.deepEqual(Object.keys(view.byRecord).filter((r) => !placed.has(r) && !r.startsWith("system:")), []);
@@ -95,6 +95,7 @@ test("placement follows the live recipes", () => {
 test("the export names the stop, and leaves out claims about the whole game", () => {
   const met = metIn(base, (q) => nodes.find((n) => n.id === q)!.label);
   assert.deepEqual(met["copper-smelting"], { order: 14, stop: "Furnace", chapter: "From stone to bronze", quests: ["Fire and stone"] });
-  assert.equal(met["horse-origins"], undefined);
-  assert.equal(Object.keys(met).length, Object.keys(claims).length - 5);
+  assert.equal(met["horse-origins"].stop, "Pip");
+  assert.equal(met["planned-metals"], undefined);
+  assert.equal(Object.keys(met).length, Object.keys(claims).length - 1);
 });
