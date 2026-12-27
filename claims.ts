@@ -10,6 +10,15 @@
 // rebuild SOURCES.md with `node --import tsx claims-doc.ts`.
 
 export const sources = {
+  "fields0": {"title": "Promote healthy soil in your garden | UMN Extension", "url": "https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/living-soil-healthy-garden", "read": "page"},
+  "fields1": {"title": "Setting up and running a school garden", "url": "https://www.fao.org/4/a0218e/A0218E16.htm", "read": "page"},
+  "fields2": {"title": "Field Pea Production | NDSU Agriculture", "url": "https://www.ndsu.edu/agriculture/extension/publications/field-pea-production", "read": "page"},
+  "fields3": {"title": "Understanding Soil Fertility", "url": "https://extension.psu.edu/understanding-soil-fertility", "read": "page"},
+  "fields4": {"title": "Promote healthy soil in your garden | UMN Extension", "url": "https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/living-soil-healthy-garden", "read": "page"},
+  "fields5": {"title": "History of Flax · Flax · Omeka S", "url": "https://exhibitions.psu.edu/s/flax/page/history-of-flax", "read": "page"},
+  "fields6": {"title": "FLORA AND FASHION: BAST FIBERS: FLAX, RAMIE, HEMP, JUTE // Missouri Historic Costume and Textile Collection", "url": "https://mhctc.missouri.edu/exhibitions/origins-dress-and-textiles-series-2018-2019/flora-and-fashion/flora-and-fashion-bast-fibers-flax-ramie-hemp-jute/", "read": "page"},
+  "fields7": {"title": "Cottontail Rabbits", "url": "https://extension.psu.edu/cottontail-rabbits", "read": "page"},
+  "fields8": {"title": "Critter Control — Allegheny County — Master Gardener", "url": "https://extension.psu.edu/programs/master-gardener/counties/allegheny/additional-resources/deer-and-pest-problems/critter-control", "read": "page"},
   saffronWalden: {
     title: "Saffron Walden Museum, Object of the Month, May 2023",
     url: "https://www.saffronwaldenmuseum.org/2023/05/10/object-of-the-month-may-2023/",
@@ -1416,6 +1425,61 @@ export type Claim = Common &
   );
 
 export const claims: Record<string, Claim> = {
+  "field-rotation": {
+    kind: "historical",
+    statement: "Crop rotation can include fallow periods and legumes whose residues contribute nitrogen to later plants.",
+    check: {"verdict": "single-source", "summary": "The cited guidance supports the practice. The game quantities and seasonal timing are abstractions."},
+    period: "Contemporary evidence",
+    region: "General agriculture",
+    confidence: "medium",
+    cites: [{"source": "fields0", "quote": "When the legumes die, the nitrogen then becomes available to other plants in the rotation."}, {"source": "fields1", "quote": "Leave one field/bed fallow, with no crops, as part of the rotation."}],
+    departs: "One fertility score combines many effects. A fallow season assumes managed ground cover. Harvested peas return only a small residue credit.",
+    reviewed: false,
+  },
+  "field-peas": {
+    kind: "historical",
+    statement: "Field peas are legumes that can obtain much of their nitrogen from the atmosphere.",
+    check: {"verdict": "single-source", "summary": "The cited guidance supports the practice. The game quantities and seasonal timing are abstractions."},
+    period: "Contemporary evidence",
+    region: "General agriculture",
+    confidence: "medium",
+    cites: [{"source": "fields2", "quote": "Field pea is a legume crop and has the inherent ability to obtain much of its nitrogen (N) requirement from the atmosphere"}],
+    departs: "No fixed yield or universal fertility increase follows from planting peas. Amberstory uses a small rotation credit.",
+    reviewed: false,
+  },
+  "field-compost": {
+    kind: "historical",
+    statement: "Compost can improve the air and water conditions of garden soil.",
+    check: {"verdict": "supported", "summary": "Two references describe this practice or material. Neither establishes game balance."},
+    period: "Contemporary evidence",
+    region: "General agriculture",
+    confidence: "medium",
+    cites: [{"source": "fields3", "quote": "compost produces a spongy texture that acts to increase soil water-holding capacity"}, {"source": "fields4", "quote": "Incorporate compost into compacted soil"}],
+    departs: "Both the conversion of residues into compost and its fertility effect are simplified. No exact preparation time or dose is implied.",
+    reviewed: false,
+  },
+  "field-flax": {
+    kind: "historical",
+    statement: "Flax stems contain textile fibers.",
+    check: {"verdict": "supported", "summary": "Two references describe this practice or material. Neither establishes game balance."},
+    period: "Contemporary evidence",
+    region: "General agriculture",
+    confidence: "medium",
+    cites: [{"source": "fields5", "quote": "The fibers are located in the stem between the xylem and thin outer bark"}, {"source": "fields6", "quote": "Bast fibers come from the stems of plants such as flax, ramie, hemp and jute."}],
+    departs: "A single harvest yields usable fiber without retting, drying or dressing.",
+    reviewed: false,
+  },
+  "field-fences": {
+    kind: "historical",
+    statement: "Fences can protect cultivated plants from rabbits.",
+    check: {"verdict": "supported", "summary": "Two references describe this practice or material. Neither establishes game balance."},
+    period: "Contemporary evidence",
+    region: "General agriculture",
+    confidence: "medium",
+    cites: [{"source": "fields7", "quote": "One of the best ways to protect a backyard garden or berry patch is to put up a fence."}, {"source": "fields8", "quote": "A chicken wire fence will keep rabbits out of the garden."}],
+    departs: "A connected wooden enclosure represents a close mesh barrier. Automatic gates, raid damage and loss rates are game rules.",
+    reviewed: false,
+  },
   // Stone
   "flint-supply": {
     kind: "historical",
@@ -2704,7 +2768,7 @@ export const claims: Record<string, Claim> = {
       { source: "journalsSynchronousEnvironmentalCu", quote: "Full-fledged agriculture of domesticated cereals and legumes is dated in the Levant to about 10,000 cal BP" },
       { source: "journalsOriginsAgricultureNear", quote: "that date to the Early PPNB, at about 10,500–10,200 cal BP" },
     ],
-    departs: "A farm produces food without choosing a crop, a season or a harvest.",
+    departs: "Barley represents a cereal crop. Field size, seeds per cell, timing and harvest amounts are game rules.",
     reviewed: false,
   },
   "leather-shields": {
@@ -3488,7 +3552,7 @@ export const coverage: Record<string, Links> = {
     jeweler: ["bead-workshops"],
     crate: ["egyptian-chests"],
     house: ["timber-longhouses"],
-    farm: ["first-farming"],
+    farm: ["first-farming","stone-hoe","flint-sickle","field-rotation","field-peas","field-compost","field-flax","field-fences"],
     tower: ["jericho-tower"],
     market: ["weighed-trade"],
     forge: ["smithing-blooms", "stone-anvils"],

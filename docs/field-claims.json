@@ -1,0 +1,129 @@
+{
+  "domain": "amberstory",
+  "claims": [
+    {
+      "id": "field-rotation",
+      "kind": "fact",
+      "statement": "Crop rotation can include fallow periods and legumes whose residues contribute nitrogen to later plants.",
+      "period": "Contemporary evidence",
+      "region": "General agriculture",
+      "verdict": "single-source",
+      "verdict_reason": "The cited guidance supports the practice. The game quantities and seasonal timing are abstractions.",
+      "confidence": "medium",
+      "departs": "One fertility score combines many effects. A fallow season assumes managed ground cover. Harvested peas return only a small residue credit.",
+      "if_version": 0,
+      "cites": [
+        {
+          "title": "Promote healthy soil in your garden | UMN Extension",
+          "url": "https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/living-soil-healthy-garden",
+          "quote": "When the legumes die, the nitrogen then becomes available to other plants in the rotation.",
+          "read": "2026-12-27"
+        },
+        {
+          "title": "Setting up and running a school garden",
+          "url": "https://www.fao.org/4/a0218e/A0218E16.htm",
+          "quote": "Leave one field/bed fallow, with no crops, as part of the rotation.",
+          "read": "2026-12-27"
+        }
+      ]
+    },
+    {
+      "id": "field-peas",
+      "kind": "fact",
+      "statement": "Field peas are legumes that can obtain much of their nitrogen from the atmosphere.",
+      "period": "Contemporary evidence",
+      "region": "General agriculture",
+      "verdict": "single-source",
+      "verdict_reason": "The cited guidance supports the practice. The game quantities and seasonal timing are abstractions.",
+      "confidence": "medium",
+      "departs": "No fixed yield or universal fertility increase follows from planting peas. Amberstory uses a small rotation credit.",
+      "if_version": 0,
+      "cites": [
+        {
+          "title": "Field Pea Production | NDSU Agriculture",
+          "url": "https://www.ndsu.edu/agriculture/extension/publications/field-pea-production",
+          "quote": "Field pea is a legume crop and has the inherent ability to obtain much of its nitrogen (N) requirement from the atmosphere",
+          "read": "2026-12-27"
+        }
+      ]
+    },
+    {
+      "id": "field-compost",
+      "kind": "fact",
+      "statement": "Compost can improve the air and water conditions of garden soil.",
+      "period": "Contemporary evidence",
+      "region": "General agriculture",
+      "verdict": "supported",
+      "verdict_reason": "Two references describe this practice or material. Neither establishes game balance.",
+      "confidence": "medium",
+      "departs": "Both the conversion of residues into compost and its fertility effect are simplified. No exact preparation time or dose is implied.",
+      "if_version": 0,
+      "cites": [
+        {
+          "title": "Understanding Soil Fertility",
+          "url": "https://extension.psu.edu/understanding-soil-fertility",
+          "quote": "compost produces a spongy texture that acts to increase soil water-holding capacity",
+          "read": "2026-12-27"
+        },
+        {
+          "title": "Promote healthy soil in your garden | UMN Extension",
+          "url": "https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/living-soil-healthy-garden",
+          "quote": "Incorporate compost into compacted soil",
+          "read": "2026-12-27"
+        }
+      ]
+    },
+    {
+      "id": "field-flax",
+      "kind": "fact",
+      "statement": "Flax stems contain textile fibers.",
+      "period": "Contemporary evidence",
+      "region": "General agriculture",
+      "verdict": "supported",
+      "verdict_reason": "Two references describe this practice or material. Neither establishes game balance.",
+      "confidence": "medium",
+      "departs": "A single harvest yields usable fiber without retting, drying or dressing.",
+      "if_version": 0,
+      "cites": [
+        {
+          "title": "History of Flax · Flax · Omeka S",
+          "url": "https://exhibitions.psu.edu/s/flax/page/history-of-flax",
+          "quote": "The fibers are located in the stem between the xylem and thin outer bark",
+          "read": "2026-12-27"
+        },
+        {
+          "title": "FLORA AND FASHION: BAST FIBERS: FLAX, RAMIE, HEMP, JUTE // Missouri Historic Costume and Textile Collection",
+          "url": "https://mhctc.missouri.edu/exhibitions/origins-dress-and-textiles-series-2018-2019/flora-and-fashion/flora-and-fashion-bast-fibers-flax-ramie-hemp-jute/",
+          "quote": "Bast fibers come from the stems of plants such as flax, ramie, hemp and jute.",
+          "read": "2026-12-27"
+        }
+      ]
+    },
+    {
+      "id": "field-fences",
+      "kind": "fact",
+      "statement": "Fences can protect cultivated plants from rabbits.",
+      "period": "Contemporary evidence",
+      "region": "General agriculture",
+      "verdict": "supported",
+      "verdict_reason": "Two references describe this practice or material. Neither establishes game balance.",
+      "confidence": "medium",
+      "departs": "A connected wooden enclosure represents a close mesh barrier. Automatic gates, raid damage and loss rates are game rules.",
+      "if_version": 0,
+      "cites": [
+        {
+          "title": "Cottontail Rabbits",
+          "url": "https://extension.psu.edu/cottontail-rabbits",
+          "quote": "One of the best ways to protect a backyard garden or berry patch is to put up a fence.",
+          "read": "2026-12-27"
+        },
+        {
+          "title": "Critter Control — Allegheny County — Master Gardener",
+          "url": "https://extension.psu.edu/programs/master-gardener/counties/allegheny/additional-resources/deer-and-pest-problems/critter-control",
+          "quote": "A chicken wire fence will keep rabbits out of the garden.",
+          "read": "2026-12-27"
+        }
+      ]
+    }
+  ]
+}
