@@ -8,13 +8,15 @@ import { spawn } from "node:child_process";
 import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-// Each plays a settlement for a week, which cannot be divided.
+// Each plays a settlement for a week or more, which cannot be divided.
 const long = [
   ["atlas-tools/campaign.test.ts", "a continuous fresh solo route earns milestones, visits all regions and exposes unmet goals"],
   ["town-survival.test.ts", "a prepared town left on day 1 lasts seven days"],
   ["town-survival.test.ts", "a prepared town left on day 3.5 lasts seven days"],
   ["town-survival.test.ts", "a prepared town left on day 7 lasts seven days"],
   ["town-survival.test.ts", "the same town without preparation still falls"],
+  ["atlas-tools/autoplay.test.ts", "an automatic player finishes the whole game from one fresh save by following the guide"],
+  ["atlas-tools/autoplay.test.ts", "the same player finishes on another seed"],
 ];
 // Start these first, spread over the machines. The order changes nothing else.
 const slow = ["sequences.test.ts", "playtest.test.ts", "test.ts", "progression-quantities.test.ts"];

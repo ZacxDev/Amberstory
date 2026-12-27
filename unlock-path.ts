@@ -13,15 +13,15 @@ import { goods, provinces, type Good } from "./field-data.ts";
 import { explored } from "./fog.ts";
 import { nextExit, region, regions, valley, type Region } from "./geography.ts";
 import { fuelTicks, industryRecipes, manualOnly, needsCraftHammer } from "./industry.ts";
-import { isMaterial, materialName, type Material } from "./inventory.ts";
+import { isMaterial, materialName, owned, type Material } from "./inventory.ts";
 import { bronzeSawGoal, looseDirection, metalGoal, objective, practiceGoal, questTargets, woodworkingGoal, type QuestHint } from "./journal.ts";
 import { resinAvailable } from "./pine-resin.ts";
 import { buildQuests, prize, questIds, quests, type QuestId } from "./quest-rewards.ts";
 import { acquisition, inputsFor, inspectRecipe, labels, makeBook, stationFor, type Entry } from "./recipe-book.ts";
 import { invitation, metContact } from "./recruitment.ts";
-import { homeOptions, supportsHome, workerJobs } from "./residents.ts";
+import { hasBuilder, homeOptions, supportsHome, workerJobs } from "./residents.ts";
 import { contacts, furnishings } from "./rooms.ts";
-import { nodeYield, toolError } from "./tools.ts";
+import { handYield, nodeYield, toolError } from "./tools.ts";
 import { catalogGates, cobbleGate, contactRules, jobGates, kitGates, met, planGates, questRules, roomGates, sawGate, serviceGates, tierGates, workplaces, type Gate, type Need } from "./unlock-rules.ts";
 import { equippedMelee } from "./weapons.ts";
 import { isWorks, works } from "./works.ts";
@@ -108,6 +108,8 @@ function regionsWith(w: World, p: Player, k: string): Region[] {
     if (k === "flightFeather") for (const z of ["Outskirts", "Deepwood", "Crossroads"]) zones.add(z);
   } else
     w.nodes.forEach((n, i) => {
+      // Nobody with a working tool is shown the branches and pebbles.
+      if (handYield(n.kind) && (k === "wood" || k === "stone") && !toolError(p, k === "wood" ? "axe" : "pickaxe")) return;
       if (k === "treeResin" ? resinAvailable(w, i) : !n.ready && nodeYield(n.kind) === k && !covered(w, n)) zones.add(n.zone);
     });
   for (const d of w.drops) if (d.kind === k && (d.owner === undefined || d.owner === p.id)) zones.add(d.zone);
@@ -140,9 +142,15 @@ function supplies(w: World, p: Player, title: string, gather: Material[]): Goal 
     const find = looseDirection(w, p, k);
     return { ...base, ...find, hint: find.hint, action: find.hint || find.gather.length ? base.action : "map" };
   }
-  const to = regionsWith(w, p, k)[0];
-  return to && region(p.zone) === to && !p.zone.includes("/")
-    ? base : to ? travel(w, p, base, to)
+  const to = regionsWith(w, p, k)[0], here = to && region(p.zone) === to && !p.zone.includes("/");
+  // It is here, but nothing can be marked while the tool for it is worn out.
+  const tool = k === "wood" ? "axe" : k === "stone" ? "pickaxe" : undefined;
+  if (here && tool && toolError(p, tool)) {
+    const mend = objective(p, w.t, w.drops, w, { tool }), rest = mend.gather.filter((g) => g !== k);
+    if (!mend.gather.length || questTargets(w, p, mend.gather, true).size) return mend;
+    if (rest.length) return { ...supplies(w, p, mend.title, rest), tool };
+  }
+  return here ? base : to ? travel(w, p, base, to)
     : { ...base, tip: materialName(k) + " is growing back. Check the world map for another source.", action: "map" };
 }
 
@@ -184,8 +192,13 @@ const early: Partial<Record<QuestId, (w: World, p: Player) => Goal>> = {
 function questGuide(id: QuestId) {
   return (w: World, p: Player): Goal => {
     const goal = questLine(w, p, id);
-    if (early[id] && goal?.reward !== id && goal?.action !== "home") return early[id](w, p);
+    if (early[id] && goal?.reward !== id) return early[id](w, p);
     if (!goal) return directed({ title: prize(id).title, tip: chapterFor(id).steps[id]!, action: "questlog" });
+    if (goal.gather.length && !goal.hint && !goal.plan && !p.zone.includes("/")) {
+      if (questTargets(w, p, goal.gather).size) return goal; // Right here, wherever the journal expected it.
+      const { hint, tip, action, gather } = supplies(w, p, goal.title, goal.gather);
+      return { ...goal, hint, tip, action, gather };
+    }
     return questRules[id].line === "settlement" || questRules[id].line === "metals"
       ? travel(w, p, goal, destination(goal)) : goal;
   };
@@ -205,9 +218,8 @@ class Planner {
   left(k: string) {
     const { p, stock } = this;
     if (!stock.has(k)) {
-      const alt = k === "wood" ? "branch" : k === "stone" ? "pebble" : undefined;
       stock.set(k, k === "wheel" ? carriedWheels(p)
-        : isMaterial(k) ? p[k] + p.storage[k] + (alt ? p.storage[alt] : 0)
+        : isMaterial(k) ? owned(p, k)
         : (p.field.pouch[k as Good] ?? 0) + (p.field.store[k as Good] ?? 0));
     }
     return stock.get(k)!;
@@ -289,9 +301,14 @@ class Planner {
     if (kinds.length) return this.shortest(kinds.map((k) => () => this.built(k)));
     const rule = questRules[id];
     for (const need of rule.needs) this.need(need);
+    // Someone may have taken the bed. Ember wants a free one beside a hearth.
+    const homes = id === "ember" ? homeOptions(p).filter((h) => h.free > 0) : [];
+    if (id === "ember" && !homes.some((h) => supportsHome("forge", h)))
+      this.furnish(homes.some((h) => h.cottage) ? "house-1" : "house-0", true);
     const tool = /^(gather|craft|equip)_(axe|pickaxe|hammer|spear)$/.exec(id)?.[2];
-    if (tool) return this.tool(tool as Tool);
+    if (tool) return this.tool(tool as Tool, false, true);
     if (id === "secondHome") return this.bed();
+    if (id === "bed" || id === "hearth") return this.furnish(id === "bed" ? "house-0" : "house-1", true);
     const gather = this.inputs(rule.cost ?? {});
     this.add({ id: "quest-" + id, label: prize(id).title, quest: id, gather, guide: (w) => questGuide(id)(w, p) });
   }
@@ -328,9 +345,10 @@ class Planner {
     this.add({ id: "assign-" + key, label: "Assign " + name, person: key, guide: (w) => assign(w, p, key) });
   }
 
-  tool(id: Tool, alone = false): void {
+  // Any weapon will do for a hunt, but only a spear teaches the spear lessons.
+  tool(id: Tool, alone = false, lesson = false): void {
     const { p } = this;
-    if (id === "spear" ? equippedMelee(p) : !toolError(p, id)) return;
+    if (id === "spear" && !lesson ? equippedMelee(p) : !toolError(p, id)) return;
     if (!this.once("tool-" + id)) return;
     // The first tools follow the opening lessons, which can only be earned in order.
     if (!p.crafted[id] && !alone) questRules[`craft_${id}`].needs.forEach((n) => this.need(n));
@@ -419,7 +437,7 @@ class Planner {
     const top = Math.max(0, ...p.buildings.filter((b) => b.kind === kind).map((b) => b.level));
     const project = p.projects.find((j) => j.kind === kind);
     // A builder in town can finish a site without the player's hammer.
-    const hammer = () => { if (!p.workers) this.tool("hammer"); };
+    const hammer = () => { if (!hasBuilder(p)) this.tool("hammer"); };
     const remaining = () => {
       const cost: Record<string, number> = {};
       const list = stages(kind, project!.fromLevel);
@@ -442,6 +460,7 @@ class Planner {
       const name = plans[kind][0], label = "Build " + article(name);
       this.add({ id: "build-" + kind, label, entry, quest: undefined, gather, guide: (w) => {
         const goal = objective(p, w.t, w.drops, w, { build: kind });
+        if (goal.action === "home" && gather.length) return supplies(w, p, label, gather);
         if (goal.gather.length && !goal.hint && !questTargets(w, p, goal.gather).size)
           return { ...supplies(w, p, goal.title, goal.gather), steps: goal.steps };
         return travel(w, p, goal, goal.action === "home" ? "town" : destination(goal));

@@ -583,6 +583,10 @@ export function prioritiesOf(r: Resident): Job[] {
   return r.priorities?.slice() ?? (r.job === "idle" ? [] : [r.job]);
 }
 
+// Someone who will finish a site without the player's own hammer.
+export const hasBuilder = (p: Player) =>
+  p.residents.some((r) => prioritiesOf(r).includes("build"));
+
 function updateJob(p: Player) {
   const worker = p.residents.find((r) => !r.specialty);
   const primary = worker && prioritiesOf(worker)[0];
