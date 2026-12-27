@@ -1,4 +1,5 @@
 import { fullnessLimit } from "./food-skills.ts";
+import {atlasDialog} from "./atlas-dialog";
 import { bindAtlas, decorateAtlas } from "./atlas-links";
 import "./atlas-links.css";
 import {recipeBrowser,catalogLink,catalogShell} from "./recipe-browser";
@@ -333,7 +334,12 @@ let w = run?.world ?? world(undefined, true),
   lastZone = "";
 const pause = soloPause(!room);
 bindSettings(modal, refreshPanel);
-bindAtlas();
+const reference=atlasDialog(!!room,()=>{
+  clearActions();cancelAim();
+  if(walking){send("stop");walking=false;}
+  if(run)playtest?.save();
+});
+bindAtlas(reference.show);
 const saveKey = "maple.world.7";
 const appearanceKey = room ? "maple.look.online."+room : run ? "maple.playtest.look" : "maple.look";
 loadPartChoices(room ? "room."+room : run ? "playtest" : "solo");
@@ -2199,6 +2205,7 @@ function refreshJournalMap() {
   mapRevisions.set(root, revision);
 }
 function refreshPanel() {
+  if(reference.open)return;
   if(tab==="catalog"&&modal.querySelector(".recipe-book")){browserRecipes.mount();return;}
   if(tab==="social"&&modal.querySelector(".soc-search:focus"))return;
   if(tab==="commerce"&&modal.querySelector("input:focus,select:focus"))return;
@@ -2644,7 +2651,7 @@ const returnToGame = returnPrompt(()=>{
   pause.resume();
 });
 document.addEventListener("visibilitychange",()=>{
-  if (room || !p.customized) return;
+  if (reference.open || room || !p.customized) return;
   if (document.hidden) {
     pause.hide();
     releaseComponent();
@@ -2655,7 +2662,7 @@ document.addEventListener("visibilitychange",()=>{
   } else if(pause.away) returnToGame.open();
 });
 function frame() {
-  if (pause.paused || (!room && document.hidden)) return;
+  if (reference.open || pause.paused || (!room && document.hidden)) return;
   if (transferBlocked()) {clearActions(); if (!room) advanceTime();return;}
   if (travelBlocked()) clearActions();
   if (online.open || (room && !online.connected)) return;
@@ -2707,7 +2714,7 @@ function frame() {
   if (!room) advanceTime();
 }
 setInterval(() => {
-  if (playtest?.held || run?.paused) return;
+  if (reference.open || playtest?.held || run?.paused) return;
   clockCredit += !room && slowTransfer() ? 0.25 : run?.speed ?? 1;
   while (clockCredit >= 1) {
     clockCredit--;
@@ -2715,6 +2722,7 @@ setInterval(() => {
   }
 }, 50);
 function pressAction(action: Action, touchPress = false): boolean {
+  if(reference.open)return false;
   if(pause.away){
     if(action==="cancel")returnToGame.close();
     return true;
@@ -2827,7 +2835,7 @@ function pressAction(action: Action, touchPress = false): boolean {
     return true;
   }
   if (action === "guide") {
-    window.open("/atlas", "_blank", "noopener");
+    reference.show("/atlas");
     return true;
   }
   const panels: Partial<Record<Action, string>> = {

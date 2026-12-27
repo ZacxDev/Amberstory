@@ -302,16 +302,15 @@ export function decorateAtlas(root: HTMLElement) {
   }
 }
 
-export function bindAtlas() {
+export function bindAtlas(show: (url:string)=>void) {
   function visit(event: Event) {
     const link = (event.target as Element)?.closest?.<HTMLElement>(
-      "[data-atlas]",
+      '[data-atlas],a[href="/atlas"],a[href^="/atlas#"]',
     );
-    if (!link) return;
+    if (!link || link.closest("#atlas-dialog")) return;
     event.stopPropagation();
-    if (link.tagName === "A" && event.type === "click") return;
     event.preventDefault();
-    window.open(href(link.dataset.atlas!), "_blank", "noopener");
+    show(link.dataset.atlas?href(link.dataset.atlas):link.getAttribute("href")!);
   }
   window.addEventListener(
     "pointerdown",

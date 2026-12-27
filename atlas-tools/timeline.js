@@ -71,7 +71,7 @@ globalThis.amberTimeline = (snapshot, { e, link, table }) => {
     ":" +
     String(Math.floor(t / 25) % 60).padStart(2, "0");
   function local() {
-    if (!/^https?:$/.test(location.protocol)) return;
+    if (!globalThis.amberNavigation && !/^https?:$/.test(location.protocol)) return;
     try {
       const v = JSON.parse(localStorage.getItem(key));
       if (Array.isArray(v?.frames))
