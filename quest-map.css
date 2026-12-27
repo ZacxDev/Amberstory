@@ -1,0 +1,611 @@
+/* Quest cards are HTML so every selectable stop remains a keyboard target.
+   Their connectors share the same transformed plane. */
+.quest-map {
+  --pine: #204d42;
+  --pine-dark: #133832;
+  --honey: #ffdb87;
+  --paper: var(--surface-panel);
+  --ink: var(--text-primary);
+  --line: var(--border-default);
+  --map-height: clamp(350px, 52dvh, 620px);
+  min-width: 0;
+  color: var(--ink);
+  font:
+    800 13px/1.38 Nunito,
+    sans-serif;
+}
+.quest-map
+  :is(
+    .qm-tools,
+    .qm-zoom,
+    .qm-key,
+    .qm-line,
+    .qm-trace,
+    .qm-title,
+    .qm-state,
+    .qm-requirement,
+    .qm-find,
+    .qm-key span
+  ) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.quest-map .qm-tools {
+  margin: 8px 0;
+  gap: 6px;
+  position: relative;
+  z-index: 2;
+}
+.quest-map .qm-find {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+}
+.quest-map .qm-find > svg {
+  position: absolute;
+  left: 10px;
+  pointer-events: none;
+}
+.quest-map .qm-tools :is(input, select, button),
+.quest-map .qm-zoom button,
+.quest-map .qm-trace button,
+.quest-map .qm-line button,
+.quest-map .qm-requirement button {
+  margin: 0;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 6px 9px;
+  font:
+    800 12px/1.25 Nunito,
+    sans-serif;
+  text-shadow: none;
+  box-shadow: none;
+  transform: none;
+}
+.quest-map .qm-tools :is(input, select, button) {
+  height: 35px;
+}
+.quest-map .qm-tools select {
+  max-width: 22%;
+  padding: 5px;
+}
+.quest-map .qm-tools input {
+  width: 100%;
+  padding: 6px 8px 6px 32px;
+  font-size: 14px;
+}
+.quest-map .qm-tools input::placeholder {
+  color: var(--text-secondary);
+  opacity: 0.8;
+}
+.quest-map :is(.qm-tools, .qm-zoom, .qm-detail, .qm-key) svg {
+  width: 16px;
+  height: 16px;
+}
+.quest-map :is(button, input, select, a):focus-visible {
+  outline: 3px solid #e8a640;
+  outline-offset: 2px;
+}
+.quest-map .qm-results {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  width: max(100%, 235px);
+  max-width: 80vw;
+  max-height: min(44vh, 300px);
+  overflow: auto;
+  background: var(--paper);
+  padding: 5px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  box-shadow: 0 10px 24px #170f0870;
+}
+.quest-map .qm-results button {
+  display: flex;
+  width: 100%;
+  text-align: left;
+  justify-content: start;
+  height: auto;
+  min-height: 42px;
+  border: none;
+}
+.quest-map .qm-results button:hover,
+.quest-map .qm-results button:focus {
+  background: var(--pine);
+  color: #fff3d1;
+}
+.quest-map .qm-results img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+.quest-map .qm-results small {
+  display: block;
+  opacity: 0.8;
+}
+.quest-map .qm-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(274px, 25vw, 316px);
+  gap: 9px;
+  min-width: 0;
+}
+.quest-map .qm-plot,
+.quest-map .qm-detail {
+  height: var(--map-height);
+  min-width: 0;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+}
+.quest-map .qm-plot {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-color: var(--pine-dark);
+  background-image:
+    radial-gradient(#d6f9d826 1px, transparent 1px),
+    radial-gradient(ellipse at 40% 40%, #2d5f4c, #193c34 75%);
+  background-size:
+    19px 19px,
+    cover;
+  box-shadow:
+    inset 0 0 0 3px #09281f99,
+    inset 0 0 29px 5px #0d251f94;
+}
+.quest-map .qm-view {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  touch-action: none;
+  cursor: grab;
+  overscroll-behavior: contain;
+}
+.quest-map .qm-view:focus-visible {
+  outline: 2px solid var(--honey);
+  outline-offset: -4px;
+}
+.quest-map .qm-view.is-panning,
+.quest-map .is-panning .qm-card {
+  cursor: grabbing;
+}
+.quest-map .qm-world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+:is(#playtest-menu, dialog) .quest-map svg.qm-links {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  pointer-events: none;
+  overflow: visible;
+  color: #f6d78b;
+}
+.qm-links > path {
+  stroke: #f6d78b;
+  stroke-width: 2.7;
+  fill: none;
+}
+.qm-links > path.is-alt {
+  stroke-dasharray: 6 6;
+}
+.qm-links > path.is-dim {
+  opacity: 0.29;
+}
+.quest-map .qm-zoom {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  gap: 2px;
+  background: #132b26e8;
+  padding: 4px;
+  border: 1px solid #d6b5738c;
+  border-radius: 10px;
+}
+.quest-map .qm-zoom button {
+  background: transparent;
+  color: #ffebbc;
+  border: none;
+  min-width: 30px;
+  height: 30px;
+  padding: 4px;
+}
+.quest-map .qm-zoom button:hover {
+  background: #ffffff25;
+}
+.quest-map .qm-zoom [data-reset] {
+  min-width: 44px;
+}
+.quest-map .qm-hint {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  color: #fff1cc;
+  pointer-events: none;
+  font-size: 11px;
+  letter-spacing: 0.3px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #102820d4;
+}
+:is(#playtest-menu, dialog) .quest-map button.qm-card[data-quest-node] {
+  --status: #83654b;
+  position: absolute;
+  width: var(--card-w);
+  height: var(--card-h);
+  margin: 0;
+  padding: 9px 10px;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 9px;
+  color: #432b18;
+  background: linear-gradient(
+    light-dark(#fff9e2, #574434),
+    light-dark(#f3dfb4, #352a21)
+  );
+  --night-status: #e2cda7;
+  border: 2px solid #c8a466;
+  border-radius: 12px;
+  box-shadow:
+    0 4px 0 #0d2823a6,
+    inset 0 0 0 1px #fff6d95e;
+  align-items: center;
+  text-align: left;
+  text-shadow: none;
+  transform: none;
+  line-height: 1.2;
+  white-space: normal;
+}
+.quest-map .qm-card > * {
+  pointer-events: none;
+}
+.quest-map button.qm-card > img {
+  display: block;
+  width: 44px;
+  height: 48px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 1px #4925123b);
+}
+.quest-map .qm-card strong {
+  display: block;
+  font:
+    700 14px/1.17 Lora,
+    Georgia,
+    serif;
+  text-wrap: balance;
+}
+.quest-map .qm-card .qm-state,
+.quest-map .qm-card small {
+  display: flex;
+  margin-top: 5px;
+  color: light-dark(var(--status), var(--night-status));
+  font:
+    900 11px/1 Nunito,
+    sans-serif;
+  gap: 3px;
+}
+:is(#playtest-menu, dialog) .quest-map .qm-card svg {
+  width: 14px;
+  height: 14px;
+}
+.quest-map .qm-card .qm-save {
+  position: absolute;
+  bottom: 8px;
+  right: 9px;
+  color: light-dark(var(--status), var(--night-status));
+}
+.quest-map .qm-card small.qm-join {
+  position: absolute;
+  left: -34px;
+  top: 50%;
+  transform: translateY(-50%);
+  margin: 0;
+  background: var(--pine-dark);
+  color: #ffdf99;
+  letter-spacing: 0.03em;
+  padding: 3px 4px;
+  border-radius: 4px;
+  font:
+    900 10px Nunito,
+    sans-serif;
+  border: 1px solid #d4aa68;
+}
+:is(#playtest-menu, dialog) .quest-map button.qm-card[data-state="chapter"] {
+  background: linear-gradient(
+    light-dark(#f1c884, #6d4c2a),
+    light-dark(#e2aa54, #4b331a)
+  );
+  --night-status: #f6ce82;
+  --status: #5b3414;
+  border-color: var(--honey);
+}
+.quest-map .qm-card[data-state="chapter"] > svg {
+  position: absolute;
+  right: 6px;
+  bottom: 8px;
+}
+:is(#playtest-menu, dialog)
+  .quest-map
+  button.qm-card:is([data-state="done"], [data-state="past"]) {
+  --status: #275934;
+  background: linear-gradient(
+    light-dark(#e7f3d1, #365640),
+    light-dark(#cae6ad, #213c2b)
+  );
+  --night-status: #b3e997;
+  border-color: #90b86d;
+}
+:is(#playtest-menu, dialog) .quest-map button.qm-card[data-state="tracked"] {
+  --status: #82400b;
+  background: linear-gradient(
+    light-dark(#fff2b7, #744d23),
+    light-dark(#ffcf6f, #4c3117)
+  );
+  --night-status: #ffdb80;
+  border-color: #eaa941;
+}
+:is(#playtest-menu, dialog) .quest-map button.qm-card[data-state="open"] {
+  --status: #155875;
+  background: linear-gradient(
+    light-dark(#ecfafc, #304f60),
+    light-dark(#badfe9, #233e4c)
+  );
+  --night-status: #a3e3ff;
+  border-color: #79c2d8;
+}
+:is(#playtest-menu, dialog) .quest-map button.qm-card[data-state="locked"] {
+  --status: #5a554c;
+  background: linear-gradient(
+    light-dark(#efe9dc, #4c473f),
+    light-dark(#cac6b8, #332f2a)
+  );
+  --night-status: #e2d9c6;
+  border-color: #b5ad98;
+}
+.quest-map .qm-card[data-state="locked"] > img {
+  filter: grayscale(0.7);
+}
+.quest-map .qm-card.is-dim:not(:focus-visible, :hover) {
+  opacity: 0.68;
+}
+:is(#playtest-menu, dialog)
+  .quest-map
+  button.qm-card[data-quest-node][aria-pressed="true"] {
+  outline: 3px solid var(--honey);
+  outline-offset: 4px;
+  box-shadow:
+    0 0 22px #ffd26077,
+    0 4px 0 #37251266;
+}
+.quest-map .qm-detail {
+  background: var(--paper);
+  padding: 13px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.quest-map .qm-line {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.quest-map .qm-line button {
+  padding: 4px;
+}
+.quest-map .qm-detail progress {
+  display: block;
+  width: 100%;
+  height: 5px;
+  margin: 7px 0 12px;
+  accent-color: #50916b;
+}
+.quest-map .qm-title > img {
+  width: 51px;
+  height: 50px;
+  object-fit: contain;
+}
+.quest-map .qm-title {
+  gap: 10px;
+  margin-bottom: 8px;
+}
+:is(#playtest-menu, dialog) .quest-map .qm-detail h3 {
+  font:
+    700 18px/1.22 Lora,
+    Georgia,
+    serif;
+  margin: 3px 0;
+  color: var(--ink);
+}
+.quest-map .qm-title .qm-state {
+  font-size: 12px;
+  color: var(--accent-gold);
+}
+.quest-map .qm-detail h4 {
+  margin: 14px 0 5px;
+  font:
+    900 11px/1.3 Nunito,
+    sans-serif;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--accent-gold);
+}
+:is(#playtest-menu, dialog) .quest-map .qm-detail p {
+  margin: 8px 0;
+  font:
+    700 13px/1.4 Nunito,
+    sans-serif;
+  color: var(--text-secondary);
+}
+.quest-map .qm-actions button {
+  font-size: 12px;
+  min-height: 32px;
+  white-space: normal;
+}
+.quest-map .qm-trace {
+  border-radius: 8px;
+  background: var(--surface-background);
+  padding: 3px;
+  gap: 2px;
+}
+.quest-map .qm-trace button {
+  flex: auto;
+  padding: 6px 2px;
+  border: none;
+  gap: 3px;
+  color: var(--text-secondary);
+  background: transparent;
+  font-size: 11px;
+}
+.quest-map .qm-trace button[aria-pressed="true"],
+.quest-map .qm-tools button[aria-pressed="true"] {
+  background: var(--pine);
+  color: #ffedc0;
+}
+.quest-map .qm-group {
+  border-left: 2px solid var(--line);
+  padding-left: 9px;
+  margin: 5px 0;
+}
+.quest-map .qm-group > b {
+  font-size: 11px;
+  color: var(--accent-gold);
+}
+.quest-map .qm-requirement {
+  min-height: 28px;
+  font-size: 12px;
+}
+.quest-map .qm-requirement > span {
+  display: flex;
+}
+.quest-map .qm-requirement .qm-met {
+  color: var(--status-success);
+}
+.quest-map .qm-requirement button:last-child:not(.qm-related) {
+  padding: 3px;
+  margin-left: auto;
+}
+.quest-map .qm-detail button.qm-related {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  margin: 2px 0;
+  background: var(--surface-background);
+  color: var(--ink);
+  border: 0;
+  border-radius: 7px;
+  box-shadow: none;
+  font-size: 12px;
+  text-align: left;
+  white-space: normal;
+  padding: 6px 8px;
+}
+.quest-map .qm-detail a {
+  color: var(--accent-gold);
+  text-underline-offset: 3px;
+}
+.quest-map .qm-detail a svg {
+  width: 12px;
+  height: 12px;
+  vertical-align: middle;
+}
+.quest-map .qm-atlas {
+  margin-top: 13px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.quest-map .qm-key {
+  flex-wrap: wrap;
+  gap: 5px 13px;
+  padding: 8px 3px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.quest-map .qm-key i {
+  width: 19px;
+  border-bottom: 2px solid currentColor;
+}
+.quest-map .qm-key .qm-dashed {
+  border-bottom-style: dashed;
+}
+.quest-map .qm-count {
+  margin-right: auto;
+  color: var(--ink);
+}
+@media (max-width: 800px) {
+  .quest-map .qm-tools {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .quest-map .qm-tools .qm-find {
+    flex: 1 0 100%;
+  }
+  .quest-map .qm-tools select {
+    max-width: none;
+    flex: 1 1 0;
+    width: 1px;
+    font-size: 11px;
+  }
+  .quest-map .qm-tools button span {
+    display: none;
+  }
+  .quest-map .qm-tools input {
+    font-size: 16px;
+  }
+  .quest-map .qm-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .quest-map .qm-plot {
+    height: clamp(226px, 34dvh, 322px);
+  }
+  .quest-map .qm-detail {
+    height: auto;
+    min-height: 238px;
+    max-height: 40dvh;
+    overscroll-behavior: auto;
+    padding: 10px;
+  }
+  .quest-map .qm-zoom {
+    bottom: 6px;
+    right: 6px;
+    padding: 2px;
+  }
+  .quest-map .qm-key {
+    gap: 4px 10px;
+  }
+  .quest-map .qm-count {
+    flex-basis: 100%;
+  }
+}
+
+:is(#playtest-menu, dialog)
+  .quest-map
+  .is-overview
+  button.qm-card[data-quest-node] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 5px;
+  gap: 4px;
+}
+.quest-map .is-overview button.qm-card > img {
+  width: 38px;
+  height: 38px;
+}
+.quest-map .is-overview .qm-card strong {
+  font-size: 15px;
+}
+.quest-map .is-overview .qm-card small {
+  justify-content: center;
+  font-size: 12px;
+}
+.quest-map .is-overview .qm-card[data-state="chapter"] > svg {
+  top: 7px;
+  right: 8px;
+}

@@ -1,17 +1,18 @@
 import { questSeen, questTools, type Quest } from "./field-book.ts";
 import { questIds, type QuestId } from "./quest-rewards.ts";
-import { met, questRules, type Need } from "./unlock-rules.ts";
+import { requirements, type Requirement } from "./quest-graph.ts";
 import type { Player } from "./world.ts";
 
 // A map refresh is warranted when a visible objective changes, a claim is
 // recorded, or an individual prerequisite changes (including inside any/all).
 // The changing world tick and visitor timers must not interrupt pan or search.
-function requirementKey(p: Player, need: Need): string {
-  if ("all" in need || "any" in need) {
-    const children = "all" in need ? need.all : need.any;
-    return children.map((child) => requirementKey(p, child)).join("");
-  }
-  return met(p, need) ? "1" : "0";
+function requirementKey(need: Requirement): string {
+  const children = need.all ?? need.any;
+  return children
+    ? children.map(requirementKey).join("")
+    : need.met
+      ? "1"
+      : "0";
 }
 
 export function journalMapState(p: Player, items: Quest[], pin: string) {
@@ -25,7 +26,7 @@ export function journalMapState(p: Player, items: Quest[], pin: string) {
     visible.map((id) => [
       id,
       p.questHistory[id],
-      questRules[id].needs.map((need) => requirementKey(p, need)),
+      requirements(id, p).map(requirementKey),
     ]),
   ]);
   return { visible, active, tracked, revision };

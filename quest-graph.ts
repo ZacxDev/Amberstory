@@ -230,6 +230,8 @@ export function questSearchText(id: QuestId): string {
   for (const c of contacts)
     if (contactRules[c.kind]?.quest === id) terms.push(c.name, c.role);
   if (id === "fletcher") terms.push("Ivy");
+  if (id === "firstShop" || id === "firstGear")
+    terms.push("workshop", plans.haft[0], plans.leatherworks[0]);
   function mention(item: Requirement) {
     if (!item.atlas?.startsWith("quest:")) terms.push(item.label);
     item.any?.forEach(mention);
