@@ -97,7 +97,20 @@ try {
         await cell.focus();
         assert.notEqual(await pixels(), original);
         await page.keyboard.press("Enter");
-      } else await cell.tap();
+      } else {
+        // On a phone the browser may retarget a tap to a nearby anchor.
+        // The corner opens the record, the center still opens the inspector.
+        await page.context().route("**/atlas", route => route.fulfill({contentType:"text/html",body:"Atlas"}));
+        const [record] = await Promise.all([
+          page.waitForEvent("popup"),
+          cell.locator(".atlas-corner").tap(),
+        ]);
+        await record.waitForLoadState();
+        assert.equal(new URL(record.url()).hash, "#/map/item:mail");
+        await record.close();
+        assert.deepEqual(await version(), ["", "kept"]);
+        await cell.tap();
+      }
       await page.locator(".gear-inspect .try-gear summary").click();
       await page.locator(".try-gear canvas").first().waitFor();
       assert.equal(await page.locator(".try-gear canvas").count(), 3);
