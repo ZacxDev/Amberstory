@@ -98,9 +98,9 @@ export function viewFor(w: World, id: number) {
             notice: "",
             openChest: "",
             openStorage: "",
-            founder:p.founder?{...p.founder,packedMeals:undefined,personal:[],body:undefined,visualGear:publicAppearance(p,p.founder)}:undefined,
+            founder:p.founder?{...p.founder,packedMeat:undefined,packedMeals:undefined,personal:[],body:undefined,visualGear:publicAppearance(p,p.founder)}:undefined,
             residents: p.residents.map((r) => ({
-              ...r, packedMeals:undefined, personal: [],body:undefined,visualGear:publicAppearance(p,r),
+              ...r, packedMeat:undefined,packedMeals:undefined, personal: [],body:undefined,visualGear:publicAppearance(p,r),
               ...(r.companion ? {companion:{mode:r.companion.mode}} : {}),
             })),
           },

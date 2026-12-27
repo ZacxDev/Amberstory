@@ -6,6 +6,8 @@ globalThis.amberTimeline = (snapshot, { e, link, table }) => {
   const metrics = {
     Stores: {
       food: "Stored food",
+      spoiled:"Spoiled portions (total)",
+      preserved:"Dried or smoked portions",
       held: "Awaiting space",
       carried: "Carried food",
       production: "Food made / day",
@@ -62,6 +64,7 @@ globalThis.amberTimeline = (snapshot, { e, link, table }) => {
     if (!/^https?:$/.test(location.protocol)) return;
     try {
       const v = JSON.parse(localStorage.getItem(key));
+      if(Array.isArray(v?.frames)) for(const f of v.frames){f.spoiled??=0;f.preserved??=0;}
       if (
         v?.frames?.length &&
         v.frames.length <= 1201 &&
@@ -222,6 +225,7 @@ globalThis.amberTimeline = (snapshot, { e, link, table }) => {
             d.increases,
             d.decreases,
             d.meals,
+            d.spoiled,
             d.able,
             d.fallen,
             d.buildings,
@@ -243,6 +247,7 @@ globalThis.amberTimeline = (snapshot, { e, link, table }) => {
               "In",
               "Out",
               "Meals",
+              "Spoiled to date",
               "Able",
               "Fallen",
               "Buildings",

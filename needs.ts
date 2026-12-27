@@ -55,12 +55,13 @@ function feed(person: Player | Resident, town: Player, player: boolean) {
   const meal = traveller?.personal?.findIndex(slot=>slot?.id==="food") ?? -1;
   if (traveller && meal>=0) {
     const slots = traveller.personal!;
+    const first=traveller.packedMeals?.[0];if(first){food=first.food;if(!--first.count)traveller.packedMeals!.shift();}
     if (!--slots[meal]!.amount) slots[meal]=null;
     const ledger=traveller.companion?.gathered;
     if (ledger?.food && !--ledger.food)delete ledger.food;
   }
   else if (traveller && !town.dead && traveller.escort?.zone===town.zone && dist(town,traveller)<interactionReach && town.food>0) {food=portion(town,"pack");town.food--;}
-  else if (!traveller && (!player || atHome(town)) && homeMeals(town)>0) {
+  else if (!traveller && (!player || atHome(town)) && homeMeals(town)>0 && !(player && town.food && town.pantry.pack[0]?.born < town.pantry.shelf[0]?.born)) {
     food=portion(town,"shelf");takeMeal(town);
   }
   else if (player && town.food > 0) {food=portion(town,"pack");town.food--;}

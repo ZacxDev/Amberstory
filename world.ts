@@ -1,4 +1,4 @@
-import { labelFood, restorePantry, syncPantry, foodCommand } from "./pantry.ts";
+import { spoil, spoilDrops, dropMeals, recoverMeals, labelFood, restorePantry, syncPantry, foodCommand } from "./pantry.ts";
 import {people,person,actorId,contactId,merchantId,inReach} from "./social-identity.ts";
 import {socialCommand,witnessedDefense} from "./social-command.ts";
 import {civilianCommand,tickCivilians} from "./civilian.ts";
@@ -541,6 +541,7 @@ export const maxHP = (p: Player) => 100 + 50 * levels(p, "hall");
 export { resources };
 export type Resource = keyof typeof resources;
 export type Drop = Point & {
+  meals?: import("./pantry.ts").Batch[];
   owner?: number;
   id: number;
   zone: string;
@@ -950,7 +951,8 @@ function collect(w: World, p: Player, id: number) {
   const idToAdd = drop.kind === "gear" ? drop.source : drop.kind;
   const amount = Math.min(drop.amount, roomFor(p, idToAdd));
   if (!amount) return note(w, p, "Pack full · Open Character to make room");
-  if (drop.kind==="food") labelFood(p,w.t,"pack",drop.source==="herb"?"herb":drop.source==="mushroom"?"mushroom":"ration",amount);
+  if(drop.meals&&(drop.kind==="food"||drop.kind==="rawMeat"))recoverMeals(p,drop.kind,drop.meals,amount);
+  else if (drop.kind==="food") labelFood(p,w.t,"pack",drop.source==="herb"?"herb":drop.source==="mushroom"?"mushroom":"ration",amount);
   if (drop.kind === "gear" && drop.gear)
     p.bag[firstFree(p)] = {
       id: drop.source,
@@ -2014,7 +2016,7 @@ export function command(w: World, p: Player, c: Command) {
     if(p.craft?.id==="basket")holdComponent(p,false);
   }
   syncStorage(p);
-  syncPantry(p);
+  syncPantry(p,w.t);
   const before = p.craft, priorCart=p.cart.job;
   execute(w, p, c);
   const batches = c.x ?? 1;
@@ -2026,7 +2028,7 @@ export function command(w: World, p: Player, c: Command) {
   rememberSets(p);
   discoverSets(p);
   syncStorage(p, c.op === "stashGear" ? p.openStorage : "");
-  syncPantry(p);
+  syncPantry(p,w.t);
 }
 function execute(w: World, p: Player, c: Command) {
   const { op, x = 0, y = 0, key = "", i = -1 } = c;
@@ -2308,7 +2310,7 @@ function execute(w: World, p: Player, c: Command) {
     };
     if (isMaterial(id)) {
       const source = materialArt[id];
-      w.drops.push({ ...base, kind: id, source, returned: true });
+      w.drops.push({ ...base, kind: id, source, returned: true,...(id==="food"||id==="rawMeat"?{meals:dropMeals(p,id,y)}:{}) });
     } else {
       const tool = wornDrop && isTool(id) ? p.toolCondition[id] : s.tool;
       w.drops.push({
@@ -2597,6 +2599,8 @@ export function tick(w: World, connected?: Set<number>) {
   if (w.pvp !== undefined && !w.players.some(a=>!a.bot && !a.offline)) return;
   const frozen=w.pvp !== undefined ? freezeTowns(w) : undefined;
   beforeSleepTick(w,connected);w.t++;
+  spoilDrops(w);
+  for(const p of w.players)if(!p.offline)spoil(p,w.t);
   regrow(w,frozen);
   tickWildlife(w, connected);
   tickPrey(w, connected);
@@ -2838,7 +2842,7 @@ export function tick(w: World, connected?: Set<number>) {
     if (p.cart.hitched) Object.assign(p.cart, { zone: p.zone, x: p.x, y: p.y });
     if (p.openChest && !activeChest(w, p)) closeChest(p);
     syncStorage(p);
-    syncPantry(p);
+    syncPantry(p,w.t);
   }
   containCampFight(w);afterSleepTick(w,connected);
 }

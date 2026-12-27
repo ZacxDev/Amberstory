@@ -766,3 +766,6 @@ The [stdio MCP server](equipment-mcp.mjs) exposes only `get_equipment`. Run `npm
 ## Meals and food stocks
 
 Open the calendar from a vital meter to see the pantry. Pack and home batches annotate the existing material totals. Old food is travel rations. Picking mushrooms and herbs, harvesting grain, roasting meat and using the hearth supply specific dishes. Honey uses field stock. Raw meat uses the existing carcass material. A meal pays once and sets fullness and lasting power for that character. Healing still costs four food. Heavy work costs twice the old hunger rate without changing fatigue. See [pantry tests](pantry.test.ts).
+
+### Keeping food
+Meals lists the first expiry for each kind of food. Mushrooms, stew and raw meat last two days, herbs and roast three, flatbread four, grain five, dried and smoked portions seven, travel rations fourteen and honey twenty-eight. Use the oldest available meal first. Dry mushrooms, herbs or grain anywhere. Smoke a roast at a fueled campfire. Processing replaces one portion in place. A town cellar costs 10 wood and 15 stone and halves the rate of aging on the shelves. Taking food out preserves the time it has already spent there. Atlas tracks spoilage and preserved stock.

@@ -1,4 +1,4 @@
-import { restorePantry } from "./pantry.ts";
+import { syncPantry, restorePantry } from "./pantry.ts";
 import {ensureCrossing} from "./regional.ts";
 import {publicStages} from "./public-works.ts";
 import {assignRegional,restoreStaff} from "./regional-staff.ts";
@@ -555,7 +555,7 @@ export function preset(scenario: Scenario): Run {
     for (const stage of ["gather","craft","equip"] as const)
       hero.questHistory[`${stage}_${tool}`] ??= -1;
   }
-  for(const p of run.world.players) fitTownPaths(p);
+  for(const p of run.world.players){fitTownPaths(p); syncPantry(p,run.world.t);}
   return run;
 }
 function makePreset(scenario: Scenario): Run {

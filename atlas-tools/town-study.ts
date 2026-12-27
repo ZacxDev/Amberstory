@@ -130,6 +130,7 @@ export function unattended(w: World, days = 7) {
         p.residents.filter(r=>r.fallen).length,
       able: p.residents.filter((r) => r.hp > 0 && !r.fallen && !r.wounded).length,
       food: p.storage.food,
+      spoiled:p.pantry.spoiled??0,
       buildings: p.buildings.length,
       breaks,
       replacements,
