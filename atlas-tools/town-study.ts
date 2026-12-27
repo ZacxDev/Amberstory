@@ -1,3 +1,4 @@
+import { deposit } from "../inventory.ts";
 import { labelFood, syncPantry } from "../pantry.ts";
 import { timeline } from "../playtest-history.ts";
 import { dayTicks, hungry } from "../clock.ts";
@@ -231,8 +232,11 @@ export function firstWinter(stocked: boolean) {
   p.fiber = 5;
   return observeTown(w, 8, (day) => {
     if (day !== 8) return;
-    const i = p.bag.findIndex((s) => s?.id === "fiber");
-    command(w, p, { op: "store", i, key: "fiber" });
+    // This fixture has no open storage dialog. Transfer its carried stack
+    // through the inventory ledger, then use normal armory commands.
+    deposit(p,"fiber");
+    syncStorage(p);
+    if(p.storage.fiber<5)throw Error("Missing spring repair supplies");
     for (const kit of p.armory) {
       if (kit.id === "woodenSpear" && !kit.hp)
         command(w, p, { op: "repairKit", key: kit.uid });
