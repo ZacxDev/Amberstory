@@ -1,3 +1,4 @@
+import { markTownRoute } from "./scripts/playtest-controls.mjs";
 // PORT=5174 node --import tsx escort-preview.mjs
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
@@ -84,7 +85,9 @@ try {
   assert.ok(reed(healed).hp > 0);
   assert.equal(healed.food, down.food - 1);
   await shot("revived");
-  await click("home");
+  await markTownRoute(page);
+  await page.locator(".trail-sign.guided:visible, .expedition:visible").first().evaluate(el=>el.click());
+  await step(200);
   await step(1);
   await shot("away");
   await row.click();
@@ -93,7 +96,9 @@ try {
     "Outskirts",
     "HUD follows the trail toward the recruit",
   );
-  await click("home");
+  await markTownRoute(page);
+  await page.locator(".trail-sign.guided:visible, .expedition:visible").first().evaluate(el=>el.click());
+  await step(200);
   await step(1);
   await page.setViewportSize({ width: 1360, height: 800 });
   // After arrival the ordinary resident marker replaces the travelling card.

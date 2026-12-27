@@ -1,5 +1,5 @@
 import type { Action } from "./control-map";
-import { ArrowUpFromLine, RotateCw, Swords, FlipHorizontal2 } from "lucide";
+import { RotateCw, Swords, FlipHorizontal2 } from "lucide";
 import { icon } from "./icons";
 import "./secondary-actions.css";
 
@@ -9,7 +9,7 @@ type Secondary = keyof typeof labels;
 const keys = Object.keys(labels) as Secondary[];
 const icons = {
   roll: icon(RotateCw),
-  jump: icon(ArrowUpFromLine),
+  jump: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="4" r="2" fill="currentColor"/><path d="M4 6l7 4 7-8M11 10l-2 5 6-1 3 5M9 15l-4 3-3-3M4 22h16"/></svg>`,
   toggleWeapon: icon(Swords),
 };
 const initial = () => ({ order: [...keys], hidden: [] as Secondary[] });
@@ -34,7 +34,7 @@ export const secondaryButtons = (touch = false) =>
   keys
     .map(
       (k) =>
-        `<button ${touch ? "data-touch-action" : "data-op"}="${k}" data-secondary="${k}" aria-label="${labels[k]}">${icons[k]}<b>${labels[k]}</b><small></small></button>`,
+        `<button ${touch ? "data-touch-action" : "data-op"}="${k}" data-secondary="${k}" aria-label="${labels[k]}">${icons[k]}${k==="toggleWeapon"?'<span class="weapon-pictures"></span>':""}<small></small></button>`,
     )
     .join("");
 export function applyLayout() {
@@ -102,8 +102,6 @@ export function actionHints(
       if (k === "toggleWeapon") {
         button.querySelector("svg")!.outerHTML =
           action === "flip" ? icon(FlipHorizontal2) : icons.toggleWeapon;
-        button.querySelector("b")!.textContent =
-          action === "flip" ? "Flip" : labels[k];
       }
     });
 }

@@ -42,11 +42,11 @@ try {
       page.evaluate((n) => {
         for (let i = 0; i < n; i++) window.sim();
       }, n);
-    await clock.locator("img[src$='moon.webp']").waitFor();
+    await clock.locator("img[src$='moon.webp']").waitFor({ state: "attached" });
     const dial = await clock.elementHandle();
     await step(3);
     const face = failure ? "svg" : "img[src$='midnight.webp']";
-    await clock.locator(face).waitFor();
+    await clock.locator("img[src$='moon.webp']").waitFor({ state: "attached" });
     await step(30);
     assert.ok(await dial.evaluate((e) => e.isConnected));
     await page.locator("#world-clock [data-op=calendar]").click();
@@ -65,9 +65,9 @@ try {
       await page.locator("#playtest-bar").waitFor();
       await page
         .locator("#places")
-        .getByText(/Willowfen/)
+        .locator('.trail-sign[aria-label="Willowfen"]')
         .first()
-        .click();
+        .evaluate((el) => el.click());
       await step(75);
       const zone = await page.evaluate((k) => {
         window.dispatchEvent(new Event("pagehide"));

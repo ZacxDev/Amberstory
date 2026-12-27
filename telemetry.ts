@@ -1,3 +1,4 @@
+import { equipmentReport, reportBatch } from "./equipment-report.ts";
 import type { World, Player } from "./world";
 
 // Gameplay only. Never collect typed keys, room codes, page URLs or browser identity.
@@ -45,7 +46,47 @@ if (local) {
 }
 export function diagnostics(
   read: () => { w: World; p: Player; zoom: number; multi: boolean },
+  mode?: "campaign" | "playtest",
 ) {
+  // Separate from the movement queue so a burst of events cannot split a report.
+  if (mode && local && !navigator.webdriver) {
+    let last = "",
+      sent = 0,
+      pending = false;
+    const publish = async () => {
+      if (!logging() || (document.hidden && sent !== 0) || pending) return;
+      const { w, p, multi } = read();
+      if (multi || !p.customized) return;
+      const json = JSON.stringify({ mode, ...equipmentReport(p) });
+      const now = Date.now();
+      if (json === last && now - sent < 30000) return;
+      const batch = reportBatch(json, session, w.t, now);
+      if (!batch.length) return;
+      pending = true;
+      try {
+        const response = await fetch("/game-events", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "omit",
+          referrerPolicy: "no-referrer",
+          body: JSON.stringify(batch),
+          keepalive: true,
+        });
+        if (response.ok) {
+          last = json;
+          sent = now;
+        }
+      } catch {
+        // An offline game can retry on the next interval.
+      } finally {
+        pending = false;
+      }
+    };
+    // Capture the restored outfit before the player switches back to chat.
+    void publish();
+    setInterval(publish, 2000);
+    document.addEventListener("visibilitychange", publish);
+  }
   let position = "",
     previous = "",
     lastTick = -100,

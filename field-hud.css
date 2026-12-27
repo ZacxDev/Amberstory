@@ -28,29 +28,6 @@ body:not(.touch-mode) #ui #moves {
   flex-flow: row nowrap;
   max-width: none;
 }
-body #game + #ui #tools {
-  left: auto;
-  right: 86px;
-  top: 20px;
-  bottom: auto;
-  grid-auto-flow: column;
-  gap: 5px;
-}
-body #game + #ui:has(header [data-op="online"]) #tools {
-  right: 146px;
-}
-#ui #moves > button[data-secondary] {
-  width: 49px;
-  height: 49px;
-  padding: 1px;
-  gap: 0;
-}
-#ui #moves [data-secondary] svg {
-  height: 17px;
-}
-#ui #moves [data-secondary] small:not(:empty) {
-  font-size: 10px;
-}
 body #game + #ui #toast:not(:empty) {
   transform: none;
   left: 18px;
@@ -101,25 +78,11 @@ body #game + #ui #toast:not(:empty) {
     bottom: 176px;
   }
 }
-@media (max-width: 960px) {
-  body #game + #ui #tools {
-    right: 64px;
-  }
-  body #game + #ui:has(header [data-op="online"]) #tools {
-    right: 116px;
-  }
-  #ui #moves > button[data-secondary] {
-    width: 44px;
-    height: 44px;
-  }
-}
 @media (max-width: 740px) {
-  body #game + #ui #tools,
-  body #game + #ui:has(header [data-op="online"]) #tools {
-    top: 103px;
-    right: 10px;
-  }
-  body:not(.touch-mode) #game + #ui:has(#cart-hud:not(:empty)) #toast:not(:empty) {
+  body:not(.touch-mode)
+    #game
+    + #ui:has(#cart-hud:not(:empty))
+    #toast:not(:empty) {
     bottom: 228px;
   }
   body #game + #ui #toast:not(:empty) {
@@ -133,4 +96,443 @@ body #game + #ui #toast:not(:empty) {
         12px
     );
   }
+}
+
+/* Keep the portrait, clock and meters mounted as one character card. */
+#ui header {
+  justify-content: flex-start;
+  gap: 12px;
+  z-index: 6;
+}
+#ui header .profile {
+  display: block;
+  width: 282px;
+  min-width: 282px;
+  padding: 7px 11px 8px;
+  font-variant-numeric: tabular-nums;
+}
+#character-info {
+  padding: 0 56px 0 66px;
+  min-height: 78px;
+}
+#character-info strong {
+  display: block;
+  font-size: 16px;
+  line-height: 20px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+#character-info .switch-face {
+  top: 1px;
+  left: -4px;
+}
+#character-info .switch-icon {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  right: 0;
+  bottom: 1px;
+  border: 2px solid #edc07b;
+  background: #512c1b;
+  color: #ffe7a9;
+  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+  box-shadow: 0 1px 3px #321507;
+}
+#character-info .switch-icon svg {
+  width: 16px;
+  height: 16px;
+}
+#character-info .founder-return {
+  right: 62px;
+  top: 6px;
+}
+#character-info .condition-cue {
+  left: 72px;
+  right: 62px;
+  top: 5px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+#ui #character-info [data-vitals] {
+  height: 11px;
+  margin: 7px 0 0 20px;
+  overflow: visible;
+  cursor: help;
+  border: 0;
+  pointer-events: auto;
+  box-shadow: 0 0 0 1.5px #30170f;
+}
+#character-info [data-vitals] i {
+  border-radius: inherit;
+}
+#character-info [data-vitals] svg {
+  position: absolute;
+  left: -22px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 17px;
+  height: 17px;
+}
+#ui #player-xp {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  padding: 2px 1px 0;
+  line-height: 15px;
+  font-size: 12px;
+}
+#ui #player-xp small {
+  font-size: 11px;
+}
+#ui #player-xp .xp-track {
+  height: 10px;
+}
+#ui #xp-tooltip {
+  top: calc(100% + 4px);
+}
+#ui #world-clock {
+  top: 10px;
+  right: 10px;
+  left: auto;
+  transform: none;
+  flex-direction: column;
+}
+#ui #world-clock button[data-op="calendar"]:first-child {
+  width: 49px;
+  height: 67px;
+  flex-direction: column;
+  gap: 5px;
+  box-shadow: none;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+#ui #world-clock small {
+  font:
+    800 11px/1 Nunito,
+    sans-serif;
+  white-space: nowrap;
+  color: #ffe4a0;
+}
+#ui #world-clock button + button {
+  position: absolute;
+  left: 64px;
+  top: 66px;
+  white-space: nowrap;
+  width: auto;
+  height: auto;
+  font-size: 12px;
+}
+#world-clock .dial {
+  position: relative;
+  overflow: hidden;
+  border: 2px solid #edc77b;
+  width: 46px;
+  height: 44px;
+  box-shadow:
+    0 0 0 2px #39180c,
+    inset 0 2px 5px #47211055;
+  background-image: linear-gradient(#5cace1, #ffe8a4 74%, #ed9760);
+}
+#world-clock .dial.night {
+  background-image:
+    radial-gradient(circle at 27% 23%, #fff 0 1px, transparent 1.2px),
+    radial-gradient(circle at 75% 38%, #fff 0 1px, transparent 1.2px),
+    linear-gradient(#171944, #695986);
+}
+#world-clock .dial::after {
+  inset: auto -3px -2px;
+  transform: none;
+  border-radius: 0;
+  width: auto;
+  height: 36%;
+  background: linear-gradient(#688444, #314521);
+  clip-path: polygon(
+    0 34%,
+    18% 12%,
+    49% 51%,
+    81% 8%,
+    100% 31%,
+    100% 100%,
+    0 100%
+  );
+}
+#world-clock .night::after {
+  background: #242641;
+}
+#world-clock .dial :is(img, svg) {
+  position: absolute;
+  top: var(--sky-y);
+  left: var(--sky-x);
+  transform: translate(-50%, -50%);
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  width: 23px;
+  height: 20px;
+  object-fit: contain;
+}
+#ui #town-xp:not([hidden]) {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  padding: 0;
+  margin: 1px 0;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  pointer-events: auto;
+  color: #ffe6a3;
+  border: 2px solid #593715;
+  background: conic-gradient(#ffd15c var(--town-progress), #351e15 0);
+  box-shadow:
+    0 0 0 2px #edba73,
+    0 3px 0 3px #371b0d;
+}
+#ui #town-xp img {
+  object-fit: contain;
+  width: 44px;
+  height: 44px;
+  border: 2px solid #4b2b15;
+  padding: 2px;
+  background: radial-gradient(#8ea46a, #284436);
+  border-radius: 50%;
+}
+#ui #town-xp b {
+  position: absolute;
+  bottom: -8px;
+  right: -3px;
+  padding: 0 5px;
+  min-width: 23px;
+  text-align: center;
+  background: #462913;
+  border: 2px solid #efbc64;
+  color: #ffe6a3;
+  border-radius: 12px;
+  font:
+    900 13px/19px Nunito,
+    sans-serif;
+}
+#ui #town-xp .xp-track {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  opacity: 0;
+  border-radius: 50%;
+}
+#ui header .screen-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+#ui header #playtest-bar {
+  position: static;
+  box-shadow: none;
+  background: none;
+  border: 0;
+}
+#ui header #playtest-bar button {
+  background: linear-gradient(#497162, #244238);
+  padding: 6px;
+  font-size: 0;
+}
+#ui header #playtest-bar.save-error button {
+  background: #a03522;
+}
+#ui header #playtest-bar svg {
+  width: 23px;
+  height: 23px;
+}
+#ui #experience {
+  top: 134px;
+  transform: none;
+  width: 232px;
+}
+#ui aside {
+  max-height: max(94px, calc(100dvh - 287px));
+}
+#ui aside .tracker {
+  font-size: 12px;
+}
+#ui aside .tracker > summary {
+  touch-action: none;
+  cursor: grab;
+  padding: 6px 11px;
+  font-size: 10px;
+  letter-spacing: 1px;
+  min-height: 34px;
+}
+#ui aside .tracker.dragging > summary {
+  cursor: grabbing;
+}
+#ui aside .tracker.detached {
+  position: fixed;
+  width: var(--card-width, 232px);
+  max-height: calc(100dvh - 16px);
+  z-index: 2;
+}
+#ui aside .tracker.dragging {
+  z-index: 3;
+}
+#ui aside .tracker > div {
+  padding: 4px 11px 9px;
+}
+#ui aside .tracker button {
+  padding: 5px 3px;
+  font-size: 12px;
+}
+#ui aside .tracker strong {
+  font-size: 13px;
+}
+#ui aside .tracker .checklist,
+#ui aside .tracker .quest-tip {
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+#ui aside .tracker .objective-entry summary {
+  padding-inline: 3px;
+}
+#ui :is(#moves, #touch-pad) button[data-secondary] {
+  padding: 3px;
+  gap: 1px;
+}
+#ui :is(#moves, #touch-pad) [data-secondary] small:not(:empty) {
+  font:
+    800 8px/10px Nunito,
+    sans-serif;
+  flex: none;
+  max-width: 100%;
+  padding: 0 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#ui :is(#moves, #touch-pad) button[data-secondary] > svg {
+  height: 20px;
+  width: 20px;
+}
+#ui [data-secondary] .weapon-pictures {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#ui [data-secondary] .weapon-pictures:empty,
+#ui [data-secondary]:has(.weapon-pictures:not(:empty)) > svg {
+  display: none;
+}
+#ui .weapon-pictures img {
+  width: 24px;
+  height: 20px;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 1px #241507);
+}
+#ui .weapon-pictures:has(img + img) img {
+  width: 21px;
+}
+#ui .weapon-pictures img + img {
+  margin-left: -4px;
+  transform: scaleX(-1);
+}
+@media (max-width: 740px) {
+  #ui header {
+    gap: 6px;
+    left: 9px;
+    right: 8px;
+  }
+  #ui header .profile {
+    transform: scale(0.79);
+    margin-right: -59px;
+  }
+  #ui #town-xp:not([hidden]) {
+    transform: scale(0.77);
+    transform-origin: top left;
+    margin-right: -12px;
+  }
+  #ui header .screen-actions,
+  #ui header .buttons {
+    gap: 4px;
+  }
+  #ui header .screen-actions button {
+    width: 36px;
+    height: 39px;
+  }
+  #ui #experience {
+    top: 102px;
+    width: 194px;
+    --card-width: 194px;
+  }
+  #ui aside {
+    max-height: max(80px, calc(100dvh - 280px));
+  }
+  #ui aside .tracker > div {
+    padding-inline: 8px;
+  }
+  #ui aside .tracker > summary {
+    font-size: 9px;
+    gap: 4px;
+    padding: 5px 7px;
+  }
+}
+@media (max-width: 380px) {
+  #ui header .profile {
+    transform: scale(0.71);
+    margin-right: -81px;
+  }
+  #ui header .screen-actions button {
+    width: 32px;
+    height: 35px;
+  }
+  #ui header {
+    gap: 4px;
+  }
+  #ui #experience {
+    top: 92px;
+  }
+}
+@media (max-width: 340px) {
+  #ui #town-xp:not([hidden]) {
+    position: absolute;
+    top: 48px;
+    right: 12px;
+    transform: scale(0.65);
+  }
+}
+
+#ui #moves > button[data-secondary] {
+  width: 50px;
+  height: 50px;
+}
+#ui #moves > button[data-secondary] small:not(:empty) {
+  font:
+    800 8px/10px Nunito,
+    sans-serif;
+  padding: 0 3px;
+  max-width: 36px;
+}
+#world-clock .dial.night img {
+  visibility: hidden;
+}
+#world-clock .dial.night:has(img)::before {
+  content: "";
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  top: var(--sky-y);
+  left: var(--sky-x);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background-image:
+    radial-gradient(circle at 65% 69%, #b4bada 0 9%, transparent 10%),
+    radial-gradient(circle at 28% 38%, #c5c9df 0 13%, transparent 14%),
+    radial-gradient(circle at 38% 29%, #fffde4 15%, #e4e4fc 58%, #9da3c1);
+  box-shadow: 0 0 8px #fff5bcab;
+}
+
+#ui aside .tracker .tracker-person b {
+  color: #fff3cb;
 }

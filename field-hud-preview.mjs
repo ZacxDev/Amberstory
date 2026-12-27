@@ -81,7 +81,9 @@ try {
   await page.locator(".founder-return").click();
   const back = (await step(4)).players[0];
   assert.deepEqual([back.zone, back.x, back.y], [hero.zone, hero.x, hero.y]);
-  for (let i = 0; i < 5; i++) await op("out").click();
+  await page.mouse.move(610,430);
+  for (let i = 0; i < 5; i++) await page.mouse.wheel(0,120);
+  await page.waitForFunction(()=>localStorage["maple.zoom"]==="0.5");
   assert.equal(await page.evaluate(() => localStorage["maple.zoom"]), "0.5");
   for (const [width, height] of [
     [1320, 790],
@@ -107,7 +109,7 @@ try {
       edges.join(),
     );
     const boxes = await page.evaluate(() =>
-      ["#moves", "#world-clock", "#tools", "#toast", "footer", "header .buttons"].map((sel) =>
+      ["#moves", "#world-clock", "#playtest-bar", "#toast", "footer", "header .buttons"].map((sel) =>
         document.querySelector(sel).getBoundingClientRect().toJSON(),
       ),
     );

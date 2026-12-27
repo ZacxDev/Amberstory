@@ -73,18 +73,7 @@
 body.touch-mode #moves > button {
   display: none;
 }
-.touch-mode #tools {
-  bottom: calc(
-    min(var(--touch-bottom), 42vh) + min(var(--touch-size) * 2, 40vw, 32vh) +
-      18px
-  );
-}
 @media (max-height: 520px) {
-  .touch-mode #tools {
-    bottom: 10px;
-    display: flex;
-    right: 10px;
-  }
   #touch-pad:not([hidden]) {
     bottom: 86px;
   }

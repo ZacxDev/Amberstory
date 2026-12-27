@@ -49,15 +49,6 @@
     width: 50px;
     height: 54px;
   }
-  body:not(.touch-mode) #ui #tools {
-    left: 10px;
-    right: auto;
-    bottom: 104px;
-  }
-  body.left-actions:not(.touch-mode) #ui #tools {
-    left: auto;
-    right: 10px;
-  }
 }
 @media (max-width: 600px) {
   #ui #moves {
@@ -98,16 +89,7 @@
   width: 16px;
   height: 16px;
 }
-body.touch-mode #ui #tools {
-  bottom: calc(
-    min(var(--touch-bottom), 42vh) + min(var(--touch-size) * 3, 60vw, 48vh) +
-      18px
-  );
-}
 @media (max-height: 520px) {
-  body.touch-mode #ui #tools {
-    bottom: 10px;
-  }
   #ui #touch-pad .touch-actions {
     grid-template-columns: repeat(3, var(--button));
   }

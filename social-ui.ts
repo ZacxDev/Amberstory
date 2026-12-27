@@ -19,7 +19,6 @@ import { aidReason, cooperation } from "./social-command";
 import { civilianReason } from "./civilian";
 import { residentPortrait } from "./resident-ui";
 import { contacts } from "./rooms";
-import { art } from "./icons";
 import "./social.css";
 
 const escape = (t: string) =>
@@ -45,7 +44,7 @@ const role = (t: Person) =>
 const code = (id: string) => id.replaceAll(":", "/");
 const button = (op: string, title: string, why = "", style = "") =>
   `<button class="${style}" data-op="${op}" ${why ? `disabled data-tip="${escape(why)}"` : ""}>${title}</button>`;
-const portrait = (t: Person) => {
+const portrait = (w: World, t: Person) => {
   const sprite =
     t.resident?.sprite ??
     contacts.find((c) => c.kind === t.contact)?.sprite ??
@@ -54,7 +53,7 @@ const portrait = (t: Person) => {
       : t.contact === "traveler"
         ? "npc4"
         : "npc5");
-  return t.role === "Founder" ? art("hall") : residentPortrait(sprite);
+  return residentPortrait(t.role === "Founder" ? "hero0" : sprite, w.players[t.town], t.resident);
 };
 export type SocialPage = {
   id: string;
@@ -203,7 +202,7 @@ function profile(w: World, p: Player, t: Person, all: Person[]) {
   const here = t.zone === p.zone && t.room === p.roomId;
   const share = near && t.hp ? memories(w, actor, all, "", t.id) : "";
   return `<div class="soc-profile">
-  <div class="soc-id">${portrait(t)}<div><h3>${escape(t.name)}</h3><small>${escape(role(t))} · ${personality(w, t.id)} · ${escape(place(t.zone))}</small></div><b>${view.label}</b></div>
+  <div class="soc-id">${portrait(w,t)}<div><h3>${escape(t.name)}</h3><small>${escape(role(t))} · ${personality(w, t.id)} · ${escape(place(t.zone))}</small></div><b>${view.label}</b></div>
   <div class="soc-scores">${score("affection", "Affection")}${score("trust", "Trust")}${score("respect", "Respect")}${score("fear", "Fear")}</div>
   <div class="soc-meta">${button("socialDetails", socialPage.detail ? "Hide values" : "Show values")}<span>How ${escape(t.name)} sees you</span></div>
   ${near ? `<div class="soc-talk">${attitude(w, t, actor)}</div>${conversation}` : here ? act("socialWalk", "Walk over") : "<p>Meet in " + escape(place(t.zone)) + " to talk.</p>"}
@@ -265,7 +264,7 @@ export function socialPanel(w: World, p: Player) {
           const label = t.hp ? opinion(w, t.id, actor).label : "Downed";
           return button(
             "person:" + code(t.id),
-            `${portrait(t)}<span><b>${escape(t.name)}</b><small>${escape(role(t))} · ${inReach(p, t) ? "Nearby" : escape(place(t.zone))}</small></span><em>${label}</em>`,
+            `${portrait(w,t)}<span><b>${escape(t.name)}</b><small>${escape(role(t))} · ${inReach(p, t) ? "Nearby" : escape(place(t.zone))}</small></span><em>${label}</em>`,
           );
         })
         .join("") +

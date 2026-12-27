@@ -1,3 +1,4 @@
+import { travel as moveFixture } from "./world.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { axeHits } from "./camps.ts";
@@ -170,7 +171,7 @@ test("an occupied tent cannot be demolished; guards are wounded once and release
   chop(w, site);
   assert.equal(w.camps.Outskirts.hits, 0);
   assert.equal(p.toolCondition.axe!.hp, hp);
-  command(w, q, { op: "home" });
+  moveFixture(q, q.name);
   openTreasure(w, p, site.key);
   assert.equal(w.mobs.filter((m) => m.zone === p.zone).length, 1);
   exit(w);

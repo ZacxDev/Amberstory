@@ -58,6 +58,7 @@ export function applyWorldPatch(previous: World, patch: Patch): World {
   return next;
 }
 
+import { publicAppearance } from "./player-appearance.ts";
 import {socialView} from "./social.ts";
 import {projectDiplomacy} from "./diplomacy.ts";
 export function viewFor(w: World, id: number) {
@@ -96,9 +97,9 @@ export function viewFor(w: World, id: number) {
             notice: "",
             openChest: "",
             openStorage: "",
-            founder:p.founder?{...p.founder,personal:[],body:undefined}:undefined,
+            founder:p.founder?{...p.founder,personal:[],body:undefined,visualGear:publicAppearance(p,p.founder)}:undefined,
             residents: p.residents.map((r) => ({
-              ...r, personal: [],body:undefined,
+              ...r, personal: [],body:undefined,visualGear:publicAppearance(p,r),
               ...(r.companion ? {companion:{mode:r.companion.mode}} : {}),
             })),
           },

@@ -125,8 +125,9 @@ try {
     255,
   );
   await click("close");
-  await click("out");
-  await click("out");
+  await page.mouse.move(610,420);
+  await page.mouse.wheel(0,120);
+  await page.mouse.wheel(0,120);
   await page
     .locator("#places .door:visible")
     .filter({ hasText: "Willowfen" })

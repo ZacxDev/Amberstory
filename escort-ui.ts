@@ -38,7 +38,7 @@ export function escortPanel(p: Player, map = false) {
       : "";
     return [
       `<button data-op="escort:${r.id}" class="escort-row${r.hp ? "" : " downed"}" aria-label="${action} · ${location} · ${hp}">
-      ${residentPortrait(r.sprite)}
+      ${residentPortrait(r.sprite,p,r)}
       <span><b>${r.name}</b> · ${location}
       <span class="escort-health">${icon(Heart)} ${r.hp} <progress max="100" value="${r.hp}"></progress>${cost}</span>
       ${details}</span>${icon(Navigation)}</button>`,

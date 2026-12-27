@@ -7,6 +7,8 @@ import {destination} from "./field-book";
 import {nearestRecovery} from "./thrown";
 import {kitLife,kitName} from "./armory";
 import "./field-hud.css";
+import { bindTrackerDrag, bindWorldZoom, vitalIcon } from "./field-controls";
+import { chosenSpear } from "./throw-choice";
 import {agreed,raidBlock} from "./diplomacy";
 import {diplomacyPanel} from "./diplomacy-ui";
 import {isFern} from "./civilian-state";
@@ -67,7 +69,8 @@ import {worksMenu,localWorks} from "./industry-ui";
 import {isWorks,works,worksName,worksArt,foundryCost} from "./works";
 import {industryStatus} from "./industry";
 import {smithArt} from "./gear";
-import {equipmentPane} from "./equipment-pane";
+import {playerAppearance,wearableIcon} from "./avatar";
+import {equipmentPane,updateEquipmentPreview} from "./equipment-pane";
 import { Gem, ChevronUp } from "lucide";
 import { visiblePackSlots, overflowCount, nextCarryingLevel } from "./inventory";
 import { nearCart, nearWorkshop } from "./cart";
@@ -185,7 +188,7 @@ import {
   recruitmentTracker,
   residentPanel,
   type ResidentTab,
-  residentPortrait, residentProfile,
+  residentPortrait,
   workersPerPage,
 } from "./resident-ui";
 import { townTabs, civicPanel, hungerHud, type TownPage } from "./civic-ui";
@@ -257,9 +260,7 @@ import {
   Users,
   Handshake,
   Map as MapIcon,
-  Plus,
-  Minus,
-  Home,
+  ArrowLeftRight, HeartPulse,
   Settings,
   ScrollText,
   ChevronDown,
@@ -291,6 +292,9 @@ import { diagnostics, toggleLogging } from "./telemetry";
 import { hosts } from "./rooms";
 import { scene } from "./scene";
 import "./woodland.css";
+import "./candle-theme.css";
+import "./candle-core.css";
+import "./candle-secondary.css";
 document.documentElement.classList.add("woodland");
 const el = (selector: string) => document.querySelector<HTMLElement>(selector)!;
 const modal = document.querySelector("dialog")!;
@@ -373,7 +377,7 @@ function filterHistory() {
   el("#no-match").hidden = found;
 }
 modal.addEventListener("input", filterHistory);
-const trace = diagnostics(() => ({ w, p, zoom, multi: !!room }));
+const trace = diagnostics(() => ({ w, p, zoom, multi: !!room }), room ? undefined : run ? "playtest" : "campaign");
 function send(op: string, key = "", i = -1, x = 0, y = 0, cells?: number[]) {
   if (op !== "go" && op !== "use")
     trace.log("command", { op, target: key, node: i });
@@ -411,7 +415,7 @@ const releaseComponent = componentHold((op, key, count) => {
   else send("releaseComponent", key);
 });
 bindControlsPanel(modal);
-el("#ui").insertAdjacentHTML("beforeend", '<div id="escort-hud"></div><div id="world-clock"></div><div id="night-veil" hidden></div>');
+el("#ui").insertAdjacentHTML("beforeend", '<div id="escort-hud"></div><div id="night-veil" hidden></div>');
 el("#moves").innerHTML=secondaryButtons()+'<div id="cart-hud"></div>';
 el("#ui").addEventListener("contextmenu",e=>{
   const button=(e.target as Element).closest<HTMLButtonElement>("[data-secondary]");
@@ -503,10 +507,11 @@ el("footer").innerHTML = nav
     return op === "inventory" ? `<div class="character-split"><span id="tool-warnings"></span>${button}<button id="character-arrow" popovertarget="character-tabs" aria-label="Character tabs">${icon(ChevronUp)}</button></div>` : button;
   })
   .join("");
-el("#tools").innerHTML =
-  btn("in", "Zoom in", icon(Plus)) +
-  btn("out", "Zoom out", icon(Minus)) +
-  btn("home", "Return home", icon(Home));
+bindWorldZoom((change) => {
+  if (tab || online.open || document.querySelector("dialog[open]")) return;
+  zoom = saveZoom(zoom + change);
+  paint();
+});
 const secs = (t: number) => Math.max(0, Math.ceil((t - w.t) / 20));
 const warning = () => p.underAttack;
 const row = (picture: string, text: string, button = "") =>
@@ -672,8 +677,7 @@ function buildPanel() {
       (room && !room.placed
         ? "This original building is already furnished. New buildings can be furnished individually."
         : "Build in your own clearing or furnish a room at home.") +
-      "</p>" +
-      btn("home", "Return home")
+      "</p>"
     );
   const recommended = residentGuide ? residentGuide.plan : currentGoal().plan;
   const choices=!residentGuide&&currentGoal().reward==="firstShop"&&!currentGoal().hint;
@@ -794,6 +798,7 @@ function secondaryHints(){
   actionHints(a=>keyHint(a),a=>keyHint(a,"keyboard"),canFlip());
 }
 let previousFlip=false;
+const displayedWeapons = new WeakMap<HTMLElement,string>();
 function updateMoves(){
   const flip=canFlip();
   if(flip!==previousFlip){previousFlip=flip;secondaryHints();}
@@ -804,16 +809,33 @@ function updateMoves(){
   for(const button of moveButtons){
     const op=button.dataset.secondary;
     if(op==="toggleWeapon"){
-      const active=aim?ranged:improvisedMelee(p)??equippedMelee(p);
-      const sprite=flip||!active?"":status.sprite??(active==="bow"?"kit-bow":active==="branch"||active==="pebble"?active:active==="club"||active==="flail"?"stone-"+active:"avatar-"+active);
-      if (button.dataset.weapon!==sprite) {
-        button.dataset.weapon=sprite;
-        button.querySelector("img")?.remove();
-        if(sprite)button.insertAdjacentHTML("afterbegin",art(sprite));
+      const melee=improvisedMelee(p)??equippedMelee(p);
+      const weaponArt = (id: typeof melee | typeof ranged, throwing = false) => {
+        if (!id) return "";
+        if (id === "branch" || id === "pebble") return art(id);
+        if (id === "bow") return art("kit-" + (issuedWeapon(p,"bow")?.id ?? "bow"));
+        if (throwing) {
+          const spear = chosenSpear(p);
+          const sprite = smithArt(spear?.gear);
+          if (sprite) return art(sprite);
+          if (spear?.tool?.parts) return axeIcon(spear.tool.parts.cord.id,spear.tool.parts.head.id);
+        }
+        if (id === "spear" && issuedWeapon(p,"spear")) return art("kit-"+issuedWeapon(p,"spear")!.id);
+        const parts = isTool(id) && p.toolCondition[id]?.parts;
+        if (parts) return axeIcon(parts.cord.id,parts.head.id);
+        return art(smithArt(p.wornGear[isTool(id)?id:"spear"]) ?? (isTool(id)?"avatar-"+id:"stone-"+id));
+      };
+      const pictures=flip ? "" : (aim ? "" : weaponArt(melee)) +
+        (aim || p.weaponMode==="auto" ? weaponArt(ranged,true) : "");
+      const holder=button.querySelector<HTMLElement>(".weapon-pictures")!;
+      if (displayedWeapons.get(holder) !== pictures) {
+        holder.innerHTML = pictures;
+        displayedWeapons.set(holder,pictures);
       }
+      button.dataset.weapon=flip ? "flip" : p.weaponMode;
       if(!flip){
         const key=keyHint("toggleWeapon");
-        const info=[status.tip,status.recovery?status.recovery+" ("+(keyHint("pickup")||"Pick up")+")":"","Switch melee / ranged"+(key?" ("+key+")":"")].filter(Boolean).join(" · ");
+        const info=[mode,status.tip,status.recovery?status.recovery+" ("+(keyHint("pickup")||"Pick up")+")":"","Switch melee / ranged"+(key?" ("+key+")":"")].filter(Boolean).join(" · ");
         button.dataset.tip=info+" · Right-click to rebind";
         button.setAttribute("aria-label",info);
       }
@@ -824,8 +846,6 @@ function updateMoves(){
         else if(badge.textContent!==value)badge.textContent=value;
       }else badge?.remove();
       button.setAttribute("aria-pressed",String(aim&&!flip));
-      const text=button.querySelector("b")!;
-      if(text.textContent!==mode)text.textContent=mode;
       button.disabled=p.dead || (!!building&&!flip);
       continue;
     }
@@ -872,7 +892,7 @@ function weavingRecipe(guide: boolean) {
     awaitingPickup(p, "basket") ?? p.buildings.find((b) => b.kind === "weaver");
   const travel =
     p.zone !== p.name
-      ? btn("home", "Return home")
+      ? btn("guideHome", "Show walking route")
       : !station
         ? btn("buildWeaver", "Build station")
         : !nearWeaver(p)
@@ -1215,7 +1235,8 @@ function tile(s: Stack | null | undefined, index?: number) {
   if (!s) return '<div class="cell" ' + pos + "></div>";
   const { id, amount } = s;
   const name = s.tool?.parts ? toolNames[headTool[s.tool.parts.head.id]] : s.gear ? gearTitle(s.gear) : itemName(id);
-  const image = s.tool?.parts ? axeIcon(s.tool.parts.cord.id,s.tool.parts.head.id) : isMaterial(id)
+  const wild = wearableIcon(s.gear);
+  const image = wild ? `<img alt="" src="${wild}">` : s.tool?.parts ? axeIcon(s.tool.parts.cord.id,s.tool.parts.head.id) : isMaterial(id)
     ? art(materialSprite[id])
     : (smithArt(s.gear)??setIcon(s.gear))
       ? art((smithArt(s.gear)??setIcon(s.gear))!)
@@ -1467,8 +1488,8 @@ function inspectedFlower() {
   return w.habitats.colonies[p.zone]?.flowers[flowerIndex];
 }
 function actorPortrait(){
-  const actor=activeResident(p);
-  return face(actor?residentProfile(actor.sprite).look:p.look,actor?{...residentProfile(actor.sprite).equipped,...p.equipped}:p.equipped);
+  const {look,gear}=playerAppearance(p);
+  return face(look,gear);
 }
 function panel() {
   switch (tab) {
@@ -1744,7 +1765,7 @@ function panel() {
     case "questlog": {
       const q = mainGoal();
       const actions: Record<string, string> = {
-        home: "Return home",
+        home: "Show walking route",
         arrowRecipe:"Visit Trestle Bench",
         build: "Open Build",
         inventory: "Open Character",
@@ -1775,12 +1796,12 @@ function panel() {
           ) +
             preview +
             (q.action && q.action !== "map"
-              ? btn(q.action, actions[q.action])
+              ? btn(q.action === "home" ? "guideHome" : q.action, actions[q.action])
               : "") +
             tools("main"),
         ) +
           items.filter(a=>["metals","watch-rescue","woodworking","bronze-saw","practice","charcoal","keeper"].includes(a.key)).map(({key,goal:g})=>
-           entry(key,"<strong>"+g.title+"</strong>",row(g.picture.startsWith("npc")?residentPortrait(g.picture):art(g.picture),checklist(g)+g.detail)+(g.action&&g.action!=="map"?btn(g.action,actions[g.action]):"")+tools(key))).join("")+
+           entry(key,"<strong>"+g.title+"</strong>",row(g.picture.startsWith("npc")?residentPortrait(g.picture):art(g.picture),checklist(g)+g.detail)+(g.action&&g.action!=="map"?btn(g.action === "home" ? "guideHome" : g.action,actions[g.action]):"")+tools(key))).join("")+
           (findPip(p) && q.reward !== "pip"
             ? entry(
                 "find-pip",
@@ -1882,6 +1903,7 @@ function tracker(id: string, label: string, glyph: IconNode) {
     panel.scrollTop = 0;
   });
   el("aside").append(panel);
+  bindTrackerDrag(panel);
   return panel;
 }
 const craftingGuide = tracker("craft-tracker", "Crafting guide", Hammer);
@@ -1914,6 +1936,7 @@ function update(sel: string, html: string) {
     const results = root.querySelector(".pages>div:first-child");
     const search = root.querySelector<HTMLInputElement>("#chronicle");
     root.innerHTML = html;
+    if (root === modal && tab === "settings") document.dispatchEvent(new Event("amberstory:display"));
     if(foldedTools)root.querySelector(".service-equipment")?.removeAttribute("open");
     if (disclosures.length) for(const d of root.querySelectorAll<HTMLDetailsElement>(".guide-topics details,.skill-help"))
       d.open=disclosures.includes(d.querySelector("summary")?.textContent);
@@ -1952,7 +1975,7 @@ function update(sel: string, html: string) {
           '[data-op="' + CSS.escape(focused) + '"]',
         )
         ?.focus({ preventScroll: true });
-    if (sel !== "header") decorateAmounts(root);
+    if (sel !== "#character-info") decorateAmounts(root);
     if (root === modal) {
       if (assembling && tab === "inventory" && packView === "crafting") {
         const slot = selectedSlot(p,assemblyTool);
@@ -2065,7 +2088,7 @@ function show(
   clearActions();
   cancelAim();
   if (k === "creator")
-    creator.open(p.look, p.customized ? p.equipped : undefined);
+    creator.open(p.look, p.customized ? playerAppearance(p).gear : undefined);
   openSite=k!=="inventory"&&workspaceTabs.includes(k)?k:"";
   modal.dataset.panel = k;
   if (k === "inventory") {
@@ -2201,6 +2224,7 @@ function refreshPanel() {
   );
   if(tab==="catalog"){browserRecipes.mount();return;}
   paintStationUpgrade(modal,p);
+  if(tab==="inventory" && packView==="bags")updateEquipmentPreview(modal,p);
   if (tab === "resin") paintResin(modal,w,p);
   if (tab === "carcass") paintCarcass(modal,w,p);
   if (tab === "hive") paintHive(modal,w,p);
@@ -2321,7 +2345,7 @@ function paint(impacts: Impact[] = drain(w), initial = false) {
   update(
     "#alarm",
     alertText()
-      ? btn("home", "Return to defend", icon(Shield) + alertText())
+      ? btn("raid", "View defense", icon(Shield) + alertText())
       : watchAlert(w,p),
   );
   document.body.classList.toggle("placing", !!building);
@@ -2386,21 +2410,19 @@ function paint(impacts: Impact[] = drain(w), initial = false) {
   const returnHome=controlled&&p.founder&&canLead(p.founder)
     ? '<button class="founder-return" data-op="lead:'+founderId+'">← Founder</button>':"";
   update(
-    "header",
-    '<div class="profile">' +
-      '<button class="switch-face" aria-label="'+switchLabel+'" data-op="roster">'+portraitArt+'<small>'+(members(p).some(r=>!!r.fallen)?"Rescue":"Switch")+'</small></button>'+returnHome+
+    "#character-info",
+      '<button class="switch-face" aria-label="'+switchLabel+'" data-op="roster">'+portraitArt+'<span class="switch-icon">'+icon(members(p).some(r=>!!r.fallen)?HeartPulse:ArrowLeftRight)+'</span></button>'+returnHome+
       "<div><strong>" +
       (controlled?controlled.name:place) +
-      '</strong><div class="bar" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + p.hp + '" tabindex="0" data-vitals data-tip="Health · Below 36 HP, work and damage drop. Open the clock for effects."><i style="width:' +
+      '</strong><div class="bar" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + p.hp + '" tabindex="0" data-vitals data-tip="Health · ' + p.hp + ' / 100 · Below 36 HP, work and damage drop. Open the clock for effects."><i style="width:' +
       p.hp +
-      '%"></i><small>' +
-      p.hp +
-      " / 100</small></div>" +
-      hungerHud(p)+restMeter(p) + statusCue(p,initial) +
-      '</div></div><div class="buttons">' +
+      '%"></i>' + vitalIcon("health") + '</div>' +
+      hungerHud(p)+restMeter(p) + statusCue(p,initial) + '</div>',
+  );
+  update(
+    "header .buttons",
       (run ? "" : btn("online", "Multiplayer", icon(Users)+(room?"<small>"+online.count+"</small>":""))) +
-      btn("settings", "Settings and field guide", icon(Settings)) +
-      "</div>",
+      btn("settings", "Settings and field guide", icon(Settings)),
   );
   paintClock(el("#world-clock"),w,p);
  el("#night-veil").hidden=!p.sleepUntil;
@@ -2535,7 +2557,7 @@ const input = createControls({
 });
 function refreshHints() {
   for (const key of [
-    "header",
+    "#character-info",
     "#toast",
     "#quest-tracker-body",
     "#craft-tracker-body",
@@ -3087,7 +3109,7 @@ document.onclick = (e) => {
     if(site){show();send("go","inspect-"+site.id,-1,site.x,site.y);}
     return;
   }
-  if(op==="home")return guideHome();
+  if(op==="guideHome")return guideHome();
   if(op==="publicPlan"){show();building="public-"+k;return;}
   if(op==="openCommerce"){counterId=Number(k);show("commerce");return;}
   if(op==="publicMerchant"||op==="publicStaff"){
@@ -3798,8 +3820,6 @@ document.onclick = (e) => {
     return;
   }
   if (op === "close") show();
-  else if (op === "in" || op === "out")
-    zoom = saveZoom(zoom + (op === "in" ? 0.14 : -0.14));
   else if (op === "furniture") {
     const room = roomSite(w, p);
     if (!room?.placed) return;
@@ -3844,7 +3864,6 @@ document.onclick = (e) => {
     if (
       [
         "quest",
-        "home",
         "attack",
         "pact",
         "recruit",

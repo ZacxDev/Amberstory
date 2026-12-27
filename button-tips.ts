@@ -42,7 +42,9 @@ function display() {
     if (!next || next.dataset.op !== anchor.dataset.op) return dismiss();
     anchor = next;
   }
-  const label = anchor.getAttribute("aria-label") || anchor.dataset.tip;
+  const label = anchor.matches("[data-vitals],#town-xp,#world-clock button,#playtest-bar button")
+    ? anchor.dataset.tip || anchor.getAttribute("aria-label")
+    : anchor.getAttribute("aria-label") || anchor.dataset.tip;
   if (!label) return dismiss();
   const box = anchor.getBoundingClientRect();
   if (

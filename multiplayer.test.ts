@@ -215,7 +215,7 @@ test("crossroads visits allow walking and intentional handoffs but no harvesting
   command(w, guest, { op: "go", x: tree.x, y: tree.y });
   assert.ok(guest.target);
   command(w, guest, { op: "home" });
-  assert.equal(guest.zone, guest.name);
+  assert.equal(guest.zone, host.name, "a legacy command cannot teleport a visitor");
 });
 
 test("a human must approve wood sales, and acceptance is atomic and single-use", () => {

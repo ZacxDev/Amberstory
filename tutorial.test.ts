@@ -1,3 +1,4 @@
+import { travel as moveFixture } from "./world.ts";
 import { collect } from "./exchange-fixture.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -16,7 +17,7 @@ test("Reed brings one real spear and his first completed patrol points to the be
   command(w, p, { op: "go", key: "meetreed", x: -170, y: -80 });
   command(w, p, { op: "recruit", key: "reed" });
   assert.equal(p.food, 0);
-  command(w, p, { op: "home" });
+  moveFixture(p, p.name);
   const reed = p.residents[1];
   assert.equal(reed.kit.weapon?.id, "woodenSpear");
   assert.equal(p.gold, 5);

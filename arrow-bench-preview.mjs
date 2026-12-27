@@ -1,3 +1,4 @@
+import { resumePlaytest, markTownRoute } from "./scripts/playtest-controls.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { chromePath } from "./scripts/browser.mjs";
@@ -30,8 +31,7 @@ const op = (name) => page.locator('[data-op="' + name + '"]:visible').first();
 const go = async (id) => {
   await page.goto(id ? url + id : url.slice(0, -1));
   await page.locator("#playtest-bar").waitFor();
-  const resume = page.getByRole("button", { name: "Resume time" });
-  if (await resume.isVisible()) await resume.click();
+  await resumePlaytest(page);
 };
 const step = (n) =>
   page.evaluate(
@@ -47,7 +47,7 @@ const shot = (k) =>
 try {
   await go("crossing-wild");
   const before = await step(1);
-  await op("home").click();
+  await markTownRoute(page);
   const after = await step(10);
   assert.deepEqual(
     [before.zone, before.x, before.y],

@@ -40,10 +40,12 @@ try {
         ),
       );
     const shot = async (name) => {
-      if (process.env.ATLAS_PREVIEW)
+      if (process.env.ATLAS_PREVIEW) {
+        await page.evaluate(() => Promise.allSettled(document.getAnimations().filter(a=>a instanceof CSSTransition).map(a=>a.finished)));
         await page.screenshot({
           path: "/tmp/amber-" + name + "-" + width + ".png",
         });
+      }
     };
     const download = async () => {
       const save = page.waitForEvent("download");
@@ -126,7 +128,12 @@ try {
     const theme = page.getByRole("combobox", { name: "Theme" });
     const mode = () =>
       page.evaluate(() => document.documentElement.dataset.mode);
-    assert.equal(await theme.inputValue(), "system");
+    assert.equal(await theme.inputValue(), "auto");
+    await page.getByRole("button",{name:"Appearance settings"}).click();
+    assert.equal(await page.locator("#theme-light").inputValue(),"07:00");
+    assert.equal(await page.locator("#theme-dark").inputValue(),"19:00");
+    await page.keyboard.press("Escape");
+    await theme.selectOption("system");
     assert.equal(await mode(), "dark");
     await shot("dark-map");
     await download();

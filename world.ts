@@ -1999,7 +1999,7 @@ export function command(w: World, p: Player, c: Command) {
       !c.key.startsWith("social:") && !c.key.startsWith("public-") && !c.key.startsWith("loot-") && !c.key.startsWith("revive-") && !doors(p,w).some(d=>d.kind === c.key)) {
     return note(w,p,"Visiting · Only the owner can use town supplies");
   }
-  if (["go","use","attack","jump","roll","home","pickup","civilianAttack","civilianFinish"].includes(c.op)) {
+  if (["go","use","attack","jump","roll","pickup","civilianAttack","civilianFinish"].includes(c.op)) {
     stopService(p);
     stopProcessing(p);
     closePine(p);
@@ -2454,11 +2454,6 @@ function execute(w: World, p: Player, c: Command) {
     const chest = !visiting(w,p) && i === -1 && !nearestDrop(w, p) && nearestTreasure(w, p);
     if (chest) return openTreasure(w, p, chest.key);
     return collect(w, p, i);
-  }
-  if (op === "home") {
-    if (p.cart?.hitched)
-      return fail("Follow the trail home or unhitch your handcart");
-    travel(p, p.name);
   }
   if (op === "rebuildSite" || op === "clearRubble") return rubbleCommand(w,p,i,key,op === "rebuildSite");
   if (op === "repairSite") return repairBuilding(w, p, i, key);

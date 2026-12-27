@@ -2,9 +2,10 @@ import { activeResident } from "./character-control";
 import { residentProfile } from "./resident-ui";
 import { kitName,kitLife } from "./armory";
 import { meleeSelector } from "./weapon-ui";
-import { encodeLook } from "./appearance";
-import { finishKey, renderAvatar } from "./avatar";
-import { armor, catalog, clothingSlots, gearKey, type Item } from "./equipment";
+import { wearableIcon } from "./avatar";
+import { mirrorMarkup, mirrorTools } from "./wardrobe-mirror";
+export { updateEquipmentPreview } from "./wardrobe-mirror";
+import { armor, catalog, clothingSlots, type Item } from "./equipment";
 import { setIcon } from "./field-data";
 import { bonuses, smithArt } from "./gear";
 import { gearAttributes, gearTitle } from "./gear-ui";
@@ -24,32 +25,6 @@ const sockets: Record<ClothingSlot, [string, Item]> = {
   boots: ["Boots", "hikers"],
 };
 
-let mirrorKey = "",
-  portrait = "";
-function mirror(p: Player) {
-  const actor=activeResident(p);
-  const look=actor?residentProfile(actor.sprite).look:p.look;
-  const key =
-    encodeLook(look) +
-    gearKey(p.equipped) +
-    finishKey(p.wornGear) +
-    ":" +
-    p.pack +
-    ":" +
-    (p.quest >= 2);
-  if (key !== mirrorKey) {
-    portrait = renderAvatar(look, undefined, {
-      pack: p.pack,
-      ember: p.quest >= 2,
-      equipped: actor?{...residentProfile(actor.sprite).equipped,...p.equipped}:p.equipped,
-      worn: p.wornGear,
-    }).toDataURL();
-    mirrorKey = key;
-  }
-  return `<div class="mirror" aria-label="Drop equipment on your character">
- <img class="doll-avatar" draggable="false" alt="Equipped character" src="${portrait}"></div>`;
-}
-
 function socket(p: Player, slot: ClothingSlot) {
   const [label, silhouette] = sockets[slot],
     id = p.equipped[slot],
@@ -61,6 +36,7 @@ function socket(p: Player, slot: ClothingSlot) {
     return `<div class="slot doll-piece" data-equip-slot="${slot}" data-uniform="true" role="img" tabindex="0" data-tip="${caption}" aria-label="${caption}">${thumb(uniform)}<small>${label}</small></div>`;
   }
   const sprite = smithArt(g) ?? setIcon(g);
+  const wearable = g && !sprite ? wearableIcon(g) : undefined;
   const attributes = id
     ? `data-item="${id}" data-amount="1" ${gearAttributes(g)} ${g ? "" : `aria-label="${label} · ${catalog[id].name}"`}`
     : `role="img" tabindex="0" data-tip="Empty ${label.toLowerCase()} slot" aria-label="Empty ${label.toLowerCase()} slot"`;
@@ -70,7 +46,7 @@ function socket(p: Player, slot: ClothingSlot) {
       ? `<progress class="condition ${g.durability <= g.maxDurability / 5 ? "low" : ""}" value="${g.durability}" max="${g.maxDurability}" aria-label="${label} durability"></progress>`
       : "";
   return `<div class="slot doll-piece" data-equip-slot="${slot}" ${attributes}>
- ${id && sprite ? art(sprite) : thumb(id ?? silhouette)}
+ ${id && sprite ? art(sprite) : wearable ? `<img alt="" src="${wearable}">` : thumb(id ?? silhouette)}
  <small>${label}</small><b class="doll-sr">${item}</b>${wear}</div>`;
 }
 
@@ -86,9 +62,10 @@ export function equipmentPane(p: Player, belt: string) {
  <span class="doll-level" data-tip="Character level ${level}">Lv ${level}</span>
  <span class="doll-armor" data-tip="${defense} armor · Reduces incoming damage" tabindex="0">${art("status-guard")}${defense} armor</span></div>
  <div class="paper-doll">
- ${mirror(p)}
+ ${mirrorMarkup}
  ${clothingSlots.map((slot) => socket(p, slot)).join("")}
  </div>
+ ${mirrorTools}
  <div class="doll-divider"><span>Tool belt</span></div>
  ${belt}
  ${meleeSelector(p)}

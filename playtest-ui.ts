@@ -188,17 +188,10 @@ export function playtestMenu(
     if (!run) return;
     const title = button("", open);
     title.innerHTML = icon(FlaskConical);
-    const label=document.createElement("span");
-    label.textContent="PLAYTEST · "+runName(run);
-    title.append(label);
-    title.dataset.tip = runName(run)+" · Playtest menu (F8)";
-    const pause = button("", toggle);
-    pause.innerHTML =
-      icon(run.paused ? Play : Pause) +
-      (run.paused ? "Paused" : run.speed + "×");
-    pause.setAttribute("aria-label", run.paused ? "Resume time" : "Pause time");
-    bar.replaceChildren(title, pause);
-    if (storageError) title.textContent = "PLAYTEST · Save failed";
+    title.setAttribute("aria-label","Playtest menu (F8)");
+    title.dataset.tip = storageError ? "Playtest · Save failed" : "Playtest menu (F8)";
+    bar.classList.toggle("save-error",storageError);
+    bar.replaceChildren(title);
   }
   function refreshControls() {
     const controls = find(".test-controls");
@@ -344,7 +337,7 @@ export function playtestMenu(
       }),
     );
     tools.append(row, info);
-    document.body.append(bar);
+    document.querySelector("header .screen-actions")!.prepend(bar);
     refreshBar();
   }
   const filter = box.querySelector<HTMLSelectElement>(".test-filter select")!;

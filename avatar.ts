@@ -1,18 +1,22 @@
+import { hasWearable, drawWearable, dressedHead } from "./wearable-art";
+import { appearanceKey, detail, drawQuiver, type AvatarGear, type Finish } from "./worn-detail";
+export { appearanceKey, finishKey, type AvatarGear } from "./worn-detail";
+export { playerAppearance } from "./player-appearance";
+
 import { axeSprite } from "./axe-art";
 import type { Cord } from "./axe-model";
 import { paintedName } from "./material-art";
 import {
   catalog,
   isTool,
-  slots, toolSlots, type Slot,
+  toolSlots,
+  type Slot,
   type Tool,
   style,
   starter,
-  gearKey,
-  type Equipped,
   type Item,
 } from "./equipment";
-import { encodeLook, type Look } from "./appearance";
+import type { Look } from "./appearance";
 import { Texture } from "pixi.js";
 
 export type Frame = {
@@ -22,9 +26,6 @@ export type Frame = {
   phase: number;
 };
 export const standing: Frame = { view: "front", step: 0, action: "", phase: 0 };
-type Worn = Partial<Record<Slot,{material?: string}>>;
-type Gear = { cords?: Partial<Record<Tool,Cord>>; pack: number; ember: boolean; equipped?: Equipped; worn?:Worn };
-export const finishKey=(worn?:Worn)=>worn?slots.map(slot=>worn[slot]?.material??"").join(":"):"";
 type Rect = [number, number, number, number];
 async function atlas(name: string) {
   const image = new Image();
@@ -469,7 +470,7 @@ function head(look: Look, view: number, beanie: boolean, sleeping: boolean) {
 export function renderAvatar(
   look: Look,
   frame: Frame = standing,
-  gear: Gear = { pack: 0, ember: false },
+  gear: AvatarGear = { pack: 0, ember: false },
 ) {
   const canvas = document.createElement("canvas");
   canvas.width = 560;
@@ -478,7 +479,14 @@ export function renderAvatar(
   c.scale(2, 2);
   c.translate(140, 0);
   c.imageSmoothingQuality = "high";
-  const { action, step, phase } = frame;
+  const { step, phase } = frame;
+  const bowId = gear.bow ?? gear.equipped?.ranged;
+  const ready = frame.action === "ready";
+  const action = ready
+    ? gear.rangedReady && bowId
+      ? "carry-bow"
+      : (gear.melee ?? (bowId ? "carry-bow" : ""))
+    : frame.action;
   const side = frame.view === "side",
     back = frame.view === "back",
     view = side ? 1 : back ? 2 : 0;
@@ -495,18 +503,26 @@ export function renderAvatar(
     : action.startsWith("carry-")
       ? action.slice(6)
       : "";
-  const carried = implementsArt.get(held);
+  const bowName = bowId === "reinforcedBow" ? bowId : "bow";
+  const issued =
+    action === "spear" && gear.melee?.endsWith("Spear")
+      ? gear.melee
+      : undefined;
+  const carried = implementsArt.get(held === "bow" ? bowName : held);
   const bow = held === "bow" || held === "reinforcedBow";
   const pole = held === "spear" || held.endsWith("Spear");
   const outfit = outfits[top],
     crafting = action === "craft",
     weaving = action === "weave",
     tool =
-      action === "branch" || action === "pebble" ||
+      action === "branch" ||
+      action === "pebble" ||
       !!carried ||
+      (ready && !!action) ||
       weaving ||
       crafting ||
-      action === "club" || action === "flail" ||
+      action === "club" ||
+      action === "flail" ||
       isTool(action) ||
       action === "pick" ||
       action === "sword";
@@ -539,14 +555,60 @@ export function renderAvatar(
       height * (1 + 6 / h),
     );
   }
-  // Tint only the worn piece, retaining the painted seams and pose.
-  function finish(slot:Slot){
-    switch(gear.worn?.[slot]?.material){
-      case "copper":return "sepia(1) saturate(2.7) hue-rotate(-24deg) brightness(.94)";
-      case "bronze":return "sepia(1) saturate(2.4) brightness(1.1)";
-      case "wildwood":return "sepia(.85) saturate(1.55) brightness(.88)";
-      default:return "none";
+  // Keep each garment on the same joint and use its view-specific cut.
+  function layer(
+    part: Parameters<typeof drawWearable>[1],
+    sheet: HTMLImageElement,
+    rect: Rect,
+    top: number,
+    width: number,
+    height: number,
+  ) {
+    const slot = part === "sleeve" ? "body" : part;
+    const finish = worn[slot] ? gear.worn?.[slot] : undefined;
+    c.save();
+    c.translate(0, top + height / 2);
+    if (!drawWearable(c, part, view, finish, width, height, { sheet, rect }))
+      piece(sheet, rect, 0, -height / 2, width, height);
+    if (worn[slot]) {
+      const y =
+        part === "body" ? 7 : part === "pants" ? 6 : part === "boots" ? -5 : 0;
+      detail(
+        c,
+        gear,
+        slot,
+        part === "body" ? (side ? 10 : 2) : 0,
+        y,
+        part === "body" ? 1.2 : 0.72,
+        part !== "sleeve",
+      );
     }
+    c.restore();
+  }
+  function weapon(id: string, swing: boolean) {
+    const slot: Slot = isTool(id) ? id : "spear";
+    const material = gear.worn?.[slot]?.material;
+    if (isTool(id) && !issued) drawTool(c, id, material, gear.cords?.[id]);
+    else if (id === "club" || id === "flail") {
+      if (swing) drawBlunt(c, id, phase, material);
+      else {
+        const sprite = implementsArt.get((material ?? "stone") + "-" + id)!;
+        const width = (74 * sprite.width) / sprite.height;
+        c.drawImage(
+          sprite,
+          -width * (id === "club" ? 0.5 : 0.2),
+          -55,
+          width,
+          74,
+        );
+      }
+    } else {
+      const sprite = implementsArt.get(issued ?? id);
+      if (!sprite) return;
+      const width = (100 * sprite.width) / sprite.height;
+      c.drawImage(sprite, -width / 2, -76, width, 100);
+    }
+    detail(c, gear, slot, 0, -14, 0.56);
   }
   function leg(sign: number) {
     const stride = sign * step;
@@ -565,20 +627,18 @@ export function renderAvatar(
       angle,
       () => {
         if (side || sign > 0) c.scale(-1, 1);
-        c.filter=finish("pants");
-        piece(
+        layer(
+          "pants",
           pants < 0 ? base : clothes,
           splitPart(pants < 0 ? baseLeg : outfits[pants][4], 0.56, false),
-          0,
           0,
           20,
           25,
         );
-        c.filter=finish("boots");
-        piece(
+        layer(
+          "boots",
           boots < 0 ? base : clothes,
           splitPart(boots < 0 ? baseLeg : outfits[boots][4], 0.56, true),
-          0,
           23,
           20,
           20,
@@ -589,7 +649,11 @@ export function renderAvatar(
   function arm(sign: number) {
     const active = tool && sign === 1;
     const chopping =
-      action === "axe" || action === "pickaxe" || action === "hammer" || action === "club" || action === "flail";
+      action === "axe" ||
+      action === "pickaxe" ||
+      action === "hammer" ||
+      action === "club" ||
+      action === "flail";
     // Hold the basket steady while the nearer hand tucks reeds along its rim.
     if (weaving && active) {
       const h = 51,
@@ -601,34 +665,48 @@ export function renderAvatar(
     // Guard the chin with the far hand. Extend the leading elbow for the
     // strike and fold it on recovery, keeping both painted arm pieces joined.
     const punch = action === "punch";
-    const reach = punch && sign > 0 ? [0,0.15,0.64,1,0.95,0.59,0.23,0][phase] : 0;
+    const reach =
+      punch && sign > 0 ? [0, 0.15, 0.64, 1, 0.95, 0.59, 0.23, 0][phase] : 0;
     // Follow the release through the shoulder, then bring the empty hand back.
-    const angle = action === "throw" ?
-      (sign > 0 ? [-2.55,-2.03,-1.6,-1.18,-.87,-.54,-.34,-.21][phase] :
-       [-.75,-.5,-.21,.1,.36,.44,.35,.25][phase]) : punch ? (sign > 0 ? -0.58 - reach * 1.04 : -1.14) : weaving
-      ? active
-        ? [-1.36, -1.17, -0.91, -1.08, -1.35, -1.22, -0.95, -1.12][phase]
-        : -0.88
-      : active
-        ? carried
-          ? bow
-            ? shooting
-              ? [-1.66, -1.7, -1.62, -1.55, -1.47, -1.4, -1.33, -1.25][phase]
-              : -1.4 - phase * 0.02
-            : -1.03 - 0.05 * phase
-          : crafting
-            ? [-1.1, -1.24, -1.34, -1.14, -0.89, -0.89, -0.96, -1.04][phase]
-            : chopping
-              ? [-1.55, -1.7, -1.5, -1.32, -1.25, -1.25, -1.3, -1.38][phase]
-              : -1.03
-        : shooting
-          ? [-1.45, -1.08, -0.84, -0.7, -0.6, -0.48, -0.3, -0.23][phase]
-          : tuck
-            ? -1.4
-            : air
-              ? -sign * 1.14
-              : -sign * 0.23 + sign * step * (side ? 0.74 : 0.23);
-    at(sign * (side ? 3 : 21) + reach*6, active ? 91 : 87, angle, () => {
+    const angle =
+      action === "throw"
+        ? sign > 0
+          ? [-2.55, -2.03, -1.6, -1.18, -0.87, -0.54, -0.34, -0.21][phase]
+          : [-0.75, -0.5, -0.21, 0.1, 0.36, 0.44, 0.35, 0.25][phase]
+        : punch
+          ? sign > 0
+            ? -0.58 - reach * 1.04
+            : -1.14
+          : weaving
+            ? active
+              ? [-1.36, -1.17, -0.91, -1.08, -1.35, -1.22, -0.95, -1.12][phase]
+              : -0.88
+            : active
+              ? carried
+                ? bow
+                  ? shooting
+                    ? [-1.66, -1.7, -1.62, -1.55, -1.47, -1.4, -1.33, -1.25][
+                        phase
+                      ]
+                    : -1.4 - phase * 0.02
+                  : -1.03 - 0.05 * phase
+                : crafting
+                  ? [-1.1, -1.24, -1.34, -1.14, -0.89, -0.89, -0.96, -1.04][
+                      phase
+                    ]
+                  : chopping
+                    ? [-1.55, -1.7, -1.5, -1.32, -1.25, -1.25, -1.3, -1.38][
+                        phase
+                      ]
+                    : -1.03
+              : shooting
+                ? [-1.45, -1.08, -0.84, -0.7, -0.6, -0.48, -0.3, -0.23][phase]
+                : tuck
+                  ? -1.4
+                  : air
+                    ? -sign * 1.14
+                    : -sign * 0.23 + sign * step * (side ? 0.74 : 0.23);
+    at(sign * (side ? 3 : 21) + reach * 6, active ? 91 : 87, angle, () => {
       if (weaving && active) {
         at(
           0,
@@ -658,11 +736,12 @@ export function renderAvatar(
               : crafting
                 ? [0.85, 0.57, 0.35, 1.12, 1.94, 1.92, 1.48, 1.1][phase]
                 : action === "flail" || action === "club"
-                  ? [0.14,-0.21,0.15,0.84,1.51,1.88,1.48,0.71][phase]
-                : chopping
-                  ? [0.48, 0.28, 0.78, 1.28, 1.56, 1.56, 1.42, 1.05][phase]
-                  : [0.15, 0.55, 1.23, 1.84, 1.96, 1.72, 1.34, 0.72][phase]),
+                  ? [0.14, -0.21, 0.15, 0.84, 1.51, 1.88, 1.48, 0.71][phase]
+                  : chopping
+                    ? [0.48, 0.28, 0.78, 1.28, 1.56, 1.56, 1.42, 1.05][phase]
+                    : [0.15, 0.55, 1.23, 1.84, 1.96, 1.72, 1.34, 0.72][phase]),
           () => {
+            if (ready && !carried && action) return weapon(action, false);
             if (carried) {
               const h = pole
                 ? 102
@@ -682,23 +761,29 @@ export function renderAvatar(
                 width,
                 h,
               );
+              if (bow) detail(c, gear, "ranged", width * 0.18, -10, 0.55);
               return;
             }
-            if(action==="branch" || action==="pebble"){
-              const sprite=action==="branch" ? branch : pebble;
-              const h=action==="branch" ? 57 : 19;
-              const width=(h*sprite.width)/sprite.height;
-              c.drawImage(sprite,-width/2,-h*(action==="branch" ? .81 : .5),width,h);
+            if (action === "branch" || action === "pebble") {
+              const sprite = action === "branch" ? branch : pebble;
+              const h = action === "branch" ? 57 : 19;
+              const width = (h * sprite.width) / sprite.height;
+              c.drawImage(
+                sprite,
+                -width / 2,
+                -h * (action === "branch" ? 0.81 : 0.5),
+                width,
+                h,
+              );
               return;
             }
             if (crafting) {
               c.scale(0.74, 0.74);
-              return drawTool(c, "hammer");
+              return weapon("hammer", true);
             }
             const id = action === "pick" ? "pickaxe" : action;
-            if (id === "club" || id === "flail")
-              return drawBlunt(c,id,phase,gear.worn?.spear?.material);
-            if (isTool(id)) return drawTool(c, id,gear.worn?.[id]?.material,gear.cords?.[id]);
+            if (id === "club" || id === "flail" || isTool(id))
+              return weapon(id, true);
             if (gear.ember)
               c.filter = "sepia(1) saturate(6) hue-rotate(-32deg)";
             piece(items, sword, 0, -68, 31, 79);
@@ -707,16 +792,14 @@ export function renderAvatar(
       }
       if (sign < 0) c.scale(-1, 1);
       const width = active ? 22 : 19;
-      c.filter=finish("body");
-      piece(
+      layer(
+        "sleeve",
         top < 0 ? base : clothes,
         splitPart(top < 0 ? baseArm : outfit[3], 0.54, false),
-        0,
         -5,
         width,
         27,
       );
-      c.filter=finish("gloves");
       if (gloves < 0)
         c.filter = [
           "none",
@@ -725,28 +808,59 @@ export function renderAvatar(
           "brightness(.48)",
         ][look.skin];
       if (punch) {
-        c.translate(0,20);
-        c.rotate((sign>0?-2.03:1.73)*(1-reach));
-        c.translate(0,-20);
+        c.translate(0, 20);
+        c.rotate((sign > 0 ? -2.03 : 1.73) * (1 - reach));
+        c.translate(0, -20);
       }
-      piece(
+      layer(
+        "gloves",
         gloves < 0 ? base : clothes,
         splitPart(gloves < 0 ? baseArm : outfits[gloves][3], 0.54, true),
-        0,
         20,
         width,
         22,
       );
     });
   }
-  if (worn.ranged === "bow" && !shooting && !tuck) {
-    // Sling the bow behind the shoulder so both hands stay free for melee.
-    const image = implementsArt.get("bow")!;
-    const width = (88 * image.width) / image.height;
-    at(side ? -28 : -21, 96, 2.8, () =>
-      c.drawImage(image, -width / 2, -44, width, 88),
-    );
-  }
+  const melee = gear.melee;
+  const stowed =
+    action !== "sleep" &&
+    melee &&
+    action !== melee &&
+    held !== melee &&
+    !(issued && melee === issued) &&
+    !(melee === "hammer" && crafting) &&
+    !(melee === "pickaxe" && action === "pick");
+  const onBack = () => {
+    if (action === "sleep") return;
+    if (stowed) {
+      at(
+        back ? -14 : side ? -20 : 14,
+        106,
+        back ? -0.59 : side ? -0.31 : 0.59,
+        () => {
+          if (back || side) c.scale(-1, 1);
+          c.scale(0.9, 0.9);
+          weapon(melee, false);
+        },
+      );
+    }
+    if (bowId && !bow) {
+      // Sling the bow behind the shoulder so both hands stay free for melee.
+      const image = implementsArt.get(bowName)!;
+      const width = (88 * image.width) / image.height;
+      at(back ? 19 : -19, 94, back ? 3.72 : 2.56, () => {
+        c.drawImage(image, -width / 2, -44, width, 88);
+        detail(c, gear, "ranged", width * 0.3, -8, 0.55);
+      });
+    }
+    if (gear.arrows) {
+      const arrows = gear.arrows;
+      at(back ? 29 : side ? -34 : -37, 81, back ? 0.52 : -0.61, () =>
+        drawQuiver(c, arrows),
+      );
+    }
+  };
   leg(-1);
   leg(1);
   at(
@@ -762,32 +876,52 @@ export function renderAvatar(
             : 0,
     0,
     () => {
+      if (!back) onBack();
       if (side) {
         arm(-1);
         if (gear.pack) piece(items, bags[gear.pack], -20, 85, 27, 36);
       }
       at(0, 0, 0, () => {
         if (side) c.scale(-1, 1);
-        c.filter=finish("body");
-        piece(
+        layer(
+          "body",
           top < 0 ? hats : clothes,
           top < 0 ? linen[view] : outfit[view],
-          0,
           73,
           side ? 41 : back ? 52 : 48,
           54,
         );
       });
-      if (!side) {
+      if (!side && (gear.pack || gear.arrows || bowId || gear.melee)) {
         c.beginPath();
-        c.moveTo(back ? 16 : -17, 84);
-        c.lineTo(back ? -17 : 17, 115);
+        const slant =
+          (gear.melee && !bowId && !gear.arrows ? 1 : -1) * (back ? -1 : 1);
+        c.moveTo(slant * 17, 83);
+        c.quadraticCurveTo(slant * 6, 98, -slant * 17, 115);
         c.strokeStyle = "#392016";
         c.lineWidth = 5;
         c.stroke();
         c.strokeStyle = "#94542a";
         c.lineWidth = 2.6;
         c.stroke();
+      }
+      if (back) onBack();
+      // Sling keepers wrap around the shaft, between the back and the pack.
+      if (action !== "sleep" && (side || back)) {
+        const loop = (x: number, y: number, angle: number) =>
+          at(x, y, angle, () => {
+            c.fillStyle = "#754326";
+            c.strokeStyle = "#321b10";
+            c.lineWidth = 1.25;
+            c.beginPath();
+            c.roundRect(-6, -3, 14, 6, 1.6);
+            c.fill();
+            c.stroke();
+            c.fillStyle = "#e6b05f";
+            c.fillRect(3, -1.3, 2.5, 2.5);
+          });
+        if (stowed) loop(side ? -22 : -15, 104, side ? -0.31 : -0.59);
+        if (bowId && !bow) loop(side ? -22 : 17, 98, side ? -0.38 : 0.5);
       }
       if (back && gear.pack) piece(items, bags[gear.pack], 0, 86, 36, 39);
       else piece(items, bags[0], side ? -16 : back ? -20 : 20, 108, 19, 19);
@@ -799,8 +933,18 @@ export function renderAvatar(
         const h = pony && back ? 82 : 77;
         const w = pony ? (side ? 96 : back ? 74 : 89) : 80;
         const cx = pony ? (side ? 10 : back ? 0 : 4) : 0;
-        const hair = head(look, view, hat === 0, action === "sleep");
-        if (hat === 2 && !back) {
+        const special = hat >= 0 && hasWearable(gear.worn?.hat);
+        const hair = head(
+          look,
+          view,
+          hat === 0 && !special,
+          action === "sleep",
+        );
+        if (special) {
+          dressedHead(c, gear.worn!.hat!, view, () =>
+            c.drawImage(hair, cx - w / 2, 9, w, h),
+          );
+        } else if (hat === 2 && !back) {
           // Seat the head inside the painted sun hat. Its far brim goes
           // behind the hair, while the front lip follows the curved opening.
           piece(hats, headwear[1][view], side ? 1 : 0, 9, 98, 42);
@@ -817,7 +961,10 @@ export function renderAvatar(
         } else {
           c.drawImage(hair, cx - w / 2, 9, w, h);
           if (hat > 0) {
-            c.filter=finish("hat");
+            c.save();
+            c.shadowColor = "#30160e8c";
+            c.shadowBlur = 3;
+            c.shadowOffsetY = 3;
             const wide = hat === 2;
             piece(
               hats,
@@ -827,15 +974,33 @@ export function renderAvatar(
               wide ? 98 : 82,
               wide ? 42 : side || back ? 43 : 38,
             );
+            c.restore();
           }
         }
-        c.filter="none";
+        c.filter = "none";
+        if (hat >= 0) detail(c, gear, "hat", side ? -12 : 0, 26, 1);
+        if (pin >= 0) {
+          c.shadowColor = "#2a110da6";
+          c.shadowBlur = 2;
+          c.shadowOffsetY = 2;
+        }
         if (pin === 0)
           piece(items, pins[0], side ? -2 : 4, hat < 0 ? 10 : 0, 23, 15);
         if (pin === 1) piece(items, pins[1], side ? 15 : -24, 19, 17, 16);
         if (pin === 2) {
           if (worn.accessory === "wardenPin") c.filter = plumeTint;
           piece(items, pins[2], side ? 19 : -26, 3, 20, 28);
+        }
+        if (pin >= 0) {
+          c.filter = "none";
+          detail(
+            c,
+            gear,
+            "accessory",
+            pin === 0 ? 4 : side ? 16 : -24,
+            pin === 0 ? 9 : pin === 1 ? 26 : 17,
+            0.52,
+          );
         }
       });
     },
@@ -845,18 +1010,11 @@ export function renderAvatar(
 // Bound texture lifetime to each visible player's equipped appearance.
 export function wardrobe() {
   const cache = new Map<
-    number,
+    string | number,
     { key: string; frames: Map<string, Texture> }
   >();
-  return (id: number, look: Look, gear: Gear, frame: Frame) => {
-    const key =
-      encodeLook(look) +
-      ":" +
-      gear.pack +
-      ":" +
-      gear.ember +
-      ":" +
-      gearKey(gear.equipped ?? starter(look))+finishKey(gear.worn)+toolSlots.map(id=>gear.cords?.[id]??"").join("/");
+  return (id: string | number, look: Look, gear: AvatarGear, frame: Frame) => {
+    const key = appearanceKey(look, gear);
     let entry = cache.get(id);
     if (!entry || entry.key !== key) {
       entry?.frames.forEach((t) => t.destroy(true));
@@ -871,4 +1029,50 @@ export function wardrobe() {
     }
     return texture;
   };
+}
+
+// Wildwood has no standalone atlas tile. Use its actual worn front layer.
+const wildIcons = new Map<string, string>();
+export function wearableIcon(g?: Finish) {
+  if (g?.material !== "wildwood" || !g.id || !Object.hasOwn(catalog, g.id))
+    return;
+  const slot = catalog[g.id as Item].slot;
+  if (
+    slot !== "hat" &&
+    slot !== "body" &&
+    slot !== "pants" &&
+    slot !== "gloves" &&
+    slot !== "boots"
+  )
+    return;
+  if (!wildIcons.has(slot)) {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 96;
+    const c = canvas.getContext("2d")!;
+    if (slot === "hat") {
+      c.translate(48, 11);
+      dressedHead(c, g, 0);
+    } else {
+      c.translate(48, 48);
+      const outfit = outfits[catalog[g.id as Item].style];
+      const rect =
+        slot === "body"
+          ? outfit[0]
+          : slot === "gloves"
+            ? splitPart(outfit[3], 0.54, true)
+            : splitPart(outfit[4], 0.56, slot === "boots");
+      c.scale(slot === "body" ? 1.5 : 3.2, slot === "body" ? 1.5 : 3.2);
+      drawWearable(
+        c,
+        slot,
+        0,
+        g,
+        slot === "body" ? 48 : 20,
+        slot === "body" ? 54 : 22,
+        { sheet: clothes, rect },
+      );
+    }
+    wildIcons.set(slot, canvas.toDataURL());
+  }
+  return wildIcons.get(slot);
 }

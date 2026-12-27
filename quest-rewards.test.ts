@@ -1,3 +1,4 @@
+import { travel as moveFixture } from "./world.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { completeQuest, questIds, prize } from "./quest-rewards.ts";
@@ -157,7 +158,7 @@ test("Ember teaches ore repair, and the blade pays its gold exactly once", () =>
   command(w, p, { op: "oreRepair", key: "axe" });
   assert.equal(p.toolCondition.axe!.hp, 100);
   assert.equal(p.ore, 3);
-  command(w, p, { op: "home" });
+  moveFixture(p, p.name);
   command(w, p, { op: "assign", key: "forge" });
   for (let i = 0; i < 800 && p.residents.some(r=>r.escort); i++) tick(w);
   Object.assign(p, { zone: p.name + "/forge", ...hostSpot });

@@ -28,7 +28,8 @@ const obstacles = [
   "#playtest-bar",
   "#escort-hud",
   "#world-clock",
-  "#tools",
+  "#town-xp",
+  "aside .tracker.detached",
   "#moves",
   "footer",
   "#places .building-marker:not([hidden])",
@@ -36,7 +37,7 @@ const obstacles = [
 ].join(",");
 
 const center = (el: HTMLElement, at: Point) => {
-  el.style.transform = `translate(${Math.round(at.x)}px, ${Math.round(at.y)}px) translate(-50%, -50%)`;
+  el.style.transform = `translate3d(${at.x}px, ${at.y}px,0) translate(-50%, -50%)`;
 };
 
 export function worksiteView(

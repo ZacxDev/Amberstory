@@ -2,13 +2,10 @@
 #world-clock button{background:linear-gradient(#754528,#48291f);border:2px solid #42241a;border-radius:25px;box-shadow:inset 0 0 0 1.5px #eda950,0 2px 4px #28130677;padding:4px 12px 4px 5px;color:#fff4ce;gap:8px;line-height:1.05;font-variant-numeric:tabular-nums}
 #world-clock button+button{padding:8px 12px}
 #world-clock small{display:block;font-size:10px;color:#ffce7d}
-.dial{display:grid;place-items:center;background:conic-gradient(from var(--angle),#ffe5a1 0 3%,#9e5925 3% 5%,#d6963e 5% 80%,#ffe5a1);width:36px;height:36px;border-radius:50%;position:relative}
-.dial img{width:31px;height:31px;background:#342541;border-radius:50%;object-fit:contain;padding:2px}
-.dial::after{content:"";position:absolute;top:-1px;left:calc(50% - 2px);width:4px;height:5px;border-radius:50%;background:white;transform-origin:2px 19px;transform:rotate(var(--angle))}
+.dial{display:grid;place-items:center;border-radius:50%}
+.dial::after{content:"";position:absolute}
 .rest-meter{margin-top:3px;height:12px;border-radius:8px;position:relative;overflow:hidden;background:#30213a;pointer-events:auto;box-shadow:0 0 0 1px #361b12}
 .rest-meter i{display:block;height:100%;background:linear-gradient(#bf9ae1,#80559f)}
-.rest-meter small{position:absolute;inset:0;text-align:center;color:#fff4ec;text-shadow:0 1px 2px #160626;font:800 10px/12px Nunito,sans-serif}
-#experience{top:114px}
 #night-veil{position:fixed;inset:0;z-index:10;pointer-events:none;background:radial-gradient(ellipse,#1f244998,#171128f2);display:grid;align-content:center;justify-items:center;text-shadow:0 2px 4px #150e28;color:#fff0bb}
 #night-veil[hidden]{display:none}
 #night-veil img{width:94px}
@@ -33,18 +30,10 @@
 #places .duty-icon>svg{position:absolute;right:-6px;bottom:-3px;fill:#f1ad33;stroke:#622c16}
 #places .duty-icon:focus-visible{outline:3px solid #fff}
 @media(max-width:740px){
- #world-clock{top:58px;right:10px;left:auto;transform:none}
- #world-clock button{font-size:12px;padding:3px 9px 3px 4px;gap:4px}
- .dial{width:30px;height:30px}.dial img{width:26px;height:26px}.dial::after{transform-origin:2px 16px}
- #experience{top:100px}
  #places .resident.duty-icon:not([hidden]){width:30px;height:30px}
 }
 @media(max-width:740px){
- body #playtest-bar{top:158px;max-width:46vw}
- body #playtest-bar button:first-child{font-size:0;padding:6px 9px}
- #world-clock{top:58px}
  #world-clock button+button{font-size:11px}
- #ui #experience{top:81px}
 }
 #places .duty-icon:not([hidden])>img{animation:status-float 3.4s ease-in-out infinite}
 @keyframes status-float{50%{translate:0 -1.5px}}

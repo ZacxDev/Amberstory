@@ -1,3 +1,4 @@
+import { markTownRoute } from "./scripts/playtest-controls.mjs";
 import { observeTargets, strikeSprite } from "./scripts/combat-browser.mjs";
 // PORT=5174 node --import tsx rescue-preview.mjs
 import { chromium } from "playwright";
@@ -94,7 +95,9 @@ try {
   await page.locator('[data-op^="equip:bow:"]').first().click();
   await page.locator('[data-tool-slot="ranged"][data-item="bow"]').waitFor();
   await click("close");
-  await click("home");
+  await markTownRoute(page);
+  await page.locator(".trail-sign.guided:visible, .expedition:visible").first().evaluate(el=>el.click());
+  await advance(200);
   const equipped = await advance(12);
   assert.equal(equipped.equipped.spear, "spear");
   assert.equal(equipped.equipped.ranged, "bow");
@@ -117,7 +120,6 @@ try {
   const won = await advance(1);
   assert.ok(won.questHistory.volley !== undefined);
   assert.equal(won.arrow, equipped.arrow - 3);
-  await click("home");
   await advance(1);
   await page
     .locator("#places")

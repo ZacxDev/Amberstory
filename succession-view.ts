@@ -1,7 +1,6 @@
 import { activeId, founderId, members, canLead } from "./roster-ui";
-import { residentProfile } from "./resident-ui";
+import { playerAppearance, residentAppearance } from "./player-appearance";
 import { portrait } from "./creator";
-import { starter } from "./equipment";
 import { place, region } from "./geography";
 import { fieldSound } from "./audio";
 import { icon } from "./icons";
@@ -13,13 +12,10 @@ import "./succession.css";
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const founder = portrait();
 const companion = portrait();
-const face = (p: Player, r?: Resident) =>
-  !r || r.id === founderId
-    ? founder(p.look, starter(p.look))
-    : companion(
-        residentProfile(r.sprite).look,
-        residentProfile(r.sprite).equipped,
-      );
+const face = (p: Player, r?: Resident) => {
+  const {look,gear} = r ? residentAppearance(r.sprite,p,r) : playerAppearance(p);
+  return (!r || r.id === founderId ? founder : companion)(look, gear);
+};
 const where = (zone: string) =>
   place(region(zone)) +
   (zone.includes("/") ? " · Inside " + zone.split("/")[1] : "");

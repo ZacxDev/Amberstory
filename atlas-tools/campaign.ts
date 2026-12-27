@@ -1,3 +1,4 @@
+import { doors } from "../world.ts";
 import { command, tick, collect } from "./route-input.ts";
 import { handoff } from "./delegator.ts";
 import { lots } from "../market.ts";
@@ -141,7 +142,7 @@ export function beforeBronze(
   gather("grass");
   go("tent", { x: 0, y: 130 });
   command(w, p, { op: "furnish", key: "0-0", x: 0, y: 96 });
-  command(w, p, { op: "home" });
+  go("Outside", doors(p, w).find(d => d.kind === "Outside")!);
   wait(150);
   go("herb", { x: 186, y: 196 });
   command(w, p, { op: "pickup" });

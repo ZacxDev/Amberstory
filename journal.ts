@@ -594,7 +594,7 @@ function currentObjective(
   const home = () =>
     goal(
       "Return to your clearing",
-      "Choose Return home to mark the walking route to your clearing.",
+      "Follow the trail signs back to your clearing.",
       "house",
       [step("Return home")],
       { action: "home" },

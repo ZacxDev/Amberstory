@@ -1,3 +1,4 @@
+import { resumePlaytest } from "./scripts/playtest-controls.mjs";
 // PORT=5174 node --import tsx public-works-preview.mjs
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
@@ -59,8 +60,7 @@ try {
       "/?playtest=crossing-build",
   );
   await page.locator("#playtest-bar").waitFor();
-  const resume = page.locator('#playtest-bar [aria-label="Resume time"]');
-  if (await resume.count()) await resume.click();
+  await resumePlaytest(page);
   await advance();
   await page.keyboard.press("v");
   const plan = page.locator('[data-op="publicPlan:bridge"]');

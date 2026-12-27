@@ -1,0 +1,268 @@
+/* Candlelight: keep sprites, tier accents, progress fills and world light intact.
+   Recesses hold inventory. Raised surfaces are the controls and recipes. */
+:root[data-mode="dark"] {
+  --slot-depth: inset 0 2px 5px #100a0770, 0 1px #ffdb9b22;
+  --card-edge: inset 0 1px #ffddad15, 0 2px #160e0b70;
+  --card-fill: linear-gradient(145deg, var(--surface-raised), var(--surface-panel));
+  --gold-fill: color-mix(in srgb, var(--accent-gold) 17%, var(--surface-panel));
+  --green-fill: color-mix(in srgb, var(--status-success) 12%, var(--surface-background));
+  --red-fill: color-mix(in srgb, var(--status-danger) 12%, var(--surface-background));
+
+  /* Darker meter fills keep tiny labels legible at full and partial values. */
+  & #ui .profile .bar i { background: linear-gradient(#b93c2b, #801f1c); }
+  & #ui .profile .hunger-hud i { background: linear-gradient(#667725, #40551e); }
+  & #ui .profile .hunger-hud.low i { background: #a54e13; }
+  & #ui .profile .rest-meter i { background: linear-gradient(#8750aa, #603473); }
+  & #ui .profile :is(.bar, .hunger-hud, .rest-meter) small { color: #fff8ec; }
+
+  /* The journal floats over daylight and night scenes alike. */
+  & #ui aside .tracker {
+    color: var(--text-primary);
+    background: var(--surface-panel);
+    border-color: var(--border-default);
+    box-shadow: inset 0 0 0 1px #ffd5952e, 0 4px 9px #11090688;
+  }
+  & #ui aside .tracker > summary {
+    background: #314431;
+    color: var(--text-primary);
+  }
+  & #ui aside .tracker .objective-entry summary {
+    background: transparent;
+    color: var(--text-primary);
+  }
+  & #ui aside .tracker .objective-entry summary:hover {
+    background: var(--surface-raised);
+  }
+  & #ui aside .tracker :is(.quest-tip, small, .gathering-guide, .goal-next span, .unseen),
+  & #ui #quest-tracker-body .objective-entry:not(:first-child) strong {
+    color: var(--text-secondary);
+    border-color: var(--border-default);
+  }
+  & #ui aside .tracker .checklist .done { color: var(--status-success); }
+  & #ui aside .tracker .checklist .done::before {
+    background: var(--status-success);
+    border-color: var(--status-success);
+  }
+  & #ui #craft-tracker summary [data-op="stopGuide"] { background: var(--surface-background); }
+  & #ui #craft-tracker summary [data-op="stopGuide"],
+  & #ui #craft-tracker summary [data-op="stopGuide"] svg,
+  & #ui aside .tracker .objective-entry summary svg { color: var(--accent-gold); }
+  & #ui footer [data-shortcut]:not(.town-warning):not([data-shortcut=""])::after {
+    background: var(--surface-background);
+    color: var(--accent-gold);
+    border-color: var(--border-default);
+    box-shadow: var(--card-edge);
+  }
+  & #ui #recruitment-tracker .recruit-costs > span,
+  & :is(.ingredient.short, .invitation-checks .missing .ingredient) {
+    color: var(--status-danger);
+    background: var(--red-fill);
+    border-color: color-mix(in srgb, var(--status-danger) 50%, transparent);
+  }
+  & #ui #recruitment-tracker .recruit-costs > .done,
+  & .ingredient.enough {
+    color: var(--status-success);
+    background: var(--green-fill);
+    border-color: color-mix(in srgb, var(--status-success) 50%, transparent);
+  }
+  & .goal-steps {
+    background: var(--surface-background);
+    color: var(--text-primary);
+  }
+
+  /* Character, pack, worn equipment and station trays. */
+  & dialog.inventory-shell[data-panel] {
+    color: var(--text-primary);
+    background: var(--parchment);
+    border-color: var(--border-default);
+  }
+  & dialog.inventory-shell :is(.bag-tabs, .pack-heading, .gear-filters) button,
+  & dialog.inventory-shell .inventory-context :is(.melee-selector, .ranged-selector) button,
+  & dialog.inventory-shell button.craft-pack-toggle,
+  & dialog.inventory-shell .context-scroll button.guide-recipe,
+  & dialog.order-picker button:not(.primary),
+  & dialog.component-picker button.part-option {
+    color: var(--text-primary);
+    background: var(--surface-raised);
+    border-color: var(--border-default);
+    box-shadow: var(--card-edge);
+  }
+  & dialog.inventory-shell :is(.bag-tabs, .gear-filters, .melee-selector, .ranged-selector) button[aria-pressed="true"],
+  & dialog.component-picker button.part-option[aria-pressed="true"],
+  & dialog.order-picker button[aria-pressed="true"] {
+    background: #324d37;
+    color: var(--text-primary);
+    border-color: var(--accent-gold);
+    box-shadow: inset 0 0 0 1px #edcd754f;
+  }
+  & dialog.inventory-shell .inventory-context .worn.equipment-pane,
+  & dialog.inventory-shell .store-zone,
+  & dialog.inventory-shell .work-tray,
+  & dialog.inventory-shell .tanning-tray,
+  & dialog.inventory-shell .station-output {
+    background: var(--surface-background);
+    color: var(--text-primary);
+    border-color: var(--border-default);
+    box-shadow: var(--slot-depth);
+  }
+  & dialog.inventory-shell .pack-scroll {
+    background: var(--walnut);
+    border-color: var(--border-default);
+    box-shadow: var(--slot-depth);
+  }
+  & dialog.inventory-shell .cell:not([data-rarity]),
+  & dialog.inventory-shell .inventory-context .worn.equipment-pane .slot:not([data-rarity]),
+  & dialog.inventory-shell :is(.service-equipped,.service-empty,.service-socket,.service-drop,.rack-slot),
+  & .held {
+    background: var(--surface-panel);
+    color: var(--text-secondary);
+    border-color: var(--border-default);
+    box-shadow: var(--slot-depth);
+  }
+  & dialog.inventory-shell .cell[data-item]:not([data-rarity]),
+  & dialog.inventory-shell .inventory-context .worn.equipment-pane .slot[data-item]:not([data-rarity]),
+  & .held[data-item] {
+    background: radial-gradient(ellipse at top, #604631, var(--surface-raised));
+  }
+  & dialog.inventory-shell .inventory-context .worn.equipment-pane .slot[data-rarity],
+  & dialog.inventory-shell .inventory-grid .cell[data-rarity],
+  & dialog.inventory-shell .inventory-grid .slot[data-rarity] img {
+    border-color: var(--tier);
+    background: radial-gradient(ellipse at top, var(--surface-raised), color-mix(in srgb, var(--tier) 23%, var(--surface-background)));
+    box-shadow: var(--slot-depth);
+  }
+  & dialog.inventory-shell :is(.cell b, .doll-divider, .pack-heading, .doll-piece small, .tool-belt b),
+  & .held b { color: var(--text-primary); }
+  & dialog.inventory-shell .inventory-context .worn.equipment-pane :is(.doll-piece small,.tool-belt b) {
+    color: var(--text-secondary);
+  }
+  & dialog.inventory-shell .pack-heading span svg { color: #86d5ce; }
+  & dialog.inventory-shell .inventory-context .worn .paper-doll .mirror {
+    box-shadow: inset 0 0 0 2px var(--border-default), inset 0 -14px 24px #180e09aa;
+  }
+  & dialog.inventory-shell .doll-level {
+    color: var(--accent-gold);
+    background: var(--surface-raised);
+    border-color: var(--border-default);
+  }
+
+  /* Crafting, station work and construction. */
+  & dialog.inventory-shell .service-equipment,
+  & dialog .build-catalog .plan-intro { color: var(--text-primary); }
+  & .work-tray .service-returns button[data-op="equipWork"] {
+    background: #324d37;
+    color: var(--text-primary);
+  }
+  & dialog.inventory-shell .craft-family,
+  & dialog.inventory-shell .station-intro,
+  & dialog.inventory-shell .context-scroll .bench-summary :is(strong,b),
+  & dialog.inventory-shell .work-meter strong,
+  & dialog .build-catalog h3 { color: var(--accent-gold); }
+  & dialog.inventory-shell .craft-catalog section.tool-recipe,
+  & dialog.inventory-shell :is(.camp-recipe,.bench-lesson,.station-task,.station-recipe,.tier-details,.ammo-panel,.learning-tip,.wagon-recipe,.axe-process-card,.resin-input,.work-queue),
+  & dialog.inventory-shell .works-panel :is(.order-row,.heat-box,.order-options,.works-sign),
+  & dialog.inventory-shell .context-scroll .work-meter,
+  & dialog .build-catalog section,
+  & dialog.inventory-shell .arrow-project .arrow-steps button[data-op],
+  & dialog .axe-plan .tool-recipe :is(button.axe-slot,[data-part],button[data-op^="partCount:"]) {
+    background: var(--card-fill);
+    color: var(--text-primary);
+    border-color: var(--border-default);
+    box-shadow: var(--card-edge);
+  }
+  & dialog.inventory-shell :is(.bench-summary small, .arrow-steps button small, .work-tray .service-accepts, .rack-recipes, .rack-recipes span),
+  & dialog.inventory-shell .context-scroll .bench-summary small,
+  & dialog .axe-plan .part-arrow { color: var(--text-secondary); }
+  & dialog.inventory-shell .craft-catalog section.suggested,
+  & dialog.inventory-shell .guided-action,
+  & dialog .build-catalog section:has(.quest-plan,.resident-target),
+  & dialog .axe-plan .tool-recipe :is(button.axe-slot,[data-part])[aria-pressed="true"],
+  & dialog.inventory-shell .arrow-project .arrow-steps button[data-op][aria-pressed="true"],
+  & dialog .book-target,
+  & dialog .guided-recipe {
+    background: var(--gold-fill);
+    color: var(--text-primary);
+    border-color: var(--accent-gold);
+    outline-color: var(--accent-gold);
+  }
+  & dialog.inventory-shell .axe-board { background: var(--walnut); box-shadow: var(--slot-depth); }
+  & dialog.inventory-shell .axe-plan .axe-slot strong { color: var(--text-primary); }
+  & dialog.inventory-shell :is(.axe-result,.rack-slot.finished,.rack-slot.receiving,.gear-deltas) {
+    background: var(--green-fill);
+    color: var(--text-primary);
+  }
+  & dialog.inventory-shell :is(.axe-title strong,.axe-slot[data-ready=true] strong,[data-owned=true] small,.gain,.known-set .active,.rack-slot.finished),
+  & dialog.component-picker .part-option :is(.gain,[data-available=true]) {color:var(--status-success)}
+  & dialog.inventory-shell :is(.works-panel .order-need,.service-equipped .low,.tier-missing,.work-meter.halted strong,.loss,.gear-issue,.overflow-alert),
+  & dialog .axe-plan :is([data-short=true],.loss),
+  & dialog.component-picker .part-option :is(.loss,[data-available=false]) {color:var(--status-danger)}
+  & dialog .build-catalog :is(.plan-filters button:not([aria-pressed="true"]),.lighting-link) {
+    background:var(--surface-raised);
+    color:var(--text-primary);
+    border-color:var(--border-default);
+    box-shadow:var(--card-edge);
+  }
+
+  /* Recipe catalog. Keep the hierarchy of paper, cards and inset details. */
+  & dialog[data-panel="catalog"] {
+    background:var(--parchment);
+    color:var(--text-primary);
+  }
+  & .recipe-book :is(select,button,.book-bar label),
+  & .recipe-book .book-detail > button {
+    background:var(--surface-raised);
+    color:var(--text-primary);
+    border-color:var(--border-default);
+    box-shadow:var(--card-edge);
+  }
+  & dialog[data-panel="catalog"] .book-bar input[type="search"] {
+    background:transparent;
+    color:var(--text-primary);
+    border:0;
+    box-shadow:none;
+  }
+  & .book-bar input::placeholder {color:var(--text-secondary)}
+  & .recipe-book :is(.book-categories,.book-cards,.book-detail) {scrollbar-color:var(--border-default) transparent}
+  & .recipe-book :is(.book-categories,.book-trail) button {
+    background:none;
+    border-color:transparent;
+    box-shadow:none;
+  }
+  & .recipe-book .book-groups {border-color:var(--border-default)}
+  & .recipe-book .book-cards button {
+    background:var(--card-fill);
+    box-shadow:var(--card-edge);
+  }
+  & .recipe-book .book-detail {
+    color:var(--text-primary);
+    background:var(--surface-background);
+    border-color:var(--border-default);
+    box-shadow:var(--slot-depth);
+  }
+  & .recipe-book .book-hero h3 {color:var(--accent-gold)}
+  & .recipe-book .book-state,
+  & .recipe-book .book-reason {background:var(--gold-fill);color:var(--status-warning)}
+  & .recipe-book [data-state="locked"] {background:var(--surface-panel);color:var(--text-secondary)}
+  & .recipe-book :is([data-state="ready"],[data-state="pickup"]) {
+    background:var(--green-fill);
+    color:var(--status-success);
+  }
+  & .recipe-book .book-detail [data-met=false] b {color:var(--status-danger)}
+  & .recipe-book .book-detail [data-met=true] b {color:var(--status-success)}
+  & .recipe-book .book-actions button:first-child {background:var(--walnut)}
+  & .recipe-book .book-actions button:last-child,
+  & .recipe-book .book-categories button[aria-pressed=true],
+  & .recipe-book .book-bar button[aria-expanded=true] {
+    color:var(--text-primary);
+    background:#324d37;
+    border-color:var(--accent-gold);
+  }
+  & .recipe-book .book-cards button[aria-pressed=true],
+  & .recipe-book button:enabled:hover,
+  & .recipe-book .book-detail > button:hover {
+    background:var(--gold-fill);
+    outline-color:var(--accent-gold);
+    border-color:var(--accent-gold);
+    color:var(--text-primary);
+  }
+}

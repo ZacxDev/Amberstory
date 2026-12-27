@@ -59,7 +59,7 @@ import { rescueHud } from "./rescue-hud";
 import { enemiesFor, mossSpot, mossSprite, mossVisible } from "./rescue";
 import { brokenKitIcon } from "./broken-kit-ui";
 import { fieldWeapon } from "./companion-combat";
-import { defenseWeapon, brokenEquipment, kitName, kitAppearance, weaponType, toolType } from "./armory";
+import { defenseWeapon, brokenEquipment, kitName, weaponType, toolType } from "./armory";
 import { deployed, backupInUse } from "./military";
 import type { Resident } from "./residents";
 import { rarityColor } from "./gear";
@@ -102,11 +102,11 @@ import { containers, containerRoom } from "./storage";
 import {
   assignmentGuide,
   residentPose,
-  residentProfile,
   visitorPose,
 } from "./resident-ui";
 import { buildingMaxHP } from "./raids";
-import { isTool, itemsList, starter } from "./equipment";
+import { playerAppearance, residentAppearance } from "./player-appearance";
+import { isTool, itemsList } from "./equipment";
 import { itemArt, wardrobe, type Frame } from "./avatar";
 import { fitness, rollTicks, jumpTicks } from "./movement";
 import { effects } from "./effects";
@@ -673,7 +673,7 @@ export async function scene(
         top = Math.min(innerHeight - edge, bounds.bottom + 28);
     }
     locator.dataset.offscreen = String(offscreen);
-    locator.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px) translate(-50%, -50%)`;
+    locator.style.transform = `translate3d(${left}px, ${top}px,0) translate(-50%, -50%)`;
     locator.style.setProperty(
       "--bearing",
       Math.atan2(y - top, x - left) + "rad",
@@ -736,8 +736,9 @@ export async function scene(
     return el;
   }
   function positionTag(el: HTMLElement, a: Point, offset: number) {
-    let x = Math.round(a.x * root.scale.x + root.x);
-    let y = Math.round((a.y - offset) * root.scale.y + root.y);
+    // Match the fractional Pixi camera, including during eased motion.
+    let x = a.x * root.scale.x + root.x;
+    let y = (a.y - offset) * root.scale.y + root.y;
     if (
       el.classList.contains("camp-enter") ||
       el.classList.contains("camp-axe")
@@ -787,7 +788,7 @@ export async function scene(
           y = Math.min(innerHeight - 48, tracker.bottom + (craft ? 104 : 48));
       }
     }
-    el.style.transform = `translate(-50%,-100%) translate(${x}px,${y}px)`;
+    el.style.transform = `translate(-50%,-100%) translate3d(${x}px,${y}px,0)`;
   }
   // Each hit keeps its own world anchor even when the camera follows a knockback.
   // These are transient, unlike persistent tags for health and loot.
@@ -1217,35 +1218,13 @@ export async function scene(
       pose: ReturnType<typeof residentPose>,
       pack = 0,
       resident?: Resident,
+      town?: Player,
     ) {
-      const founder = sprite==="hero0" && resident ? w.players.find(t=>t.founder===resident) : undefined;
-      const profile = founder ? {look:founder.look,equipped:starter(founder.look)} : residentProfile(sprite);
-      const worn =
-        resident && Object.keys(resident.kit).length
-          ? kitAppearance(resident)
-          : undefined;
-      const dressed =
-        worn &&
-        Object.keys(worn).some(
-          (slot) =>
-            slot !== "spear" &&
-            slot !== "axe" &&
-            slot !== "pickaxe" &&
-            slot !== "hammer",
-        );
+      const { look, gear } = residentAppearance(sprite, town, resident, pack);
       textures[id] = residentCostume(
-        founder ? 1000000+founder.id : dressed && resident
-          ? 100 + resident.id
-          : Number(sprite.slice(3)) * 2 + pack,
-        profile.look,
-        {
-          pack,
-          ember: false,
-          cords: resident?.kit.tool && "tool" in resident.kit.tool ? {[resident.kit.tool.id]:resident.kit.tool.tool?.parts?.cord.id} : undefined,
-          equipped: dressed
-            ? { ...profile.equipped, ...worn }
-            : profile.equipped,
-        },
+        resident ? "resident/" + town?.id + "/" + resident.id : "visitor/" + sprite + "/" + pack,
+        look,
+        gear,
         pose.frame,
       );
       const sleeping = pose.frame.action === "sleep";
@@ -1286,6 +1265,15 @@ export async function scene(
         offset += (clearance + 1) / sy;
       occupiedLabels.push({ x: at.x, y: at.y - offset });
       return offset;
+    }
+    // Reserve stationary harvest targets before animated labels. A passing
+    // resident or enemy must not push the knife to a new row on each frame.
+    const harvestOffsets = new Map<number,number>();
+    for (const drop of w.drops) {
+      if (drop.zone !== p.zone || !isCarcass(drop)) continue;
+      const texture = textures[carcassArt(drop.species)];
+      const height = gameBodies[drop.species][1] * texture.height / texture.width;
+      harvestOffsets.set(drop.id,labelOffset(drop,height+4,29/sx,29/sy));
     }
     // Keep issuing the original world interaction even at a screen edge.
     const guides: Point[] = [];
@@ -1341,7 +1329,9 @@ export async function scene(
         "#playtest-bar",
         "#escort-hud",
         "#experience",
-        "#tools",
+        "header .profile",
+        "#town-xp",
+        "header .screen-actions",
         "#moves",
       ]) {
         const rect = document.querySelector(selector)?.getBoundingClientRect();
@@ -1354,7 +1344,7 @@ export async function scene(
         )
           continue;
         center =
-          selector === "#tools" || selector === "#moves"
+          selector === "#moves"
             ? Math.max(top, rect.top - 30)
             : Math.min(bottom, rect.bottom + 30);
       }
@@ -1369,7 +1359,7 @@ export async function scene(
       el.dataset.offscreen = String(
         x < 0 || x > innerWidth || y < 0 || y > innerHeight,
       );
-      el.style.transform = `translate(${Math.round(left)}px,${Math.round(center)}px) translate(-50%,-50%)`;
+      el.style.transform = `translate3d(${left}px,${center}px,0) translate(-50%,-50%)`;
       el.style.setProperty(
         "--bearing",
         Math.atan2(y - center, x - left) + "rad",
@@ -1734,7 +1724,7 @@ export async function scene(
         if (weapon || implement) {
           pose.frame.view = "side";
           pose.left = r.dx < 0;
-          pose.frame.action = "carry-" + (weapon || implement);
+          pose.frame.action = weapon === "club" || weapon === "flail" || weapon === "spear" ? weapon : "carry-" + (weapon || implement);
           const elapsed = w.t - (r.lastStrike ?? -100);
           pose.frame.phase =
             fx.reduced.matches || r.moving
@@ -1758,6 +1748,7 @@ export async function scene(
           pose,
           r.cargo || (r.job==="craft" && r.status!=="Crafting" && owner.buildings.some(b=>{const load=b.industry?.queue[0]?.load;return load?.worker===r.id && Object.keys(load.items).length;})) ? 1 : 0,
           r,
+          owner,
         );
         const fall=r.fallen?(owner===p?collapsePose(r.id):1):0;
         s.rotation=fall*1.3;
@@ -1880,8 +1871,8 @@ export async function scene(
         } else if (r.hp && (r.name === "Reed" || r.name === "Moss")) {
           pose.frame.view = "side";
           pose.left = r.dx < 0;
-          pose.frame.action =
-            r.name === "Reed" ? "carry-woodenSpear" : "carry-bow";
+          const weapon = weaponType(r, backupInUse(r));
+          if (weapon) pose.frame.action = weapon === "club" || weapon === "flail" || weapon === "spear" ? weapon : "carry-" + weapon;
         }
         const s = residentSprite(
           "traveller-" + town.id + "-" + r.id,
@@ -1892,6 +1883,7 @@ export async function scene(
           pose,
           0,
           r,
+          town,
         );
         const fall=r.hp?0:self?collapsePose(r.id):1;
         s.rotation=fall*1.3;
@@ -1965,6 +1957,7 @@ export async function scene(
           pose.frame.action = "carry-woodenSpear";
           pose.frame.view = "side";
         }
+        const hostTown = spot.key === "talk" ? w.players.find(t => t.name === p.zone.split("/")[0]) : undefined;
         const agent = residentSprite(
           "agent" + spot.key,
           npc.sprite,
@@ -1972,6 +1965,9 @@ export async function scene(
           h,
           spot.key,
           pose,
+          0,
+          hostTown?.residents.find(r => r.specialty === room),
+          hostTown,
         );
         if("hp" in spot && spot.hp===0){
           agent.rotation=1.25;agent.anchor.y=.62;agent.tint=0xe9b598;
@@ -2090,6 +2086,7 @@ export async function scene(
           },
           0,
           r,
+          host,
         );
         // Cottage bed frames extend in front of the pillow.
         sleeper.zIndex = spot.bedY + 1;
@@ -2836,13 +2833,8 @@ export async function scene(
           view: action && !jumping ? "side" : pose.dir,
         };
         const key = "avatar" + a.id;
-        const actor = a.controlledCharacterId==null?undefined:a.residents.find(r=>r.id===a.controlledCharacterId);
-        textures[key] = costume(
-          a.id,
-          actor ? residentProfile(actor.sprite).look : a.look,
-          { pack: a.pack, ember: a.quest >= 2, equipped:actor?{...residentProfile(actor.sprite).equipped,...a.equipped}:a.equipped,worn:a.wornGear, cords:Object.fromEntries(toolSlots.map(id=>[id,a.toolCondition[id]?.parts?.cord.id])) },
-          frame,
-        );
+        const { look, gear, actor } = playerAppearance(a);
+        textures[key] = costume(a.id, look, gear, frame);
         const height = indoor ? 123 : 75;
         const sprite = draw("p" + a.id, key, pose, height);
         if (
@@ -2963,7 +2955,7 @@ export async function scene(
         body.tint = d.species === "muskrat" ? 0xd5ced1 : d.species === "rabbit" ? 0xfff4ee : 0xffffff;
         hits.push({a:d, k:"loot-" + d.id, h:Math.max(42, height + 7), width:Math.max(50, width + 6)});
         tag("actloot-" + d.id, "Harvest " + d.species, d,
-          labelOffset(d, height + 4, 29 / sx, 29 / sy), "field-marker harvest-marker", art("flint-knife"));
+          harvestOffsets.get(d.id) ?? height + 4, "field-marker harvest-marker", art("flint-knife"));
         slot++;
         continue;
       }

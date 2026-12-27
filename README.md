@@ -60,9 +60,11 @@ Open the gear or press **O** to pause your campaign. **Esc** opens Settings duri
 
 Switching to another browser tab pauses your campaign until you return and choose **Resume**. Ordinary menus opened directly keep time moving. Multiplayer stays live. Solo playtests also pause in Settings and retain their previous pause and speed controls.
 
-Adjust music and effects separately in Settings. The speaker buttons mute each channel without losing its level. Display lets you zoom, reset the percentage or switch to fullscreen in supported browsers. Sound and zoom preferences stay on this device.
+Adjust music and effects separately in Settings. The speaker buttons mute each channel without losing its level. Scroll the wheel over the world to zoom. Settings → Display also has zoom, reset and fullscreen controls. Sound and zoom preferences stay on this device.
 
 ## Controls and shortcuts
+
+Hover or focus the heart, food or moon meter to check its value. Use the arrows on your portrait to switch characters. Drag the Quest journal and Recruitment headings to position each card. Focus a heading and press Shift + Home to restore its position. The weapon shortcut shows your active weapon, or both weapons in Auto when available.
 
 Open the gear button → **Controls**, or press **O** and choose Controls. Select a primary or alternate binding, then press a key or mouse button 2–5. Delete clears the binding. If a binding is taken, choose Swap or Cancel. Search by action or category. Right-click a secondary action to rebind it directly. Choose which buttons to show and reorder them. Classic restores Space for interaction, J for jumping and E for switching weapons. Each row has a reset button. Keyboard, controller and touch preferences stay in this browser across worlds and checkpoints.
 
@@ -128,7 +130,7 @@ The owner can restore compatible snapshots from **World settings → View backup
 
 ## Daylight and shelter
 
-Click the clock to see the calendar, time until the next change of light and your sleep options. Dawn starts each day at 06:00. Daylight lasts 20 minutes and night lasts 10. A month lasts 30 days. Closing solo play pauses the world. A shared world runs while anyone is connected.
+Follow the sun and moon across the dial in the character card. Click it to see the calendar, time until the next change of light and your sleep options. Dawn starts each day at 06:00. Daylight lasts 20 minutes and night lasts 10. A month lasts 30 days. Closing solo play pauses the world. A shared world runs while anyone is connected.
 
 Walk up to your bed at home. Take one two-hour nap per day by 20:00 or sleep from 22:00 until dawn. Everyone online must agree to the same kind of sleep. Hunger, production, growth and patrols continue during sleep. Nearby danger or a raid warning can wake you early. Missing a night slows work and movement. A second missed night also makes fighting harder. Hover over Rest to check current effects.
 
@@ -164,8 +166,8 @@ Try [Replace a binding](http://127.0.0.1:5174/?playtest=worn-binding). Open the 
 
 Use the category filter under **Feature tests** to find a preset. Choose [Before Fern](http://127.0.0.1:5174/?playtest=before-fern). Click the hammer once to finish the tent. Fern arrives four seconds later. Gather 1 wood and 2 fiber, enter the tent and furnish a second bedroll. Bring 3 food to invite Fern.
 
-- Open the green **PLAYTEST** control to restart, switch scenarios, or return to the main game. Choosing a preset replaces the active test. [Resume playtest](http://127.0.0.1:5174/?playtest) continues the last test instead.
-- The menu holds time. Use **1 tick** to advance 50 ms, or choose a speed and resume. Loaded checkpoints start paused. Click **Paused** on the green bar to run again.
+- Open the flask next to Settings to restart, switch scenarios, or return to the main game. Choosing a preset replaces the active test. [Resume playtest](http://127.0.0.1:5174/?playtest) continues the last test instead.
+- The menu holds time. Use **1 tick** to advance 50 ms, or choose a speed and resume. Loaded checkpoints start paused. Open the flask and choose **Resume** to run again.
 - Name a checkpoint before trying a different route. The game also keeps the latest checkpoint for each major milestone. **Export current** downloads your test as JSON. **Import checkpoint** adds it to the list for loading.
 - The main campaign and test world have separate storage. Checkpoints live in this browser at this address. Keep exported copies of important checkpoints. These scenarios recreate starting conditions and cannot recover a missing historical save.
 
@@ -390,7 +392,7 @@ An equipped spear pushes enemies farther than the iron sword or ember blade and 
 
 Watch the red ground markers. Wolves circle for a pounce, slimes leap and slam, mushroom caps retreat and aim spores, and guards sidestep before a bash. A provoked boar charges your marked position. Move outside the ring or roll through the impact.
 
-Defense shows when a town is ready for a raid. You can call monsters early after meeting the housing and defense requirements. A 20-second warning names the attacker and their first approach. Click the warning to return home. The banner tracks the current wave, total enemies remaining, wall or town health and the next arrival. Monsters enter in three waves, guards in two. Waves begin 12 seconds apart, with 3 seconds between each arrival in a wave. The eastern approaches run from the northeast woods to the riverbank.
+Defense shows when a town is ready for a raid. You can call monsters early after meeting the housing and defense requirements. A 20-second warning names the attacker and their first approach. Click the warning to review defense. Follow trails back to town. The banner tracks the current wave, total enemies remaining, wall or town health and the next arrival. Monsters enter in three waves, guards in two. Waves begin 12 seconds apart, with 3 seconds between each arrival in a wave. The eastern approaches run from the northeast woods to the riverbank.
 
 Hold E near attackers. They attack separate sections of the outer wall, then target nearby defenders or the nearest structure. Hits on buildings also reduce town health. Use **Defense** beside a damaged structure with a working hammer. Each repair restores up to 40 HP and uses 1 wood per 10 missing HP, rounded up. A destroyed building and its furniture must be rebuilt.
 
@@ -587,9 +589,9 @@ Every ten levels, player, town and skill celebrations become more elaborate. Com
 
 ## Experience
 
-Ordinary gains fill the bar quickly. For larger celebrations, the blue player bar, gold town bar and green skill bars fill as particles land. When a level fills, the remaining XP carries into the next level. Reduced motion shows the new totals immediately.
+Ordinary gains fill the bar quickly. For larger celebrations, the blue player bar, gold town ring and green skill bars fill as particles land. When a level fills, the remaining XP carries into the next level. Reduced motion shows the new totals immediately.
 
-The settlement picture follows completed buildings. A maple tree marks a clearing, a hide tent marks the first shelter and two tents make a camp. A cottage marks a hamlet. Two cottages and a workshop make a village. A hall with a cottage and either another cottage or a workshop shows the town skyline. XP still determines the numeric town level and unlocks.
+The ring around the settlement picture shows progress toward the next town level. The number shows the current level. The picture follows completed buildings. A maple tree marks a clearing, a hide tent marks the first shelter and two tents make a camp. A cottage marks a hamlet. Two cottages and a workshop make a village. A hall with a cottage and either another cottage or a workshop shows the town skyline. XP still determines the numeric town level and unlocks.
 
 The blue bar below your portrait shows player level and progress. Hover over it or focus it with Tab for current XP, the next threshold, XP remaining, percentage and lifetime XP. Level 2 requires 50 XP. Each subsequent level costs 25 XP more than the last.
 

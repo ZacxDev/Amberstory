@@ -1,3 +1,4 @@
+import { doors } from "../world.ts";
 import { command, tick, collect, continueHarvest } from "./route-input.ts";
 import { daylightTicks, dayTicks } from "../clock.ts";
 import { containers, currentContainer } from "../storage.ts";
@@ -22,7 +23,8 @@ export function pioneer(w: World, built: Set<Kind>) {
     wait(500, () => !p.target);
   }
   function travel(zone: string) {
-    if (zone === "town" && p.zone !== p.name) command(w, p, { op: "home" });
+    const outside = doors(p, w).find(d => d.kind === "Outside");
+    if (outside) go("Outside", outside);
     for (const next of route(p.zone, zone,undefined,w).slice(1)) {
       const exit = trails[region(p.zone)].find((t) => region(t.kind) === next);
       if (!exit) throw Error("Missing exit " + next);

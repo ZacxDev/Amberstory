@@ -1,3 +1,4 @@
+import { resumePlaytest } from "./scripts/playtest-controls.mjs";
 import { chromium } from "playwright";
 import { chromePath } from "./scripts/browser.mjs";
 import { activeKey, namedPrefix, preset, encodeRun } from "./playtest.ts";
@@ -67,7 +68,7 @@ try {
       .evaluate((d) => d.scrollWidth <= d.clientWidth + 1),
   );
   await page.goto(url + "=fen-night");
-  await page.getByRole("button", { name: "Resume time" }).click();
+  await resumePlaytest(page);
   await page.waitForFunction((key) => {
     window.dispatchEvent(new Event("pagehide"));
     const w = JSON.parse(localStorage[key]).world;

@@ -1,24 +1,3 @@
-#playtest-bar {
-  position: fixed;
-  z-index: 7;
-  right: 24px;
-  top: 94px;
-  display: flex;
-  background: #254e48;
-  border: 2px solid #fed58a;
-  border-radius: 12px;
-  box-shadow: 0 2px 0 2px #352818bb;
-  font-size: 13px;
-  color: #fff3d6;
-}
-#playtest-bar button {
-  padding: 8px;
-}
-#playtest-bar button + button {
-  border-left: 1px solid #fbeac567;
-  color: #ffdf89;
-}
-#playtest-bar svg,
 #playtest-menu svg {
   width: 18px;
   height: 18px;
@@ -153,14 +132,6 @@
   overflow-wrap: anywhere;
 }
 @media (max-width: 740px) {
-  #playtest-bar {
-    right: 10px;
-    top: 119px;
-    font-size: 11px;
-  }
-  #playtest-bar button {
-    padding: 6px;
-  }
   #playtest-menu {
     padding: 14px;
   }
@@ -264,7 +235,6 @@
 .campaign-step small{font-size:12px;line-height:1.35;margin-top:3px;color:#724825}
 #playtest-menu .campaign-step button {min-height:36px;padding:6px 10px;font-size:13px}
 #playtest-menu .campaign-step button:first-of-type{background:var(--pine)}
-#playtest-bar button:first-child span{max-width:min(30vw,242px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:480px) {
   #playtest-menu .test-tabs button {font-size:12px}
   .campaign-step {flex-wrap:wrap}

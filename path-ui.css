@@ -105,8 +105,3 @@ body.path-mode :is(footer, #moves, #touch-pad, #toast, #escort-hud) {
     font-size: 11px;
   }
 }
-@media (max-width: 640px) {
-  body.path-mode #tools {
-    bottom: max(133px, calc(133px + env(safe-area-inset-bottom)));
-  }
-}

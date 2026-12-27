@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "amberstory": {
+      "command": "node",
+      "args": ["--import", "tsx", "equipment-mcp.mjs"]
+    }
+  }
+}

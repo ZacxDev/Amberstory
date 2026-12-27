@@ -1,3 +1,4 @@
+import { resumePlaytest } from "./scripts/playtest-controls.mjs";
 // PORT=5174 node --import tsx scenario-preview.mjs
 import { chromium } from "playwright";
 import { chromePath } from "./scripts/browser.mjs";
@@ -35,7 +36,7 @@ const saved = async (name) =>
   );
 try {
   await start("parry");
-  await page.locator('#playtest-bar [aria-label="Resume time"]').click();
+  await resumePlaytest(page);
   await page.waitForFunction((key) => {
     window.dispatchEvent(new Event("pagehide"));
     return JSON.parse(localStorage[key]).world.t > 0;

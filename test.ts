@@ -1,3 +1,4 @@
+import { travel as moveFixture } from "./world.ts";
 import { collect } from "./exchange-fixture.ts";
 import { handYield } from "./tools.ts";
 import { withTools, continueHarvest } from "./tool-fixture.ts";
@@ -151,7 +152,7 @@ test("clear land, hunt, tan leather, raise a tent, build a cottage and employ a 
   assert.equal(interactions(w, p).length, 0);
   command(w, p, { op: "furnish", key: "0-0", x: -300, y: 48 });
   assert.equal(interactions(w, p)[0].label, "Bed");
-  command(w, p, { op: "home" });
+  moveFixture(p, p.name);
   assert.equal(objective(p, w.t).title, "Gather for a farm");
   command(w, p, { op: "job", key: "wood" });
   run(240);
@@ -165,10 +166,10 @@ test("clear land, hunt, tan leather, raise a tent, build a cottage and employ a 
   go("meetfarm", 172, 68);
   command(w, p, { op: "recruit", key: "farm" });
   assert.deepEqual(p.recruits, ["farm"]);
-  command(w, p, { op: "home" });
+  moveFixture(p, p.name);
   go("farm", -177, 112);
   command(w, p, { op: "furnish", key: "2-0", x: -312, y: 72 });
-  command(w, p, { op: "home" });
+  moveFixture(p, p.name);
   assert.equal(objective(p, w.t).title, "Assign Pip");
   command(w, p, { op: "assign", key: "farm" });
   assert.equal(objective(p, w.t).title, "First harvest");
@@ -193,7 +194,7 @@ test("recruit a smith, enter forge, interact, travel, gather and craft", () => {
   go("meetforge", 210, 106);
   command(w, p, { op: "recruit", key: "forge" });
   assert.deepEqual(p.recruits, ["farm", "forge"]);
-  command(w, p, { op: "home" });
+  moveFixture(p, p.name);
   command(w, p, { op: "assign", key: "forge" });
   assert.deepEqual(p.specialists, ["forge"]);
   for (let i = 0; i < 800 && p.residents.some(r=>r.escort); i++) run(1);
@@ -224,7 +225,7 @@ test("recruit a smith, enter forge, interact, travel, gather and craft", () => {
   assert.ok(p.ore >= 4);
   // Smelting and hammering are covered in metalwork.test.ts.
   Object.assign(p, { ore: 0, ironBar: 2 });
-  command(w, p, { op: "home" });
+  moveFixture(p, p.name);
   go("forge", 237, -55);
   go("talk", hostSpot.x, hostSpot.y);
   command(w, p, { op: "quest" });
@@ -369,7 +370,7 @@ test("two players contend for one node and own separate buildings", () => {
   command(w, q, { op: "pickup", i: id });
   assert.equal(w.drops.length, 0);
   assert.equal(p.ore + q.ore, 1);
-  command(w, p, { op: "home" });
+  moveFixture(p, p.name);
   p.wood = 25;
   p.stone = 15;
   p.plank = 8;

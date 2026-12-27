@@ -1,3 +1,4 @@
+import { resumePlaytest } from "./scripts/playtest-controls.mjs";
 import { chromePath } from "./scripts/browser.mjs";
 import { chromium } from "playwright";
 import { activeKey, namedPrefix } from "./playtest.ts";
@@ -89,7 +90,7 @@ try {
     await book();
     await shot(key + "-book");
     await click("close");
-    await page.locator("#playtest-bar").getByText("Paused").first().click();
+    await resumePlaytest(page);
     await page.waitForTimeout(800);
     await shot(key + "-combat");
   }

@@ -58,7 +58,6 @@ svg {
 }
 header,
 footer,
-#tools,
 #toast {
   position: absolute;
   z-index: 2;
@@ -73,7 +72,6 @@ header {
 }
 .profile,
 header button,
-#tools button,
 footer,
 aside .tracker,
 aside .tool-alert button,
@@ -148,8 +146,7 @@ footer button:last-child {
   display: flex;
   gap: 10px;
 }
-header button,
-#tools button {
+header button {
   width: 49px;
   height: 49px;
   border-radius: 15px;
@@ -349,12 +346,6 @@ footer svg {
   height: 25px;
   filter: drop-shadow(0 2px #412816);
 }
-#tools {
-  bottom: 26px;
-  right: 24px;
-  display: grid;
-  gap: 10px;
-}
 #toast:not(:empty) {
   bottom: 116px;
   left: 50%;
@@ -458,8 +449,7 @@ input {
     left: 12px;
     right: 12px;
   }
-  header button,
-  #tools button {
+  header button {
     width: 42px;
     height: 42px;
   }
@@ -484,13 +474,9 @@ input {
     width: 20px;
     height: 20px;
   }
-  #tools {
-    right: 10px;
-    bottom: 98px;
-  }
   #toast:not(:empty) {
     font-size: 12px;
-    /* Leave the roll, jump and zoom buttons clear of pickup and revival hints. */
+    /* Leave the roll and jump buttons clear of pickup and revival hints. */
     left: calc(50% + 30px);
     width: min(60%, calc(100vw - 208px));
     padding: 7px;
@@ -526,8 +512,7 @@ input {
   white-space: normal;
 }
 .placing aside,
-.inside footer button:not(#character-arrow):not([data-op="build"]):not([data-op="inventory"]):not(.quest-next),
-.inside #tools button:not([data-op="home"]) {
+.inside footer button:not(#character-arrow):not([data-op="build"]):not([data-op="inventory"]):not(.quest-next) {
   display: none;
 }
 .inside #toast:not(:empty) {
@@ -2103,64 +2088,6 @@ dialog[data-panel="inventory"] .guided-action {
 @keyframes expedition-point {
   50% {
     transform: rotate(var(--bearing)) translateX(3px);
-  }
-}
-
-/* This bar follows the settlement under the camera, including its rooms. */
-#town-xp:not([hidden]) {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 6px;
-  padding: 5px 9px 6px 6px;
-  border: 2px solid #402215;
-  box-shadow:
-    inset 0 0 0 1.5px #e0ae63,
-    0 3px 5px #2c150e66;
-  background: linear-gradient(#455b40, #203a33);
-  border-radius: 12px;
-  pointer-events: auto;
-  cursor: var(--maple-pointer);
-}
-#town-xp img {
-  width: 30px;
-  height: 30px;
-  object-fit: contain;
-}
-#town-xp > div {
-  flex: 1;
-  min-width: 0;
-}
-.town-xp-info {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 4px;
-  flex-wrap: wrap;
-  font-size: 12px;
-  line-height: 1.35;
-  margin-bottom: 3px;
-}
-.town-xp-info b {
-  color: #ffe69d;
-}
-.town-xp-info small {
-  font-weight: 800;
-  font-size: 10px;
-}
-#town-xp .xp-track {
-  height: 9px;
-}
-#town-xp i {
-  background: linear-gradient(#fff0a2, #ffbf36 52%, #d17916);
-}
-@media (max-width: 740px) {
-  #town-xp:not([hidden]) {
-    margin-top: 10px;
-  }
-  #town-xp:not([hidden]) + aside,
-  .placing #town-xp:not([hidden]) ~ #skill-gains {
-    margin-top: 8px;
   }
 }
 

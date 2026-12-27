@@ -3,6 +3,8 @@
   "version": "1.0.0",
   "description": "A cozy isometric browser strategy RPG",
   "scripts": {
+    "equipment": "node scripts/equipment.mjs",
+    "mcp": "node --import tsx equipment-mcp.mjs",
     "test": "tsx --test test.ts *.test.ts scripts/art.test.mjs",
     "dev": "npm run checkpoints && tsx server.ts",
     "build": "npm run typecheck && vite build && npm run checkpoints",
@@ -44,6 +46,7 @@
     "ws": "^8.23.4"
   },
   "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@types/node": "^26.6.12",
     "@types/ws": "^8.18.2",
     "fast-check": "^5.0.1",
@@ -53,7 +56,8 @@
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
     "typescript-parser": "npm:typescript@^6.0.3",
-    "vite": "^8.4.4"
+    "vite": "^8.4.4",
+    "zod": "^4.6.7"
   },
   "private": true,
   "license": "MIT",
