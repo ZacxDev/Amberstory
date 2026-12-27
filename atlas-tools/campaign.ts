@@ -7,7 +7,7 @@ import { addSoloNeighbor } from "../world.ts";
 import { exerciseDiplomacy } from "./diplomacy.ts";
 import { pioneer } from "./pioneer.ts";
 import { animals, dens, provinces } from "../field-data.ts";
-import { unattended } from "./town-study.ts";
+import { unattended, weekOutcome } from "./town-study.ts";
 import { preset } from "../playtest.ts";
 import { plans, type World, type Kind } from "../world.ts";
 import { objective } from "../journal.ts";
@@ -390,18 +390,10 @@ export function campaign() {
       ? "Seven days without player actions after the route. " +
           town.roster.length +
           (town.roster.length === 1
-            ? " starting resident. Food "
-            : " starting residents. Food ") +
-          town.start +
-          " → " +
-          p.storage.food +
-          ". Ticks with hunger: " +
-          town.shortage +
-          ", shelter or safety issues: " +
-          town.unsafe +
-          ", roster changes: " +
-          town.lost +
-          ". Requires food delivery and meals, no destroyed buildings and no net food loss."
+            ? " starting resident. "
+            : " starting residents. ") +
+          weekOutcome(town) +
+          " Requires food delivery and meals, no destroyed buildings and no net food loss."
       : "No residents available for a seven-day trial.",
   );
   return { seed, checks, earned, milestones, next, elapsed, town, active };

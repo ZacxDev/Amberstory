@@ -1314,7 +1314,7 @@
       panel(
         "<h3>" +
           h.town.daily.length +
-          " days without player actions</h3><p>Compare the fresh settlement with an established town preset. Meals count increases in resident hunger meters. Each day covers 36,000 simulation ticks.</p>" +
+          " days without player actions</h3><p>Compare the fresh settlement with an established town, once left undefended and once with militia, a wall and fires. Stores that drop to nothing overnight were buried by an attack, not eaten. Meals count increases in resident hunger meters. Each day covers 36,000 simulation ticks.</p>" +
           table(
             [
               "Start",
@@ -1327,7 +1327,8 @@
             ],
             [
               ["Fresh", h.freshTown],
-              ["Town preset", h.town],
+              ["Undefended town", h.town],
+              ["Staffed and defended", h.preparedTown],
             ].flatMap(([name, t]) =>
               t
                 ? t.daily.map((day, i) => {
@@ -1359,7 +1360,8 @@
                 ],
                 [
                   ["Fresh", h.freshTown],
-                  ["Town preset", h.town],
+                  ["Undefended town", h.town],
+              ["Staffed and defended", h.preparedTown],
                 ].flatMap(([name, t]) =>
                   t
                     ? t.daily.map((d) => [
@@ -1375,7 +1377,8 @@
               )) +
           [
             ["Fresh", h.freshTown],
-            ["Town preset", h.town],
+            ["Undefended town", h.town],
+              ["Staffed and defended", h.preparedTown],
           ]
             .map(([label, t]) =>
               t?.events?.length

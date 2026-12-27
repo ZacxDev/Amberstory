@@ -131,6 +131,37 @@ export function unattended(w: World, days = 7) {
   const sustained = daily.at(-1)?.sustained ?? false;
   return { start, standing, roster, shortage, unsafe, lost, daily, events, sustained };
 }
+type Week = ReturnType<typeof unattended>;
+// Say what emptied the stores. Food under a ruined store is held, not eaten.
+export function weekOutcome(t: Week) {
+  const last = t.daily.at(-1)!, days = (n: number) => (n / dayTicks).toFixed(1);
+  const razed = t.events.length, buried = t.events.at(-1)?.pending ?? 0;
+  const fallen = t.daily.find((d) => !d.able)?.day;
+  return [
+    `Food ${[t.start, ...t.daily.map((d) => d.food)].join(" → ")}.`,
+    fallen && `Attackers left nobody standing by the end of day ${fallen}.`,
+    razed && `${razed} of ${t.standing} buildings were destroyed${buried ? `, with ${buried} food held until storage is rebuilt` : ""}.`,
+    !last.food && (razed || fallen) && "The town was overrun, it did not run out of food.",
+    `Days with hunger: ${days(t.shortage)}. Days feeling unsafe or without a bed: ${days(t.unsafe)}.`,
+    t.lost > 0 && "Residents left.",
+  ].filter(Boolean).join(" ");
+}
+// Staffed and defended, a town should feed itself.
+export const copes = (t: Week) =>
+  !t.shortage && !t.lost && !t.events.length &&
+  t.daily.every((d) => d.able > 0 && d.meals > 0) && t.daily.at(-1)!.food >= t.start;
+export function preparedStudy() {
+  const w = preset("town").world;
+  prepareTown(w);
+  const town = unattended(w);
+  const checks: CampaignCheck[] = [{
+    id: "prepared-week",
+    title: "Staffed and defended town · seven game days",
+    status: copes(town) ? "pass" : "fail",
+    detail: `The same town with a food worker, a farmer, a lamp tender, three militia with spears, a wall and six fires. ${weekOutcome(town)} Requires meals every day, no hunger, no departures, no destroyed buildings and no net food loss.`,
+  }];
+  return { town, checks };
+}
 export function townStudy() {
   const fixture = preset("town").world;
   const town = unattended(fixture);
@@ -160,9 +191,9 @@ export function townStudy() {
     },
     {
       id: "fixture-week",
-      title: "Established town · seven game days",
+      title: "Undefended town · seven game days",
       status: town.sustained ? "pass" : "review",
-      detail: `Town preset with ${town.roster.length} residents. Food stocks went from ${town.start} to ${town.daily.map((d) => d.food).join(" then ")}. Ticks with hunger ${town.shortage}, housing or safety issues ${town.unsafe}, roster changes ${town.lost}. Requires food inflow and use, no shortages or departures, and no net food loss. Repairs and replacement counts are observations, with no required minimum.`,
+      detail: `Town preset with ${town.roster.length} residents and no militia, wall or fires. ${weekOutcome(town)} Leaving a town unprepared is meant to be dangerous. Compare the staffed and defended town.`,
     },
   ];
   return { town, checks };
