@@ -1930,7 +1930,7 @@ function update(sel: string, html: string) {
         ? modal.querySelector<HTMLButtonElement>("button:focus")?.dataset.op
         : undefined;
     const disclosures = root === modal
-      ? Array.from(root.querySelectorAll(".guide-topics details[open],.skill-help[open]"),d=>d.querySelector("summary")?.textContent)
+      ? Array.from(root.querySelectorAll(".guide-topics details[open],.skill-help[open],.pantry[open]"),d=>d.querySelector("summary")?.textContent)
       : [];
     const foldedTools=!!root.querySelector(".service-equipment:not([open])");
     const offsets=Array.from(root.querySelectorAll<HTMLElement>("[data-scroll]"),node=>[node.dataset.scroll!,node.scrollTop] as const);
@@ -1941,7 +1941,7 @@ function update(sel: string, html: string) {
     root.innerHTML = html;
     if (root === modal && tab === "settings") document.dispatchEvent(new Event("amberstory:display"));
     if(foldedTools)root.querySelector(".service-equipment")?.removeAttribute("open");
-    if (disclosures.length) for(const d of root.querySelectorAll<HTMLDetailsElement>(".guide-topics details,.skill-help"))
+    if (disclosures.length) for(const d of root.querySelectorAll<HTMLDetailsElement>(".guide-topics details,.skill-help,.pantry"))
       d.open=disclosures.includes(d.querySelector("summary")?.textContent);
     if (root===modal || sel==="#toast" || sel.endsWith("-tracker-body")) paintHints(root);
     for(const [key,top] of offsets){
@@ -3278,7 +3278,8 @@ document.onclick = (e) => {
     building = key;
     paint();
   })) return;
-  if(op==="calendar"){show("calendar");return}
+  if(op==="meal"||op==="cookMeal"){send(op,k);refreshPanel();return;}
+ if(op==="calendar"){show("calendar");return}
  if(op==="sleep"||op==="wake"){send(op,k);show();if(run&&op==="sleep")run.paused=false;paint();return}
  if(p.sleepVote)return;
  if (op === "guideRecipe") {

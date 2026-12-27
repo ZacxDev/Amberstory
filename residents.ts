@@ -1,3 +1,4 @@
+import { labelFood, type Diet, type Batch } from "./pantry.ts";
 import {civilianDuty} from "./civilian.ts";
 import { returningContact } from "./civilian-state.ts";
 import { contactId } from "./social-identity.ts";
@@ -126,6 +127,8 @@ export type Resident = Point &
     hungerTicks: number;
     rest: number;
     exertion?: number;
+    diet?: Diet;
+    packedMeals?: Batch[];
     militia: boolean;
     wounded: boolean;
     aidedUntil?: number;
@@ -162,6 +165,7 @@ export type Resident = Point &
       kind: Gather;
       amount: number;
       foraged?: boolean;
+      harvest?: "mushroom"|"herb";
       farmLevel?: number;
     };
     cool: number;
@@ -1404,7 +1408,7 @@ function gather(
       kind === "fiber"
         ? 1 + Number(sickle)
         : (n.kind === "herb" ? 3 + pollinationBonus(w,n.zone,n.kind,n) : 6) - (n.loose?.amount ?? 0) + Number(basket),
-    ...(kind === "food" ? { foraged: true } : {}),
+    ...(kind === "food" ? { foraged: true, ...(n.kind==="herb"?{harvest:"herb" as const}:{}) } : {}),
   };
   if (kind === "food") gatheredFood(w,r,r.cargo.amount);
   r.status = "Hauling";
@@ -1726,6 +1730,7 @@ export function tickResidents(w: World, p: Player, online = true) {
           r.status = "Needs storage space";
           continue;
         }
+        if(cargo.kind==="food")labelFood(p,w.t,"shelf",cargo.farmLevel?"grain":cargo.harvest??"mushroom",delivered);
         p.storage[cargo.kind] += delivered;
         cargo.amount -= delivered;
         if (cargo.kind === "food") trackFood(p, delivered);

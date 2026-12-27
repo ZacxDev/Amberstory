@@ -1,3 +1,4 @@
+import { labelFood, restorePantry, syncPantry, foodCommand } from "./pantry.ts";
 import {people,person,actorId,contactId,merchantId,inReach} from "./social-identity.ts";
 import {socialCommand,witnessedDefense} from "./social-command.ts";
 import {civilianCommand,tickCivilians} from "./civilian.ts";
@@ -949,6 +950,7 @@ function collect(w: World, p: Player, id: number) {
   const idToAdd = drop.kind === "gear" ? drop.source : drop.kind;
   const amount = Math.min(drop.amount, roomFor(p, idToAdd));
   if (!amount) return note(w, p, "Pack full · Open Character to make room");
+  if (drop.kind==="food") labelFood(p,w.t,"pack",drop.source==="herb"?"herb":drop.source==="mushroom"?"mushroom":"ration",amount);
   if (drop.kind === "gear" && drop.gear)
     p.bag[firstFree(p)] = {
       id: drop.source,
@@ -1150,7 +1152,8 @@ function interact(w: World, p: Player, key: string, hone = false) {
     case "Hearth":
       if (storageRoom(p, "food") < 4)
         return note(w, p, "Make space for four meals");
-      if (!pay("wood", 2)) return;
+      if (!spend(p,{wood:2,rawMeat:2})) return note(w,p,"Stew needs 2 wood and 2 raw meat");
+      labelFood(p,w.t,"shelf","stew",4);
       p.storage.food += 4;
       trackFood(p, 4);
       msg = "Cooked stew · +4 food";
@@ -1211,6 +1214,7 @@ function interact(w: World, p: Player, key: string, hone = false) {
     case "Produce":
       if (storageRoom(p, "food") < levels(p, "farm") * 4)
         return note(w, p, "Make room in storage");
+      labelFood(p,w.t,"shelf","grain",levels(p,"farm")*4);
       p.storage.food += levels(p, "farm") * 4;
       trackFood(p, levels(p, "farm") * 4);
       msg = "Collected fresh produce";
@@ -1599,6 +1603,7 @@ export function restoreWorld(saved: World) {
     retireBenchForging(p);
     updateMetalwork(p);
     ensureResidents(p);
+    restorePantry(p,saved.t);
     migrateQuests(p);
     if (p.xp === undefined) {
       p.victories = p.skills.combat;
@@ -2009,6 +2014,7 @@ export function command(w: World, p: Player, c: Command) {
     if(p.craft?.id==="basket")holdComponent(p,false);
   }
   syncStorage(p);
+  syncPantry(p);
   const before = p.craft, priorCart=p.cart.job;
   execute(w, p, c);
   const batches = c.x ?? 1;
@@ -2020,6 +2026,7 @@ export function command(w: World, p: Player, c: Command) {
   rememberSets(p);
   discoverSets(p);
   syncStorage(p, c.op === "stashGear" ? p.openStorage : "");
+  syncPantry(p);
 }
 function execute(w: World, p: Player, c: Command) {
   const { op, x = 0, y = 0, key = "", i = -1 } = c;
@@ -2496,6 +2503,7 @@ function execute(w: World, p: Player, c: Command) {
     p.storage[key as "wood" | "food" | "stone"] += 10;
     p.xp += 2;
   }
+  if (op === "meal" || op === "cookMeal") return note(w,p,foodCommand(w,p,op,key));
   if (op === "eat") {
     if (p.hp >= 100) return fail("Already at full health");
     if (!spend(p, { food: 4 })) return fail();
@@ -2830,6 +2838,7 @@ export function tick(w: World, connected?: Set<number>) {
     if (p.cart.hitched) Object.assign(p.cart, { zone: p.zone, x: p.x, y: p.y });
     if (p.openChest && !activeChest(w, p)) closeChest(p);
     syncStorage(p);
+    syncPantry(p);
   }
   containCampFight(w);afterSleepTick(w,connected);
 }

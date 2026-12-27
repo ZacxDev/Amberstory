@@ -114,6 +114,7 @@ export function closestMember(p: Player,w?:World) {
 }
 
 function putDown(p: Player, r: Resident) {
+  r.packedMeals=p.pantry.pack; p.pantry.pack=[];
   const gear: Body["gear"] = {};
   const body = Object.fromEntries(
     personalKeys.map((key) => [key, p[key]]),
@@ -159,7 +160,7 @@ function putDown(p: Player, r: Resident) {
     y: p.y,
     hp: p.hp,
     rest: p.rest,
-    hunger: p.hunger,
+    diet:p.diet, hunger: p.hunger,
     hungerTicks: p.hungerTicks,
     exertion: p.exertion,
     moving: false,
@@ -193,7 +194,7 @@ function takeOver(p: Player, r: Resident) {
     y: r.y,
     hp: r.hp,
     rest: r.rest,
-    hunger: r.hunger,
+    diet:r.diet, hunger: r.hunger,
     hungerTicks: r.hungerTicks,
     exertion: r.exertion ?? 0,
     dead: r.hp <= 0,
@@ -235,6 +236,7 @@ function takeOver(p: Player, r: Resident) {
     activeRack: 0,
     activeWorkshop: 0,
   };
+  p.pantry.pack=r.packedMeals??[];delete r.packedMeals;
   for (const k of personalKeys)
     Object.assign(p, { [k]: body ? body[k] : defaults[k] });
   p.field.slow = body?.hindrance.slow ?? 0;
@@ -334,7 +336,7 @@ export function succession(w: World, p: Player) {
       y: p.y,
       hp: p.hp,
       rest: p.rest,
-      hunger: p.hunger,
+      diet:p.diet, hunger: p.hunger,
       hungerTicks: p.hungerTicks,
       status: p.dead ? "Fallen" : "Controlled",
       fallen: p.dead,

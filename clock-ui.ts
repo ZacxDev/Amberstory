@@ -1,3 +1,4 @@
+import { pantryPanel } from "./pantry.ts";
 import { vitalIcon } from "./field-controls";
 import {statusDetails} from "./status-ui";
 import { Moon, Sun } from "lucide";
@@ -164,6 +165,7 @@ export function clockPanel(w: World, p: Player, multi: boolean) {
  <div class="sunline"><i style="left:${Math.floor((100 * c.sinceDawn) / dayTicks)}%"></i></div>
  <div class="sun-hours"><span>06:00</span><span>22:00</span><span>06:00</span></div>
  <div class="bed-info">${art("rest-bed")}<div><b>Rest · ${Math.ceil(p.rest)} / 100</b><small>${p.rest < 50 ? "Nap during the day or sleep after 22:00 to recover." : "Work and movement slow below 50 rest."}</small></div></div>
+ ${pantryPanel(w,p)}
  ${statusDetails(p)}
  <div class="clock-effort"><strong>${activity}</strong><span>Hunger ×${Number(effort.hunger.toFixed(2))} · Rest drain ×${Number(effort.rest.toFixed(2))}</span>
  <small>Fitness offsets ${Number((fitnessSaving(p) * 100).toFixed(1))}% of extra effort. Hard work and combat use more food and rest.</small></div>
