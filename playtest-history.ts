@@ -24,6 +24,9 @@ export function sample(w: World, raids: number, shortage: number) {
     demand: food.daily,
     net: food.net,
     residents: crew.length,
+    leaving:crew.filter(r=>r.leavingFor!==undefined).length,
+    emigrated:p.civilian.emigrated??0,
+    lostOnTrail:p.civilian.diedTravelling??0,
     able: crew.filter((r) => r.hp > 0 && !r.wounded && !r.fallen).length,
     hungry: crew.filter((r) => r.hunger <= hungry).length,
     shortage,
@@ -106,7 +109,7 @@ export function localHistory(w: World, scenario: string) {
   try {
     const keys = Object.keys(sample(w, 0, 0));
     const v = JSON.parse(localStorage.getItem(historyKey) ?? "null");
-    if(Array.isArray(v?.frames)) for(const f of v.frames){f.spoiled??=0;f.preserved??=0;}
+    if(Array.isArray(v?.frames)) for(const f of v.frames){f.leaving??=0;f.emigrated??=0;f.lostOnTrail??=0;f.spoiled??=0;f.preserved??=0;}
     if (
       v?.scenario === scenario &&
       v.seed === w.terrain.seed &&

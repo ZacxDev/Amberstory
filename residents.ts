@@ -115,6 +115,9 @@ type Gather = "wood" | "stone" | "food" | "fiber";
 export type Resident = Point &
   ReturnType<typeof kitState> & {
     personId?: string;
+    immigrantId?:string;
+    starvingTicks?:number;
+    leavingFor?:number;
     controlled?: boolean;
     assignment?: import("./regional-staff.ts").Assignment;
     fallen?: boolean;
@@ -475,7 +478,7 @@ export function shift(t: number, bed: boolean) {
   return elapsed<9000?"Morning":"Afternoon";
 }
 
-function createResident(p: Player, specialty = "", job: Job = "idle") {
+export function createResident(p: Player, specialty = "", job: Job = "idle") {
   const spec = specialists.find((n) => n.kind === specialty);
   const identity = spec
     ? { name: spec.name, sprite: spec.sprite }
@@ -892,7 +895,7 @@ export function loseResident(p: Player, r: Resident, t: number) {
   }
   p.residents.splice(i, 1);
   if (p.civilian?.fern===r.id)delete p.civilian.fern;
-  if (r.personId) {
+  if (r.personId && r.leavingFor===undefined) {
     const key=r.personId.split(":")[2];
     const base=specialists.find(n=>n.kind===key) ?? (key==="settler"?gate:key==="reed"?{x:-170,y:-80}:undefined);
     if (base && (key!=="settler" || !p.civilian.contacts.settler))
@@ -1564,7 +1567,7 @@ function dailyNeeds(w: World, p: Player) {
     }
     for (const need of missing) shortages.add(need);
     r.stress = Math.min(100, r.stress + 20);
-    if (r.stress === 100) leaving.push(r);
+    if (r.stress === 100 && r.hunger>0) leaving.push(r);
   }
   if (leaving.length) {
     for (const r of leaving) {
@@ -1649,6 +1652,7 @@ export function tickResidents(w: World, p: Player, online = true) {
   for (const r of crew) {
     r.moving = false;
     if (r.fallen) continue;
+    if(r.leavingFor!==undefined)continue;
     if(civilianDuty(w,p,r))continue;
     if(r.assignment){tickRegionalStaff(w,p,r);continue;}
     if (r.rescue && r.hp && rescueDuty(w, p, r)) {
@@ -1938,7 +1942,7 @@ export function tickResidents(w: World, p: Player, online = true) {
       : "To work";
   }
   for(const r of crew){
-    if (r.fallen || (r.escort && !r.hp)) continue;
+    if (r.leavingFor!==undefined || r.fallen || (r.escort && !r.hp)) continue;
     const fed=r.hunger>hungry;
     tickResidentNeeds(p,r,w.t);
     if(fed&&r.hunger<=hungry)newlyHungry++;

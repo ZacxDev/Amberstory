@@ -3514,6 +3514,7 @@ document.onclick = (e) => {
     if (!room) paint();
     return;
   }
+  if(op==="offerMeal"){send(op,"",Number(k));return;}
   if (op === "escort") {
     const r = p.residents.find((a) => a.id === Number(k));
     if (!r || p.dead) return;

@@ -30,7 +30,7 @@ export const founderKey = (p: Player) => "f:" + p.id;
 export function residentId(p: Player, r: Resident): string {
   return r.id === founderId
     ? founderKey(p)
-    : (r.personId ?? "r:" + p.id + ":" + r.id);
+    : (r.immigrantId ?? r.personId ?? "r:" + p.id + ":" + r.id);
 }
 export function actorId(p: Player): string {
   const r =

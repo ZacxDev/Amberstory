@@ -769,3 +769,6 @@ Open the calendar from a vital meter to see the pantry. Pack and home batches an
 
 ### Keeping food
 Meals lists the first expiry for each kind of food. Mushrooms, stew and raw meat last two days, herbs and roast three, flatbread four, grain five, dried and smoked portions seven, travel rations fourteen and honey twenty-eight. Use the oldest available meal first. Dry mushrooms, herbs or grain anywhere. Smoke a roast at a fueled campfire. Processing replaces one portion in place. A town cellar costs 10 wood and 15 stone and halves the rate of aging on the shelves. Taking food out preserves the time it has already spent there. Atlas tracks spoilage and preserved stock.
+
+### Hungry residents on the road
+A settled resident who runs out of hunger warns the town, then warns again after two hours. Three hours at zero starts a journey to a neighbor. Restock before departure, catch up with a meal to bring them back, or follow the signs and protect them against monsters. Their bed stays reserved until they arrive or die. On arrival they join the new workforce with their name, skills and social identity. Town equipment and supplies stay with the original town. Vacant specialist roles get new candidates. The founder and the currently led character are exempt.

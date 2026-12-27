@@ -1,3 +1,4 @@
+import { validateJourneys, tickDepartures, offerMeal } from "./departures.ts";
 import { spoil, spoilDrops, dropMeals, recoverMeals, labelFood, restorePantry, syncPantry, foodCommand } from "./pantry.ts";
 import {people,person,actorId,contactId,merchantId,inReach} from "./social-identity.ts";
 import {socialCommand,witnessedDefense} from "./social-command.ts";
@@ -1622,6 +1623,7 @@ export function restoreWorld(saved: World) {
   restoreCamps(saved);
   restoreTents(saved);
   for(const p of saved.players){restoreCivilians(p);p.activePerson="";}
+  validateJourneys(saved);
   restoreSocial(saved);restoreDiplomacy(saved);
   restorePublicWorks(saved);
   restoreCommerce(saved);
@@ -2505,6 +2507,7 @@ function execute(w: World, p: Player, c: Command) {
     p.storage[key as "wood" | "food" | "stone"] += 10;
     p.xp += 2;
   }
+  if (op === "offerMeal") return offerMeal(w,p,i);
   if (op === "meal" || op === "cookMeal") return note(w,p,foodCommand(w,p,op,key));
   if (op === "eat") {
     if (p.hp >= 100) return fail("Already at full health");
@@ -2834,6 +2837,7 @@ export function tick(w: World, connected?: Set<number>) {
       } else if (owner && building) raidHit(w, owner, building);
     }
   }
+  tickDepartures(w);
   tickCivilians(w);
   for (const p of w.players) {
     if (p.offline) continue;

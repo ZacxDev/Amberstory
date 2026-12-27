@@ -1,3 +1,4 @@
+import {validateJourneys} from "./departures.ts";
 import { syncPantry, restorePantry } from "./pantry.ts";
 import {ensureCrossing} from "./regional.ts";
 import {publicStages} from "./public-works.ts";
@@ -2087,6 +2088,7 @@ export function decodeRun(raw: string): Run {
   if (!validChests(w, validInstance))
     throw Error("Invalid shared chest or duplicate equipment.");
   for(const p of w.players){restoreCivilians(p);p.activePerson??="";}
+  validateJourneys(w);
   restoreSocial(w);restoreDiplomacy(w);
   restorePublicWorks(w);
   restoreCommerce(w,validInstance);

@@ -86,7 +86,7 @@ export function activeResident(p: Player) {
     : member(p, p.controlledCharacterId);
 }
 function able(r: Resident) {
-  return !r.controlled && !r.fallen && !r.wounded && r.hp > 0;
+  return r.leavingFor===undefined && !r.controlled && !r.fallen && !r.wounded && r.hp > 0;
 }
 export function closestMember(p: Player,w?:World) {
   const list =
