@@ -1,3 +1,4 @@
+import { resumePlaytest } from "./scripts/playtest-controls.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { chromePath } from "./scripts/browser.mjs";
@@ -31,8 +32,7 @@ const shoot = async (name) => {
 };
 const open = async () => {
   await page.locator("#playtest-bar").waitFor();
-  const resume = page.getByRole("button", { name: "Resume time" });
-  if (await resume.isVisible()) await resume.click();
+  await resumePlaytest(page);
   await advance(3);
   await page
     .getByRole("button", { name: /Market stall ·/ })

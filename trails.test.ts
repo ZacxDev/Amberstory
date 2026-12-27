@@ -25,6 +25,17 @@ test("western path arrives on the road beyond the return trigger and stays clear
   assert.ok(p.motion.dir.x < 0 && p.motion.dir.y < 0);
   assert.ok(dist(p, gate) > 35 && dist(p, gate) < 160);
 });
+test("a player on foot must use the trail, even with a legacy home command", () => {
+  const w = preset("cart").world, p = w.players[0];
+  Object.assign(p, {zone:"Outskirts", x:100, y:85});
+  p.cart.hitched = false;
+  command(w,p,{op:"home"});
+  assert.deepEqual([p.zone,p.x,p.y], ["Outskirts",100,85]);
+  const door = doors(p,w).find(d => d.kind === "Home")!;
+  command(w,p,{op:"go",key:door.kind,x:door.x,y:door.y});
+  for(let i=0;i<600 && p.zone !== p.name;i++) tick(w);
+  assert.equal(p.zone,p.name);
+});
 test("a hitched cart must follow the trails and cannot enter a tent", () => {
   const { world: w } = preset("cart"),
     p = w.players[0];

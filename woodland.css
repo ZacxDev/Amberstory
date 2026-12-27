@@ -28,7 +28,6 @@
     .profile,
     header button,
     footer,
-    #tools button,
     #moves > button,
     #toast:not(:empty)
   ) {
@@ -371,11 +370,11 @@
   [data-shortcut]:not(.town-warning):not([data-shortcut=""])::after {
   content: attr(data-shortcut);
   position: absolute;
-  right: 6px;
-  top: 0;
-  min-width: 12px;
+  right: 9px;
+  top: 3px;
+  min-width: 10px;
   padding: 1px 3px;
-  font-size: 10px;
+  font-size: 8px;
   text-shadow: none;
   max-width: 52px;
   overflow: hidden;

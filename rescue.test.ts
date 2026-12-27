@@ -1,3 +1,4 @@
+import { travel as moveFixture } from "./world.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -112,7 +113,7 @@ test("death and leaving the region reset an unfinished rescue", () => {
       p.invulnerable = 0;
       const wolf = p.rescue.enemies[0];
       Object.assign(wolf, { x: p.x, y: p.y, threat: undefined, cd: 0 });
-    } else if (reason === "home") command(w, p, { op: "home" });
+    } else if (reason === "home") moveFixture(p, p.name);
 
     tickRescue(w, p);
     if (reason === "fall") assert.ok(p.dead);

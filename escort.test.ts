@@ -1,3 +1,4 @@
+import { travel as moveFixture } from "./world.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { homeOptions, availableWorker } from "./residents.ts";
@@ -59,7 +60,7 @@ test("a Crossroads recruit uses the correct trail entrances while the player is 
   const r = p.residents.find((r) => r.specialty === "farm")!;
   const home = r.home;
   assert.equal(dist(r, pip), 0);
-  command(w, p, { op: "home" });
+  moveFixture(p, p.name);
   assert.equal(p.zone, p.name);
   let previous = r.escort!.zone;
   const zones = [previous];
@@ -88,7 +89,7 @@ test("offscreen attacks can down Reed; he keeps his location, reservation and ge
     p = w.players[0],
     r = p.residents.find((r) => r.id === p.tutorial.guardId)!;
   const original = structuredClone({ home: r.home, spear: r.kit.weapon });
-  command(w, p, { op: "home" });
+  moveFixture(p, p.name);
   command(w, p, { op: "job", i: r.id, key: "guard" });
   assert.ok(!deployed(p, r));
   step(w, 30);

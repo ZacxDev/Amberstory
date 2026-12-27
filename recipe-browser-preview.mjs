@@ -1,3 +1,4 @@
+import { resumePlaytest } from "./scripts/playtest-controls.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { chromePath } from "./scripts/browser.mjs";
@@ -107,8 +108,7 @@ try {
   await search.fill("arrow shafts");
   await book("pick:station-arrowShaft");
   await book("open");
-  const resume = page.getByRole("button", { name: "Resume time" });
-  if (await resume.isVisible()) await resume.click();
+  await resumePlaytest(page);
   await page
     .locator('.arrow-project [data-op="craftPart:arrowShaft"]')
     .waitFor();

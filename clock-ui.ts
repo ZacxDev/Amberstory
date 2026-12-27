@@ -1,3 +1,4 @@
+import { vitalIcon } from "./field-controls";
 import {statusDetails} from "./status-ui";
 import { Moon, Sun } from "lucide";
 import { icon } from "./icons";
@@ -48,7 +49,7 @@ export function restDescription(p: Player) {
   );
 }
 export const restMeter = (p: Player) =>
-  `<div tabindex="0" class="rest-meter" data-vitals data-tip="${restDescription(p)}" role="meter" aria-label="Rest" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.ceil(p.rest)}"><i style="width:${Math.ceil(p.rest)}%"></i><small>Rest · ${Math.ceil(p.rest)}</small></div>`;
+  `<div tabindex="0" class="rest-meter" data-vitals data-tip="Rest · ${Math.ceil(p.rest)} / 100 · ${restDescription(p)}" role="meter" aria-label="Rest" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.ceil(p.rest)}"><i style="width:${Math.ceil(p.rest)}%"></i>${vitalIcon("rest")}</div>`;
 // Never expose a partially decoded icon, including when switching phases
 // on a slow link. The dial and its button stay mounted across time updates.
 const phases = new Map<string, HTMLImageElement>();
@@ -76,7 +77,7 @@ export function paintClock(root: HTMLElement, w: World, p: Player) {
     : daylightTicks - c.sinceDawn;
   const minute = Math.floor(c.sinceDawn / 25);
   const voting = w.players.some((a) => a.sleepVote);
-  const key = phaseArt(w.t),
+  const key = c.night ? "moon" : "sun",
     img = phases.get(key)!;
   const marker = [
     c.day,
@@ -90,7 +91,7 @@ export function paintClock(root: HTMLElement, w: World, p: Player) {
   root.dataset.sample = marker;
   if (!root.firstChild)
     root.innerHTML =
-      '<button data-op="calendar"><span class="dial"></span><span><b></b><small></small></span></button>';
+      '<button data-op="calendar"><span class="dial"></span><small></small></button>';
   const button = root.firstElementChild as HTMLButtonElement;
   button.setAttribute(
     "aria-label",
@@ -103,13 +104,16 @@ export function paintClock(root: HTMLElement, w: World, p: Player) {
       (c.night ? "dawn" : "night"),
   );
   const dial = button.querySelector<HTMLElement>(".dial")!;
-  dial.style.setProperty("--angle", minute / 4 + "deg");
+  const progress = c.night ? (c.sinceDawn-daylightTicks)/(dayTicks-daylightTicks) : c.sinceDawn/daylightTicks;
+  dial.classList.toggle("night",c.night);
+  dial.style.setProperty("--sky-x", (progress*64+18)+"%");
+  dial.style.setProperty("--sky-y", (84-55*Math.sin(Math.PI*progress))+"%");
+  button.dataset.tip = timeText(w.t)+" · "+button.getAttribute("aria-label");
   if (dial.firstChild !== img) {
     if (img.complete && img.naturalWidth) dial.replaceChildren(img);
     else if (dial.dataset.phase !== key) dial.innerHTML = face(key, c.night);
     dial.dataset.phase = key;
   }
-  button.querySelector("b")!.textContent = timeText(w.t);
   button.querySelector("small")!.textContent = "Day " + c.day;
   const extra = p.sleepVote
     ? p.sleepUntil

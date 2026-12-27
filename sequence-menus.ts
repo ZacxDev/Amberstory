@@ -136,9 +136,14 @@ const busiest = (p: Player, n: number, ok: (b: Site) => boolean = () => true) =>
   const live = all.filter((b) => b.industry!.queue[0].load || b.industry!.queue[0].elapsed);
   return pick(n % 3 && live.length ? live : all, n);
 };
+function headHome(play: Play, p = play.p) {
+  const exit = doors(p,play.w).find(d => d.kind === "Outside" || d.kind === "Home");
+  if (!exit || p.dead) return;
+  return play.send({ op:"go", key:exit.kind, x:exit.x, y:exit.y }, undefined,p);
+}
 const visit = (play: Play, b: Site) => {
   if (play.p.dead) return;
-  if (play.p.zone !== play.p.name) play.send({ op: "home" });
+  if (play.p.zone !== play.p.name) return headHome(play);
   play.approach(near(b));
 };
 function atOrder(op: string, x?: (n: number) => number, ok?: (b: Site) => boolean): Action {
@@ -588,7 +593,7 @@ function recoverable(play: Play) {
   const next = crew(p)[0];
   play.act("switch to " + next.name, () => command(w, p, { op: "switchCharacter", i: next.id }));
   need(activeId(p) === next.id, "Control cannot pass to a recovered member");
-  play.act("home", () => command(w, p, { op: "home" }));
+  play.act("return fixture to town", () => travel(p, p.name));
   const from = p.x;
   play.act("walk", () => command(w, p, { op: "go", x: p.x - 60, y: p.y }));
   play.tick(8);
@@ -660,7 +665,7 @@ export const rescueMenu: Menu = {
     play.tick(20, "walking", () => p.zone !== from || !p.target);
     return p.zone !== from;
   }],
-  home: [1, (play) => play.send({ op: "home" })],
+  home: [1, (play) => headHome(play)],
   wolf: [2, (play) => {
     const p = play.p;
     if (p.zone === p.name || p.dead || play.w.mobs.filter((m) => m.zone === p.zone).length > 1) return;
@@ -909,11 +914,11 @@ export const sharedMenu: Menu = {
     const n = pick(play.w.nodes.filter((n) => n.zone === p.zone && n.kind === "tree"), b);
     return n && play.send({ op: "go", key: "tree", x: n.x, y: n.y }, undefined, p);
   })],
-  home: [2, by((play, p) => play.send({ op: "home" }, undefined, p))],
+  home: [2, by((play, p) => headHome(play,p))],
   revive: [1, by((play, p) => (p.dead && !p.offline ? play.send({ op: "respawn" }, undefined, p) : undefined))],
   ghost: [2, by((play, p, b) => {
     if (!p.offline) return;
-    const cmd = pick([{ op: "go", x: 0, y: 0 }, { op: "trade", i: other(play, p).id }, { op: "home" }, { op: "storeAll" }, { op: "respawn" }], b)!;
+    const cmd = pick([{ op: "go", x: 0, y: 0 }, { op: "trade", i: other(play, p).id }, { op: "pickup" }, { op: "storeAll" }, { op: "respawn" }], b)!;
     need(!play.send(cmd, undefined, p), "An offline town obeyed a command");
     return true;
   })],

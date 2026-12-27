@@ -185,7 +185,7 @@ export function residentHelp(p: Player, r: Resident): Help | undefined {
         ...base,
         handoff: nearby,
         walk: !nearby && p.zone === p.name,
-        next: p.zone !== p.name ? ["home", "Return home"] : undefined,
+        next: p.zone !== p.name ? ["guideHome", "Show walking route"] : undefined,
         message:
           (nearby ? "Give the spare hammer in your pack to " : "Meet ") +
           r.name +

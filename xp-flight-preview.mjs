@@ -52,7 +52,7 @@ try {
   p.skills.logging = 10;
   snapshot(true);
   const bar = page.locator("#town-xp");
-  await bar.getByText("21 / 100 XP").waitFor();
+  await page.locator('#town-xp[aria-valuenow="21"][aria-valuemax="100"]').waitFor();
   assert.equal(await page.locator(".xp-mote").count(), 0);
   await page.evaluate(() => {
     window.traceXP = [];
@@ -78,7 +78,7 @@ try {
   p.skills.logging = 30;
   p.questHistory.tree = 1;
   snapshot();
-  await bar.getByText("61 / 100 XP").waitFor();
+  await page.locator('#town-xp[aria-valuenow="61"][aria-valuemax="100"]').waitFor();
   const samples = await page.evaluate(() => window.traceXP);
   assert.ok(
     samples.some(
@@ -110,7 +110,7 @@ try {
     .locator('#player-xp[aria-valuenow="17"] b')
     .getByText("Lv 3")
     .waitFor();
-  await bar.getByText("52 / 400 XP").waitFor();
+  await page.locator('#town-xp[aria-valuenow="52"][aria-valuemax="400"]').waitFor();
   await page
     .locator('#gain-logging[aria-valuenow="42"] b')
     .getByText("Logging · Lv 3")
@@ -124,7 +124,7 @@ try {
   p.zone = p.name;
   p.townXP = 510;
   snapshot();
-  await bar.getByText("10 / 900 XP").waitFor();
+  await page.locator('#town-xp[aria-valuenow="10"][aria-valuemax="900"]').waitFor();
   snapshot(true);
   await page.locator("#gain-logging").waitFor({ state: "detached" });
   assert.equal(
@@ -137,13 +137,13 @@ try {
   snapshot();
   await page.locator("#gain-logging").waitFor();
   assert.equal(await page.locator(".xp-mote, .xp-pulse").count(), 0);
-  await bar.getByText("11 / 900 XP").waitFor();
+  await page.locator('#town-xp[aria-valuenow="11"][aria-valuemax="900"]').waitFor();
   await page.emulateMedia({ reducedMotion: "reduce" });
   p.skills.logging = 151;
   p.xp = 161;
   p.townXP = 521;
   snapshot();
-  await bar.getByText("21 / 900 XP").waitFor();
+  await page.locator('#town-xp[aria-valuenow="21"][aria-valuemax="900"]').waitFor();
   assert.equal(
     await page.locator(".xp-mote, .xp-pulse, .reward-particle").count(),
     0,

@@ -55,18 +55,18 @@
 }
 :root[data-mode="dark"] {
   color-scheme: dark;
-  --ink: #e7efe9;
-  --page: #101918;
-  --glow: #192d29;
+  --ink: #f4e5cb;
+  --page: #211c18;
+  --glow: #392e24;
   --selected: #176151;
   --selected-stroke: #ffd184;
-  --node: #203633;
-  --node-stroke: #64877c;
+  --node: #40342a;
+  --node-stroke: #926e4c;
   --incoming: #77dbbc;
   --outgoing: #ffb677;
   --neutral: #87b7a4;
-  --axis: #d9ebe3;
-  --grid: #436158;
+  --axis: #f4e5cb;
+  --grid: #75583c;
   --series-1: #ffa86b;
   --series-2: #ceb0ff;
   --series-3: #75dafa;
@@ -74,15 +74,15 @@
   --series-5: #f6d667;
   --series-6: #91b7ff;
   --series-7: #c7e784;
-  --pine: #89dec1;
-  --rule: #39534c;
-  --paper: #192725;
-  --muted: #afc8bf;
-  --control: #59796e;
-  --hover: #354942;
+  --pine: #91c68b;
+  --rule: #76573c;
+  --paper: #302822;
+  --muted: #c7b399;
+  --control: #906e51;
+  --hover: #4b3a2c;
   --action: #236554;
-  --link: #83e5c7;
-  --fine: #b4cdbf;
+  --link: #f3c276;
+  --fine: #d0bea6;
   --badge: #24463e;
   --badge-text: #a4ecd4;
   --caution: #503c21;
@@ -91,10 +91,10 @@
   --error-text: #ffb3a3;
   --observation: #263e55;
   --observation-text: #b4d7ff;
-  --network: #101f1e;
-  --dots: #88b9a82e;
+  --network: #261f1a;
+  --dots: #c89b643d;
   --focus: #ffc674;
-  --row-hover: #233832;
+  --row-hover: #40342a;
   --bar: #71c5a4;
   --status: #ffaf99;
 }
@@ -656,4 +656,29 @@ input[type="file"] {
 }
 #style-focus select {
   max-width: 100%;
+}
+
+:root[data-mode="dark"] header {background:linear-gradient(118deg,#30211a,#513626);border-color:#a47b44}
+header button[popovertarget="appearance-panel"] {background:transparent;color:#fff3cc;border-color:#caa16a;white-space:nowrap;padding:3px 7px;font-size:18px}
+#appearance-panel {
+  inset:12px 12px auto auto;
+  width:min(320px,94vw);
+  padding:18px;
+  border-radius:14px;
+  border:2px solid var(--control);
+  color:var(--ink);
+  background:var(--paper);
+  box-shadow:0 8px 24px #0005;
+}
+#appearance-panel label {display:flex;align-items:center;gap:8px;margin:8px 0}
+#theme-schedule input {margin-left:auto;min-width:0}
+#theme-schedule span {font-size:13px;color:var(--muted)}
+#theme-error,#theme-save {color:var(--error-text)}
+@media(prefers-reduced-motion:no-preference){
+  :root[data-motion=on] :where(button,input,select,article,main,header,td,#appearance-panel),
+  :root[data-motion=on] { transition:color 180ms ease,background-color 180ms ease,border-color 180ms ease }
+}
+@media (max-width:640px){
+  header .row:first-child { gap:6px }
+  header #desk-open:not([hidden]) { order:1 }
 }

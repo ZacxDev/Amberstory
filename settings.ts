@@ -135,6 +135,26 @@ export function settingsPanel(
   </div>
   <div class="settings-box">
     <h3>Display</h3>
+    <div class="theme-controls">
+      <label>Theme
+        <select id="theme">
+          <option value="auto">Automatic</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+          <option value="system">System</option>
+        </select>
+      </label>
+      <div id="theme-schedule">
+        <label>Light starts<input id="theme-light" type="time" required></label>
+        <label>Dark starts<input id="theme-dark" type="time" required></label>
+        <small>Uses this device’s local time.</small>
+      </div>
+      <small id="theme-error" role="alert"></small>
+      <small id="theme-save" hidden>Storage unavailable. Applies to this tab only.</small>
+      <div class="theme-summary"><span aria-live="polite">Now · <strong id="theme-mode"></strong></span>
+        <label><input type="checkbox" id="theme-motion">Smooth transitions</label>
+      </div>
+    </div>
     <div class="camera-row">Zoom
       ${btn("adjustZoom:out", "Zoom out", "−", percentage <= 50 ? "Minimum zoom" : "")}
       ${btn("adjustZoom:reset", "Reset zoom", percentage + "%")}
@@ -151,7 +171,7 @@ export function settingsPanel(
   </div>`
       : ""
   }
-  ${local ? `<small>Local diagnostics record gameplay events on this computer. Mark an issue to find this moment later.</small>` : ""}
+  ${local ? `<small>Local diagnostics record gameplay events and solo equipment on this computer. Mark an issue to find this moment later.</small>` : ""}
   </div>`;
 }
 function topics(btn: Button) {

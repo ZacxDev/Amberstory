@@ -71,43 +71,18 @@ import {
   skillLevel,
   shift,
 } from "./residents";
-import { decodeLook, type Look } from "./appearance";
-import { renderAvatar, type Frame } from "./avatar";
-import { starter, type Equipped } from "./equipment";
-
-// Use the same layered figures for the roster, walking and work poses.
-const profiles: Record<string, { look: Look; equipped: Equipped }> = {};
-for (const [i, code] of [
-  "0000032", // Pip, straw hat
-  "0101034", // Ember
-  "3021221", // Saffron
-  "1112133", // Rowan
-  "3400034", // steward
-  "2010214", // Fern, flower pin
-  "1211130",
-  "3321001",
-  "2510134",
-  "0002232",
-].entries()) {
-  const look = decodeLook(code)!;
-  const equipped = starter(look);
-  if (i === 1) equipped.body = "mail";
-  if (i === 3) equipped.gloves = "gauntlets";
-  profiles["npc" + i] = { look, equipped };
-}
-export const residentProfile = (sprite: string) =>
-  profiles[sprite] ?? profiles.npc5;
+import { renderAvatar, type Frame, appearanceKey } from "./avatar";
+import { residentProfile, residentAppearance } from "./player-appearance";
+export { residentProfile };
 const portraits = new Map<string, string>();
-export function residentPortrait(sprite: string) {
-  let url = portraits.get(sprite);
+export function residentPortrait(sprite: string, owner?: Player, r?: Resident) {
+  const { look, gear } = residentAppearance(sprite, owner, r);
+  const key = appearanceKey(look, gear);
+  let url = portraits.get(key);
   if (!url) {
-    const { look, equipped } = residentProfile(sprite);
-    url = renderAvatar(look, undefined, {
-      equipped,
-      pack: 0,
-      ember: false,
-    }).toDataURL();
-    portraits.set(sprite, url);
+    url = renderAvatar(look, undefined, gear).toDataURL();
+    if (portraits.size >= 96) portraits.delete(portraits.keys().next().value!);
+    portraits.set(key, url);
   }
   return '<img alt="" class="resident-portrait" src="' + url + '">';
 }
@@ -419,7 +394,7 @@ function activityPanel(
           ? "Flint can tend the kiln and furnace, shape tools or stitch armor."
           : "Build a kiln, furnace, Hafting Bench or Leatherworker’s Frame first.";
     const action = !accessible(p)
-      ? btn("home","Return home")
+      ? btn("guideHome","Show walking route")
       : assigned
         ? btn("unassign:flint","Unassign")
         : btn("assign:flint","Assign to metalworks",undefined, workplace && !r.escort ? "" : detail);
@@ -444,7 +419,7 @@ function activityPanel(
       detail +
       "</b>" +
       (!accessible(p)
-        ? btn("home", "Return home")
+        ? btn("guideHome", "Show walking route")
         : assigned
           ? btn("unassign:" + kind, "Unassign")
           : btn(
@@ -670,7 +645,7 @@ export function residentPanel(
       '">' +
       '<div class="person-head">' +
       btn("townPage:roster", "Back to residents", icon(ChevronLeft)) +
-      residentPortrait(r.sprite) +
+      residentPortrait(r.sprite, p, r) +
       "<div><strong>" +
       r.name +
       '</strong> <span class="duty">' +
@@ -838,7 +813,7 @@ export function residentPanel(
         btn(
           "findResident:" + a.id,
           a.name + " · " + (a.companion ? "Companion · " : "") + job + schedule,
-          residentPortrait(a.sprite) +
+          residentPortrait(a.sprite, p, a) +
             "<span><strong>" +
             a.name +
             "</strong><small>" +

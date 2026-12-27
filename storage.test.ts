@@ -1,3 +1,4 @@
+import { travel as moveFixture } from "./world.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { world, command, site, restoreWorld, tick } from "./world.ts";
@@ -39,7 +40,7 @@ test("the first bed belongs to the player, its pouch requires a local visit, and
   assert.equal(p.storage.fiber, 0);
   assert.ok("bedroll" in p.questHistory);
   assert.equal(p.townXP, 65);
-  command(w, p, { op: "home" });
+  moveFixture(p, p.name);
   command(w, p, { op: "take", i: 1, key: "food", x: -1, y: 3 });
   assert.equal(p.food, 0);
   Object.assign(p, { x: 344, y: 180 });
@@ -135,7 +136,7 @@ test("unique gear counts once and cannot be taken remotely or duplicated after s
     uid = item.gear!.uid;
   command(w, p, { op: "stashGear", key: uid, i });
   assert.ok(currentContainer(p)!.slots.some((s) => s?.stockKey === uid));
-  command(w, p, { op: "home" });
+  moveFixture(p, p.name);
   command(w, p, { op: "takeGear", key: uid, i: 0 });
   assert.equal(p.gearChest.length, 1);
   p.buildings = [];

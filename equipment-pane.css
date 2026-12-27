@@ -47,7 +47,7 @@
   display: grid;
   grid-template-columns: 19% minmax(0, 1fr) 19%;
   grid-template-rows: repeat(3, minmax(0, 1fr));
-  height: clamp(196px, 76cqi, 266px);
+  height: clamp(205px, 82cqi, 294px);
   gap: 9px;
 }
 .inventory-context .worn .paper-doll .mirror {
@@ -74,12 +74,13 @@
   height: 13%;
   background: radial-gradient(ellipse, #35190cdc 0%, transparent 69%);
 }
-.inventory-context .worn .paper-doll img.doll-avatar {
-  top: 6%;
+.inventory-context .worn .paper-doll canvas.doll-avatar {
+  top: 4%;
   position: absolute;
-  height: 88%;
-  width: 100%;
-  object-fit: cover;
+  height: 92%;
+  width: 97%;
+  object-fit: contain;
+  transform-origin: bottom center;
   pointer-events: none;
   filter: drop-shadow(0 2px 1px #321d1480);
 }
@@ -253,7 +254,7 @@
     padding: 8px;
   }
   .inventory-context .worn.equipment-pane .paper-doll {
-    height: clamp(174px, 57cqi, 215px);
+    height: clamp(182px, 66cqi, 236px);
     gap: 5px 10px;
   }
   .inventory-context .worn.equipment-pane .doll-piece > img {
@@ -303,4 +304,73 @@
   width: 26px;
   height: 26px;
   object-fit: contain;
+}
+.inventory-shell .inventory-grid[data-view="bags"] :is(.context-scroll,.pack-scroll) {
+  max-height:min(595px,calc(94dvh - 177px));
+}
+.inventory-shell .mirror-tools,
+.inventory-shell .mirror-tools > div {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-wrap:wrap;
+  gap:4px;
+}
+.inventory-shell .mirror-tools {margin-top:9px;justify-content:space-between}
+.inventory-shell .mirror-tools .mirror-turn span {
+  width:4em;
+  text-align:center;
+  font-size:12px;
+  text-transform:capitalize;
+}
+.inventory-shell .mirror-tools button {
+  padding:5px 9px;
+  min-width:31px;
+  min-height:31px;
+  line-height:1;
+  margin:0;
+  font-size:12px;
+}
+.inventory-shell .mirror-tools .mirror-turn button {font-size:21px;padding:4px}
+.inventory-shell .mirror-tools button[aria-pressed=true] {
+  background:#38573b;
+  color:#fff5d7;
+  outline:2px solid #d6a457;
+  outline-offset:-2px;
+}
+.inventory-shell .equipment-pane .slot:is(.try-slot,:hover,:focus-visible) {
+  outline:3px solid var(--accent-gold,#b16c20);
+  outline-offset:1px;
+}
+dialog.gear-inspect .try-gear {
+  margin:10px 0;
+  border:1px solid var(--border-default,#bb8748);
+  border-radius:10px;
+  background:var(--surface-panel,#fff5da);
+  color:var(--text-primary,#482913);
+}
+.try-gear summary {padding:7px 10px;cursor:var(--maple-action)}
+.try-gear div {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  padding:0 5px 7px;
+}
+.try-gear canvas {
+  width:100%;
+  height:min(29vw,180px);
+  object-fit:contain;
+  filter:drop-shadow(0 2px 1px #3a180b40);
+}
+@container(max-width:305px){
+  .inventory-shell .mirror-tools {justify-content:center;gap:8px}
+}
+@media(max-width:620px){
+  .inventory-shell .inventory-grid[data-view="bags"] .context-scroll {max-height:none}
+  .inventory-shell .inventory-grid[data-view="bags"] .pack-scroll {max-height:54dvh}
+}
+@media(prefers-reduced-motion:no-preference){
+  .doll-avatar:not([data-pose=walk]) {animation:doll-breathe 3.2s ease-in-out infinite}
+}
+@keyframes doll-breathe {
+  50% {transform:scale(1.005,0.987)}
 }

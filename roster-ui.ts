@@ -5,7 +5,7 @@ import { jobUnlocked } from "./unlocks";
 import { residentPortrait } from "./resident-ui";
 import type { Player } from "./world";
 import { portrait } from "./creator";
-import { starter } from "./equipment";
+import {playerAppearance,residentAppearance} from "./player-appearance";
 import "./roster.css";
 
 import { founderId } from "./character-control";
@@ -106,10 +106,10 @@ export function rosterPanel(p: Player, btn: Button) {
     const zone = active ? p.zone : (r.escort?.zone ?? p.name);
     const fallen = !hp || (!active && r.fallen);
     const status = fallen ? "Fallen" : active ? "Playing" : r.status;
-    const icon =
-      !r || r.id === founderId
-        ? founderFace(p.look, active ? p.equipped : starter(p.look))
-        : residentPortrait(r.sprite);
+    const founder = !r ? playerAppearance(p) : r.id === founderId ? residentAppearance(r.sprite, p, r) : undefined;
+    const icon = founder
+      ? founderFace(founder.look, founder.gear)
+      : residentPortrait(r!.sprite, p, r);
     const rescue =
       r && !active && !fallen
         ? '<button aria-pressed="' +

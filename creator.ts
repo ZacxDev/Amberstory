@@ -1,12 +1,11 @@
-import { gearKey, type Equipped } from "./equipment";
 import { choices, features, encodeLook, type Look } from "./appearance";
-import { renderAvatar } from "./avatar";
+import { renderAvatar, appearanceKey, type AvatarGear } from "./avatar";
 
 export function portrait() {
   let key = "",
     image = "";
-  return (look: Look, worn: Equipped) => {
-    const style = encodeLook(look) + gearKey(worn);
+  return (look: Look, gear: AvatarGear) => {
+    const style = appearanceKey(look, gear);
     if (style !== key) {
       key = style;
       const canvas = document.createElement("canvas");
@@ -14,11 +13,7 @@ export function portrait() {
       canvas
         .getContext("2d")!
         .drawImage(
-          renderAvatar(look, undefined, {
-            pack: 0,
-            ember: false,
-            equipped: worn,
-          }),
+          renderAvatar(look, undefined, gear),
           164,
           0,
           232,
@@ -43,17 +38,13 @@ const names = {
   hat: "Hat",
 };
 export function editor() {
-  let worn: Equipped | undefined;
+  let gear: AvatarGear | undefined;
   let draft: Look,
     html = "";
   function compose() {
-    const preview = renderAvatar(draft, undefined, {
-      pack: 0,
-      ember: false,
-      equipped: worn,
-    });
+    const preview = renderAvatar(draft, undefined, gear);
     const rows = features
-      .filter((k) => !worn || !["hat", "outfit", "accessory"].includes(k))
+      .filter((k) => !gear || !["hat", "outfit", "accessory"].includes(k))
       .map(
         (k) =>
           '<div class="feature"><span>' +
@@ -79,8 +70,8 @@ export function editor() {
       '</div></div><div class="finish"><small>Manage clothing and hats in Character (I).</small><button data-op="wear">Save look</button></div>';
   }
   return {
-    open(look: Look, current?: Equipped) {
-      worn = current;
+    open(look: Look, current?: AvatarGear) {
+      gear = current;
       draft = { ...look };
       compose();
     },

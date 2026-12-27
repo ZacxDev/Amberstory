@@ -148,7 +148,7 @@ export function damagedSites(p: Player, confirm?: string | number) {
  ${requirements(p, cost)}
  ${
    walk
-     ? `<button data-op="${atHome ? (ruin ? "walkRubble" : "walkDamage") + ":" + suffix : "home"}">${atHome ? "Walk over" : "Return home"}</button>`
+     ? `<button data-op="${atHome ? (ruin ? "walkRubble" : "walkDamage") + ":" + suffix : "guideHome"}">${atHome ? "Walk over" : "Show walking route"}</button>`
      : `<button data-op="${ruin ? "rebuildSite" : "repairSite"}:${suffix}" ${why ? "disabled" : ""}>${ruin ? "Rebuild" : "Repair"}</button>
  ${why ? "<small>" + why + "</small>" : ""}
  ${ruin ? (confirm === siteKey(site) ? `<div class="clear-confirm">Remove these ruins permanently? Recover ${recovery!.wood} wood and ${recovery!.stone} stone.<br><button data-op="cancelClear">Keep</button> <button data-op="clearRubble:${suffix}" ${clear ? "disabled" : ""}>Confirm clear</button>${clear ? "<small>" + clear + "</small>" : ""}</div>` : `<button data-op="askClear:${suffix}">Clear…</button>`) : ""}`

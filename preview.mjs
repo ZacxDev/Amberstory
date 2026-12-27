@@ -148,7 +148,6 @@ try {
   await p.keyboard.press("i");
   await text(p, "2 / 24");
   await click(p, "close");
-  await click(p, "home");
   await p.waitForTimeout(600);
   await click(p, "build");
   await shot(p, "plans");
@@ -208,7 +207,6 @@ try {
   await collect.click();
   await click(p, "close");
   await text(p, "Build a hide tent");
-  await click(p, "home");
   await p.waitForTimeout(500);
   await click(p, "build");
   await click(p, "place:tent");
@@ -274,7 +272,6 @@ try {
     await label(p, "Pick up wood");
   }
   await collectPlant("fiber", "Gather grass", 2);
-  await click(p, "home");
   await p.waitForTimeout(600);
   await click(p, "build");
   await click(p, "place:weaver");
@@ -310,7 +307,7 @@ try {
     true,
   );
   await click(p, "close");
-  await click(p, "home");
+  await p.locator(".trail-sign").filter({hasText:"Home"}).first().evaluate(el=>el.click());
   await text(p, "Hunt a boar");
   await shot(p, "tent-camp");
   console.log("Harvesting, construction and first settler passed");

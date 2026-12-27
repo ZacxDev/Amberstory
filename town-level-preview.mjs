@@ -35,11 +35,11 @@ try {
       });
     }
     await page.goto(url + "?playtest=quest-reward");
-    await bar.getByText("Amberfall · Lv 1").waitFor();
+    await page.locator('#town-xp[aria-valuetext^="Amberfall · Level 1 "]').waitFor();
     assert.equal(await bar.getAttribute("aria-valuenow"), "65");
     await page.locator("#places").getByText("Fern · Settler").click();
     await page.locator('[data-op="welcome"]').click();
-    await bar.getByText("Amberfall · Lv 2").waitFor();
+    await page.locator('#town-xp[aria-valuetext^="Amberfall · Level 2 "]').waitFor();
     assert.equal(await bar.getAttribute("aria-valuenow"), "10");
     assert.equal(await bar.getAttribute("aria-valuemax"), "400");
     await banner.getByText("Town Level 2").waitFor();
@@ -56,7 +56,7 @@ try {
       !mobile,
     );
     await page.reload();
-    await bar.getByText("Amberfall · Lv 2").waitFor();
+    await page.locator('#town-xp[aria-valuetext^="Amberfall · Level 2 "]').waitFor();
     assert.equal(await banner.count(), 0);
   }
   await page.goto(url + "?playtest=bedroll");
@@ -80,10 +80,9 @@ try {
   );
   await page.goto(url);
   await page.locator("#places .door").filter({ hasText: "Willowmere" }).click();
-  await bar.getByText("Willowmere · Lv 3").waitFor();
+  await page.locator('#town-xp[aria-valuetext^="Willowmere · Level 3 "]').waitFor();
   assert.equal(await banner.count(), 0);
-  await page.locator("#tools [data-op=home]").click();
-  await bar.getByText("Amberfall · Lv 1").waitFor();
+  assert.equal(await page.locator('[data-op="home"]').count(), 0);
   await page.locator("#places .door").filter({ hasText: "Maplewilds" }).click();
   await page
     .locator("header strong")

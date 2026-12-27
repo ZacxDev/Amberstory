@@ -100,15 +100,14 @@ const townMeter = new Meter(
   (xp) => townProgress({ townXP: xp }),
   "#ffca53",
   ({ level, current, required }, total) => {
-    townBar.querySelector("b")!.textContent = townName + " · Lv " + level;
-    townBar.querySelector("small")!.textContent =
-      current + " / " + required + " XP";
+    townBar.querySelector("b")!.textContent = String(level);
+    townBar.style.setProperty("--town-progress", (100 * current / required) + "%");
     townBar.setAttribute(
       "aria-valuetext",
       `${townName} · Level ${level} · ${current} of ${required} XP`,
     );
     const next = nextTownReward({ townXP: total });
-    townBar.title = `${townName} · ${total} total town XP\n${required - current} XP to level ${level + 1}${next ? "\n" + next : ""}`;
+    townBar.dataset.tip = townName + " · Level " + level + (next ? " · " + next : "");
   },
 );
 

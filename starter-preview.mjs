@@ -162,7 +162,6 @@ try {
   await tool("hammer");
   await harvest("Chop tree", "wood");
   await page.locator("footer .quest-next").waitFor();
-  await click("home");
   await page.waitForTimeout(800);
   await click("build");
   await click("place:rack");
@@ -180,7 +179,6 @@ try {
   await holdPart(page,"gatherResin:loosen:"+tree,()=>op("gatherResin:collect:"+tree).waitFor());
   await holdPart(page,"gatherResin:collect:"+tree,()=>wait(p=>p.treeResin===1));
   await tool("spear");
-  await click("home");
   await page.waitForTimeout(800);
   await page.locator(".hunt:visible").first().click();
   await wait((p) => p.toolCondition.spear.hp < 80);

@@ -1,4 +1,6 @@
-import {positionPreview} from "./preview-placement";
+import { wearableIcon } from "./avatar";
+import { inspectPreview } from "./wardrobe-mirror";
+import {positionPreview, previewPosition} from "./preview-placement";
 import {headTool,toolNames} from "./axe-model";
 import { maintenance, conditionName } from "./maintenance";
 import { materialName } from "./inventory";
@@ -200,7 +202,8 @@ function revealed(p: Player, name: SetName, count: number) {
 }
 function itemPicture(id: Item, g: Gear | undefined, thumb: Thumb) {
   const sprite = smithArt(g) ?? setIcon(g);
-  return sprite ? art(sprite) : thumb(id);
+  const wearable = wearableIcon(g);
+  return sprite ? art(sprite) : wearable ? `<img alt="" src="${wearable}">` : thumb(id);
 }
 function details(p: Player, piece: Piece, heading: string, thumb: Thumb) {
   const { id, gear: g, tool } = piece;
@@ -739,6 +742,7 @@ export function gearControls(
         dialog.querySelector<HTMLButtonElement>("button:focus")?.dataset.op;
       selected.html = html;
       dialog.innerHTML = html;
+      if (!handRepair && ref.kind !== "worn") inspectPreview(dialog,p,item);
       if (focused)
         dialog
           .querySelector<HTMLButtonElement>(
@@ -770,6 +774,17 @@ export function gearControls(
       e.preventDefault();
       close();
     };
+    // Touch can synthesize a click on the newly opened dialog after the
+    // pack handles pointerup. Require a new press before activating controls.
+    const openingTap = (event: MouseEvent) => {
+      if (event.detail) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    };
+    dialog.addEventListener("click", openingTap, true);
+    dialog.addEventListener("pointerdown", () =>
+      dialog.removeEventListener("click", openingTap, true), { once: true });
     dialog.onclick = (e) => {
       e.stopPropagation();
       if (e.target === dialog) {
@@ -896,6 +911,18 @@ export function gearControls(
     tip.innerHTML = comparison(player(), piece, ref, thumb);
     modal.append(tip);
     positionPreview(tip, source);
+    // The left-hand dressing mirror is part of the comparison. If the
+    // standard tooltip covers it, lay out in the space beside the mirror.
+    const mirror = modal.querySelector(".paper-doll .mirror")?.getBoundingClientRect();
+    const rect = source.getBoundingClientRect();
+    if(mirror && rect.left > mirror.right && tip.getBoundingClientRect().left < mirror.right){
+      const left = mirror.right;
+      const anchor={left:rect.left-left,right:rect.right-left,top:rect.top,bottom:rect.bottom};
+      const pos=previewPosition(anchor,tip.offsetWidth,tip.offsetHeight,innerWidth-left,innerHeight);
+      tip.style.left=pos.x+left+"px";
+      tip.style.top=pos.y+"px";
+      tip.style.transform="scale("+pos.scale+")";
+    }
   });
   modal.addEventListener("pointerout", (e) => {
     if (!sourceAt(e)?.contains(e.relatedTarget as Node | null)) hideTip();

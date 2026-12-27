@@ -185,3 +185,26 @@
     gap: 5px;
   }
 }
+.theme-controls {
+  display:grid;
+  gap:9px;
+  margin-bottom:10px;
+  padding-bottom:10px;
+  border-bottom:1px solid var(--border-default);
+}
+.theme-controls label,.theme-summary {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:7px;
+  flex-wrap:wrap;
+}
+.theme-controls :is(input,select) {font:inherit;min-width:0}
+.theme-controls select {padding:6px 12px}
+.theme-controls input[type=time] {padding:5px;max-width:100%;width:auto}
+.theme-controls input[type=checkbox] {width:16px;height:16px;margin:0}
+#theme-schedule:not([hidden]) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 15px}
+#theme-schedule small {grid-column:1/-1;color:var(--text-secondary)}
+#theme-error:empty {display:none}
+#theme-error,#theme-save {color:var(--status-danger)}
+#theme-mode {color:var(--pine)}

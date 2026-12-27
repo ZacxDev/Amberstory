@@ -127,8 +127,11 @@ export class Meter {
     const value = wave.sample(elapsed);
     if (elapsed >= travel) this.draw(value, value.total);
     if (!count) return;
-    const x = bounds.left + 1 + ((bounds.width - 2) * value.percent) / 100;
-    const y = bounds.top + bounds.height / 2;
+    const ring = this.bar.id === "town-xp";
+    const angle = 2 * Math.PI * value.percent / 100;
+    const x = bounds.left + (ring ? bounds.width * (.5 + .46 * Math.sin(angle))
+      : 1 + ((bounds.width - 2) * value.percent) / 100);
+    const y = bounds.top + bounds.height * (ring ? .5 - .46 * Math.cos(angle) : .5);
     const spacing = fill / (count - 1);
     for (let i = 0; i < count; i++) {
       const mote = this.motes[i];

@@ -1,3 +1,4 @@
+import { travel as moveFixture } from "./world.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { collect } from "./exchange-fixture.ts";
@@ -194,7 +195,7 @@ for (const start of ["haft", "leatherworks", "fresh"] as const) {
         command(w, p, { op: "go", key: "meetreed", x: -170, y: -80 });
         command(w, p, { op: "recruit", key: "reed" });
         assert.ok(p.residents[1], p.notice);
-        command(w, p, { op: "home" });
+        moveFixture(p, p.name);
         command(w, p, { op: "job", key: "guard", i: p.residents[1].id });
         wait(600);
         assert.ok("patrol" in p.questHistory, p.notice);

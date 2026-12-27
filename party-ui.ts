@@ -129,7 +129,7 @@ let folded = false;
 export function toggleParty() {
   folded = !folded;
 }
-export function partyHud(p: Player, portrait: (sprite: string) => string) {
+export function partyHud(p: Player, portrait: (sprite: string, owner:Player, resident:Resident) => string) {
   const crew = party(p);
   if (!crew.length || p.dead) return "";
   const cap = companionSlots(p);
@@ -168,7 +168,7 @@ export function partyHud(p: Player, portrait: (sprite: string) => string) {
         slots(r) +
         (warning ? " · " + warning : "");
       return `<button class="party-member${!r.hp ? " downed" : ""}" data-op="partyInspect:${r.id}" aria-label="${hint.replaceAll('"', "&quot;")}">
-    ${portrait(r.sprite)}<span><b>${r.name}</b><progress value="${r.hp}" max="100"></progress></span>
+    ${portrait(r.sprite,p,r)}<span><b>${r.name}</b><progress value="${r.hp}" max="100"></progress></span>
     ${broken && r.hp && warning === problem ? `<i class="party-damage">${brokenKitIcon(broken)}</i>` : warning ? icon(TriangleAlert) : statusArt(r.status, r.job)}
    </button>`;
     })

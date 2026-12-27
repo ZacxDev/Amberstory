@@ -4,12 +4,15 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Amberstory</title>
+    <style>html[data-mode="dark"] { color-scheme: dark; background: #211c18; }</style>
   </head>
   <body>
     <main id="game"></main>
     <div id="ui">
-      <header></header>
-      <div id="experience">
+      <header>
+        <div class="profile">
+          <div id="character-info"></div>
+          <div id="world-clock"></div>
         <div
           id="player-xp"
           role="progressbar"
@@ -23,11 +26,15 @@
           <small></small>
         </div>
         <div id="xp-tooltip" role="tooltip"></div>
+        </div>
         <div id="town-xp" hidden role="progressbar" tabindex="0" aria-label="Town experience" aria-valuemin="0">
           <img src="/art/settlement-clearing.webp" alt="">
-          <div><div class="town-xp-info"><b></b><small></small></div>
-          <div class="xp-track"><i></i></div></div>
+          <b></b>
+          <div class="xp-track"><i></i></div>
         </div>
+        <div class="screen-actions"><div class="buttons"></div></div>
+      </header>
+      <div id="experience">
         <aside></aside>
         <div id="skill-gains" aria-live="polite"></div>
       </div>
@@ -46,7 +53,6 @@
           Press <kbd>I</kbd>
         </button>
       </div>
-      <div id="tools"></div>
       <div id="moves"></div>
     </div>
     <dialog></dialog>

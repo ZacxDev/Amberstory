@@ -1,3 +1,4 @@
+import { resumePlaytest } from "./scripts/playtest-controls.mjs";
 // PORT=5174 node --import tsx night-watch-preview.mjs
 import { chromium } from "playwright";
 import { chromePath } from "./scripts/browser.mjs";
@@ -50,7 +51,7 @@ try {
     };
   }, namedPrefix + "nightwatch");
   await load("night-watch");
-  await page.getByRole("button", { name: "Resume time" }).click();
+  await resumePlaytest(page);
   const fight = await advance(40);
   assert.equal(fight.residents[1].status, "Fighting unarmed");
   await page.locator(".broken-kit:visible").first().waitFor();

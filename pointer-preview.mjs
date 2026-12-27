@@ -42,7 +42,7 @@ try {
   await page.goto(url + "/?playtest=priorities");
   await op("settings").waitFor();
   const css = await page.evaluate(() =>
-    ["main canvas", "#tools button"].map(
+    ["main canvas", "header [data-op=settings]"].map(
       (sel) => getComputedStyle(document.querySelector(sel)).cursor,
     ),
   );
@@ -77,7 +77,7 @@ try {
   await page.locator("#pointer-review").evaluate((el) => el.remove());
   await hover(op("settings"), "Field guide");
   await shot("hud");
-  await hover(op("home"), "Return home");
+  await hover(op("calendar"), "Day");
   await op("town").click();
   await hover(op("townPage:storage"), "Storage");
   await shot("town");

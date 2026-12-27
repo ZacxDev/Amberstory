@@ -1,0 +1,202 @@
+/* Candlelight menu states. Keep the map, portraits and outfit swatches in
+   their original colors, and distinguish active, guided and urgent rows. */
+:root[data-mode="dark"] {
+  --menu-active: #294536;
+  --menu-alert: #492924;
+  --menu-guided: #503b24;
+  --menu-bevel: inset 0 1px #ffdc9417, 0 2px #150e0a80;
+}
+
+:root[data-mode="dark"] dialog :is(
+  .town-terms, .soc-rep > div, .soc-record, .soc-scores > div, .soc-talk,
+  .member-row, .founder-jobs, .roll-entry, .roll-total, .resident-vitals,
+  .staffing, .food-forecast, .duty-group, .resident-overview, .personal-bag,
+  .specialist-action, .home-picker, .party-head, .watch-report, .damage-site,
+  .counter-till, .counter-row, .recruitment-journal article, .pages .folio,
+  .book-content .objective-entry, .ec-card, .night-safety, .clock-effort
+) {
+  background: var(--surface-panel);
+  border-color: var(--border-default);
+  color: var(--text-primary);
+  box-shadow: var(--menu-bevel);
+}
+
+:root[data-mode="dark"] dialog :is(
+  .soc-list button, .social-link button, .soc-tabs button:not(.current),
+  .town-tabs button.town-icon, .person-tabs button, .duty-group button,
+  .duty-foot button, .priority-heading button, .priority-controls button,
+  .priority-list li, .member-row img, .kit-slot, .roll-totals,
+  .staffing-row:nth-child(even), .activity-priorities, .civic-metric,
+  .resident-skills > div, .personal-bag > div, .town-terms dl > div,
+  .pages button.record, .pages button.line, .book-content button.quest-entry,
+  .ec-nav:nth-child(2) button, .ec-card > i, .town-level button,
+  .resident-card [data-op^="homes:"], [data-op^="locateHome:"],
+  .home-thumb, .no-home, .watch-person, .priority-count
+) {
+  background: var(--surface-raised);
+  border-color: var(--border-default);
+  color: var(--text-primary);
+  box-shadow: var(--menu-bevel);
+}
+
+:root[data-mode="dark"] dialog :is(
+  .soc-body, .roll-entry > button:first-child, .counter, .objective-entry summary,
+  .binding-grid b, .resident-alert [role="status"] span, .watch-report strong
+) {
+  color: var(--text-primary);
+}
+
+:root[data-mode="dark"] dialog :is(
+  .soc-body small, .soc-record span, .roll-entry small, .roll-total small,
+  .staffing-row small, .staff-pick small, .kit-side small, .kit-item small,
+  .civic-line small, .visitor-intro small, .party-section .party-info,
+  .priority-heading small, .priority-state, .feature > span, .folio .unseen
+) {
+  color: var(--text-secondary);
+}
+
+:root[data-mode="dark"] dialog :is(
+  .duty-group > b, .priority-rank, .civic-heading > b, .town-level b,
+  .soc-id h3, .soc-body h4, .gazette h4, .folio h4, .objective-entry summary > svg,
+  .invitation button[data-op^="viewRecruitment"]
+) {
+  color: var(--accent-gold);
+}
+
+:root[data-mode="dark"] dialog :is(
+  .soc-list button em, .soc-id > b, .town-claim, .staffing-suggestions,
+  .guided-row, .person-sheet .guided-duty, .person-sheet .resident-alert,
+  .kit-slot.equipped, section.resident-target, .priority-list li.is-blocked .priority-state
+) {
+  background: var(--menu-guided);
+  color: var(--accent-gold);
+  border-color: var(--accent-gold);
+}
+
+:root[data-mode="dark"] dialog :is(
+  .member-row.is-active, .priority-list li.is-active, .priority-tool,
+  .invitation-checks li.met, .ec-cost:not(.missing)
+) {
+  background: var(--menu-active);
+  color: var(--status-success);
+  border-color: var(--status-success);
+}
+
+:root[data-mode="dark"] dialog :is(
+  .town-alert, .member-row.is-fallen, .civic-metric.low, .civic-meter.low,
+  .ec-cost.missing, .invitation-checks li:not(.met), .soc-danger, .clear-confirm
+) {
+  background: var(--menu-alert);
+  border-color: var(--status-danger);
+  color: var(--status-danger);
+}
+
+:root[data-mode="dark"] dialog :is(.town-need, .town-terms .treaty-lock, .soc-danger p) {
+  color: var(--status-danger);
+}
+:root[data-mode="dark"] dialog :is(.town-terms .treaty em, .watch-totals b) {
+  color: var(--status-success);
+}
+:root[data-mode="dark"] dialog :is(.social-link button, .soc-list button, .roll-entry > button:first-child, .pages button.record, .pages button.line):enabled:hover {
+  background: var(--menu-guided);
+  color: var(--text-primary);
+  box-shadow: inset 0 0 0 1px var(--accent-gold);
+}
+
+:root[data-mode="dark"] dialog :is(
+  .soc-tabs button.current, .town-tabs button.town-icon[aria-current],
+  .person-tabs button[aria-current], .binding-panel button[aria-pressed="true"],
+  .duty-group button[aria-pressed="true"], .duty-foot button[aria-pressed="true"],
+  .party-orders button[aria-pressed="true"], .is-active .priority-state,
+  .pages button.chosen, .book-tabs button.chosen, .ec-nav button[aria-pressed="true"]
+) {
+  background: var(--menu-active);
+  color: var(--text-primary);
+  border-color: var(--status-success);
+  box-shadow: inset 0 0 0 1px var(--status-success);
+}
+
+:root[data-mode="dark"] dialog .soc-scores i {
+  background: var(--surface-background);
+}
+:root[data-mode="dark"] dialog .soc-scores em {
+  /* The score bars carry their positive or negative hue inline. */
+  filter: brightness(1.45);
+}
+
+/* Tint only the procedural fog in undiscovered regions. Its opacity
+   continues to hide the same areas, leaving the artwork below untouched. */
+:root[data-mode="dark"] .valley-fog {
+  filter: brightness(.45) sepia(.3);
+}
+
+/* A narrow brass rim keeps navigation legible against the painted map. */
+:root[data-mode="dark"] .painting .map-label[aria-pressed="true"] {
+  color: var(--accent-gold);
+  background: var(--surface-background);
+  border-color: var(--accent-gold);
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 1px;
+}
+:root[data-mode="dark"] .painting .atlas-badge {
+  background: var(--surface-raised);
+  border-color: var(--accent-gold);
+}
+:root[data-mode="dark"] .dresser .mirror {
+  background: radial-gradient(ellipse at 50% 39%, #795739, var(--surface-raised) 60%, var(--surface-background));
+  box-shadow: inset 0 0 0 3px var(--border-default);
+}
+:root[data-mode="dark"] .feature {
+  border-color: var(--border-default);
+}
+
+:root[data-mode="dark"] dialog .binding-panel .binding-tools:not(.binding-filter) {
+  background: var(--surface-panel);
+}
+:root[data-mode="dark"] .binding-grid button[data-bind-action]:not([aria-pressed="true"]) {
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  border-color: var(--border-default);
+  box-shadow: var(--menu-bevel);
+}
+
+:root[data-mode="dark"] :is(#playtest-menu, #multiplayer) {
+  background: var(--parchment);
+  color: var(--text-primary);
+  scrollbar-color: var(--border-default) var(--surface-background);
+}
+:root[data-mode="dark"] #playtest-menu :is(.test-controls:not(:empty), .test-loot, .campaign-list details, .test-tabs) {
+  background: var(--surface-background);
+}
+:root[data-mode="dark"] #playtest-menu :is(button[data-scenario], .campaign-list summary),
+:root[data-mode="dark"] #multiplayer :is(.muted, a.multi-return) {
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  border-color: var(--border-default);
+  box-shadow: var(--menu-bevel);
+}
+:root[data-mode="dark"] #playtest-menu :is(.test-tabs button[aria-pressed="true"], .campaign-list details[open] summary, button[data-scenario].featured, button[data-scenario]:hover) {
+  background: var(--menu-guided);
+  color: var(--text-primary);
+  border-color: var(--accent-gold);
+  box-shadow: inset 0 0 0 1px var(--accent-gold);
+}
+:root[data-mode="dark"] #playtest-menu :is(.test-hint, .test-presets small, .campaign-step small),
+:root[data-mode="dark"] #multiplayer .multi-body small {
+  color: var(--text-secondary);
+}
+:root[data-mode="dark"] #playtest-menu :is(.test-presets h4, h2 span svg, .test-loot summary) {
+  color: var(--accent-gold);
+}
+
+:root[data-mode="dark"] #playtest-menu .campaign-step button:first-of-type,
+:root[data-mode="dark"] #fallen-party button[aria-pressed="true"],
+:root[data-mode="dark"] :is(.guide-topics details, .skill-help)[open] > summary {
+  background: var(--menu-active);
+  color: var(--text-primary);
+}
+
+/* Key names scroll across the inner rim. Darken that rim for clipped rows. */
+:root[data-mode="dark"] dialog[data-panel="controls"] {
+  box-shadow: inset 0 0 0 2px var(--border-default), 0 12px 48px #0009;
+}

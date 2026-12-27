@@ -1,3 +1,4 @@
+import { vitalIcon } from "./field-controls";
 import {partBars,wearLevel} from "./maintenance";
 import { isTool } from "./equipment";
 import { axeIcon } from "./axe-art";
@@ -110,7 +111,7 @@ export function hungerHud(p: Player) {
   const help = atHome(p)
     ? "At 25, eat 1 food from storage or your pack."
     : "At 25, eat 1 food from your pack.";
-  return `<div class="hunger-hud${p.hunger <= hungry ? " low" : ""}" data-vitals tabindex="0" role="meter" aria-label="Hunger" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p.hunger}" title="${label} · ${p.hunger}/100 · ${help}"><i style="width:${p.hunger}%"></i><small>${label} · ${p.hunger}</small></div>`;
+  return `<div class="hunger-hud${p.hunger <= hungry ? " low" : ""}" data-vitals tabindex="0" role="meter" aria-label="Hunger" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p.hunger}" data-tip="Hunger · ${p.hunger} / 100 · ${label} · ${help}"><i style="width:${p.hunger}%"></i>${vitalIcon("hunger")}</div>`;
 }
 
 function meter(label: string, n: number, max: number) {

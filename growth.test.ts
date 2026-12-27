@@ -1,3 +1,4 @@
+import { travel as moveFixture } from "./world.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { growthFrame } from "./growth.ts";
@@ -142,6 +143,6 @@ test("the east path guides a depleted settlement to enough wild ingredients for 
   }
   assert.deepEqual([p.reed, p.fern], [3, 2]);
   assert.equal(goal().action, "home");
-  command(w, p, { op: "home" });
+  moveFixture(p, p.name);
   assert.equal(goal().hint, "weaver");
 });
