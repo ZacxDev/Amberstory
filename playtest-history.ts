@@ -16,6 +16,8 @@ export function sample(w: World, raids: number, shortage: number) {
   return {
     tick: w.t,
     food: p.storage.food,
+    spoiled:p.pantry.spoiled??0,
+    preserved:[...p.pantry.shelf,...p.pantry.pack].reduce((n,b)=>n+(b.food==="smoked"||b.food==="dried"?b.count:0),0),
     held: p.pending.food,
     carried: p.food,
     production: food.production,
@@ -104,6 +106,7 @@ export function localHistory(w: World, scenario: string) {
   try {
     const keys = Object.keys(sample(w, 0, 0));
     const v = JSON.parse(localStorage.getItem(historyKey) ?? "null");
+    if(Array.isArray(v?.frames)) for(const f of v.frames){f.spoiled??=0;f.preserved??=0;}
     if (
       v?.scenario === scenario &&
       v.seed === w.terrain.seed &&

@@ -129,6 +129,7 @@ export type Resident = Point &
     exertion?: number;
     diet?: Diet;
     packedMeals?: Batch[];
+    packedMeat?: Batch[];
     militia: boolean;
     wounded: boolean;
     aidedUntil?: number;

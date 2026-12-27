@@ -1,8 +1,8 @@
-import { atHome, roomFor, addStack, spend } from "./inventory.ts";
+import { atHome, accessible, spend } from "./inventory.ts";
 import { cookingFire } from "./camp-cooking.ts";
 import type { Player, World } from "./world.ts";
 import type { Resident } from "./residents.ts";
-import { hourTicks } from "./clock.ts";
+import { dayTicks, hourTicks } from "./clock.ts";
 
 // Fullness, extra time between hunger points (%) and duration in game hours.
 // The existing food counters remain authoritative for quests and transfers.
@@ -20,36 +20,71 @@ const dishes = {
   flatbread: ["Flatbread", 85, 35, 10],
 } as const;
 export type Food = keyof typeof dishes;
-export type Batch = { food: Food; count: number; born: number };
+export type Batch = { food: Food; count: number; born: number; cold?: number };
 export type Diet = { meal?: Food; remaining: number };
 type Person = Player | Resident;
-export type Pantry = { pack: Batch[]; shelf: Batch[] };
+type Place = "pack" | "shelf";
+type Stock = Record<Place, Batch[]>;
+export type Pantry = Stock & {
+  rawMeat?: Stock;
+  honey?: Stock;
+  cellar?: boolean;
+  spoiled?: number;
+};
+const days: Record<Food, number> = {
+  mushroom: 2,
+  herb: 3,
+  grain: 5,
+  roast: 3,
+  rawMeat: 2,
+  stew: 2,
+  flatbread: 4,
+  dried: 7,
+  smoked: 7,
+  ration: 14,
+  honey: 28,
+};
+const left = (b: Batch, t: number) =>
+  days[b.food] * dayTicks - (t - b.born) + (b.cold ?? 0) / 2;
+const ingredients = ["rawMeat", "honey"] as const;
+
 export const emptyPantry = (): Pantry => ({ pack: [], shelf: [] });
 function validFood(key: string): key is Food {
   return Object.hasOwn(dishes, key);
 }
 const total = (list: Batch[]) => list.reduce((n, b) => n + b.count, 0);
-function put(list: Batch[], food: Food, count: number, born: number) {
+function put(
+  list: Batch[],
+  food: Food,
+  count: number,
+  born: number,
+  cold?: number,
+) {
   if (count <= 0) return;
-  const b = list.find((b) => b.food === food && b.born === born);
+  const b = list.find(
+    (b) => b.food === food && b.born === born && b.cold === cold,
+  );
   if (b) b.count += count;
-  else list.push({ food, count, born });
+  else list.push({ food, count, born, ...(cold ? { cold } : {}) });
   list.sort((a, b) => a.born - b.born);
 }
 function take(list: Batch[], n: number, to?: Batch[]) {
   while (n > 0 && list.length) {
     const first = list[0],
       amount = Math.min(n, first.count);
-    if (to) put(to, first.food, amount, first.born);
+    if (to) put(to, first.food, amount, first.born, first.cold);
     first.count -= amount;
     n -= amount;
     if (!first.count) list.shift();
   }
 }
-export function syncPantry(p: Player) {
-  const { pack, shelf } = p.pantry;
-  const bag = p.food,
-    stored = p.storage.food + (p.pending?.food ?? 0);
+function reconcile(
+  { pack, shelf }: Stock,
+  bag: number,
+  stored: number,
+  food: Food,
+  t: number,
+) {
   let a = bag - total(pack),
     b = stored - total(shelf);
   if (!a && !b) return;
@@ -66,13 +101,141 @@ export function syncPantry(p: Player) {
     b -= n;
   }
   if (a < 0) take(pack, -a);
-  else if (a) put(pack, "ration", a, 0);
+  else if (a) put(pack, food, a, t);
   if (b < 0) take(shelf, -b);
-  else if (b) put(shelf, "ration", b, 0);
+  else if (b) put(shelf, food, b, t);
+}
+export function syncPantry(p: Player, t = 0) {
+  const a = p.pantry;
+  reconcile(a, p.food, p.storage.food + (p.pending?.food ?? 0), "ration", t);
+  if (a.rawMeat || p.rawMeat || p.storage.rawMeat || p.pending?.rawMeat)
+    reconcile(
+      (a.rawMeat ??= emptyPantry()),
+      p.rawMeat,
+      p.storage.rawMeat + (p.pending?.rawMeat ?? 0),
+      "rawMeat",
+      t,
+    );
+  if (a.honey || p.field.pouch.honey || p.field.store.honey)
+    reconcile(
+      (a.honey ??= emptyPantry()),
+      p.field.pouch.honey ?? 0,
+      p.field.store.honey ?? 0,
+      "honey",
+      t,
+    );
+}
+export function dropMeals(p: Player, id: "food" | "rawMeat", n: number) {
+  const out: Batch[] = [];
+  take((id === "food" ? p.pantry : p.pantry.rawMeat!).pack, n, out);
+  return out;
+}
+export function recoverMeals(
+  p: Player,
+  id: "food" | "rawMeat",
+  from: Batch[],
+  n: number,
+) {
+  take(
+    from,
+    n,
+    (id === "food" ? p.pantry : (p.pantry.rawMeat ??= emptyPantry())).pack,
+  );
+}
+function expire(list: Batch[], t: number, cold = false) {
+  let lost = 0;
+  for (let i = list.length - 1; i >= 0; i--) {
+    const b = list[i];
+    if (cold) b.cold = (b.cold ?? 0) + 1;
+    if (left(b, t) <= 0) {
+      lost += b.count;
+      list.splice(i, 1);
+    }
+  }
+  return lost;
+}
+export function spoilDrops(w: World) {
+  for (let i = w.drops.length - 1; i >= 0; i--) {
+    const d = w.drops[i];
+    if (!d.meals) continue;
+    d.amount -= expire(d.meals, w.t);
+    if (!d.amount) w.drops.splice(i, 1);
+  }
+}
+export function freezePantry(p: Player) {
+  const a = p.pantry;
+  for (const stock of [a, a.rawMeat, a.honey])
+    if (stock)
+      for (const list of [stock.pack, stock.shelf])
+        for (const b of list) b.born++;
+  for (const r of [...p.residents, ...(p.founder ? [p.founder] : [])])
+    for (const list of [r.packedMeals, r.packedMeat])
+      if (list) for (const b of list) b.born++;
+}
+export function spoil(p: Player, t: number) {
+  syncPantry(p, t);
+  const a = p.pantry;
+  let lost = 0;
+  for (const k of ["food", ...ingredients] as const) {
+    const stock = k === "food" ? a : a[k];
+    if (!stock) continue;
+    const bag = expire(stock.pack, t),
+      stored = expire(stock.shelf, t, a.cellar);
+    if (!bag && !stored) continue;
+    lost += bag + stored;
+    if (k === "honey") {
+      if (bag) p.field.pouch.honey! -= bag;
+      if (stored) p.field.store.honey! -= stored;
+    } else {
+      if (bag) p[k] -= bag;
+      const n = Math.min(p.storage[k], stored);
+      p.storage[k] -= n;
+      p.pending[k] -= stored - n;
+    }
+  }
+  function packed(r: Resident) {
+    for (const k of ["food", "rawMeat"] as const) {
+      const list = k === "food" ? r.packedMeals : r.packedMeat;
+      if (!list?.length) continue;
+      let n = expire(list, t);
+      if (!n) continue;
+      for (const slots of [r.personal, r.body?.reserve]) {
+        if (!slots) continue;
+        for (let i = 0; i < slots.length && n; i++) {
+          const slot = slots[i];
+          if (slot?.id !== k) continue;
+          const count = Math.min(n, slot.amount);
+          n -= count;
+          slot.amount -= count;
+          lost += count;
+          if (!slot.amount) slots[i] = null;
+        }
+      }
+    }
+  }
+  for (const r of p.residents) packed(r);
+  if (p.founder) packed(p.founder);
+  if (lost) a.spoiled = (a.spoiled ?? 0) + lost;
+  return lost;
 }
 export function restorePantry(p: Player, t: number) {
   p.pantry ??= emptyPantry();
-  for (const list of [p.pantry.pack, p.pantry.shelf]) {
+  const a = p.pantry;
+  if (
+    (a.cellar !== undefined && typeof a.cellar !== "boolean") ||
+    !Number.isSafeInteger(a.spoiled ?? 0) ||
+    (a.spoiled ?? 0) < 0
+  )
+    throw Error("Invalid cellar");
+  for (const list of [
+    a.pack,
+    a.shelf,
+    ...ingredients.flatMap((k) => (a[k] ? [a[k].pack, a[k].shelf] : [])),
+    ...[...p.residents, ...(p.founder ? [p.founder] : [])].flatMap((r) => [
+      r.packedMeals ?? [],
+      r.packedMeat ?? [],
+    ]),
+  ]) {
     if (
       !Array.isArray(list) ||
       !list.every(
@@ -83,7 +246,10 @@ export function restorePantry(p: Player, t: number) {
           b.count > 0 &&
           Number.isSafeInteger(b.born) &&
           b.born >= 0 &&
-          b.born <= t,
+          b.born <= t &&
+          Number.isSafeInteger(b.cold ?? 0) &&
+          (b.cold ?? 0) >= 0 &&
+          (b.cold ?? 0) <= t - b.born,
       )
     )
       throw Error("Invalid food batch");
@@ -100,20 +266,20 @@ export function restorePantry(p: Player, t: number) {
     )
       throw Error("Invalid satiation");
   }
-  syncPantry(p);
+  syncPantry(p, t);
 }
 // Call before incrementing the physical count. Never award food here.
 export function labelFood(
   p: Player,
   t: number,
-  place: keyof Pantry,
+  place: Place,
   food: Food,
   count: number,
 ) {
-  syncPantry(p);
-  put(p.pantry[place], food, count, Math.floor(t / hourTicks) * hourTicks);
+  syncPantry(p, t);
+  put(p.pantry[place], food, count, t);
 }
-export function portion(p: Player, place: keyof Pantry) {
+export function portion(p: Player, place: Place) {
   syncPantry(p);
   const food = p.pantry[place][0]?.food ?? "ration";
   take(p.pantry[place], 1);
@@ -133,6 +299,15 @@ export function appetite(person: Person, cost: number) {
   }
   return cost;
 }
+function oldest(p: Player, choices: Food[]) {
+  let result: { place: Place; b: Batch } | undefined;
+  for (const place of ["shelf", "pack"] as const) {
+    if (place === "shelf" && !atHome(p)) continue;
+    const b = p.pantry[place].find((b) => choices.includes(b.food));
+    if (b && (!result || result.b.born > b.born)) result = { place, b };
+  }
+  return result;
+}
 function consume(p: Player, food: Food) {
   if (food === "rawMeat") return spend(p, { rawMeat: 1 });
   if (food === "honey") {
@@ -145,36 +320,54 @@ function consume(p: Player, food: Food) {
     source.honey--;
     return true;
   }
-  for (const place of (atHome(p)
-    ? ["pack", "shelf"]
-    : ["pack"]) as (keyof Pantry)[]) {
-    const list = p.pantry[place],
-      i = list.findIndex((b) => b.food === food);
-    if (i < 0) continue;
-    if (place === "pack") p.food--;
-    else if (p.storage.food) p.storage.food--;
-    else p.pending.food--;
-    if (!--list[i].count) list.splice(i, 1);
-    return true;
-  }
-  return false;
+  const selected = oldest(p, [food]);
+  if (!selected) return false;
+  const { place, b } = selected;
+  if (place === "pack") p.food--;
+  else if (p.storage.food) p.storage.food--;
+  else p.pending.food--;
+  if (!--b.count) p.pantry[place].splice(p.pantry[place].indexOf(b), 1);
+  return true;
 }
 export function foodCommand(w: World, p: Player, op: string, key: string) {
-  syncPantry(p);
+  syncPantry(p, w.t);
   if (op === "meal") {
     if (!validFood(key) || p.hunger >= 100 || !consume(p, key))
       return "Choose available food while hungry";
     nourish(p, key);
     return dishes[key][0] + " · " + p.hunger + " fullness";
   }
-  if (key !== "stew" && key !== "flatbread") return "Unknown dish";
-  if (!cookingFire(p)) return "Stand beside a fueled campfire";
-  const source = key === "stew" ? "mushroom" : "grain";
-  if (!roomFor(p, "food") && !p.pantry.pack.some((b) => b.food === source))
-    return "Make room in your pack";
-  if (!consume(p, source)) return "Need " + dishes[source][0];
-  labelFood(p, w.t, "pack", key, 1);
-  addStack(p, "food", 1);
+  if (key === "cellar") {
+    if (p.pantry.cellar) return "Cellar already built";
+    if (!accessible(p)) return "Build a cellar at town storage";
+    if (!spend(p, { wood: 10, stone: 15 })) return "Need 10 wood and 15 stone";
+    p.pantry.cellar = true;
+    return "Cellar built · town food ages half as quickly";
+  }
+  if (
+    key !== "stew" &&
+    key !== "flatbread" &&
+    key !== "dried" &&
+    key !== "smoked"
+  )
+    return "Unknown dish";
+  if (key !== "dried" && !cookingFire(p))
+    return "Stand beside a fueled campfire";
+  const sources: Food[] =
+    key === "stew"
+      ? ["mushroom"]
+      : key === "flatbread"
+        ? ["grain"]
+        : key === "smoked"
+          ? ["roast"]
+          : ["mushroom", "herb", "grain"];
+  const selected = oldest(p, sources);
+  if (!selected) return "Need " + sources.map((k) => dishes[k][0]).join(" or ");
+  // Convert in place. No free slot needed and the physical count never changes.
+  const { place, b } = selected,
+    list = p.pantry[place];
+  if (!--b.count) list.splice(list.indexOf(b), 1);
+  put(list, key, 1, w.t);
   return "Made " + dishes[key][0];
 }
 export function pantryPanel(w: World, p: Player) {
@@ -189,14 +382,28 @@ export function pantryPanel(w: World, p: Player) {
             ? p.rawMeat + (atHome(p) ? p.storage.rawMeat : 0)
             : total(list.filter((b) => b.food === k));
       const [name, full, power, hours] = dishes[k];
+      const stock = k === "rawMeat" || k === "honey" ? p.pantry[k] : p.pantry;
+      const remaining = stock
+        ? Math.min(
+            ...stock.pack.filter((b) => b.food === k).map((b) => left(b, w.t)),
+            ...(atHome(p)
+              ? stock.shelf
+                  .filter((b) => b.food === k)
+                  .map((b) => left(b, w.t) * (p.pantry.cellar ? 2 : 1))
+              : []),
+          )
+        : Infinity;
+      const life = Number.isFinite(remaining)
+        ? "<br>First spoils in " + Math.ceil(remaining / hourTicks) + "h"
+        : "";
       return count
-        ? `<section><div><strong>${name} ×${count}</strong><br>+${full} fullness${power ? " · +" + power + "% lasting power for " + hours + "h" : ""}</div><button data-op="meal:${k}" ${p.hunger >= 100 ? "disabled" : ""}>Eat</button></section>`
+        ? `<section><div><strong>${name} ×${count}</strong><br>+${full} fullness${power ? " · +" + power + "% lasting power for " + hours + "h" : ""}${life}</div><button data-op="meal:${k}" ${p.hunger >= 100 ? "disabled" : ""}>Eat</button></section>`
         : "";
     })
     .join("");
   const d = p.diet;
   return `<details class="pantry" data-scroll="pantry"><summary>Meals · ${p.hunger}/100${d?.meal && d.remaining ? " · " + dishes[d.meal][0] + " · " + Math.ceil(d.remaining / hourTicks) + "h left" : ""}</summary>
  <p>At 25 hunger, a meal is taken automatically. Home supplies are available in town. Eating for fullness does not heal injuries.</p>
- ${cards || "<p>No meals here.</p>"}<p>At a fueled campfire, cook one portion into a longer-lasting meal.</p>
- <button data-op="cookMeal:stew">Mushrooms → stew</button> <button data-op="cookMeal:flatbread">Grain → flatbread</button></details>`;
+ ${cards || "<p>No meals here.</p>"}<p>Dry produce anywhere. Dried and smoked food keep for 7 days.</p><button data-op="cookMeal:dried">Dry mushrooms, herbs or grain</button><p>At a fueled campfire</p><button data-op="cookMeal:smoked">Smoke roast meat</button>
+ <button data-op="cookMeal:stew">Mushrooms → stew</button> <button data-op="cookMeal:flatbread">Grain → flatbread</button><p>${p.pantry.cellar ? "Cellar · stored food ages at half speed" : '<button data-op="cookMeal:cellar">Build cellar · 10 wood + 15 stone</button>'} · ${p.pantry.spoiled ?? 0} spoiled</p></details>`;
 }

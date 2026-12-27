@@ -114,6 +114,7 @@ export function closestMember(p: Player,w?:World) {
 }
 
 function putDown(p: Player, r: Resident) {
+  if(p.pantry.rawMeat){r.packedMeat=p.pantry.rawMeat.pack;p.pantry.rawMeat.pack=[];}
   r.packedMeals=p.pantry.pack; p.pantry.pack=[];
   const gear: Body["gear"] = {};
   const body = Object.fromEntries(
@@ -236,6 +237,7 @@ function takeOver(p: Player, r: Resident) {
     activeRack: 0,
     activeWorkshop: 0,
   };
+  if(r.packedMeat){(p.pantry.rawMeat??={pack:[],shelf:[]}).pack=r.packedMeat;delete r.packedMeat;}
   p.pantry.pack=r.packedMeals??[];delete r.packedMeals;
   for (const k of personalKeys)
     Object.assign(p, { [k]: body ? body[k] : defaults[k] });
