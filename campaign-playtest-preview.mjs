@@ -93,10 +93,23 @@ try {
   await page.keyboard.press("Escape");
   await page.keyboard.press("F8");
   await menu.waitFor();
-  const actions = menu.locator("[data-checkpoint]");
-  await menu.locator('[data-checkpoint="worn-binding"]').waitFor();
-  assert.equal(await actions.count(), 94);
+  const map = menu.locator(".campaign-quest-map");
+  const search = map.locator("input[type=search]");
+  const list = menu.locator("[data-campaign-view=list]");
+  await search.waitFor();
   await shot("index");
+  await search.fill("First volley");
+  await map.locator("[data-result=volley]").click();
+  const nearest = map.locator('[data-prerequisite="after-equip_bow"]');
+  await nearest.waitFor();
+  assert.equal((await state()).origin.id, "worn-binding");
+  await list.click();
+  const actions = menu.locator("[data-checkpoint]");
+  await menu
+    .locator('[data-checkpoint="worn-binding"]')
+    .waitFor({ state: "attached" });
+  assert.equal(await actions.count(), 94);
+  assert.equal(await menu.locator("[data-campaign-quest]").count(), 79);
   const before = menu.locator('[data-checkpoint="before-hunt"]');
   await before.evaluate((el) => (el.closest("details").open = true));
   await page.setViewportSize({ width: 390, height: 790 });
@@ -112,13 +125,22 @@ try {
   assert.equal(first.origin.id, "before-hunt");
   assert.equal(first.world.players[0].questHistory.hunt, undefined);
   await page.keyboard.press("F8");
-  const after = menu.locator('[data-checkpoint="after-hunt"]');
-  await after.waitFor({ state: "attached" });
-  await after.evaluate((el) => (el.closest("details").open = true));
+  await search.fill("hunt");
+  await map.locator("[data-result=hunt]").click();
+  const after = map.locator('[data-checkpoint="after-hunt"]');
+  await after.waitFor();
+  assert.ok(await menu.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
   const completed = await launch(after);
   assert.equal(completed.origin.id, "after-hunt");
   assert.ok(completed.world.players[0].questHistory.hunt > 0);
   assert.ok(completed.world.players[0].skills.hunting > 0);
+  await page.keyboard.press("F8");
+  await search.fill("First volley");
+  await map.locator("[data-result=volley]").click();
+  const earlier = await launch(nearest);
+  assert.equal(earlier.origin.id, "after-equip_bow");
+  assert.ok(earlier.world.players[0].questHistory.equip_bow > 0);
+  assert.equal(earlier.world.players[0].questHistory.volley, undefined);
   assert.deepEqual(
     await page.evaluate(
       (prefix) => [
