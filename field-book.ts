@@ -172,9 +172,10 @@ const tabs = ["Active", "Quest lines", "Completed", "Recruitment"];
 export const book = {
   page: 0,
   chapter: 0,
+  graph: true,
   id: undefined as QuestId | undefined,
 };
-export function questTools(items: Quest[], pin: string, key: string) {
+export function questTools(items: Quest[], pin: string, key: string, showLine = true) {
   const q = items.find((item) => item.key === key);
   if (!q) return "";
   const c = q.goal.reward && chapterFor(q.goal.reward);
@@ -183,9 +184,9 @@ export function questTools(items: Quest[], pin: string, key: string) {
   const goal = person ? "person-" + person : q.goal.reward && "quest-" + q.goal.reward;
   return (
     '<div class="book-tools">' +
-    (c
-      ? '<button data-op="chapter:' +
-        chapters.indexOf(c) +
+    (showLine && c
+      ? '<button data-op="journalGraph:' +
+        q.goal.reward +
         '">' +
         c.title +
         "</button>"
@@ -211,6 +212,8 @@ export function fieldBook(
   const done = questIds
     .filter((id) => Object.hasOwn(p.questHistory, id))
     .sort((a, b) => p.questHistory[b]! - p.questHistory[a]!);
+  if (book.page === 1 && book.graph)
+    return journalTabs(done.length, '<div class="journal-quest-map"></div>');
   function link(id: QuestId) {
     const a = items.find((q) => q.goal.reward === id);
     const complete = done.includes(id);
@@ -252,8 +255,8 @@ export function fieldBook(
         .slice(Math.max(0, i - 1), i + 2)
         .map(link)
         .join("") +
-      '<button data-op="chapter:' +
-      chapters.indexOf(c) +
+      '<button data-op="journalGraph:' +
+      id +
       '">View quest line</button></div>'
     );
   }
@@ -330,6 +333,10 @@ export function fieldBook(
     people ||
       "<p>Meet travelers and visitors to learn what they need to join you.</p>",
   ];
+  return journalTabs(done.length, content[book.page]);
+}
+
+function journalTabs(completed: number, content: string) {
   return (
     '<div class="book-tabs">' +
     tabs
@@ -341,12 +348,12 @@ export function fieldBook(
           (book.page === i ? "chosen" : "") +
           '">' +
           label +
-          (i === 2 ? " · " + done.length : "") +
+          (i === 2 ? " · " + completed : "") +
           "</button>",
       )
       .join("") +
     '</div><div class="book-content">' +
-    content[book.page] +
+    content +
     "</div>"
   );
 }

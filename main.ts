@@ -160,7 +160,10 @@ import { knowsRecipe } from "./unlocks";
 import { arrowReason } from "./tutorial";
 import { campRoom } from "./camps";
 import { nearestTreasure } from "./treasure";
-import { questIds, rewardText } from "./quest-rewards";
+import { mountQuestMap } from "./quest-map";
+import { journalMapState, journalMapActions } from "./journal-map";
+import { chapterFor, chapters } from "./chapters";
+import { questIds, rewardText, type QuestId } from "./quest-rewards";
 import { startPlaytest, playtestMenu } from "./playtest-ui";
 import { icon, art } from "./icons";
 import { nearbyRack, tanTicks, dryTicks } from "./tanning";
@@ -265,6 +268,7 @@ import {
   Map as MapIcon,
   ArrowLeftRight, HeartPulse,
   Settings,
+  GitFork,
   ScrollText,
   ChevronDown,
   Shield,
@@ -1767,6 +1771,7 @@ function panel() {
         )
       );
     case "questlog": {
+      if (book.page === 1 && book.graph) return fieldBook(p, [], "", "");
       const q = mainGoal();
       const actions: Record<string, string> = {
         home: "Show walking route",
@@ -1779,6 +1784,7 @@ function panel() {
         map: "Open map",
       };
       const items = activities(p, w.t, q, w);
+      if (book.page === 1) return fieldBook(p, items, "", "");
       const tools = (key: string) => questTools(items, pin, key);
       const preview =
         q.reward && !Object.hasOwn(p.questHistory, q.reward)
@@ -1886,6 +1892,7 @@ function tracker(id: string, label: string, glyph: IconNode) {
   panel.innerHTML = `<summary>${icon(glyph)}<span>${label}</span>${icon(ChevronDown)}</summary><div id="${id}-body"></div>`;
   if (id === "quest-tracker") {
     const label = panel.querySelector("summary span")!;
+    label.insertAdjacentHTML("afterend", btn("journalGraph", "Show tracked quest in quest map", icon(GitFork)));
     panel
       .querySelector("summary")!
       .setAttribute("aria-label", "Collapse or expand quest tracker");
@@ -2168,6 +2175,29 @@ modal.addEventListener("input",e=>{
  for(const row of modal.querySelectorAll<HTMLElement>("[data-social-record]"))
    row.hidden=!row.textContent.toLowerCase().includes(term);
 });
+let requestedQuest: QuestId | undefined;
+const mapRevisions = new WeakMap<HTMLElement, string>();
+function refreshJournalMap() {
+  const root = modal.querySelector<HTMLElement>(".journal-quest-map");
+  if (!root) return;
+  const items = activeQuests();
+  const { revision, ...state } = journalMapState(p, items, pin);
+  const focus = requestedQuest && state.visible.includes(requestedQuest) ? requestedQuest : undefined;
+  requestedQuest = undefined;
+  if (!focus && mapRevisions.get(root) === revision) return;
+  mountQuestMap(root, {
+    mode: "journal",
+    player: p,
+    ...state,
+    focus,
+    actions(id) {
+      const tools = document.createElement("div");
+      tools.innerHTML = journalMapActions(p, items, pin, id);
+      return tools;
+    },
+  });
+  mapRevisions.set(root, revision);
+}
 function refreshPanel() {
   if(tab==="catalog"&&modal.querySelector(".recipe-book")){browserRecipes.mount();return;}
   if(tab==="social"&&modal.querySelector(".soc-search:focus"))return;
@@ -2220,6 +2250,9 @@ function refreshPanel() {
       title +
       (tab === "inventory" ? `<span class="character-gold" aria-label="${p.gold} gold">${art("gold")}${p.gold}</span>` : "") +
       (tab === "town" ? '<small id="feedback"></small>' : "") +
+      (tab === "questlog" && book.page === 1
+        ? book.graph ? btn("journalList", "List view") : btn("journalGraph", "Map view")
+        : "") +
       (p.dead || (tab === "creator" && !p.customized)
         ? ""
         : btn("close", pause.paused && tab!=="settings" ? "Back to Settings" : "Close", icon(X))) +
@@ -2227,6 +2260,7 @@ function refreshPanel() {
       panel() +
       (tab === "town" ? "" : '<div id="feedback"></div>'),
   );
+  if (tab === "questlog" && book.page === 1 && book.graph) refreshJournalMap();
   if(tab==="catalog"){browserRecipes.mount();return;}
   paintStationUpgrade(modal,p);
   if(tab==="inventory" && packView==="bags")updateEquipmentPreview(modal,p);
@@ -2514,7 +2548,7 @@ const playtest = room
       cancelAim();
       if (walking) send("stop");
       walking = false;
-    },()=>paint());
+    },()=>paint(),()=>({player:p,tracked:tracked()?.goal.reward}));
 function advanceTime() {
   advanceWorld(w);
   if (run) playtest?.observe();
@@ -3555,6 +3589,20 @@ document.onclick = (e) => {
       op === "openQuest" || op === "sideQuest" ? k : k ? "invite-" + k : "main",
       k && (op === "questlog" || op === "viewRecruitment") ? 3 : 0,
     );
+  }
+  if (op === "journalGraph" || op === "journalList") {
+    e.preventDefault();
+    book.graph = op === "journalGraph";
+    const fromTracker = !!target.closest("#quest-tracker");
+    requestedQuest = fromTracker ? tracked()?.goal.reward : questIds.find((id) => id === k);
+    const current = requestedQuest ?? tracked()?.goal.reward;
+    if (current) book.chapter = chapters.indexOf(chapterFor(current));
+    if (fromTracker) return showBook("main", 1);
+    book.page = 1;
+    book.id = undefined;
+    refreshPanel();
+    modal.scrollTop = 0;
+    return;
   }
   if (op === "book" || op === "chapter" || op === "record") {
     book.page = op === "chapter" ? 1 : op === "record" ? 2 : Number(k);
