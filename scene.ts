@@ -139,6 +139,8 @@ import {
 } from "./world";
 import { hosts, contacts } from "./rooms";
 import { regrowthArt } from "./growth";
+import {snowCover,winterTree} from "./winter-view";
+import {season} from "./seasons";
 import { treeDepth } from "./terrain";
 import { axeHits, dismantleReason } from "./camps";
 import { inTent, tent, tentFits } from "./tent";
@@ -245,7 +247,12 @@ export async function scene(
   const banks=riverLayer(textures.pebble.source.resource);
   const inspectTerrain=terrainInspector(app.canvas,point);
   const roads=pathLayer();
-  root.addChild(bg, banks.sprite, roads.sprite, inspectTerrain.sprite, grid, tentGrid,coverage, warnings, things);
+  const snow=new Sprite();
+  snow.anchor.set(.5);
+  const flakes=new Graphics();
+  flakes.eventMode="none";app.stage.addChild(flakes);
+  const reduceMotion=matchMedia("(prefers-reduced-motion: reduce)");
+  root.addChild(bg, snow,banks.sprite, roads.sprite, inspectTerrain.sprite, grid, tentGrid,coverage, warnings, things);
   function showThreat(attack: Threat, enemy: Sprite) {
     const { radius, progress, lift } = warning(attack, w.t);
     const { x, y } = attack;
@@ -931,6 +938,28 @@ export async function scene(
       sprites.forEach((s) => (s.visible = false));
     }
     fx.frame(w.players, p.zone);
+    const weather=season(w),winter=!indoor&&weather==="Winter";
+    snow.visible=winter;
+    bg.tint=indoor?0xffffff:winter?0x9fb7dc:weather==="Autumn"?0xffdcad:weather==="Summer"?0xfff6dd:0xffffff;
+    flakes.clear();
+    if(winter){
+      if(!textures["bare-tree0"]){
+        for(let n=0;n<4;n++)textures["bare-tree"+n]=Texture.from(winterTree(n));
+        snow.texture=Texture.from(snowCover());
+      }
+      snow.setSize(bg.width,bg.height);
+      if(!reduceMotion.matches){
+        const time=w.t/20;
+        const n=Math.ceil(innerWidth*innerHeight/9600);
+        for(let i=0;i<n;i++){
+          const cycle=innerHeight+20;
+          const y=((i*113.19+time*(23+i%5*5))%cycle)-10;
+          const x=((i*211.11+time*8+Math.sin(i+time*.74)*9)%(innerWidth+24))-12;
+          flakes.circle(x,y,.8+(i%4)*.34);
+        }
+        flakes.fill({color:0xffffff,alpha:.76});
+      }
+    }
     const sun=timeAt(w.t);
     const scale = Math.max(
       (innerWidth+2) / bg.texture.width,
@@ -2311,8 +2340,8 @@ export async function scene(
         prompt,
       );
     }
-    const resourceSkin = (kind:string) => kind !== "tree" ? kind :
-      zone === "Outskirts" ? "autumn-maple" : zone === "Willowfen" ? "willow" : kind;
+    const resourceSkin = (kind:string,i:number) => kind !== "tree" ? kind :
+      winter?"bare-tree"+i%4:weather==="Autumn"||zone === "Outskirts" ? "autumn-maple" : zone === "Willowfen" ? "willow" : kind;
     const treeHeight = (n:Point & {height?:number}) =>
       grove && Math.abs(n.x-grove.x)<252 && Math.abs(n.y-grove.y)<115 ? 52 : n.height ?? 146;
     for (const [i, n] of w.nodes.entries()) {
@@ -2334,7 +2363,7 @@ export async function scene(
           const {progress:t, direction:d} = reaction;
           const key = "fall" + i;
           if (n.kind === "tree") {
-            const tree = draw(key, pine ? "resin-pine" : resourceSkin(n.kind), n, treeHeight(n), "", false, false);
+            const tree = draw(key, pine ? "resin-pine" : resourceSkin(n.kind,i), n, treeHeight(n), "", false, false);
             tree.zIndex = treeDepth(n.y);
             tree.rotation = d * (1.49 * Math.min(1, (t/.8)**2) - .06*Math.sin(t*Math.PI*3));
             tree.alpha = Math.min(1, (1-t)*4);
@@ -2370,7 +2399,7 @@ export async function scene(
         continue;
       }
       if (handYield(n.kind) && covered(w, n)) continue;
-      const skin = pine ? "resin-pine" : resourceSkin(n.kind);
+      const skin = pine ? "resin-pine" : resourceSkin(n.kind,i);
       const nodeSprite = draw(
         "n" + i,
         skin,
@@ -2435,7 +2464,7 @@ export async function scene(
           offset = n.y - feet.y + 86;
         tag("act" + n.kind, prompt, n, offset, "quest-target");
       }
-      if (n.kind === "tree" && zone === "Deepwood") nodeSprite.tint = 0x99cdad;
+      if (n.kind === "tree" && !winter && zone === "Deepwood") nodeSprite.tint = 0x99cdad;
       else if (n.height)
         nodeSprite.tint = [0xf5e5af, 0xc5ecc6, 0xfff2c3, 0xe7f4cf][
           Math.abs(n.x) % 4

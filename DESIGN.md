@@ -625,7 +625,7 @@ Future work only. Reinforced axles improve durability, improved wheels reduce th
 
 ### Food and hunger
 
-Use the [simulation clock](clock.ts) for all calendar deadlines. Dawn at 06:00 begins a new day. Night starts at 22:00. Count 30 days per month and 12 months per year. Preserve elapsed ticks when opening an older world. Never catch up from wall time. Pause an empty room.
+Use the [simulation clock](clock.ts) for all calendar deadlines. Dawn at 06:00 begins a new day. Night starts at 22:00. Each year has four seven-day seasons, starting in spring. Preserve elapsed ticks when opening an older world. Never catch up from wall time. Pause an empty room.
 
 Recover at home by taking a two-hour nap once per day or sleeping until dawn at night. Require unanimous online votes. Simulate each tick, interrupt for threats and allow early waking. An idle day and night cost 52 rest. Work and movement slow below 50, damage drops below 30 and exhaustion starts below 15. Keep player control at zero. See [sleep and migration tests](clock.test.ts).
 
@@ -777,3 +777,8 @@ A settled resident who runs out of hunger warns the town, then warns again after
 Open Time and rest → Meals. The character you lead can eat an extra portion at full capacity for a Gluttony rank. Each rank adds 10 capacity up to 150. Movement is 20% slower above 100. Another rank requires both a day and dropping below 50. Automatic meals never train it.
 
 Begin a fast to pause automatic meals. Six uninterrupted hours at 1–25 hunger award a Fasting rank. Each rank extends the time between hunger points by 5%, up to 25%. Existing hunger penalties apply. Eating, switching characters or reaching zero interrupts the fast. Another award requires both two days and eating above 75. Atlas tracks both ranks and qualifying minutes.
+
+### A year in the valley
+Spring, summer, autumn and winter last seven days each. The first dawn in a migrated world counts as Spring 1 without moving the simulation clock. Growth and all needs still run on the same ticks. In winter the fields rest, each picked wild food node yields a single portion, and foragers find one portion per day or two with a basket. Each home with beds burns one stored wood at dawn or when supplies arrive. Unheated households and travelers use 25% more food.
+
+Time and rest reports the season, current heating and wood requirements. Atlas → Simulations → Playtest timeline → First winter compares two defended town presets starting at the first winter dawn. Each has a cellar and 75 stored wood after setup. Start with 65 or 31 dried portions. Repair broken spears at spring dawn with five carried fiber and stored wood. The comparison covers the full winter and the first spring day, including the fourth raid. The smaller reserve must run short and recover without losing people or buildings.

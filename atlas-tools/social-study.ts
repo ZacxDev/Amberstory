@@ -1,6 +1,7 @@
 // Synthetic fixtures only. Never inspect a player's save, a room, or the
 // contents of local review notes when generating this public report.
-import { dayTicks, monthDays } from "../clock.ts";
+import { dayTicks } from "../clock.ts";
+const monthDays=30; // Keep the original social comparison window.
 import { preset, encodeRun, decodeRun } from "../playtest.ts";
 import { command, type World } from "../world.ts";
 import { actorId, residentId } from "../social-identity.ts";
