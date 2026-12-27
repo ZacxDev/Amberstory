@@ -1,6 +1,7 @@
 import { arrowKeys, arrowParts } from "./workshop-parts.ts";
 import { rawBill } from "./progression-quantities.ts";
 import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -10,9 +11,10 @@ import { claimDigest, ledger, linkClaims, links, problems, registries, render } 
 import { exportClaims } from "./claims-export.ts";
 import { gameTables, tablesIn } from "./claims-scan.ts";
 import { industryRecipes } from "./industry.ts";
-import { applyMarks, readReview, reviewFormat, type Mark } from "./claims-review.ts";
+import { readReview, reviewFormat, reviewSteps, type Mark } from "./claims-review.ts";
+import { canonical, lockFile, lockHash, readLock } from "./claims-lock.ts";
 import { claimAdvice } from "./claims-advice.ts";
-import { claims, coverage } from "./claims.ts";
+import { claims, claimsFrom, coverage, fromLock, sources } from "./claims.ts";
 import { leaveCarcass, speciesNames, type Species } from "./carcass.ts";
 import { preset } from "./playtest.ts";
 
@@ -158,38 +160,6 @@ const mark = (id: string, verdict: Mark["verdict"], note = ""): Mark =>
 const review = (...marks: object[]) =>
   JSON.stringify({ format: reviewFormat, version: 1, marks });
 
-test("an exported review changes only the marked claims and can be revised later", async () => {
-  const text = readFileSync(new URL("claims.ts", import.meta.url), "utf8");
-  const dir = mkdtempSync(join(tmpdir(), "amber-claims-"));
-  const load = async (name: string, source: string) => {
-    writeFileSync(join(dir, name), source);
-    return (await import(join(dir, name))) as typeof import("./claims.ts");
-  };
-  try {
-    // Awkward punctuation has to survive the trip through source code.
-    const note = 'Say "about 10%", not $& or `25`. See C:\\notes';
-    const marks = readReview(review(mark("flax", "approved"), mark("bow-plate", "revise", "  " + note + " \n")));
-    const once = applyMarks(text, marks);
-    const first = await load("first.ts", once);
-    const expected = structuredClone(claims);
-    expected.flax.reviewed = true;
-    delete expected.flax.note;
-    Object.assign(expected["bow-plate"], { reviewed: false, note });
-    assert.deepEqual(first.claims, expected);
-    assert.deepEqual([first.coverage, first.sources], [coverage, ledger().sources]);
-    assert.deepEqual(problems({ ...ledger(), claims: first.claims }), []);
-
-    const second = await load("second.ts", applyMarks(once, [mark("bow-plate", "approved")]));
-    assert.equal(second.claims["bow-plate"].reviewed, true);
-    assert.equal(second.claims["bow-plate"].note, undefined);
-    // Every claim can be found by the editor.
-    const all = applyMarks(text, Object.keys(claims).map((id) => mark(id, "approved")));
-    assert.ok(Object.values((await load("all.ts", all)).claims).every((c) => c.reviewed));
-  } finally {
-    rmSync(dir, { recursive: true });
-  }
-});
-
 test("a review is refused as a whole when any mark is stale, unknown or unclear", () => {
   const good = mark("flax", "approved");
   for (const [bad, reason] of [
@@ -255,4 +225,96 @@ test("Atlas traces the whole arrow batch to the find and distinguishes the adhes
   assert.ok(evidence.kind === "historical");
   for (const source of ["icemanLithics", "icemanEquipment"])
     assert.ok(evidence.cites.some((c) => c.source === source));
+});
+
+// The claim records belong to Tangent. The game holds a pulled, hashed copy.
+const lockText = () => readFileSync(lockFile, "utf8");
+
+test("the claims are Tangent's, read from a lock whose hash verifies", () => {
+  const lock = readLock();
+  // Tangent's Go code wrote the sha256; recomputing it here is the cross-check.
+  assert.equal(lockHash(lock.claims), lock.sha256);
+  assert.deepEqual(lock.domains, ["amberstory"]);
+  assert.deepEqual(Object.keys(claims).sort(), lock.claims.map((c) => c.id).sort());
+  assert.deepEqual(claims, claimsFrom(lock));
+  // The ledger keeps its own order, not the lock's alphabetical one.
+  assert.equal(Object.keys(claims)[0], "flint-supply");
+
+  // An edit after the pull is refused, the review mark included.
+  const edited = JSON.parse(lockText());
+  edited.claims[0].statement += ".";
+  assert.throws(() => readLock(JSON.stringify(edited)), /edited by hand/);
+  const marked = JSON.parse(lockText());
+  marked.claims.find((c: { id: string }) => c.id === "flax").reviewed = true;
+  assert.throws(() => readLock(JSON.stringify(marked)), /edited by hand/);
+  // Formatting is not content.
+  assert.doesNotThrow(() => readLock(JSON.stringify(JSON.parse(lockText()))));
+});
+
+test("the canonical JSON matches the Go checker's", () => {
+  // Keys sorted by bytes, no spaces, no HTML escaping, and Go's escapes.
+  assert.equal(canonical({ b: 1, a: [true, null, "<&>"], "é": "x", Z: 2 }), '{"Z":2,"a":[true,null,"<&>"],"b":1,"é":"x"}');
+  assert.equal(canonical("\b\f\n\t\u2028\u2029\\b\\f"), '"\\u0008\\u000c\\n\\t\\u2028\\u2029\\\\b\\\\f"');
+});
+
+test("a Tangent record becomes the same claim the ledger always held", () => {
+  const lock = readLock();
+  const flax = lock.claims.find((c) => c.id === "flax")!;
+  assert.deepEqual(Object.keys(fromLock(flax)), Object.keys(claims.flax));
+  assert.equal(claims.flax.kind, "historical");
+  // Every cite is filed under exactly one source, so a changed URL or title in Tangent stops the load.
+  const moved = { ...flax, cites: flax.cites.map((c) => ({ ...c, url: c.url + "x" })) };
+  assert.throws(() => fromLock(moved), /not exactly one entry of sources/);
+  assert.throws(() => fromLock({ ...flax, kind: "convention" }), /no convention claims/);
+  assert.throws(() => fromLock({ ...flax, kind: "fiction", verdict: null }), /fiction but has a period, region or cites/);
+  const tangentOnly = { ...flax, id: "zz-new" };
+  assert.equal(Object.keys(claimsFrom({ ...lock, claims: [...lock.claims, tangentOnly] })).at(-1), "zz-new");
+  assert.throws(() => claimsFrom({ ...lock, claims: lock.claims.filter((c) => c.id !== "flax") }), /Tangent has no claim flax/);
+});
+
+test("no claim record is written anywhere in the repository except the lock", () => {
+  const root = new URL("./", import.meta.url);
+  // Tracked files and new ones, so a copied record is caught before it is committed.
+  const files = execFileSync("git", ["ls-files", "-co", "--exclude-standard"], { cwd: root, encoding: "utf8" })
+    .split("\n").filter((f) => f && !/\.(png|jpe?g|webp|gif|ico|ogg|mp3|wav|glb|woff2?)$/.test(f));
+  assert.ok(files.includes("claims.ts") && files.length > 500, "git lists the repository");
+  // A quote can be part of a source's title, which claims.ts keeps. Options are
+  // left out: claims-advice.ts may suggest the same decision in the same words.
+  const titles = Object.values(sources).map((s) => s.title);
+  const prose = readLock().claims.flatMap((c) =>
+    [c.statement, c.departs, c.verdict_reason, c.note, ...c.cites.map((q) => q.quote)])
+    .filter((s): s is string => !!s && s.length >= 30 && !titles.some((t) => t.includes(s)));
+  assert.ok(prose.length > 500);
+  // SOURCES.md is generated from the lock and compared with it above.
+  const allowed = ["ground/claims.lock.json", "SOURCES.md"];
+  const copies = files.filter((f) => !allowed.includes(f)).flatMap((f) => {
+    let text: string;
+    try { text = readFileSync(new URL(f, root), "utf8"); } catch { return []; }
+    return prose.filter((s) => text.includes(s)).map((s) => `${f}: ${s.slice(0, 60)}`);
+  });
+  assert.deepEqual(copies, []);
+});
+
+test("claims:review cannot mark a claim: it lists the marks to make in Tangent", () => {
+  const good = mark("flax", "approved"), revise = mark("bow-plate", "revise", "Name the source");
+  const steps = reviewSteps(readReview(review(good, revise))).join("\n");
+  assert.match(steps, /reviewed in Tangent/);
+  assert.match(steps, /claims\.html/);
+  assert.match(steps, /domain amberstory/);
+  assert.match(steps, /^ {2}flax: mark reviewed$/m);
+  assert.match(steps, /^ {2}bow-plate: note: Name the source$/m);
+  assert.match(steps, /ground\/pull\.sh/);
+  const dir = mkdtempSync(join(tmpdir(), "amber-review-"));
+  try {
+    const file = join(dir, "review.json");
+    writeFileSync(file, review(good));
+    const before = [readFileSync(new URL("claims.ts", import.meta.url), "utf8"), lockText()];
+    const run = spawnSync(process.execPath, ["--import", "tsx", "claims-review.ts", file],
+      { cwd: new URL("./", import.meta.url), encoding: "utf8" });
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(run.stdout, /flax: mark reviewed/);
+    assert.deepEqual([readFileSync(new URL("claims.ts", import.meta.url), "utf8"), lockText()], before);
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
 });

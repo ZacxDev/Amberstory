@@ -110,8 +110,13 @@ function gateRules(list: Rule[]) {
   return [...list.map((r) => (r.gates ? { ...r, needs: [...r.needs, ...all(r.gates)] } : r)), ...out];
 }
 
+// The graph the closure below walks: the wild start and every rule, gates
+// included. ground/export.ts hands it to Tangent's checker unchanged.
+export const progressionGraph = (plain = progressionRules()) => ({ start: [...wild], rules: gateRules(plain) });
+
 export function closure(plain: Rule[]) {
-  const facts = new Set(wild), done = new Set<string>(), list = gateRules(plain);
+  const { start, rules: list } = progressionGraph(plain);
+  const facts = new Set(start), done = new Set<string>();
   for (let size = -1; size !== done.size; ) {
     size = done.size;
     for (const r of list)

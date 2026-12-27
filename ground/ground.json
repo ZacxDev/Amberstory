@@ -1,0 +1,32 @@
+{
+  "subjects": {
+    "bronze": "m:bronze",
+    "bronze-axe-head": "m:bronzeAxeHead",
+    "charcoal": "m:charcoal",
+    "copper": "m:copper",
+    "copper-axe-blade": "m:copperAxeHead",
+    "copper-ore": "m:copperOre",
+    "cord": "m:plantCord",
+    "flake": "m:flake",
+    "flint": "m:flintStone",
+    "furnace": "s:furnace:1",
+    "hide": "m:hide",
+    "iron": "m:ironBloom",
+    "iron-bar": "m:ironBar",
+    "iron-bloom": "m:ironBloom",
+    "iron-ore": "m:ore",
+    "leather": "m:leather",
+    "plank": "m:plank",
+    "plant-fiber": "m:fiber",
+    "stone-tool": "m:axeHead",
+    "tin": "m:tin",
+    "tin-ore": "m:tinOre",
+    "wood": "m:wood"
+  },
+  "pending": {
+    "iron-mail": "pending operator decision: weak-evidence, the claim is a fact with verdict disputed and the game binds it. Its statement already names the dispute; keep it bound as it is, find better evidence, or relabel it.",
+    "mixed-ore-bronze": "pending operator decision: weak-evidence, the claim is a fact with verdict disputed and the game binds it. Its statement already names the dispute; keep it bound as it is, find better evidence, or relabel it.",
+    "stone-tipped-spears": "pending operator decision: weak-evidence, the claim is a fact with verdict disputed and the game binds it. Its statement already names the dispute; keep it bound as it is, find better evidence, or relabel it.",
+    "weighed-trade": "pending operator decision: weak-evidence, the claim is a fact with verdict disputed and the game binds it. Its statement already names the dispute; keep it bound as it is, find better evidence, or relabel it."
+  }
+}

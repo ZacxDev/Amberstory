@@ -77,7 +77,7 @@ export const claimAdvice: Record<string, Advice> = {
     advice: "Pine resin was a real glue too, as “Pine resin glue” shows.",
   },
   "cord-strength": {
-    on: "88e3de6bdba7cf7c",
+    on: "e734d938ae14d504",
     title: "Which cord lasts longest",
     short: "The game says sinew cord lasts 30 percent longer than plant cord, and woven binding 40 percent. No measurement was found for either number.",
     act: "keep",
@@ -105,7 +105,7 @@ export const claimAdvice: Record<string, Advice> = {
     advice: "The material is right for the period and only the preparation is skipped.",
   },
   regrowth: {
-    on: "8c4992e93b3326e8",
+    on: "5994e32a48885ad6",
     title: "Things that grow back",
     short: "Trees return in 60 days and rock and ore in 90. Real trees take decades, and real rock never returns.",
     act: "keep",
@@ -168,7 +168,7 @@ export const claimAdvice: Record<string, Advice> = {
     advice: "A groove would only be a detail in the drawing.",
   },
   "building-bills": {
-    on: "2e394caf3c9edc34",
+    on: "ee53b31cb02de5bb",
     title: "What buildings cost",
     short: "Building costs, and needing a hammer everywhere, are there for balance. Real buildings took far more material and time.",
     act: "keep",
@@ -259,7 +259,7 @@ export const claimAdvice: Record<string, Advice> = {
     advice: "Give bone a use. A bone chisel at the bench that saves a plank on wheels and carts would fit the evidence.",
   },
   "mixed-wildlife": {
-    on: "145235fd33c62838",
+    on: "cee3ff830bb7904e",
     title: "Animals from different places",
     short: "The valley mixes animals that never lived together. This is for variety and is labelled simplified.",
     act: "keep",
@@ -357,14 +357,14 @@ export const claimAdvice: Record<string, Advice> = {
     advice: "The materials are close enough.",
   },
   "unsupported-wear": {
-    on: "de3d68dd8328c6e7",
+    on: "cea2477a95ac8b07",
     title: "Metal gloves, boots and early armor",
     short: "The game has full copper and bronze sets with gloves and boots. No early metal boots were found, and most other pieces have no early match.",
     act: "text",
     advice: "Describe metal gloves, boots and leggings as leather faced with metal plates. The recipes already use leather, so the words would match them. Keep the full sets.",
   },
   "workshop-ladder": {
-    on: "62c4062dc2a1a053",
+    on: "422c91a5048bf6cd",
     title: "Workshop tiers",
     short: "Benches that upgrade from stone to copper to bronze are a game structure. Real workshops changed slowly.",
     act: "keep",
@@ -378,7 +378,7 @@ export const claimAdvice: Record<string, Advice> = {
     advice: "The tool and material are right and the cost stays low.",
   },
   "room-dressing": {
-    on: "98210887761a46f8",
+    on: "71bed921aadb23f3",
     title: "Room decorations",
     short: "Potions, maps and targets are there to make rooms useful and pleasant. They claim nothing about history.",
     act: "keep",
@@ -609,7 +609,7 @@ export const claimAdvice: Record<string, Advice> = {
     advice: "A gap in the copper tier would confuse players more than it would teach.",
   },
   "split-handles": {
-    on: "eac43cc28ba6b6b8",
+    on: "58e0d5b085d26883",
     title: "Plank handles",
     short: "Metal tools in the game use a split plank as a handle. A real handle followed the grain of a branch or split log.",
     act: "keep",
@@ -791,7 +791,7 @@ export const claimAdvice: Record<string, Advice> = {
     advice: "It only appears as a trade good from outside the valley.",
   },
   "simple-projects": {
-    on: "5b3860f10898fb51",
+    on: "5298eff06e20fea5",
     title: "Trail cakes and pack lining",
     short: "These combine real goods in made-up recipes, and are labelled simplified.",
     act: "keep",
@@ -917,14 +917,14 @@ export const claimAdvice: Record<string, Advice> = {
     advice: "The in-game version is already labelled invented.",
   },
   "bow-grip": {
-    on: "52d9d4221319290e",
+    on: "bb011e9c48bf13ce",
     title: "The leather on a bow",
     short: "The leather in a bow recipe stands for a grip. No early example was looked for, and it is labelled simplified.",
     act: "keep",
     advice: "It is a small, believable cost.",
   },
   "costume-clothing": {
-    on: "c1b637094c5c28dc",
+    on: "b6b23a5fa944ab63",
     title: "Costumes",
     short: "Hats, robes and sailor clothes are modern dress-up. They claim nothing about history.",
     act: "keep",

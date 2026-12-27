@@ -54,6 +54,25 @@ jobs:
       - *checkout
       - uses: ./.github/actions/setup
       - run: node scripts/ci-tests.mjs game "${{ matrix.shard }}"
+  # The claims pinned in ground/claims.lock.json against the game, with
+  # Tangent's checker at the version in ground/TANGENT_VERSION. It never calls
+  # Tangent. Until that version is published it cannot be built and this fails.
+  ground:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - uses: ./.github/actions/setup
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.25"
+          cache: false
+      - name: Build the pinned checker
+        run: ground/checker.sh
+      - name: Check the game against its claims
+        run: ground/check.sh
+      - name: Planted violations fail
+        run: npm run ground:test
   # Each of these plays a settlement for a week. A pull request that changes
   # nothing they depend on keeps an earlier pass. Main always plays them.
   long:
@@ -184,14 +203,14 @@ jobs:
     # Still reports when a job fails. After a cancel it would only wait for a
     # runner and hold up the run that replaced this one.
     if: ${{ !cancelled() }}
-    needs: [build, test, long, report, report-again]
+    needs: [build, test, ground, long, report, report-again]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
       - name: Every job passed and both reports match
         run: |
           echo "$RESULTS"
-          [[ "$RESULTS" == "success success success success success" ]]
+          [[ "$RESULTS" == "success success success success success success" ]]
           echo "$FIRST"
           echo "$SECOND"
           [[ "$FIRST" =~ ^[0-9a-f]{64}\ [0-9a-f]{64}$ ]]

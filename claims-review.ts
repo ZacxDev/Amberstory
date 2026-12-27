@@ -1,10 +1,11 @@
-// Apply a review exported from the Atlas: npm run claims:review -- FILE
-// Only the operator runs this. Every mark names the claim text it was made on,
-// and one that no longer matches stops the whole file before anything is written.
-import { spawnSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+// Where the operator reviews the claims: npm run claims:review [-- FILE]
+// The records and their review marks belong to Tangent, so nothing here can set
+// one. With a review exported from the Atlas, it checks the file and lists the
+// marks to make on Tangent's claims page. Afterwards, ground/pull.sh brings the
+// marks into ground/claims.lock.json.
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { pathToFileURL } from "node:url";
 import { reviewFormat, type Mark } from "./atlas-desk.ts";
 import { claimDigest } from "./claims-doc.ts";
 import { claims } from "./claims.ts";
@@ -33,47 +34,27 @@ export function readReview(raw: string): Mark[] {
   return marks;
 }
 
-// Edit only the two review fields, so comments and layout stay as they are.
-export function applyMarks(text: string, marks: Mark[]) {
-  const from = text.indexOf("export const claims:"), to = text.indexOf("export const coverage");
-  if (from < 0 || to < from) throw Error("Unexpected claims.ts layout");
-  let body = text.slice(from, to);
-  for (const { id, verdict, note } of marks) {
-    const start = [`\n  "${id}": {\n`, `\n  ${id}: {\n`]
-      .map((s) => body.indexOf(s)).find((i) => i >= 0);
-    const end = start === undefined ? -1 : body.indexOf("\n  },\n", start);
-    if (start === undefined || end < 0) throw Error("Cannot find claim " + id);
-    const block = body.slice(start, end).replace(/\n    note: ".*",(?=\n)/, "");
-    if (block.split(/\n    reviewed: (?:true|false),/).length !== 2)
-      throw Error("Cannot find the review field of " + id);
-    // A function keeps "$" in a note from being read as a pattern.
-    body = body.slice(0, start) +
-      block.replace(/\n    reviewed: (?:true|false),/, () =>
-        verdict === "approved"
-          ? "\n    reviewed: true,"
-          : `\n    note: ${JSON.stringify(note)},\n    reviewed: false,`) +
-      body.slice(end);
-  }
-  return text.slice(0, from) + body + text.slice(to);
+export function reviewSteps(marks: Mark[] = []) {
+  const page = process.env.TANGENT_WEB_URL
+    ? new URL("claims.html", process.env.TANGENT_WEB_URL.replace(/\/?$/, "/")).href
+    : "Tangent's claims page (claims.html in the Tangent web app; set TANGENT_WEB_URL to print its address)";
+  return [
+    "Claims are reviewed in Tangent, not here. Only you can set the review mark, signed in to:",
+    "  " + page,
+    "Choose the domain amberstory, then mark each claim reviewed, or write a note saying what to change.",
+    ...(marks.length ? ["", "Marks from your Atlas review:",
+      ...marks.map((m) => `  ${m.id}: ${m.verdict === "approved" ? "mark reviewed" : "note: " + m.note}`)] : []),
+    "",
+    "Then bring the marks into the game:",
+    "  ground/pull.sh && node --import tsx claims-doc.ts",
+  ];
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const path = process.argv[2];
-  if (!path) throw Error("Usage: npm run claims:review -- FILE");
-  const root = fileURLToPath(new URL("./", import.meta.url));
-  const ledger = resolve(root, "claims.ts");
   try {
-    const marks = readReview(readFileSync(resolve(process.env.INIT_CWD ?? ".", path), "utf8"));
-    const before = readFileSync(ledger, "utf8");
-    writeFileSync(ledger, applyMarks(before, marks));
-    const doc = spawnSync(process.execPath, ["--import", "tsx", "claims-doc.ts"], { cwd: root, encoding: "utf8" });
-    if (doc.status) {
-      writeFileSync(ledger, before);
-      throw Error("The edited ledger did not load, so it was restored.\n" + doc.stderr);
-    }
-    const count = (v: Mark["verdict"]) => marks.filter((m) => m.verdict === v).length;
-    console.log(`Approved ${count("approved")}, needs changes ${count("revise")}. Updated claims.ts and SOURCES.md.`);
-    console.log("Run npm run atlas to refresh the Atlas.");
+    const path = process.argv[2];
+    const marks = path ? readReview(readFileSync(resolve(process.env.INIT_CWD ?? ".", path), "utf8")) : [];
+    console.log(reviewSteps(marks).join("\n"));
   } catch (error) {
     console.error((error as Error).message);
     process.exitCode = 1;

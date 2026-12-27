@@ -86,7 +86,7 @@ Open **Sources**. Each card starts with a plain summary and one suggestion: keep
 
 Choose **Review claims**. **Approve as it is** accepts the claim. **Ask for this change** puts the suggestion in your note, where you can edit it. **Something else…** starts an empty note. Then choose **Download review**. In the copy served with the game, marks are saved as you make them and there is nothing to download. Otherwise they stay in that browser until you download them. They are tied to the exact text and sources you read and are dropped if a claim changes.
 
-Apply the file from the game root with `npm run claims:review -- FILE`. It updates `claims.ts` and `SOURCES.md`, or changes nothing if any mark is out of date. Then run `npm run atlas`. Unreviewed claims carry a badge in every report, including published ones.
+The claims belong to Tangent (domain `amberstory`), and only you can set a review mark, on Tangent's claims page. Run `npm run claims:review -- FILE` from the game root: it checks the file, refuses it if any mark is out of date, and lists the marks to make there. Then run `ground/pull.sh`, `node --import tsx claims-doc.ts` and `npm run atlas`. Unreviewed claims carry a badge in every report, including published ones.
 
 ## Pictures
 
