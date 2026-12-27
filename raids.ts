@@ -1,6 +1,7 @@
 import { defenseAid } from "./diplomacy.ts";
 export { repairBuilding } from "./night-damage.ts";
 import { dayTicks } from "./clock.ts";
+import { wealthRisk } from "./night-risk.ts";
 import { nocturnal } from "./night.ts";
 import { recoverItems } from "./storage.ts";
 import { recoverIndustry } from "./industry.ts";
@@ -45,6 +46,8 @@ export const newRaid = () => ({
 });
 
 export function missingDefense(p: Player) {
+  if (p.raided || p.defenses > 0)
+    return p.buildings.some(b => !b.hauled) ? "" : "Rebuild a town structure";
   if (!p.buildings.some((b) => homeCapacity(b) > 0))
     return "Finish a tent or furnish a cottage with a bed";
   if (!p.wallHP && !p.buildings.some((b) => b.kind === "tower"))
@@ -58,9 +61,11 @@ function planAssault(p: Player) {
   const monsters = p.attacker === "Monsters";
   const waves = monsters ? 3 : 2;
   const incoming: Arrival[] = [];
-  // Each pair enters separately. Later defenses add one reinforcement per wave.
+  const extra = Math.min(waves, Math.floor(wealthRisk(p) / 9));
+  // Later defenses and larger stocks each add up to one reinforcement per wave.
   for (let wave = 1; wave <= waves; wave++) {
-    const count = monsters && wave > 3 - Math.min(3, p.defenses) ? 3 : 2;
+    const count = 2 + Number(monsters && wave > 3 - Math.min(3, Math.floor(p.defenses / 3))) +
+      Number(wave > waves - extra);
     for (let i = 0; i < count; i++) {
       const route = (incoming.length + p.defenses) % approaches.length;
       const kind = monsters
@@ -111,6 +116,7 @@ export function raidTick(w: World, p: Player) {
     if (w.t < p.raidAt) return;
     p.raidAt = 0;
     p.underAttack = true;
+    p.raided = true;
     p.nextRaid = 0;
   }
   if (!p.underAttack) return;
@@ -124,7 +130,7 @@ export function raidTick(w: World, p: Player) {
         next.kind,
         entry.x,
         entry.y,
-        next.wave + Math.min(5, p.defenses),
+        next.wave + Math.min(5, Math.floor(p.defenses / 2)),
       );
       enemy.route = next.route;
       w.mobs.push(enemy);
@@ -155,12 +161,19 @@ export function wallTarget(m: Mob) {
 }
 
 export function nearestBuilding(owner: Player, m: Mob) {
+  // Once through the wall, loot an actual stocked building before attacking
+  // a closer empty shed. The encounter still prioritizes defenders.
+  let loot: Site | undefined;
   let nearest: Site | undefined;
   for (const b of owner.buildings) {
     if (b.hauled) continue;
     if (!nearest || dist(b, m) < dist(nearest, m)) nearest = b;
+    if (b.uid && (!loot || dist(b, m) < dist(loot, m)) &&
+        Object.entries(owner.bins).some(([key, slots]) =>
+          key.startsWith(b.uid + "-") && slots.some(item => item?.amount)))
+      loot = b;
   }
-  return nearest;
+  return loot ?? nearest;
 }
 
 export function buildingMaxHP(b: Site) {

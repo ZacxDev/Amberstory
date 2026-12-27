@@ -143,9 +143,10 @@ function supplies(w: World, p: Player, title: string, gather: Material[]): Goal 
     return { ...base, ...find, hint: find.hint, action: find.hint || find.gather.length ? base.action : "map" };
   }
   const to = regionsWith(w, p, k)[0], here = to && region(p.zone) === to && !p.zone.includes("/");
-  // It is here, but nothing can be marked while the tool for it is worn out.
+  // Check the tool before routing to another region. Otherwise a worn
+  // pickaxe can send the player back and forth between stone and grass.
   const tool = k === "wood" ? "axe" : k === "stone" ? "pickaxe" : undefined;
-  if (here && tool && toolError(p, tool)) {
+  if (to && tool && toolError(p, tool)) {
     const mend = objective(p, w.t, w.drops, w, { tool }), rest = mend.gather.filter((g) => g !== k);
     if (!mend.gather.length || questTargets(w, p, mend.gather, true).size) return mend;
     if (rest.length) return { ...supplies(w, p, mend.title, rest), tool };
@@ -321,7 +322,9 @@ class Planner {
       this.quest("arrowDelivery");
       this.need({ openBed: true });
       return this.add({ id: "person-fletcher", label: "Welcome the next settler", person: "fletcher",
-        guide: (w) => questGuide("fletcher")(w, p) });
+        guide: (w) => owned(p,"food") < 10
+          ? supplies(w, p, "Gather food for the next settler", ["food"])
+          : questGuide("fletcher")(w, p) });
     }
     if (!this.once("person-" + key)) return;
     const rule = contactRules[key], name = nameOf(key);
@@ -460,7 +463,7 @@ class Planner {
       const name = plans[kind][0], label = "Build " + article(name);
       this.add({ id: "build-" + kind, label, entry, quest: undefined, gather, guide: (w) => {
         const goal = objective(p, w.t, w.drops, w, { build: kind });
-        if (goal.action === "home" && gather.length) return supplies(w, p, label, gather);
+        if (gather.length && (goal.action === "home" || goal.hint?.startsWith("work-"))) return supplies(w, p, label, gather);
         if (goal.gather.length && !goal.hint && !questTargets(w, p, goal.gather).size)
           return { ...supplies(w, p, goal.title, goal.gather), steps: goal.steps };
         return travel(w, p, goal, goal.action === "home" ? "town" : destination(goal));

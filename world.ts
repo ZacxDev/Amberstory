@@ -405,6 +405,7 @@ export function player(
     wall: 0,
     wallHP: 0,
     assault: newRaid(),
+    raided: false,
     raidAt: 0,
     attacker: "",
     nextRaid: 0,
@@ -1543,6 +1544,7 @@ export function restoreWorld(saved: World) {
     p.skills.carrying ??= 0;
     p.skills.fitness ??= 0;
     p.assault ??= newRaid();
+    p.raided = p.raided === true || p.defenses > 0 || p.underAttack || !!p.assault.report;
     p.guardingGate ??= false;
     p.motion ??= newMotion();
     p.look ??= defaultLook();
@@ -2668,6 +2670,8 @@ export function tick(w: World, connected?: Set<number>) {
               !a.bot && !a.offline &&
               a.buildings.length >= 3 &&
               a.defenses > 0 &&
+              // Rival attacks can replace the next raid in the last eight hours of the recovery period.
+              a.nextRaid <= w.t + dayTicks / 3 &&
               a.pacts[p.id] <= w.t,
           )
           .sort((a, b) => score(b) - score(a))[0];

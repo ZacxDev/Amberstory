@@ -62,7 +62,7 @@ import {
 } from "./armory.ts";
 import { completeQuest } from "./quest-rewards.ts";
 import { workerTool } from "./tools.ts";
-import { craftTicks, farmSite } from "./production.ts";
+import { craftTicks, farmSite, farmTicks } from "./production.ts";
 import {
   dist,
   covered,
@@ -155,6 +155,8 @@ export type Resident = Point &
     effort: number;
     node: number;
     search?: { site: number; effort: number };
+    wildFood?: { day: number; amount: number };
+    harvestedFarm?: boolean;
     lastSearch?: number;
     cargo?: {
       kind: Gather;
@@ -522,6 +524,10 @@ export function rescueMoss(p: Player) {
 export function restoreResident(r: Resident) {
   // Legacy job pins are obsolete. Equipment locks are independent.
   delete (r as Resident & { pinned?: boolean }).pinned;
+  if (r.wildFood && (!Number.isSafeInteger(r.wildFood.day) || r.wildFood.day < 0 ||
+    !Number.isSafeInteger(r.wildFood.amount) || r.wildFood.amount < 0 || r.wildFood.amount > 10))
+    delete r.wildFood;
+  if (r.harvestedFarm !== true) delete r.harvestedFarm;
   if (
     r.search &&
     (r.job !== "food" ||
@@ -971,6 +977,18 @@ const searchSites = Array.from({ length: 121 }, (_, i) => ({
     Math.hypot(a.x, a.y * 1.45) < forageRadius && onLand(a.x, a.y).y === a.y,
 );
 const searchTicks = 120;
+
+// A worker exhausts a day's gathering grounds, including fallback searches.
+// Count at pickup so splitting a delivery or changing jobs cannot reset it.
+function remainingFood(w: World, r: Resident) {
+  const used = r.wildFood?.day === Math.floor(w.t / dayTicks) ? r.wildFood.amount : 0;
+  return (toolType(r) === "basket" ? 10 : 8) - used;
+}
+function gatheredFood(w: World, r: Resident, amount: number) {
+  const day = Math.floor(w.t / dayTicks);
+  if (r.wildFood?.day !== day) r.wildFood = {day, amount: 0};
+  r.wildFood.amount += amount;
+}
 // Reserve separate negative keys alongside the nonnegative deposit indices.
 const searchKey = (i: number) => -2 - i;
 
@@ -1040,9 +1058,10 @@ function searchGround(w: World, p: Player, r: Resident, reserved: Set<number>) {
   delete r.search;
   r.cargo = {
     kind: "food",
-    amount: toolType(r) === "basket" ? 2 : 1,
+    amount: Math.min(remainingFood(w,r), toolType(r) === "basket" ? 2 : 1),
     foraged: true,
   };
+  gatheredFood(w,r,r.cargo.amount);
   wearKit(r, "tool");
   r.status = "Hauling";
 }
@@ -1065,6 +1084,9 @@ function gatherable(
           ? n.kind === "grass"
           : n.kind === "mushroom" || n.kind === "herb") &&
     !covered(w, n) &&
+    (kind !== "food" || remainingFood(w,r) >=
+      (n.kind === "herb" ? 3 + pollinationBonus(w,n.zone,n.kind,n) : 6)
+        - (n.loose?.amount ?? 0) + Number(toolType(r) === "basket")) &&
     ((kind !== "fiber" && kind !== "food") || safeRoute(w, p, r, n))
   );
 }
@@ -1227,6 +1249,7 @@ function hasWork(
       return false;
     default:
       if (!p.buildings.length || room(job) <= 0) return false;
+      if (w && job === "food" && remainingFood(w,r) <= 0) return false;
       if (!w) return true;
       if (
         r.node >= 0 &&
@@ -1302,6 +1325,12 @@ function gather(
   kind: Gather,
   reserved: Set<number>,
 ) {
+  if (kind === "food" && remainingFood(w,r) <= 0) {
+    r.status = "Foraged for today";
+    r.node = -1;
+    delete r.search;
+    return;
+  }
   // Prefer real patches, rechecking every second during a ground search.
   if (kind === "food" && r.search && (w.t + r.id) % 20 !== 0)
     return searchGround(w, p, r, reserved);
@@ -1377,6 +1406,7 @@ function gather(
         : (n.kind === "herb" ? 3 + pollinationBonus(w,n.zone,n.kind,n) : 6) - (n.loose?.amount ?? 0) + Number(basket),
     ...(kind === "food" ? { foraged: true } : {}),
   };
+  if (kind === "food") gatheredFood(w,r,r.cargo.amount);
   r.status = "Hauling";
 }
 function storage(p: Player) {
@@ -1421,8 +1451,9 @@ function farmHand(p: Player, r: Resident, site?: Site) {
   r.status = "Farming";
   learn(r);
   r.progress += workRate(r);
-  if (r.progress >= (p.farmDelivery?1500:craftTicks)) {
+  if (r.progress >= farmTicks(p,r)) {
     r.progress = 0;
+    r.harvestedFarm = true;
     r.cargo = { kind: "food", amount: site.level, farmLevel: site.level };
     wearKit(r, "tool");
     r.status = "Hauling";
@@ -1476,11 +1507,12 @@ function expert(w: World, p: Player, r: Resident) {
     }
     r.status = "Farming";
     learn(r);
-    if ((r.progress += workRate(r)) >= (p.farmDelivery?1500:craftTicks)) {
+    if ((r.progress += workRate(r)) >= farmTicks(p,r)) {
       r.progress = 0;
+      r.harvestedFarm = true;
       r.cargo = {
         kind: "food",
-        amount: site.level * (site.level + 1),
+        amount: site.level + 1,
         farmLevel: site.level,
       };
       wearKit(r, "tool");

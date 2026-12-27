@@ -114,7 +114,7 @@ export function nightWatch(w: World, p: Player) {
       `<button class="watch-person" data-op="${down ? "helpWounded" : "watchKit"}:${r.id}">${art(down ? "status-heal" : "status-guard")}<span><b>${r.name}</b> · ${label}</span><small>${down ? "1 food" : "Equipment"} ›</small></button>`,
     ];
   });
-  const why = `${risk.residents} residents × 3 · ${risk.buildings} productive buildings × 2 · Town +${(risk.townLevel - 1) * 2} · Player +${Math.min(5, Math.floor(risk.playerLevel / 5))}`;
+  const why = `${risk.residents} residents × 3 · ${risk.buildings} productive buildings × 2 · Town +${(risk.townLevel - 1) * 2} · Player +${Math.min(5, Math.floor(risk.playerLevel / 5))} · Stores +${risk.wealth ?? 0}`;
   const cap =
     pressure === 0
       ? "No new visitors"

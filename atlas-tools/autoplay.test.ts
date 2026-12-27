@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
+import { foodForecast } from "../needs.ts";
 import { dayTicks } from "../clock.ts";
 import { weaponType } from "../armory.ts";
 import { planGates } from "../unlock-rules.ts";
@@ -33,7 +34,9 @@ test("an automatic player finishes the whole game from one fresh save by followi
   assert.ok(p.residents.every((r) => r.hp > 50 && !r.fallen && r.bed));
   assert.ok(p.residents.filter((r) => r.militia).length >= 2 && p.residents.every((r) => !r.militia || weaponType(r)), "Everyone called up has a spear");
   assert.ok(p.wallHP > 0 && p.lighting.fixtures.length >= 6 && p.residents.some((r) => r.priorities?.includes("lamp")));
-  assert.ok(p.storage.food > 100 && p.rubble.length === 0);
+  // The old harvests filled storage. Require two full days of meals for
+  // this actual crew and an intact town after the entire campaign.
+  assert.ok(p.storage.food >= Math.ceil(2 * foodForecast(p).daily) && p.rubble.length === 0);
   assert.deepEqual(referee.fouls, []);
   assert.ok(referee.ticks === r.ticks && referee.hurt > 0, "The referee saw the whole run, and the player was hit");
   assert.ok(r.longestStep < 60, `${r.longestStep} in one step`);
