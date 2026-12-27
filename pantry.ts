@@ -116,7 +116,7 @@ export function syncPantry(p: Player, t = 0) {
       "rawMeat",
       t,
     );
-  if (a.honey || p.field.pouch.honey || p.field.store.honey)
+  if (p.field && (a.honey || p.field.pouch.honey || p.field.store.honey))
     reconcile(
       (a.honey ??= emptyPantry()),
       p.field.pouch.honey ?? 0,
