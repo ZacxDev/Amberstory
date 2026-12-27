@@ -83,7 +83,7 @@ export function passed(p: Player, id: QuestId) {
     : id === "rock" ? !!p.crafted.hammer
     : id === "clear" ? met(p, { built: "rack" })
     : id === "hunt" || id === "hides" || id === "leather" ? met(p, { built: "tent" })
-    : builds(id).some((k) => met(p, { built: k }));
+    : id==="farm"?p.fields.established : builds(id).some((k) => met(p, { built: k }));
 }
 
 const animals: Record<string, ("boar" | "deer" | "bird" | "rabbit")[]> = {
@@ -181,11 +181,8 @@ const assign = (w: World, p: Player, key: string) =>
 const early: Partial<Record<QuestId, (w: World, p: Player) => Goal>> = {
   pip: (w, p) => invite(w, p, "farm"),
   ember: (w, p) => invite(w, p, "forge"),
-  produce: (w, p) => {
-    const cost = furnitureCost("farm", 2), gather = (Object.keys(cost) as Material[]).filter((k) => p[k] + p.storage[k] < cost[k]!);
-    return gather.length ? supplies(w, p, prize("produce").title, gather)
-      : travel(w, p, directed({ title: prize("produce").title, tip: "Enter your farm and use Furnish to place Produce.", action: p.zone === p.name + "/farm" ? "build" : "town" }), "town");
-  },
+  farm: (w,p)=>travel(w,p,directed({title:prize("farm").title,tip:"Build → Fields · Make a hand hoe, plan and plant four cells.",action:"fields"}),"town"),
+  produce: (w,p)=>travel(w,p,directed({title:prize("produce").title,tip:"Select the planted cells and confirm a crop plan for Pip.",action:"fields"}),"town"),
   farmer: (w, p) => assign(w, p, "farm"),
   smith: (w, p) => assign(w, p, "forge"),
   harvest: (w, p) => travel(w, p, directed({ title: prize("harvest").title, tip: "Watch Pip carry the first harvest to storage.", action: "town" }), "town"),
@@ -299,7 +296,7 @@ class Planner {
     if (Object.hasOwn(p.questHistory, id) || !this.once("quest-" + id)) return;
     if (passed(p, id)) return;
     const kinds = builds(id);
-    if (kinds.length) return this.shortest(kinds.map((k) => () => this.built(k)));
+    if (kinds.length && id!=="farm") return this.shortest(kinds.map((k) => () => this.built(k)));
     const rule = questRules[id];
     for (const need of rule.needs) this.need(need);
     // Someone may have taken the bed. Ember wants a free one beside a hearth.
@@ -310,7 +307,7 @@ class Planner {
     if (tool) return this.tool(tool as Tool, false, true);
     if (id === "secondHome") return this.bed();
     if (id === "bed" || id === "hearth") return this.furnish(id === "bed" ? "house-0" : "house-1", true);
-    const gather = this.inputs(rule.cost ?? {});
+    const gather = this.inputs(id==="farm"&&!p.fields.hoe?{wood:2,flake:2,plantCord:1}:rule.cost ?? {});
     this.add({ id: "quest-" + id, label: prize(id).title, quest: id, gather, guide: (w) => questGuide(id)(w, p) });
   }
 

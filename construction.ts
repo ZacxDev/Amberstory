@@ -332,6 +332,7 @@ function advance(w: World, p: Player, j: Project, n: number) {
   } else {
     const b = site(j.kind, j.x, j.y);
     b.uid = j.uid;
+    if(j.kind==="farm")b.shed=true;
     b.flip = !!j.flip;
     setupRoom(p, b);
     if (Object.hasOwn(furnishings, j.kind)) b.placed ??= [];
@@ -350,7 +351,7 @@ function advance(w: World, p: Player, j: Project, n: number) {
     !p.tutorial.legacy
   )
     completeQuest(w, p, "secondHome");
-  if (!j.upgrade) completeQuest(w, p, buildQuests[j.kind]);
+  if (!j.upgrade&&j.kind!=="farm") completeQuest(w, p, buildQuests[j.kind]);
   p.xp += 8;
   note(w, p, plans[j.kind][0] + " complete");
 }
@@ -630,7 +631,7 @@ export function furnish(
     if (b.kind === "tent" && index === 0) completeQuest(w, p, "bedroll");
     if (b.kind === "house" && (index === 0 || index === 1))
       completeQuest(w, p, index === 0 ? "bed" : "hearth");
-    if (b.kind === "farm" && index === 2) completeQuest(w, p, "produce");
+    if (b.kind === "farm" && !b.shed && index === 2) completeQuest(w, p, "produce");
     p.xp += 2;
     if (index === 0 && b.kind === "house" && !p.workers && !p.arrival)
       p.arrival = w.t + 80;

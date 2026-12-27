@@ -17,6 +17,7 @@ test("a thrifty player reaches the Ember blade, short only of fiber", () => {
   assert.deepEqual(delays, [
     { step: "storehouse", item: "fiber", short: 2, relief: 2 },
     { step: "storehouse", item: "fiber", short: 2, wait: 2, gold: 6 },
+    { step: "Ember blade", item: "fiber", short: 2, wait: 2, gold: 6 },
   ]);
   // Grass needs two days, so nothing above relied on regrowth.
   assert.ok(days < 2, String(days));
@@ -41,7 +42,7 @@ test("the most fiber-hungry gear choice costs more, but never strands the player
   assert.deepEqual(delays, [
     { step: "Moss", item: "fiber", short: 1, relief: 1 },
     { step: "arrows", item: "fiber", short: 1, wait: 2, gold: 6 },
-    { step: "forge", item: "fiber", short: 1, wait: 2, gold: 6 },
+    { step: "Ember", item: "fiber", short: 1, wait: 2, gold: 6 },
   ]);
 });
 

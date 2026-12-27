@@ -1,3 +1,6 @@
+import {emptyFields,restoreFields,fieldCommand as farmCommand,tickFieldwork,growFields,cancelFields} from "./fields.ts";
+import {emptyFences,restoreFences,tickFences,finishFences,raidCrops,fenceCommand} from "./fences.ts";
+import {pathCenter} from "./paths.ts";
 import { type Hearths, heatHomes, restoreSeasons, season } from "./seasons.ts";
 import { ate } from "./food-skills.ts";
 import { validateJourneys, tickDepartures, offerMeal } from "./departures.ts";
@@ -265,6 +268,7 @@ import { newColony, pollinationBonus } from "./colonies.ts";
 import { skillNames, skillStep } from "./progression.ts";
 export type Point = { x: number; y: number };
 export type Site = Point & {
+  shed?:true;
   kind: string;
   level: number;
   uid?: number;
@@ -285,6 +289,7 @@ export type Site = Point & {
   raidDamage?: number;
 };
 export type Mob = Point & {
+  pillaged?:true;
   arrowAnchor?:number;
   stolen?:{owner:number;stack:import("./inventory.ts").Stack};
   // Supplied by the room server so a press can follow a mob across snapshots.
@@ -332,7 +337,7 @@ export const plans = {
   jeweler: ["Jeweler’s bench", 10, 6, "Set gemstones in equipment"],
   crate: ["Storage crate", 6, 0, "10 outdoor storage slots"],
   house: ["Cottage", 12, 6, "Place beds to house residents"],
-  farm: ["Farm", 15, 5, "Pip delivers food from Produce"],
+  farm: ["Farm shed", 15, 5, "Optional seed storage and tool space · +24 per crop per level"],
   tower: ["Watchtower", 25, 15, "Fires on nearby enemies"],
   market: ["Market", 25, 10, "Saffron earns gold here"],
   forge: ["Forge", 35, 25, "Improves sword damage"],
@@ -474,6 +479,7 @@ export function player(
     pack: 0,
     cleared: { tree: 0, rock: 0 },
     recruits: [] as string[],
+    fields:emptyFields(),fences:emptyFences(),
     farmDelivery: bot,
     workers: bot ? 1 : 0,
     job: (bot ? "wood" : "") as "" | Job,
@@ -1208,24 +1214,9 @@ function interact(w: World, p: Player, key: string, hone = false) {
       msg = "Collected market dues";
       break;
     case "Straw sheaves":
-      if (storageRoom(p, "wood") < 3) return note(w, p, "Make room in storage");
-      p.storage.wood += 3;
-      msg = "Salvaged fencing · +3 wood";
-      break;
     case "Seed sacks":
-      if (!pay("food", 2)) return;
-      p.skills.foraging += 2;
-      msg = "Planted seedlings · +2 foraging XP";
-      break;
     case "Produce":
-      if(season(w)==="Winter")return note(w,p,"Farms resume in spring");
-      if (storageRoom(p, "food") < levels(p, "farm") * 4)
-        return note(w, p, "Make room in storage");
-      labelFood(p,w.t,"shelf","grain",levels(p,"farm")*4);
-      p.storage.food += levels(p, "farm") * 4;
-      trackFood(p, levels(p, "farm") * 4);
-      msg = "Collected fresh produce";
-      break;
+      return note(w,p,"Open Build → Fields to plan, tend or harvest the land outside.");
     case "Shields":
       if (!p.wall || p.wallHP === p.wall * 90)
         return note(w, p, "Build or damage the outer wall first");
@@ -1610,7 +1601,7 @@ export function restoreWorld(saved: World) {
     retireBenchForging(p);
     updateMetalwork(p);
     ensureResidents(p);
-    restorePantry(p,saved.t);
+    restorePantry(p,saved.t);restoreFields(saved,p);restoreFences(p);
     migrateQuests(p);
     if (p.xp === undefined) {
       p.victories = p.skills.combat;
@@ -1995,6 +1986,7 @@ export function isBuildable(
   )
     return false;
   if (
+    Object.keys(p.fields.tiles).some(k=>coversNode(candidate,{...pathCenter(+k),kind:"crop"})) ||
     p.buildings.some((b) => overlaps(candidate, b)) ||
     p.rubble.some((b) => overlaps(candidate,b)) ||
     plansInProgress.some((j) => overlaps(candidate, j))
@@ -2023,6 +2015,7 @@ export function command(w: World, p: Player, c: Command) {
   }
   syncStorage(p);
   syncPantry(p,w.t);
+  if(p.fields.queue.length&&["go","stop","attack","roll","jump","switchCharacter","travel","use","sleep","build"].includes(c.op))cancelFields(p);
   const before = p.craft, priorCart=p.cart.job;
   execute(w, p, c);
   const batches = c.x ?? 1;
@@ -2087,6 +2080,7 @@ function execute(w: World, p: Player, c: Command) {
   if (p.cart.job && ["craftTool","saw","craftBasket","craftGear","craftPart","craftArrows","replaceBow"].includes(op))
     return fail("Finish or cancel the wagon job first");
   if(op.startsWith("industry"))return industryCommand(w,p,c);
+  if(op==="field")return farmCommand(w,p,c);
   if (op.startsWith("field")) return fieldCommand(w, p, op, key, i);
   if(sleepCommand(w,p,op,key))return;
   if(lightingCommand(w,p,c))return;
@@ -2124,6 +2118,7 @@ function execute(w: World, p: Player, c: Command) {
     p.craft.resumeAt = w.t + 6;
     p.craft.paused = "Stand idle to resume";
   }
+  if(op==="fence"&&fenceCommand(w,p,c))return;
   if (storageCommand(w, p, c)) {
     tickTutorial(w, p);
     return;
@@ -2347,7 +2342,7 @@ function execute(w: World, p: Player, c: Command) {
     return unassignExpert(p, key);
   }
   if (op === "assign") {
-    if (!accessible(p) || !p.recruits.includes(key) || !(key==="flint"?flintWorkplace(p)&&!p.residents.some(r=>r.specialty==="flint"&&r.escort):levels(p,key)))
+    if (!accessible(p) || !p.recruits.includes(key) || !(key==="flint"?flintWorkplace(p)&&!p.residents.some(r=>r.specialty==="flint"&&r.escort):key==="farm"?p.fields.established||levels(p,key):levels(p,key)))
       return fail("Recruit a specialist and build their workplace first");
     p.recruits.splice(p.recruits.indexOf(key), 1);
     p.specialists.push(key);
@@ -2606,8 +2601,8 @@ export function tick(w: World, connected?: Set<number>) {
   if (w.pvp !== undefined && !w.players.some(a=>!a.bot && !a.offline)) return;
   const frozen=w.pvp !== undefined ? freezeTowns(w) : undefined;
   beforeSleepTick(w,connected);w.t++;
-  spoilDrops(w);
-  for(const p of w.players)if(!p.offline){spoil(p,w.t);heatHomes(w,p);}
+  tickFences(w);spoilDrops(w);
+  for(const p of w.players)if(!p.offline){growFields(w,p,spoil(p,w.t));heatHomes(w,p);}
   regrow(w,frozen);
   tickWildlife(w, connected);
   tickPrey(w, connected);
@@ -2640,6 +2635,7 @@ export function tick(w: World, connected?: Set<number>) {
     if (online && !p.bot) tickService(w, p);
     if (online && !p.bot) tickCart(w, p);
     if (online && !p.bot) tickArmory(w, p);
+    if(online&&!p.bot)tickFieldwork(w,p);
     tickResidents(w, p, online || p.bot);
     if(!p.bot)tickIndustry(w,p,online);
     if (online) {
@@ -2822,6 +2818,7 @@ export function tick(w: World, connected?: Set<number>) {
     }
     if (!blocked && attackEscort(w, m, connected)) continue;
     delete m.threat;
+    if(owner && !blocked && owner.underAttack && raidCrops(w,owner,m))continue;
     if (!owner && m.species && m.cd <= w.t &&
         w.players.some(a => !a.bot && !a.dead && !a.offline && a.zone === m.zone && (!connected || connected.has(a.id))))
       roamWilds(m, w.t);
@@ -2841,7 +2838,7 @@ export function tick(w: World, connected?: Set<number>) {
       } else if (owner && building) raidHit(w, owner, building);
     }
   }
-  tickDepartures(w);
+  finishFences(w);tickDepartures(w);
   tickCivilians(w);
   for (const p of w.players) {
     if (p.offline) continue;

@@ -1,3 +1,4 @@
+import {starterPlot} from "./starter-plot.ts";
 // Plays the whole game from one fresh save by asking the guide what comes next
 // and doing it with the game's own buttons. Where the guide's step is missing,
 // misleading or stuck, the player falls back on its own knowledge and writes
@@ -547,7 +548,26 @@ export class Autoplayer extends Hero {
       case "pip": return this.recruit("farm");
       case "ember": return this.recruit("forge");
       case "flint": return this.recruit("flint");
-      case "produce": return this.furnish("farm", 2);
+      case "farm":{
+        this.goHome();
+        if(!p.fields.hoe)this.act({op:"field",key:"hoe"});
+        if(!p.fields.hoe)throw new Snag("Hand hoe · "+p.notice);
+        const cells=starterPlot(this.w,p);
+        this.act({op:"field",key:"plan:barley",cells});
+        this.act({op:"field",key:"work",cells});
+        if(!this.until(()=>p.fields.established,3200))throw new Snag("Planting · "+p.notice);
+        return;
+      }
+      case "produce":{
+        this.goHome();
+        this.act({op:"field",key:"plan:barley,peas,barley",cells:Object.keys(p.fields.tiles).map(Number)});
+        // Use the four remaining pea orders to diversify before Pip takes over.
+        const cells=starterPlot(this.w,p);
+        this.act({op:"field",key:"plan:peas,barley,peas",cells});
+        this.act({op:"field",key:"work",cells});
+        this.until(()=>!p.fields.queue.length,3000);
+        return;
+      }
       case "farmer": return this.assign("farm");
       case "smith": return this.assign("forge");
       case "harvest": this.goHome(); this.until(() => got("harvest"), 12000); return;

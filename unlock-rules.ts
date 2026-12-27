@@ -43,7 +43,7 @@ const gate = (need: Need, say: string, book?: string): Gate => ({ need, say, ...
 const patrolled = any(legacy, quest("patrol"));
 
 export function met(p: Player, need: Need): boolean {
-  if ("quest" in need) return p.questHistory[need.quest] !== undefined;
+  if ("quest" in need) return p.questHistory[need.quest] !== undefined || need.quest==="farm" && (p.fields.established||p.buildings.some(b=>b.kind==="farm"&&!b.shed));
   if ("built" in need)
     return p.buildings.some((b) => b.kind === need.built && b.level >= (need.tier ?? 1));
   if ("person" in need) {
@@ -140,7 +140,7 @@ export const jobGates: Record<string, Gate> = {
   fiber: gate(exempt(benchwork), "Fiber and Planks · Finish Reed’s patrol and build a workbench"),
   archer: gate(exempt(quest("rescue")), "Archer · Rescue Moss in the Maplewilds"),
   fletcher: gate(exempt(all(quest("arrowDelivery"), { person: "fletcher" })), "Fletcher · Store 10 crafted arrows and welcome the next settler"),
-  farm: gate(exempt(all(quest("fletcher"), built("farm"))), "Farmer · Recruit Pip and build a farm"),
+  farm: gate(exempt(all(quest("fletcher"), quest("farm"))), "Farmer · Plant four cells and welcome a fletcher"),
 };
 // A job also needs somewhere to work.
 export const workplaces: Record<string, Kind> = { plank: "bench", fletcher: "bench", leather: "rack", farm: "farm" };
@@ -156,7 +156,7 @@ export const kitGates: Record<string, Gate> = {
   reinforcedBow: forgeKit,
   basket: gate(exempt(any(quest("basketGift"), quest("explore"))), "Basket orders · Give Fern your first basket"),
   sickle: gate(jobGates.fiber.need, "Sickle · Complete Reed’s patrol and build a workbench"),
-  hoe: gate(jobGates.farm.need, "Hoe · Recruit Pip and build a farm"),
+  hoe: gate(exempt(built("bench")), "Hoe · Build a Trestle Bench"),
   fletcherKnife: gate(jobGates.fletcher.need, "Fletcher’s knife · Train a fletcher"),
 };
 
@@ -218,7 +218,7 @@ type Contact = { zone: string; meet: Need; needs: Need[]; home?: "house" | "hear
 const watch = any(legacy, quest("fletcher"));
 export const contactRules: Record<string, Contact> = {
   reed: { zone: "Outskirts", meet: quest("forage"), needs: [], food: 10, gold: 15, quest: "reed" },
-  farm: { zone: "Crossroads", meet: patrolled, needs: [built("farm")], food: 6, quest: "pip" },
+  farm: { zone: "Crossroads", meet: patrolled, needs: [quest("farm")], food: 6, quest: "pip" },
   forge: { zone: "Outskirts", meet: { person: "farm" }, needs: [watch, { person: "farm" }], home: "hearth", food: 6, quest: "ember" },
   market: { zone: "Crossroads", meet: { residents: 3 }, needs: [watch, { residents: 3 }], home: "house", food: 6 },
   tower: { zone: "Deepwood", meet: any({ wall: true }, built("tower")), needs: [watch, any({ wall: true }, built("tower"))], food: 6 },
@@ -275,10 +275,10 @@ export const questRules: Record<QuestId, QuestRule> = {
   // The gate stays shut to settlers until Moss has moved in.
   fletcher: rule(home, { person: "moss" }, quest("arrowDelivery"), { person: "fletcher" }),
   storehouse: after(home, "fletcher"),
-  farm: rule(home, any({ flag: "sandbox" }, built("storehouse"))),
-  pip: rule(home, built("farm"), { openBed: true }),
+  farm: rule(home, built("bench")),
+  pip: rule(home, quest("farm"), { openBed: true }),
   produce: rule(home, { person: "farm" }),
-  farmer: rule(home, { person: "farm" }, { furniture: "farm-2" }),
+  farmer: rule(home, { person: "farm" }, quest("produce")),
   harvest: rule(home, { person: "farm", working: true }),
   house: rule(home, built("bench")),
   bed: rule(home, built("house")),

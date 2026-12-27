@@ -1,3 +1,5 @@
+import {seedLegacyFarm,restoreFields} from "./fields.ts";
+import {restoreFences} from "./fences.ts";
 import { restoreSeasons } from "./seasons.ts";
 import {validateJourneys} from "./departures.ts";
 import { syncPantry, restorePantry } from "./pantry.ts";
@@ -557,7 +559,7 @@ export function preset(scenario: Scenario): Run {
     for (const stage of ["gather","craft","equip"] as const)
       hero.questHistory[`${stage}_${tool}`] ??= -1;
   }
-  for(const p of run.world.players){fitTownPaths(p); syncPantry(p,run.world.t);}
+  for(const p of run.world.players){fitTownPaths(p); syncPantry(p,run.world.t);seedLegacyFarm(run.world,p);}
   return run;
 }
 function makePreset(scenario: Scenario): Run {
@@ -2041,7 +2043,7 @@ export function decodeRun(raw: string): Run {
       throw Error("Invalid town progress.");
     if (!validNightSnapshot(p.nightRisk,w.t)) throw Error("Invalid night risk snapshot.");
     restoreStorage(p);
-    restorePantry(p,w.t);
+    restorePantry(p,w.t);restoreFields(w,p);restoreFences(p);
     const wheels = carriedWheels(p) + waitingWheels(p);
     const carts =
       p.handcart + parkedParts(p,'handcart') +
