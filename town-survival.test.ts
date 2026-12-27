@@ -7,7 +7,7 @@ import { fallResident } from "./rescue-control.ts";
 import { grantSpear } from "./armory.ts";
 import { attackStructure } from "./night-damage.ts";
 import { buildingMaxHP } from "./raids.ts";
-import { prepareTown, startLater, unattended } from "./atlas-tools/town-study.ts";
+import { copes, prepareTown, startLater, unattended, weekOutcome } from "./atlas-tools/town-study.ts";
 
 function eveningTown() {
   const w = preset("town").world,
@@ -107,6 +107,10 @@ for (const start of [0, 2.5, 6])
     });
     const week = unattended(w);
     assert.equal(week.daily.length, 7);
+    // Feeds itself, so the week ends with more food than it began with.
+    assert.ok(copes(week), weekOutcome(week));
+    assert.ok(week.daily.at(-1)!.food > 500, weekOutcome(week));
+    assert.doesNotMatch(weekOutcome(week), /overrun/);
     for (const d of week.daily) {
       assert.ok(d.able >= 1, `nobody standing after day ${d.day}`);
       assert.ok(d.food > 0, `no food after day ${d.day}`);
@@ -118,4 +122,8 @@ test("the same town without preparation still falls", () => {
   const w = preset("town").world;
   const week = unattended(w);
   assert.equal(week.daily.at(-1)!.able, 0);
+  // Its food is buried, not eaten, and the report has to say so.
+  assert.equal(week.shortage, 0);
+  assert.ok(!copes(week));
+  assert.match(weekOutcome(week), /nobody standing by the end of day 3.* 6 of 6 buildings were destroyed, with 672 food held.* overrun, it did not run out of food/);
 });

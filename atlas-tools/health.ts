@@ -2,7 +2,7 @@ import { controlStudy } from "./control-study.ts";
 import type { AtlasNode, AtlasEdge } from "./graph.ts";
 import type { CampaignCheck, campaign as runCampaign } from "./campaign.ts";
 import { recovery } from "./recovery.ts";
-import type { townStudy } from "./town-study.ts";
+import type { preparedStudy, townStudy } from "./town-study.ts";
 
 // Monotone closure considers every producer, including alternatives that
 // break a cycle. This intentionally ignores quantities and timing.
@@ -61,7 +61,11 @@ export function dependencies(nodes: AtlasNode[], edges: AtlasEdge[]) {
 export function health(
   graph: { nodes: AtlasNode[]; edges: AtlasEdge[] },
   campaign: ReturnType<typeof runCampaign>,
-  { town, delegator }: { town: ReturnType<typeof townStudy>; delegator: CampaignCheck },
+  { town, prepared, delegator }: {
+    town: ReturnType<typeof townStudy>;
+    prepared: ReturnType<typeof preparedStudy>;
+    delegator: CampaignCheck;
+  },
 ) {
   const recoveryStudy = recovery();
   const supply = dependencies(graph.nodes, graph.edges);
@@ -72,6 +76,7 @@ export function health(
     ...campaign.checks,
     ...recoveryStudy.checks,
     ...town.checks,
+    ...prepared.checks,
     delegator,
     ...controlStudy(),
     {
@@ -99,6 +104,7 @@ export function health(
     seed: campaign.seed,
     next: campaign.next,
     town: town.town,
+    preparedTown: prepared.town,
     freshTown: campaign.town,
     supply,
     milestones: [...campaign.milestones, ...recoveryStudy.milestones],
