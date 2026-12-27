@@ -70,7 +70,7 @@ jobs:
       - name: Name the inputs
         id: inputs
         run: |
-          hash=$(node atlas-tools/inputs.mjs scripts/ci-tests.mjs town-survival.test.ts atlas-tools/campaign.test.ts)
+          hash=$(node atlas-tools/inputs.mjs scripts/ci-tests.mjs town-survival.test.ts atlas-tools/campaign.test.ts atlas-tools/autoplay.test.ts)
           part="${{ matrix.shard }}"
           echo "key=long-${part/\//-of-}-$hash" >> "$GITHUB_OUTPUT"
       - name: Look for an earlier pass

@@ -48,8 +48,8 @@ import {
   type Kind,
   type Drop,
 } from "./world.ts";
-import { prioritiesOf, homeOptions, supportsHome } from "./residents.ts";
-import { atHome, roomFor, materials, type Material } from "./inventory.ts";
+import { hasBuilder, prioritiesOf, homeOptions, supportsHome } from "./residents.ts";
+import { atHome, owned, roomFor, materials, type Material } from "./inventory.ts";
 
 // The scene consumes only this active goal's hint. Status and combat labels
 // are separate, and clickable sprites never depend on the hint being visible.
@@ -599,7 +599,7 @@ function currentObjective(
       [step("Return home")],
       { action: "home" },
     );
-  const stock = (k: Material) => p[k] + p.storage[k];
+  const stock = (k: Material) => owned(p, k);
   const supplies = (cost: Cost, paid?: Cost) =>
     materials
       .filter((k) => cost[k])
@@ -687,7 +687,13 @@ function currentObjective(
           if(p.zone!==p.name||!find.gather.length)
             return goal(gathering,find.tip,"flintStone",[step("Flint")],{tool:id,hint:find.hint,gather:find.gather,reward});
         }
-        if(p.zone!==p.name)return home();
+        // The nearest grass can be the next region's, once it is cut at home.
+        if(world && missing.includes("fiber") && p.zone!==p.name){
+          const find=looseDirection(world,p,"fiber");
+          if(find.hint!=="Outside" && (find.hint||find.gather.length))
+            return goal(gathering,find.tip,"grass",[step("Plant fiber",stock("fiber"),2)],{tool:id,hint:find.hint,gather:find.gather,reward});
+        }
+        if(p.zone!==p.name && !(world && questTargets(world,p,missing).size))return home();
         return goal(gathering,missing.includes("treeResin")?"Look for golden beads on a standing pine. Inspect the resin and loosen it with your axe.":missing.includes("flintStone")?"Look for flint in the gravel beside the river.":"Follow the gold markers to gather by hand.",headId,
           materials.filter(k=>raw[k]).map(k=>step(k==="wood"?"Branch":k==="fiber"?"Plant fiber":k==="stone"?"Stone":k==="treeResin"?"Tree resin":"Flint",stock(k),raw[k])),
           {gather:missing,tool:id,action:"inventory",reward});
@@ -878,7 +884,7 @@ function currentObjective(
         );
       const stage = stages(j.kind, j.fromLevel)[j.stage];
       const ready = supplied(j);
-      if (ready && toolError(p, "hammer") && !p.workers)
+      if (ready && toolError(p, "hammer") && !hasBuilder(p))
         return needTool("hammer");
       const carry = materials.some((k) => needed(j, k) > 0 && p[k] > 0);
       const stored = materials.some(

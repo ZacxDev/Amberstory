@@ -9,9 +9,9 @@ import { deserialize, serialize } from "node:v8";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import { campaign, delegator } from "./campaign.ts";
 import { playstyles, profiles } from "./playstyles.ts";
-import { townStudy } from "./town-study.ts";
+import { preparedStudy, townStudy } from "./town-study.ts";
 
-const studies = { campaign, town: townStudy, delegator };
+const studies = { campaign, town: townStudy, prepared: preparedStudy, delegator };
 // The campaign already plays the baseline.
 for (const { id, scope } of profiles)
   if (scope !== "baseline") studies["style:" + id] = () => playstyles(undefined, id)[0];

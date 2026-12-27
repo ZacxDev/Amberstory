@@ -313,6 +313,12 @@ export function available(p: Player, k: Material) {
   return p[k] + (accessible(p) ? p.storage[k] + (alt ? p.storage[alt] : 0) : 0);
 }
 
+// Everything in the pack and on the shelves at home, wherever the player is.
+export function owned(p: Player, k: Material) {
+  const alt = substitute(k);
+  return p[k] + p.storage[k] + (alt ? p.storage[alt] : 0);
+}
+
 const paymentOrder = [...new Set<Material>(["branch", "pebble", ...materials])];
 
 // Validate all ingredients before spending any. Town supplies are used first.
