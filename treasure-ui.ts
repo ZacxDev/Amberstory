@@ -71,7 +71,7 @@ export function storedPrize(s: LootSpecial, slot: number, active: boolean) {
 
 function lootCell(s: ChestSlot | null | undefined, slot: number, thumb: Thumb) {
   const pos = `data-loot-slot="${slot}"`;
-  if (!s) return `<div class="cell" ${pos}></div>`;
+  if (!s) return `<div class="cell" ${pos} tabindex="-1" role="group" aria-label="Empty chest slot ${slot+1}"></div>`;
   const { name, sprite, detail, gear } =
     s.id === "gold" || s.id === "gem" || s.id === "recipe"
       ? { ...special(s), gear: undefined }

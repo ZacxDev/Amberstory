@@ -1,0 +1,48 @@
+dialog .rival-panel {
+  margin: 10px 0;
+  line-height: 1.4;
+}
+dialog .rival-panel summary {
+  cursor: pointer;
+  font-weight: 800;
+  padding: 6px 0;
+}
+dialog .rival-panel article {
+  padding: 10px 12px;
+  margin: 6px 0;
+  border: 1px solid #a77c4a;
+  border-radius: 10px;
+}
+dialog .rival-panel dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+  margin: 6px 0;
+  gap: 4px;
+}
+dialog .rival-panel dl div {
+  background: #a0733920;
+  padding: 4px 6px;
+  border-radius: 6px;
+}
+dialog .rival-panel dt {
+  text-transform: capitalize;
+  font-size: 12px;
+}
+dialog .rival-panel dd {
+  margin: 0;
+  font-weight: 800;
+}
+dialog .rival-panel dd.short {
+  text-decoration: underline dotted;
+}
+dialog .rival-panel small {
+  display: block;
+  margin-top: 4px;
+}
+dialog .rival-panel ul {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 0;
+  font-size: 12px;
+  opacity: 0.86;
+}

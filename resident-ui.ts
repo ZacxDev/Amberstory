@@ -368,9 +368,9 @@ function priorityPanel(p: Player, r: Resident, jobs: Job[], btn: Button) {
     })
     .join("");
   return `<div class="activity-priorities" data-worker="${r.id}">
-    <div class="priority-heading" title="Drag to rank or use Shift + Enter to append a focused job"><strong>Priorities</strong>${jobs.length > 1 ? btn(priorityCommand(r, []), "Clear priorities for " + r.name, "Clear priorities") : "<small>Drag to rank · Click for one job</small>"}</div>
+    <div class="priority-heading" title="Drag to rank or use Shift + Enter to append a focused job"><strong>Priorities</strong>${jobs.length > 1 ? btn(priorityCommand(r, []), "Clear priorities for " + r.name, "Clear priorities") : '<small class="pointer-help">Drag to rank · Click for one job</small><small class="pad-help">Select a job to assign it.</small>' }</div>
     <ol class="priority-list" aria-label="Job priorities">${rows}</ol>
-    ${jobs.includes("farm")?`<small>Seasonal · Farm work runs only when due. Drag another job below it for the rest of the season.</small>`:""}
+    ${jobs.includes("farm")?`<small>Seasonal · Farm work runs only when due. Place another job below it for the rest of the season.</small>`:""}
   </div>`;
 }
 

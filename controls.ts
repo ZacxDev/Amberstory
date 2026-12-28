@@ -14,8 +14,9 @@ import {
   type Device,
   type Slot,
 } from "./control-map";
-import { menuStep } from "./control-menu";
+import { activeMenu, controllerMenus, menuStep } from "./control-menu";
 import "./controls.css";
+import "./pad-target.css";
 import { changeLayout, layoutPanel } from "./secondary-actions";
 export type { Action, Device } from "./control-map";
 const storage = "maple.controls.1";
@@ -117,7 +118,7 @@ function panel() {
  </div>${
    pads
      ? `<label class="binding-zone">Stick dead zone <input aria-label="Stick dead zone" type="range" min="5" max="60" step="5" value="${Math.round(prefs.deadzone * 100)}" data-stick><output>${Math.round(prefs.deadzone * 100)}%</output></label>
- <p>Left stick moves, right stick aims. LT + Y switches weapons unless you bind a single button. In menus use the D-pad or stick, A to choose, B to go back and LB / RB for tabs.</p>`
+ <p>Left stick moves. X or A uses the highlighted target. Aim with the right stick. LB / RB cycle nearby targets. A thin outline marks your selection. After use, that target stays preferred until it disappears, goes out of reach or you choose another. LT locks a combat target. RT attacks. LT + Y cycles Auto, ranged and melee with a ranged weapon readied. In menus use the D-pad or stick, A or X to choose, B to go back and LB / RB for tabs. Use left and right to adjust quantities.</p>`
      : ""
  }
  <div class="binding-tools binding-filter"><input type="search" data-bind-search placeholder="Find an action or key" aria-label="Search controls">
@@ -135,7 +136,7 @@ function panel() {
  ${actionList
    .map(
      (action) =>
-       `<div data-binding-row="${action}"><span>${actions[action]}</span>${slots
+       `<div data-binding-row="${action}"><span>${pads && action==="pickup" ? "Use highlighted target" : actions[action]}</span>${slots
          .map((slot) => {
            const active = capture?.action === action && capture.slot === slot;
            const key = prefs.map[action][slot];
@@ -223,7 +224,13 @@ export function bindControlsPanel(root: HTMLElement) {
       capture = undefined;
       return;
     }
-    if (!pane.childElementCount) refresh();
+    if (!pane.childElementCount) {
+      if (device === "gamepad" && !capture) {
+        page="gamepad";
+        query=filter=lastFocus=status="";
+      }
+      refresh();
+    }
   };
   new MutationObserver(mount).observe(root, { childList: true });
   mount();
@@ -336,9 +343,18 @@ export function createControls(hooks: Hooks) {
     clear();
     hooks.changed();
   };
+  const menus=controllerMenus();
+  let cursorTimer: number | undefined;
+  function endPointerPreview() {
+    clearTimeout(cursorTimer);
+    cursorTimer = undefined;
+    document.documentElement.classList.remove("pad-pointer");
+  }
   function switchDevice(next: Device) {
     if (device === next) return;
+    endPointerPreview();
     device = next;
+    menus(device==="gamepad");
     // A device hint change must not release a physically held key.
     hooks.changed();
   }
@@ -370,6 +386,18 @@ export function createControls(hooks: Hooks) {
     (e) => switchDevice(e.pointerType === "touch" ? "touch" : "keyboard"),
     true,
   );
+  // Movement reveals the cursor without dropping controller focus. A click
+  // or a real keystroke still switches to persistent desktop controls.
+  window.addEventListener("pointermove", (e) => {
+    if (device !== "gamepad" || !e.isTrusted || e.pointerType !== "mouse" ||
+        !(e.movementX || e.movementY)) return;
+    document.documentElement.classList.add("pad-pointer");
+    clearTimeout(cursorTimer);
+    cursorTimer = window.setTimeout(endPointerPreview, 2000);
+  }, true);
+  window.addEventListener("keydown",e=>{
+    if(e.isTrusted && !capturing() && device==="gamepad")switchDevice("keyboard");
+  },true);
   // Left click belongs to picking sprites and normal UI activation.
   const mouseKey = (button: number) =>
     ["", "Mouse3", "Mouse2", "Mouse4", "Mouse5"][button];
@@ -472,6 +500,7 @@ export function createControls(hooks: Hooks) {
   let blurred = false;
   window.addEventListener("blur", () => {
     blurred = true;
+    endPointerPreview();
     clear();
   });
   window.addEventListener("focus", () => {
@@ -491,9 +520,7 @@ export function createControls(hooks: Hooks) {
       captureKey(padKeys[i]);
       return;
     }
-    const menu = Array.from(
-      document.querySelectorAll<HTMLDialogElement>("dialog[open]"),
-    ).at(-1);
+    const menu = activeMenu();
     if (menu) {
       if (i === 1) {
         if (capturing()) {
@@ -505,6 +532,7 @@ export function createControls(hooks: Hooks) {
           menu.close();
         return;
       }
+      if (i===2) return menuStep(menu,0);
       if ([0, 4, 5, 12, 13, 14, 15].includes(i)) return menuStep(menu, i);
     }
     if (i === 1 && hooks.placing?.()) {
@@ -517,7 +545,7 @@ export function createControls(hooks: Hooks) {
       return;
     }
     const match = bindingFor(prefs.map, "pad", padKeys[i], hooks.placing?.());
-    if (match) down("pad" + i, match);
+    if (match) down("pad" + i, match === "pickup" && !hooks.placing?.() ? "use" : match);
   }
   function poll(now: number) {
     if (document.hidden || blurred) {
@@ -570,11 +598,15 @@ export function createControls(hooks: Hooks) {
           dir = i;
         if (!pressed.has(i)) {
           pressed.add(i);
+          endPointerPreview();
           switchDevice("gamepad");
-          if (dir !== i) padButton(i);
+          if (i === 3 && (pad.buttons[6]?.pressed || pad.buttons[6]?.value > 0.55) && !menu && !prefs.map.toggleWeapon.pad) {
+            pressed.add(6);
+            down("pad3","toggleWeapon");
+          } else if (dir !== i) padButton(i);
         }
       } else if (pressed.delete(i)) {
-        if (i === 0) window.dispatchEvent(new Event("padrelease"));
+        if (i === 0 || i===2) window.dispatchEvent(new Event("padrelease"));
         release("pad" + i);
       }
     }

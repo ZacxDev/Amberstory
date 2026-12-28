@@ -4,10 +4,12 @@
   "description": "A cozy isometric browser strategy RPG",
   "scripts": {
     "equipment": "node scripts/equipment.mjs",
+    "game:state": "node scripts/equipment.mjs game",
+    "game:history": "node scripts/equipment.mjs history",
     "mcp": "node --import tsx equipment-mcp.mjs",
     "test": "tsx --test test.ts *.test.ts scripts/art.test.mjs",
     "dev": "npm run checkpoints && tsx server.ts",
-    "build": "npm run typecheck && vite build && npm run checkpoints",
+    "build": "npm run typecheck && vite build && npm run checkpoints && node scripts/release.mjs",
     "checkpoints": "node --import tsx atlas-tools/checkpoints.mjs",
     "start": "tsx server.ts --production",
     "host": "if [ -x ./deploy/start-local.sh ]; then exec ./deploy/start-local.sh; else npm start; fi",

@@ -256,7 +256,7 @@ export function paintBanks(
   c.restore();
 }
 
-export function riverLayer(stones: CanvasImageSource) {
+export function riverLayer() {
   const sprite = new Sprite();
   sprite.anchor.set(0.5);
   // Keep only the two most recent banks. Crossing a gate and returning
@@ -265,13 +265,13 @@ export function riverLayer(stones: CanvasImageSource) {
   let prior = "";
   return {
     sprite,
-    update(zone: string, terrain: TerrainState, indoor: boolean) {
+    update(zone: string, terrain: TerrainState, indoor: boolean, stones: CanvasImageSource) {
       sprite.visible = !indoor;
       if (indoor) return;
       const edits = terrain.edits[zone];
       const key =
         region(zone) +
-        ":" +
+        (stones instanceof HTMLCanvasElement ? ":preview:" : ":") +
         terrain.version +
         ":" +
         terrain.seed +

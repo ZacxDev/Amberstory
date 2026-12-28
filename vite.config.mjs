@@ -1,3 +1,5 @@
+import { preloadRenderer } from "./scripts/preload-renderer.mjs";
+import { scenePreviews } from "./scripts/scene-previews.mjs";
 import { embeddedClient } from "./atlas-tools/viewer.mjs";
 import { readFileSync } from "node:fs";
 
@@ -5,6 +7,8 @@ import { readFileSync } from "node:fs";
 // The production CSP disallows inline scripts. Keep public/ for reviewed art.
 export default {
   plugins: [
+    preloadRenderer(),
+    scenePreviews(),
     {
       name: "amberstory-embedded-atlas",
       apply: "serve",

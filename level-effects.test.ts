@@ -38,3 +38,10 @@ test("one pickup triggers the correct player and skill levels for each milestone
     assert.deepEqual(p.questHistory, history);
   }
 });
+
+test("skill level banners leave time to read the perk without extending player or town celebrations", () => {
+  assert.equal(levelEffects("skill", 2).duration, 4500);
+  assert.ok(levelEffects("skill", 10).duration > 4500);
+  assert.equal(levelEffects("player", 2).duration, 3000);
+  assert.equal(levelEffects("town", 2).duration, 3000);
+});

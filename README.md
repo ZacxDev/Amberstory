@@ -28,6 +28,12 @@ Multiplayer control is limited to your settlement. Run the updated server and cl
 
 Open **Diplomacy** to trade or exchange gifts with Willowmere and Briar Glen. Each town tracks friendship separately. Only hostile neighbors can initiate raids. Sending guards makes a neighbor hostile. Gifts or trade can restore peace.
 
+### Rival decisions
+
+Expand **Rival decisions** in **World map** or **Diplomacy**. Each town shows its current plan, destination and reason. Solo play also shows supplies held versus targets, projects, tool condition and recent events. A dotted line identifies a shortage. An unexplored region appears as Away.
+
+Rivals provision their own households, repair their tools, walk to exits and sleep at home. They prefer local materials. They leave at least 60% of each shared resource type standing in the Maplewilds and Whisperwood. Already depleted land keeps its regrowth date. Starvation, lack of housing and unsafe towns can cost the neighbors residents. Hungry emigrants from AI towns seek another provisioned AI town or leave at Crossroads. They never join your town automatically.
+
 Older solo campaigns gain Briar Glen on load. Hosting a copy reserves its seat for a friend and leaves the AI town and its relationships in the solo save.
 
 ## Run locally
@@ -41,6 +47,14 @@ PORT=5174 npm start
 ```
 
 Open [Amberstory](http://127.0.0.1:5174/). A campaign belongs to its browser origin, including the port. Keep using the same origin to resume. For development use `PORT=5174 npm run dev` instead of the production server. Both servers use port 5173 when PORT is unset.
+
+### Fast launch and offline play
+
+Use ImageMagick 7 on the build machine for compact startup artwork. The production client opens with preview textures and loads the original paintings as you play. **Settings → Launch timings** shows when the world and controls became ready.
+
+On HTTPS or loopback, **Settings → Offline play** shows the automatic download. Wait for “Solo and F8 ready offline” before disconnecting. Use Check now to request an update, or pause downloads on limited connections. After an update finishes, close all game tabs and reopen to switch versions. Browser storage can be evicted. Keep the same browser profile and origin, and avoid clearing site data. Saved games are separate from downloaded files.
+
+The public Atlas is an optional download. Online rooms and private Atlas tools require a live server. For a workstation reached through SSH, see the [optional laptop mirror](scripts/laptop/README.md).
 
 Read [the design contract](DESIGN.md) for gameplay rules and their regression tests. Run `npm run check` for type, asset and simulation checks. Full `npm run verify` also needs ImageMagick 7 and Playwright Chromium (`npx playwright install chromium`). The server stores multiplayer state locally in an ignored directory. Keep saves, local diagnostics and access codes private.
 
@@ -86,7 +100,9 @@ Open the gear button → **Controls**, or press **O** and choose Controls. Selec
 | R, G | Switch weapons or flip plans, toggle the furnishing grid |
 | O, Esc, F8 | Settings, back, solo playtests |
 
-Use a standard gamepad's left stick to move and right stick to aim or move the building preview. A interacts, B rolls or cancels, X picks up, Y opens inventory and R3 jumps. LT locks a target, LB and RB cycle targets, RT attacks. Select opens the map and Start opens settings. The D-pad opens the journal, skills, companions or town. In menus use the stick or D-pad to navigate, A to choose, B to go back and the bumpers for tabs.
+Use a standard gamepad's left stick to move and right stick to aim or move the building preview. X or A uses the highlighted target. Hold to repeat work on that target. A thin outline highlights your target. Signs and other targets without a sprite get a small marker. When several are nearby, LB and RB cycle through them in either direction. The game keeps favoring the last target you used as you move nearby. Choose another target or move away to release it. B rolls or cancels, Y opens inventory and R3 jumps. LT locks a combat target and RT attacks. Select opens the map and Start opens settings. The D-pad opens the journal, skills, companions or town. In menus use the stick or D-pad to navigate, A or X to choose, B to go back and the bumpers for tabs. Controller focus begins on an action. Move the mouse to show the cursor for two seconds without losing controller focus. Click or use the keyboard to switch back to desktop controls.
+
+With a ranged weapon ready, hold LT and tap Y to cycle Auto → Ranged → Melee → Auto. Auto uses melee up close and shoots or throws farther out. Ranged favors targets inside the weapon’s reach, including close targets. Use the right stick to point at a different target or tap LT to release a lock. A throw always takes a fresh press.
 
 Tap the ground to move or select **Controls → Touch** to enable a movement circle and five action buttons. Adjust size, opacity, side inset, height and left-handed layout there. Tap-to-move remains available.
 
@@ -375,6 +391,8 @@ After Fern brings food home, click the glowing Maplewilds sign or its offscreen 
 The Trail chest always has gear, with a 0.5% chance of Epic. Legendary and Mythic finds can drop in Whisperwood and Moonstone Ridge. You arrive on the western dirt trail. Follow it left to return home. Look southeast for the glint on a wooden chest. Click it or press **F** nearby. Drag items between its 12 slots and your pack. Take gold, gems and patterns to add them to your purse, gem collection or recipe book. You can leave items behind and come back for them.
 
 **Major chests are shared in multiplayer.** Anyone can take or leave items, and someone with a handcart can move the chest. Defeat the guardian to unlock the Marsh chest or the Wolf den. The first person to open a fresh chest earns Looting XP. Higher levels improve the chance of bonus supplies. Supply caches refill after one in-game day. Breaking one scatters personal drops on the ground, including any gold, gems, patterns and gear. Click a drop or press **F** near it. Gold, gems and new patterns can be picked up even with a full pack. Each surviving contributor in the area still gets personal monster rewards.
+
+**Controller chest navigation** starts on Take all when the chest contains items. Use the D-pad or left stick to move through the grid. LB and RB cycle through every slot in the current grid, including empty ones. Press A or X to transfer the focused stack and B to close. From Take all, Down enters the pack. Move left from the first pack column to return to the chest.
 
 **Abandoned tents** can be empty, contain loot or shelter a monster. Click to enter and use the flap to retreat. The first visit or demolition determines the contents for everyone, and the first finder’s items stay personal. Re-entering never rerolls the tent. To dismantle it, equip an axe and hold the outside axe button for three hits. All players must be outside. Three wood, one leather and any remaining contents land outside, including any surviving monster. The tent is gone permanently.
 

@@ -1,3 +1,4 @@
+import {rivalKit} from "./rivals.ts";
 import {seedLegacyFarm,restoreFields} from "./fields.ts";
 import {restoreFences} from "./fences.ts";
 import { restoreSeasons } from "./seasons.ts";
@@ -1790,6 +1791,7 @@ export function decodeRun(raw: string): Run {
   }
   for (const [i, p] of w.players.entries()) {
     restoreWeapons(p);
+    if(p.bot && p.toolCondition && p.equipped)rivalKit(p);
     if (!validWeapons(p)) throw Error("Invalid weapon training");
     p.wheel ??= 0;
     p.handcart ??= 0;

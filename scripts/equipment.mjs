@@ -12,7 +12,12 @@ try {
     }),
   );
   const result = await client.callTool({
-    name: "get_equipment",
+    name:
+      process.argv[2] === "game"
+        ? "get_game_state"
+        : process.argv[2] === "history"
+          ? "get_rival_history"
+          : "get_equipment",
     arguments: {},
   });
   console.log(result.content[0].text);

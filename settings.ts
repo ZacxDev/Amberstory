@@ -1,3 +1,5 @@
+import { bindDownloads, downloadPanel } from "./offline";
+import { launchStats } from "./launch";
 import {
   BookOpen,
   Gamepad2,
@@ -47,6 +49,7 @@ function audioRow(channel: "music" | "effects", label: string) {
 }
 
 export function bindSettings(modal: HTMLDialogElement, refresh: () => void) {
+  bindDownloads(modal);
   modal.addEventListener("input", (e) => {
     const slider = e.target;
     if (!(slider instanceof HTMLInputElement)) return;
@@ -161,6 +164,8 @@ export function settingsPanel(
       ${document.fullscreenEnabled ? btn("fullscreen", document.fullscreenElement ? "Exit fullscreen" : "Fullscreen", icon(document.fullscreenElement ? Minimize : Maximize)) : ""}
     </div>
   </div>
+  ${downloadPanel()}
+  <div class="settings-help">${launchStats()}</div>
   <details class="settings-help"><summary>How to play</summary>${topics(btn)}</details>
   ${
     mode !== "room" || local
@@ -195,7 +200,9 @@ function topics(btn: Button) {
     ". Click wildlife to hunt. Get close before it flees. Collect thrown items with Pick up. Successful throws train Throwing. Hold each portion to harvest it. Bucks have antlers and birds yield feathers.</p><p>Rescue Moss in the Maplewilds to learn archery. Equip the bow in Ranged and carry arrows. Click a distant monster for one shot or hold to keep firing. In automatic mode, close attacks use melee. At the Trestle Bench, make and collect shafts, flint points and fletching. Assemble them with fiber and pine resin. Moss gives one feather. Pluck more from hunted birds. Transfer them between Pack and town storage to supply archers.</p>" +
     "</details><details><summary>Companions</summary><p>Open a resident’s Companion tab outdoors in your town. Add tasks in order, then join up. Carry food and issue tools or weapons before leaving. Regroup keeps everyone close until Resume. Hold keeps companions where they are. Return home sends them back to unload and resume work. Leadership earns another slot at levels 3 and 8.</p></details><details><summary>Escort and defense</summary><p>New neighbors walk home even when you leave. Use their health card to follow them. Bring 1 food to revive a fallen recruit. Nearby spearmen and archers help you fight in town unless a raid needs them. Once beds and residents are in place, wild animals stop returning. Hunt in the Maplewilds if you need hides.</p></details><details><summary>Town supplies</summary><p>Open Town to assign jobs, review suggestions, order equipment and rally defenders. Residents eat from storage. Carry food when leaving town. At 25 hunger you eat automatically. Empty stomachs slow work and cost health.</p>" +
     btn("town", "Open Town") +
-    "</details><details><summary>Basic controls</summary><p>Click Make to queue one batch or open its arrow for a quantity. Hold to weave a basket. Release to pause. Residents assigned Crafting gather nearby supplies and take over unattended orders. The pause icon stops the entire queue. Hover or tap an equipment recipe picture to compare it. Collect finished items at their workstation. Visit a resident’s Inventory to trade nearby. Drag between the two inventories, or Shift-click to move a stack.</p><p>Click a target to approach and interact once. Hold to keep working or attacking that target. Release to stop. Hold and drag on empty ground to steer. " +
+    '</details><details class="pad-help"><summary>Controller basics</summary><p>Move with the left stick. Aim with the right stick or cycle nearby targets with LB and RB. Press A or X on the outline to interact. Hold to keep working. LT locks a combat target and RT attacks. Hold LT and tap Y to change weapon mode.</p><p>Use the D-pad or stick to move between actions. A or X selects, B goes back, and LB or RB switches tabs. Use left and right to adjust quantities or sliders. Start opens Settings.</p></details>' +
+    '<details class="pointer-help"><summary>Basic controls</summary>' +
+    "<p>Click Make to queue one batch or open its arrow for a quantity. Hold to weave a basket. Release to pause. Residents assigned Crafting gather nearby supplies and take over unattended orders. The pause icon stops the entire queue. Hover or tap an equipment recipe picture to compare it. Collect finished items at their workstation. Visit a resident’s Inventory to trade nearby. Drag between the two inventories, or Shift-click to move a stack.</p><p>Click a target to approach and interact once. Hold to keep working or attacking that target. Release to stop. Hold and drag on empty ground to steer. " +
     key("roll", "Roll") +
     " rolls in your movement direction and " +
     key("jump", "Jump") +

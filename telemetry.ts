@@ -1,3 +1,4 @@
+import { gameReport } from "./rival-report";
 import { equipmentReport, reportBatch } from "./equipment-report.ts";
 import type { World, Player } from "./world";
 
@@ -45,7 +46,14 @@ if (local) {
   });
 }
 export function diagnostics(
-  read: () => { w: World; p: Player; zoom: number; multi: boolean },
+  read: () => {
+    w: World;
+    p: Player;
+    zoom: number;
+    multi: boolean;
+    speed?: number;
+    paused?: boolean;
+  },
   mode?: "campaign" | "playtest",
 ) {
   // Separate from the movement queue so a burst of events cannot split a report.
@@ -82,6 +90,35 @@ export function diagnostics(
         pending = false;
       }
     };
+    let reporting = false;
+    const observe = async () => {
+      if (reporting || !logging() || document.hidden) return;
+      const { w, p, multi, speed, paused } = read();
+      if (multi || w.pvp !== undefined || !p.customized) return;
+      const json = JSON.stringify(gameReport(w, p, mode, speed, paused));
+      const batch = reportBatch(json, session, w.t, Date.now()).map((part) => ({
+        ...part,
+        event: "game-v1",
+      }));
+      if (!batch.length) return;
+      reporting = true;
+      try {
+        await fetch("/game-events", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(batch),
+          credentials: "omit",
+          referrerPolicy: "no-referrer",
+        });
+      } catch {
+        /* Local diagnostics resume on the next sample. */
+      } finally {
+        reporting = false;
+      }
+    };
+    void observe();
+    setInterval(observe, 10000);
+    document.addEventListener("visibilitychange", observe);
     // Capture the restored outfit before the player switches back to chat.
     void publish();
     setInterval(publish, 2000);

@@ -168,7 +168,7 @@ export function containerPanel(p: Player, btn: Button, thumb: Thumb) {
   );
   return `<div class="store-zone physical-storage" data-container="${c.id}">
     <div class="storage-heading">${containerArt(p, c)}<strong>${c.label}</strong>${usage(occupied(c), c.capacity)}${btn("townPage:storage", "View all storage", icon(Warehouse))}</div>
-    <small>Drag or Shift-click to transfer. Residents can use stored gear.</small>
+    <small><span class="pointer-help">Drag or Shift-click to transfer.</span><span class="pad-help">Select a stack with A to transfer.</span> Residents can use stored gear.</small>
     <div class="cells">${c.slots.map((s, i) => cell(s, i, true)).join("")}</div>
     <div class="storage-heading">
     ${bank}

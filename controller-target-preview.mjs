@@ -1,0 +1,188 @@
+// Exercise the built client at a disposable origin with a deterministic game clock.
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { preview } from "vite";
+import { chromePath } from "./scripts/browser.mjs";
+import { preset, encodeRun, activeKey, namedPrefix } from "./playtest.ts";
+import { doors } from "./world.ts";
+import { signPosition } from "./paths.ts";
+const server = await preview({
+  build: { outDir: process.argv[2] || "dist" },
+  preview: { host: "127.0.0.1", port: 0 },
+  logLevel: "error",
+});
+const browser = await chromium.launch({
+  executablePath: chromePath(),
+  args: ["--enable-unsafe-swiftshader"],
+});
+try {
+  for (const scenario of ["explore", "tree", "travel", "duel", "deer-hunt"]) {
+    const page = await browser.newPage({
+      serviceWorkers: "block",
+      viewport: { width: 1200, height: 760 },
+    });
+    const errors = [];
+    page.on("pageerror", (e) => {
+      console.error(e.message);
+      errors.push(e.message);
+    });
+    page.setDefaultTimeout(20000);
+    const run = preset(
+        scenario === "travel" || scenario === "tree" ? "explore" : scenario,
+      ),
+      w = run.world,
+      p = w.players[0];
+    if (scenario === "travel")
+      Object.assign(p, signPosition(w, p.zone, doors(p, w)[0]));
+    if (scenario === "explore") Object.assign(p, { x: 60, y: -2 });
+    if (scenario === "tree") {
+      Object.assign(p, { x: -464, y: 88 });
+      const nearby = w.nodes.find(
+        (n) => n.kind === "pebble" && n.zone === p.zone,
+      );
+      Object.assign(nearby, { x: -399, y: 88, ready: 0 });
+    }
+    run.paused = false;
+    await page.addInitScript(
+      ([key, raw, named]) => {
+        localStorage[key] = raw;
+        localStorage[named] = "kept";
+        localStorage["maple.world.7"] = "solo";
+        localStorage["maple.diagnostics"] = "off";
+        const timer = window.setInterval;
+        window.setInterval = (fn, n, ...args) =>
+          n === 50 ? ((window.step = fn), 0) : timer(fn, n, ...args);
+        window.pad = {
+          connected: true,
+          axes: [0, 0, 0, 0],
+          buttons: Array.from({ length: 17 }, () => ({ pressed: false })),
+        };
+        Object.defineProperty(navigator, "getGamepads", {
+          value: () => [window.pad],
+        });
+      },
+      [activeKey, encodeRun(run), namedPrefix + "controller"],
+    );
+    await page.goto(server.resolvedUrls.local[0] + "?playtest");
+    await page.locator("#playtest-bar").waitFor();
+    const target = page.locator("#pad-focus");
+    const advance = (n) =>
+      page.evaluate(
+        ([n, key]) => {
+          for (let i = 0; i < n; i++) window.step();
+          dispatchEvent(new Event("pagehide"));
+          return JSON.parse(localStorage[key]).world;
+        },
+        [n, activeKey],
+      );
+    async function pad(buttons, axes = [0, 0, 0, 0]) {
+      await page.evaluate(
+        async ([buttons, axes]) => {
+          pad.buttons.forEach((b, i) => (b.pressed = buttons.includes(i)));
+          pad.axes = axes;
+          for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+        },
+        [buttons, axes],
+      );
+    }
+    const press = async (...buttons) => {
+      await pad(buttons);
+      await pad([]);
+    };
+    await pad([], [0.3, 0, 0, 0]);
+    await pad([]);
+    await target.waitFor();
+    console.log(scenario, await target.innerText());
+    if (scenario === "explore") {
+      assert.equal(await target.getAttribute("data-target"), "pebble");
+      await press(2);
+      assert.ok((await advance(3)).players[0].pebble > p.pebble);
+      await page.keyboard.press("i");
+      await target.waitFor({ state: "hidden" });
+    } else if (scenario === "tree") {
+      assert.match(await target.innerText(), /Chop · Tree/);
+      // The action remains accessible, but no text or cycle strip covers the scene.
+      assert.equal((await target.boundingBox()).width, 1);
+      assert.equal(await target.locator("kbd,small").count(), 0);
+      const index = () => target.getAttribute("data-index");
+      const start = await index();
+      assert.ok(Number(await target.getAttribute("data-count")) > 1);
+      await press(5);
+      assert.notEqual(await index(), start);
+      await press(4);
+      assert.equal(await index(), start);
+      assert.match(await target.innerText(), /Chop · Tree/);
+      await pad([2]);
+      await page.waitForTimeout(350);
+      const durability = (await advance(45)).players[0].toolCondition.axe.hp;
+      assert.ok(durability <= p.toolCondition.axe.hp - 2);
+      await pad([]);
+      assert.equal(
+        (await advance(48)).players[0].toolCondition.axe.hp,
+        durability,
+      );
+      assert.equal(await target.getAttribute("data-focus"), "preferred");
+      await press(3);
+      await target.waitFor({ state: "hidden" });
+      assert.equal(
+        await page.locator('dialog[open] [data-op="close"]').isVisible(),
+        false,
+      );
+      assert.ok(
+        await page.evaluate(() =>
+          document.activeElement.matches(
+            "dialog[open] :is(button,input,select,[role=button],summary)",
+          ),
+        ),
+      );
+      await press(1);
+      await target.waitFor();
+      assert.equal(await target.getAttribute("data-focus"), "preferred");
+      await pad([], [1, 0, 0, 0]);
+      const moved = await advance(9);
+      await pad([]);
+      assert.ok(moved.players[0].x > p.x + 30);
+      assert.match(await target.innerText(), /Chop · Tree/);
+      assert.equal(await target.getAttribute("data-focus"), "preferred");
+      await press(5);
+      assert.equal(await target.getAttribute("data-focus"), "manual");
+      console.log(
+        "Bumpers, compact focus, preference through movement and menu, explicit override passed",
+      );
+    } else if (scenario === "travel") {
+      assert.match(await target.innerText(), /Travel · Maplewilds/);
+      await press(2);
+      assert.equal((await advance(14)).players[0].zone, "Outskirts");
+    } else if (scenario === "duel") {
+      assert.match(await target.innerText(), /Attack/);
+      await press(6);
+      assert.match(await target.innerText(), /Locked · Attack/);
+      await press(2);
+      await advance(2);
+      await page.locator(".enemy-health:visible").first().waitFor();
+    } else {
+      await pad([], [0, 0, 1, 0]);
+      await advance(1);
+      await pad([]);
+      assert.match(await target.innerText(), /Shoot · Deer/);
+      await press(2);
+      assert.equal((await advance(2)).players[0].arrow, 23);
+      for (const mode of ["melee", "auto", "ranged"]) {
+        await press(6, 3);
+        assert.equal((await advance(1)).players[0].weaponMode, mode);
+      }
+    }
+    assert.deepEqual(
+      await page.evaluate(
+        (name) => [localStorage["maple.world.7"], localStorage[name]],
+        namedPrefix + "controller",
+      ),
+      ["solo", "kept"],
+    );
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+} finally {
+  await browser.close();
+  server.httpServer.close();
+}

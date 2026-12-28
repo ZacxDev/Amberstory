@@ -4,9 +4,26 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Amberstory</title>
-    <style>html[data-mode="dark"] { color-scheme: dark; background: #211c18; }</style>
+    <style>
+      html[data-mode="dark"] { color-scheme: dark; background: #211c18; }
+      #launch-status {
+        position: fixed; inset: 0; z-index: 10000; display: grid;
+        justify-items: center; align-content: center; gap: 12px;
+        background: #fff4da; color: #553523; font: 16px system-ui, sans-serif;
+      }
+      #launch-status strong { font: bold 32px Georgia, serif; }
+      #launch-status a { color: inherit; text-decoration: underline; }
+      #launch-status progress { accent-color: #a94815; }
+      html[data-mode="dark"] #launch-status { background: #211c18; color: #ffe8bb; }
+    </style>
   </head>
   <body>
+    <section id="launch-status" aria-label="Starting Amberstory">
+      <strong>Amberstory</strong>
+      <span role="status">Opening the game…</span>
+      <progress aria-label="Loading"></progress>
+      <a href="">Retry</a>
+    </section>
     <main id="game"></main>
     <div id="ui">
       <header>

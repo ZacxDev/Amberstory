@@ -100,9 +100,18 @@ export function atlasServer({ root, source, build, discuss = "", tangent = "", d
   async function handle(req: IncomingMessage, res: ServerResponse, own: boolean) {
     if (await desk?.handle(req, res, own)) return true;
     const path = (req.url ?? "").split("?")[0].replace(/\/$/, "");
-    if (path !== "/atlas" && path !== "/atlas/status") return false;
+    if (path !== "/atlas" && path !== "/atlas/status" && path !== "/atlas/public.html") return false;
     if (req.method !== "GET" && req.method !== "HEAD") {
       res.writeHead(405).end();
+      return true;
+    }
+    // Offline copies must never include the local desk, links or activity.
+    if (path === "/atlas/public.html") {
+      if (!built()) res.writeHead(503).end();
+      else {
+        res.setHeader("Content-Security-Policy", policy + "; frame-ancestors 'none'");
+        send(res, "text/html", readFileSync(page, "utf8"));
+      }
       return true;
     }
     // Visitors never start work here, and a copy without the tools has none.

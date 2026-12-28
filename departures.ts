@@ -33,7 +33,8 @@ export function offerMeal(w: World, p: Player, id: number) {
 }
 function travel(w: World, p: Player, r: Resident, to: Player) {
   const trip = r.escort!;
-  r.status = "Leaving for " + to.name;
+  const leaveValley=p.bot && !to.bot;
+  r.status = leaveValley?"Leaving the valley":"Leaving for " + to.name;
   if (!r.hp) {
     endJourney(w, p, r, false);
     p.departure = r.name + " died on the trail to " + to.name;
@@ -53,6 +54,13 @@ function travel(w: World, p: Player, r: Resident, to: Player) {
     trip.zone = next;
     r.x = arrival.x;
     r.y = arrival.y;
+    return;
+  }
+  // A starving rival cannot unilaterally add mouths to a human settlement.
+  // Where no other AI can receive them, they leave at the Crossroads.
+  if(leaveValley){
+    endJourney(w,p,r,true);
+    p.departure=r.name+" left the valley";
     return;
   }
   const gate = settlementTrails.find((d) => d.kind === to.name)!;
@@ -93,7 +101,6 @@ export function validateJourneys(w: World) {
       if (r.leavingFor === undefined) continue;
       if (
         !w.players[r.leavingFor] ||
-        p.bot ||
         !r.escort ||
         ![p.name, "Outskirts", "Crossroads"].includes(r.escort.zone) ||
         r.assignment ||
@@ -107,7 +114,7 @@ export function validateJourneys(w: World) {
 
 export function tickDepartures(w: World) {
   for (const p of w.players) {
-    if (p.bot || p.offline) continue;
+    if (p.offline) continue;
     for (let i = p.residents.length - 1; i >= 0; i--) {
       const r = p.residents[i];
       if (r.leavingFor !== undefined) {
@@ -142,19 +149,17 @@ export function tickDepartures(w: World) {
         );
       if (r.starvingTicks < 3 * hourTicks) continue;
       const to =
-        w.players.find((a) => a !== p && !a.offline && a.storage.food > 0) ??
+        w.players.find((a) => a !== p && !a.offline && a.storage.food > 0 && (!p.bot||a.bot)) ??
         w.players.find((a) => a !== p && !a.offline);
       if (!to) continue;
       delete r.starvingTicks;
       r.leavingFor = to.id;
       startEscort(r, p.name, r);
-      r.status = "Leaving for " + to.name;
+      r.status = p.bot&&!to.bot?"Leaving the valley":"Leaving for " + to.name;
       note(
         w,
         p,
-        r.name +
-          " is leaving for " +
-          to.name +
+        r.name + (p.bot && !to.bot ? " is leaving the valley" : " is leaving for " + to.name) +
           " · Catch up with food or escort them",
       );
     }

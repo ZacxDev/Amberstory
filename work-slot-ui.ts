@@ -75,7 +75,7 @@ export function serviceTray(p: Player, b: Site, actions: string) {
   if (!item || isMaterial(item.id))
     return (
       header +
-      `<div class="service-drop" data-service-drop><div class="service-socket">${thumb(sample)}</div><div><b>Work slot</b><small class="service-accepts">${accepts}</small><small>${matchMedia("(any-pointer: coarse)").matches ? "Tap equipment, then tap this slot." : "Drag equipment here or Shift-click it."}</small></div></div></div>`
+      `<div class="service-drop" data-service-drop><div class="service-socket">${thumb(sample)}</div><div><b>Work slot</b><small class="service-accepts">${accepts}</small><small class="pad-help">Choose equipment and press A to inspect it.</small><small class="pointer-help">${matchMedia("(any-pointer: coarse)").matches ? "Tap equipment, then tap this slot." : "Drag equipment here or Shift-click it."}</small></div></div></div>`
     );
   const { gear, tool, id } = item;
   const hp = tool?.hp ?? gear?.durability;

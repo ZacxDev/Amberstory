@@ -1,3 +1,4 @@
+import {rivalIntent} from "./rivals.ts";
 // Frames are ordered by the WebSocket. The first frame and periodic baselines
 // carry the whole view. Between them, update only changed fields by path.
 import type { World } from "./world.ts";
@@ -82,6 +83,7 @@ export function viewFor(w: World, id: number) {
         ? p
         : {
             ...p,
+            ...(p.bot ? {rivalView:rivalIntent(p)} : {}),
             activePerson:"",
             rescue: undefined,
             pathUndo: undefined,

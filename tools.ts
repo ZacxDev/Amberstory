@@ -252,7 +252,6 @@ export function availableToolIndex(p: Player, id: Tool) {
   );
 }
 export function toolError(p: Player, id: Tool) {
-  if (p.bot) return "";
   const name = (p.wornGear[id]?.name ?? toolNames[id]).toLowerCase();
   if (p.equipped[id] !== id)
     return (
@@ -272,7 +271,7 @@ export function toolError(p: Player, id: Tool) {
 }
 export function wearTool(w: World, p: Player, id: Tool) {
   const state = p.toolCondition[id];
-  if (!state || p.bot) return;
+  if (!state) return;
   const { preserve } = bonuses(p);
   if (preserve && randomLoot(p) * 100 < preserve) return;
   wearCondition(state);

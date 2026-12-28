@@ -81,6 +81,7 @@ export function actionHints(
   hint: (a: Action) => string,
   keyboard: (a: Action) => string,
   flip: boolean,
+  pad = false,
 ) {
   document
     .querySelectorAll<HTMLButtonElement>("[data-secondary]")
@@ -95,7 +96,7 @@ export function actionHints(
             : labels[k];
       const key = hint(action);
       button.dataset.tip =
-        title + (key ? " (" + key + ")" : "") + " · Right-click to rebind";
+        title + (key ? " (" + key + ")" : "") + (pad ? "" : " · Right-click to rebind");
       button.setAttribute("aria-label", title);
       button.setAttribute("aria-keyshortcuts", keyboard(action));
       button.querySelector("small")!.textContent = key;

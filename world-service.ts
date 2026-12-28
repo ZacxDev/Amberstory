@@ -455,7 +455,7 @@ export function worldService(filename: string) {
         if (now - r.saved >= 5000) save(r);
         if (
           r.state.t % 2 &&
-          !r.state.players.some((p) => p.sleepVote) &&
+          !r.state.players.some((p) => !p.bot && p.sleepVote) &&
           !heartbeat
         )
           continue;

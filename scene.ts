@@ -1,3 +1,5 @@
+import {choosePadTarget, padSelection, combatPick, padPrompt, samePick, type Pickable} from "./pad-target";
+import {targetOutline} from "./target-outline";
 import {publicAsset,publicTitle,publicProgress,publicPlacement,bridgeSite,crossingBlocked,type PublicKind} from "./public-works";
 import {residentId} from "./social-identity";
 import {travelerAt} from "./commerce";
@@ -17,7 +19,7 @@ import { hiveInfo } from "./colonies";
 import { flowerInfo } from "./hive-ui";
 import {namesOnline,playerName} from "./multiplayer-client";
 import { meleeTicks } from "./weapons";
-import { paintedName } from "./material-art";
+import { roomBackground, sceneArt } from "./scene-art";
 import {isWorks,worksName,worksArt} from "./works";
 import {industryStatus,industryRecipes} from "./industry";
 import {isMineOre} from "./mining";
@@ -109,7 +111,7 @@ import {
 import { buildingMaxHP } from "./raids";
 import { playerAppearance, residentAppearance } from "./player-appearance";
 import { isTool, itemsList } from "./equipment";
-import { itemArt, wardrobe, type Frame } from "./avatar";
+import { avatarReady, itemArt, wardrobe, type Frame } from "./avatar";
 import { fitness, rollTicks, jumpTicks } from "./movement";
 import { effects } from "./effects";
 import { rockFragment } from "./rock-fragments";
@@ -152,16 +154,19 @@ export async function scene(
   move: (p: Point, key: string, networkId?: number) => void,
   log: (event: string, details: Record<string, string | number>) => void,
   stop: () => void,
+  initialPlayer: Player,
+  initialWorld: World,
 ) {
   const costume = wardrobe();
   const residentCostume = wardrobe();
   const app = new Application();
   const masks = new Map<string, ImageData>();
   const textures: Record<string, Texture> = {};
-  for(const id of toolSlots) for (const cord of cords) textures[id+"-"+cord] = Texture.from(axeSprite(cord,id));
   const stride = locomotion();
-  const creatureTexture = creatureFrames(textures, masks);
-  for (const id of itemsList) textures[id] = Texture.from(itemArt(id));
+  const initialZone = zoneType(initialPlayer.zone);
+  const initial = initialZone === "indoor"
+    ? roomBackground(initialPlayer.zone.split("/")[1], !!roomSite(initialWorld, initialPlayer)?.placed)
+    : "vale-" + initialZone;
   const names =
     "flower-sprout clover dandelion daisy fireweed lavender honeycomb bronze-bench haft leatherworks furnace kiln haft-hot leatherworks-hot furnace-hot kiln-hot copperOre tinOre bronze copper tin charcoal furnace-fire tongs gold jeweler fitting binding spearhead wagonshop handcart trail-closed trail-ajar trail-open room-tent room-timber storehouse weaver reed fern basket kit-arrows kit-bow branch pebble grass resin-pine resin-beads treeResin sap rabbit-rest doe0 doe1 doe2 doe3 bone raw-antler feather deer-rest buck-rest squirrel-rest chipmunk-rest bluebird-rest pigeon-rest duck-rest otter-rest frog-rest heron-rest turtle-rest owl-rest marmot-rest eagle-rest boar-carcass fox-rest goat-rest muskrat-rest hare-rest rawMeat flint-knife flintStone flake axeHead pickHead hammerHead spearPoint plantCord rawSinew driedSinew sinewCord fiber logs rack bench tent crate foundation frame room-wood room-stone autumn-maple willow produce-stall ridge-mine vale-town vale-Deepwood vale-Outskirts vale-Willowfen vale-Ridge vale-Crossroads hide leather plank boar boar1 boar2 boar3 herb wall room-house room-farm room-hall room-market room-tower room-forge house farm market tower hall forge gate bush tree stump ore rock mushroom rabbit0 rabbit1 rabbit2 rabbit3 deer0 deer1 deer2 deer3 slime wolf cap"
       .split(" ").concat(growthSprites).concat(lightArt)
@@ -178,32 +183,30 @@ export async function scene(
         ["waystation", "fieldbook","kit-hoe"],
       )
       .concat(Array.from({ length: 6 }, (_, i) => "npc" + i));
-  await Promise.all(
-    [...new Set(names.map(roomArt))].map(async (n) => {
-      const i = new Image();
-
-      // Older backgrounds included a painted road. Avoid showing it under
-      // editable paving while a browser still has the old texture cached.
-      i.src = "/art/" + paintedName(n) + ".webp" + (n.startsWith("vale-") ? "?terrain=2" : "");
-      await i.decode();
-      textures[n] = Texture.from(i);
-      if (!n.startsWith("room-") && i.width < 640) {
-        const canvas = document.createElement("canvas");
-        canvas.width = i.width;
-        canvas.height = i.height;
-        const ctx = canvas.getContext("2d")!;
-        ctx.drawImage(i, 0, 0);
-        masks.set(n, ctx.getImageData(0, 0, i.width, i.height));
-      }
+  const [artwork, loot] = await Promise.all([
+    sceneArt(names, textures, masks, initial),
+    lootTextures(),
+    avatarReady(),
+    app.init({
+      resizeTo: window,
+      resolution: Math.min(2, devicePixelRatio),
+      autoDensity: true,
+      antialias: true,
+      background: 0x9fc856,
+      preference: "webgl",
     }),
-  );
-  for (const name of names) {
-    const alias = roomArt(name);
-    if (alias === name) continue;
-    textures[name] = textures[alias];
-    const mask = masks.get(alias);
-    if (mask) masks.set(name, mask);
-  }
+  ]);
+  const restoreEquipment = () => {
+    for (const id of toolSlots)
+      for (const cord of cords) textures[id + "-" + cord] = Texture.from(axeSprite(cord, id));
+    for (const id of itemsList) textures[id] = Texture.from(itemArt(id));
+  };
+  restoreEquipment();
+  window.addEventListener("amberstory:avatar-restored", restoreEquipment, { once: true });
+  // Limb cutouts are cached. Only generate them with full-resolution masks.
+  const frames = creatureFrames(textures, masks);
+  const creatureTexture = (skin: string, frame: number) =>
+    artwork.ready(skin) ? frames(skin, frame) : skin;
   const arrowCanvas=document.createElement("canvas");
   arrowCanvas.width=14;arrowCanvas.height=38;
   const ctxArrow=arrowCanvas.getContext("2d")!;
@@ -214,14 +217,6 @@ export async function scene(
   ctxArrow.fill(flight);ctxArrow.stroke(flight);
   ctxArrow.fillStyle="#fff2bb";ctxArrow.fillRect(6,3,2,13);
   textures["landed-arrow"]=Texture.from(arrowCanvas);
-  await app.init({
-    resizeTo: window,
-    resolution: Math.min(2, devicePixelRatio),
-    autoDensity: true,
-    antialias: true,
-    background: 0x9fc856,
-    preference: "webgl",
-  });
   // Let the canvas CSS choose the idle, hover or placement cursor.
   app.renderer.events.cursorStyles.default = () =>
     app.canvas.style.removeProperty("cursor");
@@ -246,7 +241,7 @@ export async function scene(
   grid.position.set(-456, 24);
   const warnings = new Graphics();
   const tentGrid = new Graphics(),coverage=new Graphics();
-  const banks=riverLayer(textures.pebble.source.resource);
+  const banks = riverLayer();
   const inspectTerrain=terrainInspector(app.canvas,point);
   const roads=pathLayer();
   const fields=fieldLayer(things);
@@ -286,8 +281,8 @@ export async function scene(
   ctx.fillStyle = shade;
   ctx.fillRect(0, 0, 2, 2);
   textures.shadow = Texture.from(dot);
-  Object.assign(textures, await lootTextures());
-  const fx = effects(root, textures);
+  Object.assign(textures, loot);
+  const fx = effects(root, artwork.get);
   const harvest = harvestMotion(fx.burst);
   const illuminate=daylightView(app,root);
   const workshops = workshopEffects(things);
@@ -364,72 +359,122 @@ export async function scene(
   }[] = [];
   // Resolve against the current rendered targets. A network snapshot may
   // replace the objects or reorder the monsters between successive strikes.
-  type Pickable = Pick<(typeof hits)[number], "a" | "k">;
+  const padExtras: Pickable[] = [];
+  const focusRing = targetOutline(root);
+  const prompt = document.createElement("span");
+  prompt.id = "pad-focus";
+  prompt.className = "pad-description";
+  prompt.hidden = true;
+  document.body.append(prompt);
   let selected: Pickable | undefined;
   let controllerZone = "";
+  let controllerRoom = -1;
   let locked = false;
-  function resetTarget() {
+  let manual = false;
+  let aimedFrom: Point = { x: 0, y: 0 };
+  let padActive = false;
+  let used = false;
+  function resetTarget(keepUsed=false) {
+    prompt.hidden = true;
+    focusRing.clear();
+    if (keepUsed && used && selected) {
+      locked=manual=false;
+      return;
+    }
+    used=false;
     selected = undefined;
-    locked = false;
+    manual = locked = false;
     controllerZone = "";
+  }
+  function padDevice(active:boolean) {
+    padActive = active;
+    if (!active) resetTarget();
+  }
+  function candidates() {
+    const list: Pickable[] = [];
+    const all:Pickable[]=[...padExtras,...hits];
+    // The simulation interrupts harvesting while a monster is in melee reach.
+    const threatened=w.mobs.some(m=>m.zone===p.zone && dist(p,m)<interactionReach);
+    for(const hit of all){
+      if(threatened && Object.hasOwn(resources,hit.k))continue;
+      const at=hit.post??hit.a;
+      const x=root.x+at.x*root.scale.x,y=root.y+at.y*root.scale.y;
+      if(x<0 || y<0 || x>innerWidth || y>innerHeight)continue;
+      if(!hit.post && padExtras.some(o=>o.post && o.k===hit.k))continue;
+      list.push(hit);
+    }
+    return list;
+  }
+  function checkZone(){
+    if (controllerZone !== p.zone || controllerRoom !== p.roomId) {
+      resetTarget();
+      controllerZone = p.zone;
+      controllerRoom = p.roomId;
+      if (placing) mouse = { x: p.x, y: p.y };
+    }
   }
   function gamepadAim(dx: number, dy: number, cycle = 0, lock = false) {
     if (!p || mode || p.dead) return;
-    if (controllerZone !== p.zone) {
-      resetTarget();
-      controllerZone = p.zone;
-      if (placing) mouse = { x: p.x, y: p.y };
-    }
+    checkZone();
     if (placing) {
       mouse = { x: mouse.x + 10 * dx, y: mouse.y + 8 * dy };
       return;
     }
     if (lock && locked) return resetTarget();
     if (locked && !cycle) return;
-    const candidates: Pickable[] = [
-      ...hits,
-      ...doors(p,w)
-        .filter(
-          (d) =>
-            zoneType(d.kind) !== "town" ||
-            w.players.some((a) => a.name === d.kind && a !== p),
-        )
-        .map((d) => ({ a: d, k: d.kind })),
-    ];
-    const rank = (o: Pickable) => {
-      const distance = Math.max(1, dist(p, o.a));
-      const toward =
-        ((o.a.x - p.x) * dx + (o.a.y - p.y) * dy * 1.45) / distance;
-      return distance + (1 - toward) * 600;
-    };
-    const choices = candidates
-      .filter(
-        (o) =>
-          dist(p, o.a) < 535 &&
-          (!(cycle || lock) || /^(enemy|boar)-/.test(o.k)),
-      )
-      .sort((a, b) => rank(a) - rank(b));
-    const previous = selected
-      ? choices.findIndex((o) => o.a === selected?.a)
-      : -1;
-    selected =
-      choices[
-        previous < 0 || !cycle
-          ? 0
-          : (previous + cycle + choices.length) % choices.length
-      ];
-    locked = !!selected && (lock || !!cycle);
+    if(!dx && !dy && !cycle && !lock){
+      if (manual && dist(p,aimedFrom)>64) manual=false;
+      return;
+    }
+    const choice=padSelection(p,candidates(),selected,{
+      dx,dy,cycle,combatOnly:lock,pinned:lock||manual,used
+    }).target;
+    if(!choice)return;
+    if(!selected || !samePick(selected,choice)){
+      if(targetPress?.id===-1)cancelAim();
+      used=false;
+    }
+    selected=choice;
+    locked=lock || (locked && combatPick(choice.k));
+    manual=!locked;
+    aimedFrom={x:p.x,y:p.y};
   }
   function gamepadUse(attack = false) {
     if (placing) {
-      activate(mouse, "");
-      return true;
+      if(!attack)activate(mouse, "");
+      return !attack;
     }
-    if (attack && !selected) gamepadAim(0, 0, 0, true);
-    if (!selected || controllerZone !== p.zone) return false;
-    if (attack && !/^(?:(enemy|boar|wild)-|animal\d)/.test(selected.k)) return false;
-    activate(selected.a, selected.k);
+    if(!p || p.dead || mode || transferBlocked())return false;
+    checkZone();
+    const list=candidates();
+    let pick=selected;
+    // RT may seek a monster, but never switches from a resource to neutral prey.
+    if(attack && (!pick || !combatPick(pick.k))){
+      pick=choosePadTarget(p,list.filter(o=>o.k.startsWith("enemy-")||o.k.startsWith("boar-")),undefined,0,0,0,true);
+      if(!pick)return false;
+      locked=true;
+    } else if(!pick)pick=choosePadTarget(p,list);
+    if(!pick)return false;
+    const intended=pick;
+    const current=choosePadTarget(p,list.filter(o=>samePick(intended,o)),intended,0,0,0,attack,true);
+    if(!current)return false;
+    selected=current;
+    used=true;
+    manual=false;
+    const {a,k}=current;
+    if(!attack && !targetPress){
+      const repeat=pinTarget(w,p,k,a);
+      if(repeat && !(combatPick(k) && p.readyThrow && canShoot(p) && dist(p,a)>interactionReach)){
+        targetPress={id:-1,key:k,zone:p.zone,room:p.roomId,started:performance.now(),lastTick:w.t,repeat};
+      }
+    }
+    activate(a,k);
     return true;
+  }
+  function releasePad(){
+    if(targetPress?.id!==-1)return;
+    if(performance.now()-targetPress.started<holdDelay)targetPress=undefined;
+    else cancelAim();
   }
   function point(e: Pick<MouseEvent, "clientX" | "clientY">) {
     return {
@@ -724,6 +769,8 @@ export async function scene(
         : key === "actrescue"
           ? ""
           : key.slice(3).replace(/^collect:/, "");
+      if (/^(fieldgate-|aid-|revive-|damage-|ruin-|fixture-|resin-)/.test(action))
+        padExtras.push({a,k:action,h:offset,label:text});
       el.onpointerdown = (e) => {
         if (!placing) log("label", { target: text, tx: a.x, ty: a.y });
         beginTarget(e, a, action);
@@ -898,11 +945,11 @@ export async function scene(
     const interior = indoor ? roomSite(w, p) : undefined;
     // Empty rooms draw their actual furnishings separately. Only the forge
     // retains its workshop backdrop once built.
-    const backdrop = interior?.placed
-      ? interior.kind === "forge" ? "stone" : "timber"
-      : p.zone.split("/")[1];
     const camping = inTent(p);
-    banks.update(p.zone,w.terrain,indoor);
+    const backdrop = indoor
+      ? roomBackground(p.zone.split("/")[1], !!interior?.placed)
+      : "vale-" + zone;
+    banks.update(p.zone, w.terrain, indoor, artwork.get("pebble").source.resource);
     roads.update(w,p.zone,indoor);
     inspectTerrain.update(w,p,indoor);
     grid.visible = indoor && !camping && placing.endsWith(":0");
@@ -919,22 +966,20 @@ export async function scene(
             .stroke({ color: 0xffefac, width: 1, alpha: 0.47 });
         }
     }
-    if (area !== p.zone) {
-      cancelAim();
-      area = p.zone;
-      bg.texture =
-        textures[
-          indoor
-            ? camping
-              ? "room-tent"
-              : roomArt("room-" + backdrop)
-            : "vale-" + zone
-        ];
+    // A sharper painting can arrive after entry. Preserve camera, movement
+    // and the travel fade when only the texture changes.
+    const painting = artwork.get(backdrop);
+    if (bg.texture !== painting) {
+      bg.texture = painting;
       // Room art can change resolution independently of world coordinates.
       app.renderer.background.color = camping ? 0x21100d : 0x9fc856;
       if (camping) bg.setSize(tent.width, tent.height);
       else if (indoor) bg.setSize(1246, 828);
       else bg.scale.set(1);
+    }
+    if (area !== p.zone) {
+      cancelAim();
+      area = p.zone;
       camX = p.x;
       camY = p.y;
       stride.reset();
@@ -1102,6 +1147,7 @@ export async function scene(
     }
     const live = new Set<string>();
     hits.length = 0;
+    padExtras.length = 0;
     pickDepth.clear();
     warnings.clear();
     // Temporarily hiding a focused sign each frame drops keyboard focus.
@@ -1143,7 +1189,7 @@ export async function scene(
       s.x += (a.x - s.x) * lerp;
       s.y += (a.y - s.y) * lerp;
       s.zIndex = s.y;
-      s.texture = textures[k];
+      s.texture = artwork.get(k);
       s.visible = true;
       live.add(id);
       s.scale.set(
@@ -1309,7 +1355,7 @@ export async function scene(
     const harvestOffsets = new Map<number,number>();
     for (const drop of w.drops) {
       if (drop.zone !== p.zone || !isCarcass(drop)) continue;
-      const texture = textures[carcassArt(drop.species)];
+      const texture = artwork.get(carcassArt(drop.species));
       const height = gameBodies[drop.species][1] * texture.height / texture.width;
       harvestOffsets.set(drop.id,labelOffset(drop,height+4,29/sx,29/sy));
     }
@@ -1470,6 +1516,8 @@ export async function scene(
       return viewing || age < 0.45 ? "open" : "closed";
     }
     owner?.buildings.forEach((b, i) => {
+      if (furnishings[b.kind] && dist(p, b) < 180)
+        artwork.warm(roomBackground(b.kind, !!b.placed));
       const height = buildingHeight(b.kind as Kind, b.exteriorLevel ?? b.level);
       const structure = draw(
         "b" + i,
@@ -2382,8 +2430,8 @@ export async function scene(
             for (let j=0;j<5;j++) {
               const side = [-1, .45, -.7, .15, 1][j];
               const u = Math.min(1,t*(1+j*.04));
-              const texture = n.kind+"-shard-"+j;
-              textures[texture] ??= Texture.from(rockFragment(textures[n.kind].source.resource,j));
+              const texture = n.kind+"-shard-"+j+(artwork.ready(n.kind) ? "" : "-preview");
+              textures[texture] ??= Texture.from(rockFragment(artwork.get(n.kind).source.resource,j));
               const fragment = draw(key+"-"+j,texture,{
                 x:n.x+side*u*45,
                 y:n.y-4*u*(1-u)*(17+(j%3)*9)+12*u
@@ -2401,7 +2449,8 @@ export async function scene(
         if (n.kind === "flintStone" || covered(w, n)) continue;
         const frame=depositFrame(n,w.t);
         if(n.kind==="reed"||n.kind==="fern"){
-          textures[frame.texture]??=Texture.from(regrowthArt(n.kind,textures[n.kind].source.resource,frame.stage==="cut"));
+          if (!artwork.ready(n.kind)) frame.texture += "-preview";
+          textures[frame.texture]??=Texture.from(regrowthArt(n.kind,artwork.get(n.kind).source.resource,frame.stage==="cut"));
         }
         const marker=draw("n"+i,frame.texture,n,frame.height);
         if(frame.stage==="depleted")marker.alpha=.44;
@@ -2533,6 +2582,14 @@ export async function scene(
       const key = "d" + i;
       const name = place(d.kind)+(crossingBlocked(w,p.zone,d.kind)?" · Bridge needed":"");
       const guided = exploring && d.kind === hint;
+      if (dist(p, d) < 240 && !crossingBlocked(w, p.zone, d.kind)) {
+        const destination = d.kind === "Outside" ? p.zone.split("/")[0] : d.kind;
+        artwork.warm("vale-" + region(destination));
+      }
+      if(indoor || !crossingBlocked(w,p.zone,d.kind)){
+        const post=indoor || (zone==="town" && i===0 && owner?.wallHP)?d:signPosition(w,p.zone,d);
+        padExtras.push({a:d,k:d.kind,post,h:indoor?26:72});
+      }
       if (indoor) {
         if (guided) return expeditionMarker(key, d, d, 7, name);
         return tag(key, name + "  ›", d, 7, "door");
@@ -2801,6 +2858,9 @@ export async function scene(
       );
       label.dataset.cache = cache.key;
     }
+    // Do not interpolate from a rival's last visit after it left the region.
+    for(const a of w.players)
+      if(a.offline || a.zone!==p.zone || a.roomId!==p.roomId || a.dead) poses.delete(a.id);
     for (const a of w.players)
       if (!a.offline && a.zone === p.zone && a.roomId === p.roomId && !a.dead) {
         // A new leader has a different body. Pan the camera, never slide the
@@ -2984,7 +3044,8 @@ export async function scene(
         // loot gets a hovering icon and pulse.
         const width = gameBodies[d.species][1];
         const texture = carcassArt(d.species);
-        const height = width * textures[texture].height / textures[texture].width;
+        const sprite = artwork.get(texture);
+        const height = width * sprite.height / sprite.width;
         const remaining = fx.reduced.matches || d.fallenAt === undefined
           ? 0 : Math.max(0, 1 - (w.t - d.fallenAt) / 7);
         const shadow = draw("rest-shadow" + slot, "shadow",
@@ -3183,33 +3244,31 @@ export async function scene(
       warnings.ellipse(s.x, s.y, s.width * 0.52, s.width * 0.19)
         .stroke({ color: 0xffeda3, width: 2, alpha: 0.85 });
     }
-    if (selected) {
-      if (
-        mode ||
-        placing ||
-        p.zone !== controllerZone ||
-        dist(p, selected.a) > 560
-      )
-        resetTarget();
-      else {
-        const pick = selected;
-        const current = pick.k.startsWith("enemy-")
-          ? enemyTarget(w, p, pick.a)
-          : undefined;
-        const match = current
-          ? { a: current.at, k: current.key }
-          : hits.find(
-              (o) =>
-                o.k === pick.k &&
-                (o.a === pick.a ||
-                  (!pick.k.startsWith("enemy-") && dist(o.a, pick.a) < 18)),
-            );
-        if (match) selected = match;
-        else if (!doors(p,w).some((d) => d.kind === pick.k)) resetTarget();
-        if (selected)
-          warnings
-            .ellipse(selected.a.x, selected.a.y, 33, 14)
-            .stroke({ color: locked ? 0xffb84c : 0xfff4be, width: 3 });
+    focusRing.clear();
+    if(!padActive || mode || placing || p.dead || transferBlocked() || document.querySelector("dialog[open]")){
+      if(selected || !prompt.hidden) resetTarget(padActive && !placing && !p.dead && !transferBlocked());
+    }else{
+      checkZone();
+      const prior=selected;
+      const state=padSelection(p,candidates(),prior,{
+        pinned:locked || manual || targetPress?.id===-1, used
+      });
+      selected=state.target;
+      if(!selected || !prior || !samePick(prior,selected))locked=manual=used=false;
+      prompt.hidden=!selected;
+      if(selected){
+        const at=selected.post??selected.a;
+        const combat=combatPick(selected.k);
+        const color=locked?0xffb74a:combat?0xff9979:0xffed91;
+        const sprite = "sprite" in selected ? selected.sprite as Sprite | undefined : undefined;
+        focusRing.draw(sprite, at, color);
+        // Keep the action available to assistive technology without covering the world.
+        const label=(locked?"Locked · ":"")+padPrompt(w,p,selected);
+        if(prompt.textContent!==label)prompt.textContent=label;
+        prompt.dataset.target=selected.k;
+        prompt.dataset.index=String(state.index+1);
+        prompt.dataset.count=String(state.count);
+        prompt.dataset.focus=locked?"locked":used?"preferred":manual?"manual":"auto";
       }
     }
     const feet = poses.get(p.id) ?? p;
@@ -3323,7 +3382,7 @@ export async function scene(
   return {
     render,
     highlightHome,
-    gamepadAim, gamepadUse, resetTarget,
+    gamepadAim, gamepadUse, resetTarget, padDevice, releasePad,
     aim,
     cancelAim,
     repeatTarget,

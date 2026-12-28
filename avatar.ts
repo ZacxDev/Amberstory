@@ -1,15 +1,15 @@
-import { hasWearable, drawWearable, dressedHead } from "./wearable-art";
-import { appearanceKey, detail, drawQuiver, type AvatarGear, type Finish } from "./worn-detail";
-export { appearanceKey, finishKey, type AvatarGear } from "./worn-detail";
+import { clearWearableCache, hasWearable, drawWearable, dressedHead } from "./wearable-art";
+import { appearanceKey as shapeKey, detail, drawQuiver, type AvatarGear, type Finish } from "./worn-detail";
+export { finishKey, type AvatarGear } from "./worn-detail";
 export { playerAppearance } from "./player-appearance";
 
-import { axeSprite } from "./axe-art";
+import { axeSprite, composeTools } from "./axe-art";
 import type { Cord } from "./axe-model";
-import { paintedName } from "./material-art";
+import { loadAvatar, type AvatarImage } from "./avatar-loader";
+import { implementsList } from "./avatar-sources";
 import {
   catalog,
   isTool,
-  toolSlots,
   type Slot,
   type Tool,
   style,
@@ -27,71 +27,40 @@ export type Frame = {
 };
 export const standing: Frame = { view: "front", step: 0, action: "", phase: 0 };
 type Rect = [number, number, number, number];
-async function atlas(name: string) {
-  const image = new Image();
-  image.src = "/art/avatar-" + name + ".webp";
-  await image.decode();
-  return image;
+let heads: AvatarImage, clothes: AvatarImage, items: AvatarImage,
+  bare: AvatarImage, hats: AvatarImage, base: AvatarImage,
+  basket: AvatarImage, reeds: AvatarImage, branch: AvatarImage, pebble: AvatarImage;
+let toolImages: Record<Tool, AvatarImage>;
+const implementsArt = new Map<string, AvatarImage>();
+let revision = 0;
+let readiness: Promise<void> | undefined;
+export function appearanceKey(look: Look, gear: AvatarGear) {
+  return revision + "/" + shapeKey(look, gear);
 }
-const [heads, clothes, items, bare, hats, base, axe, pickaxe, hammer, spear] =
-  await Promise.all(
-    [
-      "heads",
-      "clothes",
-      "gear",
-      "bare",
-      "hats",
-      "base",
-      "axe",
-      "pickaxe",
-      "hammer",
-      "spear",
-    ].map(atlas),
-  );
-const toolImages = { axe, pickaxe, hammer, spear };
-const implementsArt = new Map<string, HTMLImageElement>();
-await Promise.all(
-  [
-    "woodenSpear",
-    "ironSpear",
-    "bow",
-    "reinforcedBow",
-    "basket",
-    "sickle",
-    "hoe",
-    "fletcherKnife",
-  ].map(async (name) => {
-    const image = new Image();
-    image.src = "/art/" + paintedName("kit-" + name) + ".webp";
-    await image.decode();
-    implementsArt.set(name, image);
-  }),
-);
-implementsArt.set("spear", spear);
-await Promise.all(["stone","copper","bronze"].flatMap(material =>
-  ["club","flail","weight"].map(async part => {
-    const key = material + "-" + part;
-    const img = new Image();
-    img.src = "/art/" + key + ".webp";
-    await img.decode();
-    implementsArt.set(key,img);
-  })
-));
-await Promise.all(["copper","bronze"].flatMap(material=>toolSlots.map(async tool=>{
-  const key=material+"-"+tool, img=new Image();
-  img.src="/art/"+key+".webp";
-  await img.decode();
-  implementsArt.set(key,img);
-})));
-// The empty basket and cattails are the same painted pieces shown in the recipe.
-const [basket, reeds, branch, pebble] = await Promise.all(
-  ["basket", "reed", "branch", "pebble"].map(async (name) => {
-    const img = new Image();
-    img.src = "/art/" + name + ".webp";
-    await img.decode();
-    return img;
-  }),
-);
+export function avatarReady() {
+  return readiness ??= loadAvatar((art) => {
+    heads = art["avatar-heads"];
+    clothes = art["avatar-clothes"];
+    items = art["avatar-gear"];
+    bare = art["avatar-bare"];
+    hats = art["avatar-hats"];
+    base = art["avatar-base"];
+    toolImages = {
+      axe: art["avatar-axe"],
+      pickaxe: art["avatar-pickaxe"],
+      hammer: art["avatar-hammer"],
+      spear: art["avatar-spear"],
+    };
+    for (const [id, key] of implementsList) implementsArt.set(id, art[key]);
+    implementsArt.set("spear", toolImages.spear);
+    ({ basket, reed: reeds, branch, pebble } = art);
+    composeTools(art);
+    revision++;
+    headsCache.clear();
+    wildIcons.clear();
+    clearWearableCache();
+  });
+}
 
 // All coordinates are in the original generated atlases, before scaling.
 // Each costume row has three tunic views, a sleeve/glove and a booted leg.
@@ -536,7 +505,7 @@ export function renderAvatar(
     c.restore();
   }
   function piece(
-    sheet: HTMLImageElement,
+    sheet: AvatarImage,
     [x, y, w, h]: Rect,
     cx: number,
     top: number,
@@ -558,7 +527,7 @@ export function renderAvatar(
   // Keep each garment on the same joint and use its view-specific cut.
   function layer(
     part: Parameters<typeof drawWearable>[1],
-    sheet: HTMLImageElement,
+    sheet: AvatarImage,
     rect: Rect,
     top: number,
     width: number,

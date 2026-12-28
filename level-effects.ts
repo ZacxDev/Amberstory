@@ -10,7 +10,7 @@ export function levelEffects(kind: "player" | "town" | "skill", level: number) {
     Math.round(strength * (major ? 52 : 38)) +
     (milestone ? (major ? 14 : 8) : 0);
   const duration =
-    (major ? 3000 : 1700) + Math.round(strength * 600) + (milestone ? 450 : 0);
+    (major ? 3000 : 4500) + Math.round(strength * 600) + (milestone ? 450 : 0);
   return { tier, milestone, strength, particles, duration };
 }
 export type LevelEffects = ReturnType<typeof levelEffects>;

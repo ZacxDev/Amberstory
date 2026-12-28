@@ -133,6 +133,7 @@ try {
   const mime = {
     ".html": "text/html",
     ".js": "text/javascript",
+    ".json": "application/json",
     ".css": "text/css",
     ".woff2": "font/woff2",
     ".webp": "image/webp",
@@ -158,6 +159,8 @@ try {
       return route.fulfill({ path: file, contentType: mime[extname(file)] });
     });
     await page.addInitScript((w) => {
+      // This Vite-only build has no offline installation manifest.
+      localStorage["amberstory.downloads.paused"] = "1";
       localStorage["maple.world.7"] = JSON.stringify(w);
       // Observe the renderer's bitmap sources, including the four tool thumbnails.
       const draw = CanvasRenderingContext2D.prototype.drawImage;
@@ -179,6 +182,7 @@ try {
     }, w);
     await page.goto("http://127.0.0.1:5174/");
     await page.locator('aside button[data-op="questlog"]').waitFor();
+    await page.waitForFunction(() => performance.getEntriesByName("amberstory:avatar-restored").length > 0);
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: out(name + ".png") });
     return page;

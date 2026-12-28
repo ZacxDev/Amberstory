@@ -1,3 +1,4 @@
+import {rivalPanel} from "./rival-panel";
 import { fullnessLimit } from "./food-skills.ts";
 import {atlasDialog} from "./atlas-dialog";
 import { bindAtlas, decorateAtlas } from "./atlas-links";
@@ -51,6 +52,7 @@ import "./build-catalog.css";
 import { fieldsLink, fieldTool } from "./fields-ui";
 import { pathLink, pathTool } from "./path-ui";
 import {paintHints} from "./binding-hints";
+import { rememberLootFocus } from "./control-menu";
 import { createControls, controlsPanel, bindControlsPanel, keyHint, rebindAction, type Action } from "./controls";
 import { secondaryButtons, actionHints, applyLayout } from "./secondary-actions";
 import { touchControls, touchPanel } from "./touch-controls";
@@ -300,6 +302,7 @@ import {
 import { diagnostics, toggleLogging } from "./telemetry";
 import { hosts } from "./rooms";
 import { scene } from "./scene";
+import { firstInput, playable } from "./launch";
 import "./woodland.css";
 import "./candle-theme.css";
 import "./candle-core.css";
@@ -392,7 +395,7 @@ function filterHistory() {
   el("#no-match").hidden = found;
 }
 modal.addEventListener("input", filterHistory);
-const trace = diagnostics(() => ({ w, p, zoom, multi: !!room }), room ? undefined : run ? "playtest" : "campaign");
+const trace = diagnostics(() => ({ w, p, zoom, multi: !!room, speed:run?.speed??1, paused:!!run?.paused||pause.paused }), room ? undefined : run ? "playtest" : "campaign");
 function send(op: string, key = "", i = -1, x = 0, y = 0, cells?: number[]) {
   if (op !== "go" && op !== "use")
     trace.log("command", { op, target: key, node: i });
@@ -441,11 +444,16 @@ el("#ui").addEventListener("contextmenu",e=>{
   show("controls");
   rebindAction(key);
 });
-el("#toast").textContent = "Growing your village…";
-const { render, highlightHome, gamepadAim, gamepadUse, resetTarget, aim, cancelAim, repeatTarget, holdingTarget } =
+const launchScreen = el("#launch-status");
+launchScreen.querySelector("a")!.href = location.href;
+const phase = launchScreen.querySelector('[role="status"]')!;
+phase.textContent = "Growing your village…";
+performance.mark("amberstory:scene-start");
+const { render, highlightHome, gamepadAim, gamepadUse, resetTarget, padDevice, releasePad, aim, cancelAim, repeatTarget, holdingTarget } =
   await scene(
     (a, key, networkId) => {
       if (p.dead || building === "paths" || building === "fields") return;
+      firstInput();
       if (!building && key.startsWith("fieldgate-")) return send("fence","toggle",-1,0,0,[Number(key.slice(10))]);
       if (building) {
         if(building.startsWith("public-")){
@@ -508,7 +516,14 @@ const { render, highlightHome, gamepadAim, gamepadUse, resetTarget, aim, cancelA
     },
     trace.log,
     () => send("stop"),
-  );
+    p,
+    w,
+  ).catch((error) => {
+    phase.textContent = "The game couldn’t start. Check your connection and retry.";
+    launchScreen.querySelector("progress")?.remove();
+    throw error;
+  });
+performance.mark("amberstory:scene-ready");
 const nav: [string, string, IconNode][] = [
   ["build", "Build", Hammer],
   ["town", "Town", Castle],
@@ -646,7 +661,7 @@ function buildPanel() {
     return (
       (room.kind === "tent"
         ? "<p>Two bedrolls and one pouch fit here. Build a cottage for more space.</p>"
-        : "<p>Choose a piece, then click a clear spot. Press G for free placement or R to mirror it. Moving is free.</p>") +
+        : '<p class="pointer-help">Choose a piece, then click a clear spot. Press G for free placement or R to mirror it. Moving is free.</p><p class="pad-help">Choose a piece. Aim with the right stick and press A to place it. B cancels.</p>') +
       choices
         .map((name, i) => {
           if (
@@ -811,7 +826,7 @@ function canFlip(){
   return !!building && building!=="paths" && building!=="fields" && !building.startsWith("public-") && !building.startsWith("light-") && building!=="hauled";
 }
 function secondaryHints(){
-  actionHints(a=>keyHint(a),a=>keyHint(a,"keyboard"),canFlip());
+  actionHints(a=>keyHint(a),a=>keyHint(a,"keyboard"),canFlip(),document.documentElement.classList.contains("pad-mode"));
 }
 let previousFlip=false;
 const displayedWeapons = new WeakMap<HTMLElement,string>();
@@ -852,7 +867,7 @@ function updateMoves(){
       if(!flip){
         const key=keyHint("toggleWeapon");
         const info=[mode,status.tip,status.recovery?status.recovery+" ("+(keyHint("pickup")||"Pick up")+")":"","Switch melee / ranged"+(key?" ("+key+")":"")].filter(Boolean).join(" · ");
-        button.dataset.tip=info+" · Right-click to rebind";
+        button.dataset.tip=info+(document.documentElement.classList.contains("pad-mode")?"":" · Right-click to rebind");
         button.setAttribute("aria-label",info);
       }
       const badge=button.querySelector("em");
@@ -1036,9 +1051,9 @@ function skillsPanel() {
         '<details class="skill-help"><summary>Training, movement and hunger</summary><p>Hunger · ' +
         p.hunger +
         "/"+fullnessLimit(p)+". Open Time and rest → Meals to train Gluttony or Fasting. Unless fasting, at 25 you eat the oldest available meal. Running out slows you down. At zero you lose health down to 1 HP. Eating to heal is separate.</p>" +
-        "<p>Shift · Combat roll (" +
+        "<p>"+keyHint("roll")+" · Combat roll (" +
         fitness(p).rollDelay / 20 +
-        "s cooldown). J · Jump (" +
+        "s cooldown). "+keyHint("jump")+" · Jump (" +
         fitness(p).jumpDelay / 20 +
         "s cooldown). Each successful move earns 1 Fitness XP. The first ten level-ups shorten both cooldowns and raise jump height.</p>" +
         "<p>Each gathering hit earns 1 XP, plus 3 for finishing. Carrying earns 1 XP per unit collected. Extra slots unlock at levels 2, 3, 5, 8, 13, 21, 34 and 55.</p>" +
@@ -1248,6 +1263,8 @@ function tile(s: Stack | null | undefined, index?: number) {
         index +
         '"' +
         (index >= capacity(p) ? " data-overflow" : "");
+  if (!s && index !== undefined && tab === "loot")
+    return `<div class="cell" ${pos} tabindex="-1" role="group" aria-label="Empty pack slot ${index+1}"></div>`;
   if (!s) return '<div class="cell" ' + pos + "></div>";
   const { id, amount } = s;
   const name = s.tool?.parts ? toolNames[headTool[s.tool.parts.head.id]] : s.gear ? gearTitle(s.gear) : itemName(id);
@@ -1301,7 +1318,7 @@ function tanningPanel() {
   const collect = batch?.sinew ? "collectSinew" : "collectLeather";
   if (!batch) {
     const inputs = [["hide","leather",tanTicks],["rawSinew","driedSinew",dryTicks]] as const;
-    const hint = matchMedia("(any-pointer: coarse)").matches
+    const hint = document.documentElement.classList.contains("pad-mode") ? "Choose hide or raw sinew in your pack and press A." : matchMedia("(any-pointer: coarse)").matches
       ? "Tap an item in your pack, then tap the slot."
       : "Drag an item here or Shift-click it in your pack.";
     return `<div class="tanning-tray">
@@ -1637,6 +1654,7 @@ function panel() {
           lightingLink(w, p) +
           escortPanel(p, true) +
           (explored(p, region(p.cart.zone)) ? cartStatus(p, btn) : "") +
+          rivalPanel(w,p)+
           "<h4>Empire standings</h4>" +
           [...w.players]
             .sort((a, b) => score(b) - score(a))
@@ -1654,7 +1672,7 @@ function panel() {
       );
     case "diplomacy":
       return (
-        socialTabs("diplomacy")+"<p>Gift 10 gold for 20 friendship. Trade 10 gold for 10 wood, or 11 with a timber agreement. A two-minute truce prevents raids. AI requires 20 friendship.</p>" +
+        socialTabs("diplomacy")+rivalPanel(w,p)+"<p>Gift 10 gold for 20 friendship. Trade 10 gold for 10 wood, or 11 with a timber agreement. A two-minute truce prevents raids. AI requires 20 friendship.</p>" +
         (w.players[2]?.bot ? "<p>Only hostile neighbors can send raiders. Attacking sets friendship to −30. Gifts and trade can restore peace.</p>" : "") +
         w.players
           .filter((a) => a !== p)
@@ -1941,12 +1959,13 @@ function update(sel: string, html: string) {
   if (cache.get(sel) !== html) {
     const root = el(sel);
     // Visitor timers and work status update while players navigate with Tab.
+    const restoreLoot = root === modal && tab === "loot" ? rememberLootFocus(modal) : undefined;
     const focused =
       root === modal && (tab === "roster" || tab === "town" || tab === "meet" || tab === "nature" || tab === "hive" || workspaceTabs.includes(tab))
         ? modal.querySelector<HTMLButtonElement>("button:focus")?.dataset.op
         : undefined;
     const disclosures = root === modal
-      ? Array.from(root.querySelectorAll(".guide-topics details[open],.skill-help[open],.pantry[open]"),d=>d.matches(".pantry")?"pantry":d.querySelector("summary")?.textContent)
+      ? Array.from(root.querySelectorAll(".guide-topics details[open],.skill-help[open],.pantry[open],.rival-panel[open]"),d=>d.matches(".pantry")?"pantry":d.querySelector("summary")?.textContent)
       : [];
     const foldedTools=!!root.querySelector(".service-equipment:not([open])");
     const offsets=Array.from(root.querySelectorAll<HTMLElement>("[data-scroll]"),node=>[node.dataset.scroll!,node.scrollTop] as const);
@@ -1957,7 +1976,7 @@ function update(sel: string, html: string) {
     root.innerHTML = html;
     if (root === modal && tab === "settings") document.dispatchEvent(new Event("amberstory:display"));
     if(foldedTools)root.querySelector(".service-equipment")?.removeAttribute("open");
-    if (disclosures.length) for(const d of root.querySelectorAll<HTMLDetailsElement>(".guide-topics details,.skill-help,.pantry"))
+    if (disclosures.length) for(const d of root.querySelectorAll<HTMLDetailsElement>(".guide-topics details,.skill-help,.pantry,.rival-panel"))
       d.open=disclosures.includes(d.matches(".pantry")?"pantry":d.querySelector("summary")?.textContent);
     if (root===modal || sel==="#toast" || sel.endsWith("-tracker-body")) paintHints(root);
     for(const [key,top] of offsets){
@@ -1988,7 +2007,8 @@ function update(sel: string, html: string) {
       (root === modal && tab === "questlog")
     )
       restoreEntries(root);
-    if (focused)
+    if (restoreLoot) restoreLoot();
+    else if (focused)
       modal
         .querySelector<HTMLButtonElement>(
           '[data-op="' + CSS.escape(focused) + '"]',
@@ -2106,7 +2126,7 @@ function show(
     walking = false;
     if (p.target || p.focus || p.harvest >= 0) send("stop");
   }
-  clearActions();
+  clearActions(true);
   cancelAim();
   if (k === "creator")
     creator.open(p.look, p.customized ? playerAppearance(p).gear : undefined);
@@ -2496,22 +2516,26 @@ function paint(impacts: Impact[] = drain(w), initial = false) {
   );
   const drop = nearestDrop(w, p);
   const recovery=nearestRecovery(w,p);
+  const pad = document.documentElement.classList.contains("pad-mode");
+  const pickupKey=pad ? keyHint("pickup") || keyHint("use") : "F";
   // Bind the displayed drop ID, even if a second item moves closer before the click.
   const pickupPrompt = (label:string) => drop && label.startsWith("F ·")
-    ? `<button class="nearby-pickup" data-op="pickup::${drop.id}">${label}</button>`
+    ? pad ? label.replace(/^F ·/, pickupKey+" ·") : `<button class="nearby-pickup" data-op="pickup::${drop.id}">${label}</button>`
     : label;
   const cacheInReach =
     !drop && !p.dead && !p.target && p.harvest < 0 && nearestTreasure(w, p);
   update(
     "#toast",
     building
-      ? building === "paths" || building === "fields" ? "" : building.startsWith("public-") ? (building==="public-bridge"?"Place at the southern river marker":"Choose clear ground · "+publicTitle[building.slice(7) as PublicKind]) : building.startsWith("light-") ? lightingHint(building) : building === "hauled"
+      ? building === "paths" || building === "fields" ? "" :
+        pad ? "Right stick to aim · "+keyHint("use")+" to place"+(canFlip()?" · "+keyHint("flip")+" to flip":"")+" · B to cancel" :
+        building.startsWith("public-") ? (building==="public-bridge"?"Place at the southern river marker":"Choose clear ground · "+publicTitle[building.slice(7) as PublicKind]) : building.startsWith("light-") ? lightingHint(building) : building === "hauled"
         ? "Click nearby when green to place the chest · Esc cancels"
         : building.includes(":")
           ? (building.endsWith(":1") ? "Free" : "Grid") +
             " · G to switch · R to turn · Esc cancels"
           : `Click when green to place ${plans[building as Kind][0]} · ${btn("flipPlan", keyHint("flip")?"Flip ("+keyHint("flip")+")":"Flip")} · Esc cancels`
-      : recovery?.kind==="arrow" && !p.dead && !p.target && p.harvest<0 ? `<button class="nearby-pickup" data-op="pickup::${recovery.id}">F · Recover arrow</button>`
+      : recovery?.kind==="arrow" && !p.dead && !p.target && p.harvest<0 ? pad ? pickupKey+" · Recover arrow" : `<button class="nearby-pickup" data-op="pickup::${recovery.id}">F · Recover arrow</button>`
       : drop && !p.dead && !p.target && p.harvest < 0
         ? (p.until > w.t && p.notice.startsWith("Found · ")
             ? '<small class="loot-receipt">' + p.notice + "</small>"
@@ -2536,12 +2560,12 @@ function paint(impacts: Impact[] = drain(w), initial = false) {
                   : "Pack full · I to manage inventory")
         : cacheInReach && !cacheInReach.guarded
           ? cacheInReach.kind === "discovery" || cacheInReach.kind === "guard"
-            ? "F · Open chest"
+            ? pickupKey+" · Open chest"
             : cacheInReach.kind === "camp"
               ? p.cart.hitched
                 ? "Unhitch to enter the tent"
-                : "F · Enter abandoned tent"
-              : "F · Break supply cache"
+                : pickupKey+" · Enter abandoned tent"
+              : pickupKey+" · Break supply cache"
           : p.until > w.t
             ? p.notice
             : warning()
@@ -2576,7 +2600,7 @@ const online=multiplayer(params,()=>w,data=>{
     linkTerrain(w.players, w.terrain);
     if (data.activity) working(w.players[id],w.t,data.activity);
     paint(data.impacts, data.id !== undefined);
-    if (data.id !== undefined) startLook();
+    if (data.id !== undefined) { startLook(); playable(); }
   },()=>{
     clearActions();
     cancelAim();
@@ -2595,10 +2619,14 @@ const touch = touchControls(modal, (action) => pressAction(action, true));
 const moveButtons=document.querySelectorAll<HTMLButtonElement>("[data-secondary]");
 applyLayout();
 let singleThrow=false;
+document.addEventListener("click", (e) => {
+  if ((e.target as Element).closest?.("button:enabled")) firstInput();
+}, true);
 const input = createControls({
   press: pressAction,
   release: (action) => {
     if(action==="attack")singleThrow=false;
+    if(action==="use")releasePad();
     if (building === "paths" && action === "use") pathTool.release();
     if (building === "fields" && action === "use") fieldTool.release();
   },
@@ -2625,15 +2653,15 @@ function refreshHints() {
     control.setAttribute("aria-keyshortcuts", keyHint(action, "keyboard"));
   }
   secondaryHints();
-  if (input.device() !== "gamepad") resetTarget();
+  padDevice(input.device() === "gamepad");
 }
 refreshHints();
-function clearActions() {
+function clearActions(keepUsed = false) {
   pathTool.abort();
   fieldTool.abort();
   input.clear();
   touch.reset();
-  resetTarget();
+  resetTarget(keepUsed);
 }
 
 function keyboard() {
@@ -2682,7 +2710,7 @@ function frame() {
   const stick = input.aim();
   if (building === "fields") fieldTool.steer(stick.dx, stick.dy);
   else if (building === "paths") pathTool.steer(stick.dx, stick.dy);
-  else if (!tab && (stick.dx || stick.dy)) gamepadAim(stick.dx, stick.dy);
+  else if (!tab && (stick.dx || stick.dy || (input.device()==="gamepad" && (dx || dy)))) gamepadAim(stick.dx, stick.dy);
   if (holdingTarget() && (dx || dy)) cancelAim();
   if (holdingTarget()) {
     walking = false;
@@ -2691,6 +2719,7 @@ function frame() {
     send("go", "", -1, pointer.x, pointer.y);
     walking = true;
   } else if (dx || dy) {
+    firstInput();
     send("go", "", -1, p.x + dx * 95, p.y + dy * 80);
     walking = true;
   } else if (walking) {
@@ -2702,7 +2731,7 @@ function frame() {
       if (!singleThrow && !p.focus && !p.target && w.t>=p.cool && !(p.weaponMode==="ranged" && p.readyThrow)){
         gamepadUse(true);
       }
-    } else if (input.held("use") || touch.held("use")) send("use");
+    } else if ((input.held("use") && input.device()!=="gamepad") || touch.held("use")) send("use");
   }
   if (followResident) {
     const r = p.residents.find((a) => a.id === selectedResident);
@@ -2729,6 +2758,11 @@ setInterval(() => {
   }
 }, 50);
 function pressAction(action: Action, touchPress = false): boolean {
+  const accepted = handleAction(action, touchPress);
+  if (accepted) firstInput();
+  return accepted;
+}
+function handleAction(action: Action, touchPress: boolean): boolean {
   if(reference.open)return false;
   if(pause.away){
     if(action==="cancel")returnToGame.close();
@@ -2807,14 +2841,20 @@ function pressAction(action: Action, touchPress = false): boolean {
       perform(action);
       return true;
     }
-    if (action === "toggleWeapon") { send("toggleWeapon"); return true; }
+    if (action === "toggleWeapon") {
+      resetTarget();
+      if(input.device()==="gamepad" && p.weaponMode==="melee" && rangedWeapon(p))
+        send("readyWeapon","auto");
+      else send("toggleWeapon");
+      return true;
+    }
     if (action === "pickup") {
       send("pickup");
       return true;
     }
     if (action === "use") {
-      if (input.device() === "gamepad" && gamepadUse()) {
-        input.clear();
+      if (input.device() === "gamepad") {
+        if(gamepadUse())walking=false;
         return true;
       }
       trace.log("interact");
@@ -3449,7 +3489,7 @@ document.onclick = (e) => {
     pressAction(op,true);
     return;
   }
-  clearActions();
+  clearActions(true);
   if (op === "natural") {
     guide.zone = regions.find((r) => r === k) ?? region(p.zone);
     guide.page = Number(i || 0);
@@ -3967,5 +4007,16 @@ document.onclick = (e) => {
   if (op === "saw" || op === "craftWheel" || op === "craftCart")
     modal.querySelector(".work-meter")?.scrollIntoView({block:"nearest"});
 };
-if(room) online.start();
-else {paint();startLook();}
+window.addEventListener("amberstory:avatar-restored", () => {
+  if (tab === "creator") {
+    creator.refresh();
+    refreshPanel();
+  }
+}, { once: true });
+launchScreen.remove();
+if (room) online.start();
+else {
+  paint();
+  startLook();
+  playable();
+}

@@ -379,13 +379,23 @@ export function tickConstruction(w: World, p: Player) {
       continue;
     }
     if (p.bot && !supplied(j)) {
-      if (needed(j, "plank") > 0 && p.storage.wood >= 4) {
-        p.storage.wood -= 4;
-        p.storage.plank += 2;
+      // Hand-gathered branches and pebbles pay the same material costs as
+      // in the player inventory. Leave unrelated stacks untouched.
+      for(const [k,alt] of [["wood","branch"],["stone","pebble"]] as const){
+        const use=Math.min(p.storage[alt],Math.max(0,needed(j,k)-p.storage[k]));
+        p.storage[alt]-=use;
+        p.storage[k]+=use;
+      }
+      // One axe use per batch, just like hand splitting. Never debit a
+      // travelling leader's kit or produce boards when the tool is broken.
+      if (needed(j, "plank") > p.storage.plank && p.storage.wood >= recipes.plank.cost &&
+          p.zone===p.name && !p.dead && !p.sleepUntil && !toolError(p,"axe")) {
+        p.storage.wood -= recipes.plank.cost;
+        p.storage.plank += recipes.plank.yield;
+        wearTool(w,p,"axe");
       }
       deliver(p, j, true);
     }
-    if (p.bot && supplied(j)) advance(w, p, j, 1);
   }
 }
 export function plan(

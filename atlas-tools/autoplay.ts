@@ -11,7 +11,8 @@ import { stackKey } from "../exchanges.ts";
 import { dens, patches, patchKeys, provinces, type Good } from "../field-data.ts";
 import { compatibleGem, gems, repairCost } from "../gear.ts";
 import { regions, route, type Region } from "../geography.ts";
-import { available, isMaterial, space, type Material } from "../inventory.ts";
+import { serviceCap, serviceFor } from "../stations.ts";
+import { available, firstFree, isMaterial, space, type Material } from "../inventory.ts";
 import { fromFlake, recovered, toolHeads } from "../axe-model.ts";
 import type { Tool } from "../equipment.ts";
 import { questTargets, type QuestHint } from "../journal.ts";
@@ -371,6 +372,18 @@ export class Autoplayer extends Hero {
   private toolUp(id: Tool) {
     const { p } = this, head = toolHeads[id], parts = p.equipped[id] === id && !p.wornGear[id] ? p.toolCondition[id]?.parts : undefined;
     const usable = p.bag.some((s) => s?.id === id && (s.tool?.hp ?? 0) > 0);
+    // A broken high-tier hammer cannot raise the very bench needed for its
+    // repair. Put it away and gather for a basic replacement through the usual
+    // crafting path. A later visit can still service the original item.
+    const worn = p.wornGear[id];
+    if (!usable && worn && !p.toolCondition[id]?.hp) {
+      const kind = serviceFor(worn), station = this.building(kind);
+      if (!station || serviceCap(kind, station.level) < worn.level) {
+        if (!space(p)) this.unpack();
+        this.act({ op: "unequip", key: id, x: firstFree(p) });
+        if (p.wornGear[id]) throw new Snag("Free a slot for the worn " + id);
+      }
+    }
     if (!usable && (parts || !p.wornGear[id])) {
       const stock = (k: Material) => available(p, k);
       const { goal, next } = pathGuide(this.w, p, "hand-" + id);
