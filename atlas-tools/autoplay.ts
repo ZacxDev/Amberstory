@@ -5,7 +5,7 @@ import {starterPlot} from "./starter-plot.ts";
 // the place down as a deviation.
 import { civilianContact } from "../civilian-state.ts";
 import { dayTicks, daylightTicks } from "../clock.ts";
-import { homeCapacity, unlock } from "../construction.ts";
+import { homeCapacity, needed, unlock } from "../construction.ts";
 import { awaitingPickup } from "../craft-site.ts";
 import { stackKey } from "../exchanges.ts";
 import { dens, patches, patchKeys, provinces, type Good } from "../field-data.ts";
@@ -358,6 +358,12 @@ export class Autoplayer extends Hero {
     const j = p.projects.find((s) => s.kind === kind && !s.upgrade) ?? this.place(kind);
     if (this.construct(j)) return this.note();
     if (toolError(p, "hammer")) return this.repairTool("hammer");
+    // A lamplighter can burn stored wood after building has begun. The guide
+    // asks for more next, so fetch it. A first stage without supplies is a gap.
+    if (p.projects.includes(j) && j.stage > 0 && needed(j, "wood") > this.have("wood")) {
+      while (needed(j, "wood") > this.have("wood")) this.seek("wood");
+      return;
+    }
     this.stray("Has the plan but not what it still needs", "asked the guide again", step.id, tip);
     throw new Snag("Supplies missing for the " + j.kind);
   }
@@ -869,6 +875,8 @@ export class Autoplayer extends Hero {
   }
   fires(n: number) {
     const { w, p } = this;
+    // Spears can leave the player beside a shelf. Lights only go outdoors.
+    if (!this.home || p.zone.includes("/")) this.goHome();
     const lit = () => p.lighting.fixtures.filter((f) => !f.zone && lampOn(p, f)).length;
     const ring = [[-60, 60], [180, 110], [-430, 110], [-200, 220], [330, -10], [0, -200], [-300, -120], [200, 230]];
     for (const [x, y] of ring) for (const [dx, dy] of [[0, 0], [45, 0], [-45, 0], [0, 40], [0, -40]]) {
