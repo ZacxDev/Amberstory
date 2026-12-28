@@ -223,6 +223,10 @@ function patrol(w: World, p: Player, r: Resident) {
     !p.tutorial.legacy
   )
     completeQuest(w, p, "patrol");
+  // A rival earns the bench patterns with the same first armed patrol. It has
+  // no quest book, so there is no reward beyond the lesson.
+  if (p.bot && arrived && !alarm && r.job === "guard" && weaponType(r))
+    p.questHistory.patrol ??= w.t;
   r.status = alarm ? "Rallying" : r.moving ? "Patrolling" : "On watch";
   if (!alarm && w.t % 20 === 0) learn(r);
 }

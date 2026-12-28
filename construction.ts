@@ -1,5 +1,6 @@
 import { locked, planGates, roomGates, tierGates } from "./unlock-rules.ts";
 import {cutPath} from "./path-build.ts";
+import { repairStone } from "./rivals.ts";
 import { working } from "./activity.ts";
 import { awardStation, stationStep } from "./station-xp.ts";
 import { atStation } from "./craft-site.ts";
@@ -281,7 +282,8 @@ export function upgradeReason(p: Player, b: Site) {
 function deliver(p: Player, j: Project, storedOnly = false) {
   const source = storedOnly ? p.storage : p;
   for (const k of stageNeed(j).keys) {
-    const n = Math.min(needed(j, k), source[k]);
+    const keep = p.bot && k === "stone" ? Math.max(0, repairStone - source.pebble) : 0;
+    const n = Math.min(needed(j, k), source[k] - keep);
     if (n <= 0) continue;
     source[k] -= n;
     j.paid[k] = (j.paid[k] ?? 0) + n;
@@ -382,7 +384,8 @@ export function tickConstruction(w: World, p: Player) {
       // Hand-gathered branches and pebbles pay the same material costs as
       // in the player inventory. Leave unrelated stacks untouched.
       for(const [k,alt] of [["wood","branch"],["stone","pebble"]] as const){
-        const use=Math.min(p.storage[alt],Math.max(0,needed(j,k)-p.storage[k]));
+        const spare=p.storage[alt]-(k==="stone"?Math.max(0,repairStone-p.storage.stone):0);
+        const use=Math.max(0,Math.min(spare,needed(j,k)-p.storage[k]));
         p.storage[alt]-=use;
         p.storage[k]+=use;
       }

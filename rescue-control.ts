@@ -47,7 +47,7 @@ export function revive(w: World, p: Player, r: Resident, actor=actorId(p)) {
 }
 const zoneOf = (p: Player, r: Resident) => r.escort?.zone ?? p.name;
 export function reviveMember(w: World, p: Player, id: number) {
-  if (p.dead || p.offline || p.bot || !p.hp) return;
+  if (p.dead || p.offline || !p.hp) return;
   const r = workCrew(p).find((a) => a.id === id);
   if (!r || r.controlled || (r.hp > 0 && !r.wounded) || zoneOf(p, r) !== p.zone)
     return;

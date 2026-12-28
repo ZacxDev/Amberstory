@@ -2641,7 +2641,7 @@ export function tick(w: World, connected?: Set<number>) {
     if(online && !p.dead)tickResin(w,p);else closePine(p);
     if (online && !p.bot) tickService(w, p);
     if (online && !p.bot) tickCart(w, p);
-    if (online && !p.bot) tickArmory(w, p);
+    if (online) tickArmory(w, p);
     if(online&&!p.bot)tickFieldwork(w,p);
     tickResidents(w, p, online || p.bot);
     if(!p.bot)tickIndustry(w,p,online);

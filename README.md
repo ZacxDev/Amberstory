@@ -32,7 +32,7 @@ Open **Diplomacy** to trade or exchange gifts with Willowmere and Briar Glen. Ea
 
 Expand **Rival decisions** in **World map** or **Diplomacy**. Each town shows its current plan, destination and reason. Solo play also shows supplies held versus targets, projects, tool condition and recent events. A dotted line identifies a shortage. An unexplored region appears as Away.
 
-Rivals provision their own households, repair their tools, walk to exits and sleep at home. They prefer local materials. They leave at least 60% of each shared resource type standing in the Maplewilds and Whisperwood. Already depleted land keeps its regrowth date. Starvation, lack of housing and unsafe towns can cost the neighbors residents. Hungry emigrants from AI towns seek another provisioned AI town or leave at Crossroads. They never join your town automatically.
+Rivals provision their own households, repair their tools, walk to exits and sleep at home. They prefer local materials. They leave at least 60% of each shared resource type standing in the Maplewilds, Whisperwood and Moonstone Ridge. They recruit residents, arm guards with spears they make, mend walls and buildings and buy shortages with their market’s gold. Beating raids lets them grow. Already depleted land keeps its regrowth date. Starvation, lack of housing and unsafe towns can cost the neighbors residents. Hungry emigrants from AI towns seek another provisioned AI town or leave at Crossroads. They never join your town automatically.
 
 Older solo campaigns gain Briar Glen on load. Hosting a copy reserves its seat for a friend and leaves the AI town and its relationships in the solo save.
 

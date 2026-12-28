@@ -30,6 +30,9 @@ import { gameReport } from "./rival-report.ts";
 import { formatEvent } from "./event-log.ts";
 import { gameSnapshots } from "./game-reader.ts";
 import { reportBatch } from "./equipment-report.ts";
+import { housing, needed } from "./construction.ts";
+import { grantSpear, weaponType } from "./armory.ts";
+import { owned } from "./inventory.ts";
 
 function run(w: World, n: number) {
   for (let i = 0; i < n; i++) {
@@ -224,4 +227,146 @@ test("rival roof supplies require a present leader and a working axe, charging o
   tickConstruction(w, p);
   assert.equal(p.storage.wood, 8);
   assert.equal(site.paid.plank, 2);
+});
+
+// A quiet town at midday with its bench and first patrol behind it.
+function settled() {
+  const w = world(5174, true);
+  addSoloNeighbor(w, true);
+  w.mobs = [];
+  run(w, 1);
+  w.t = 6000;
+  const p = w.players[1];
+  p.questHistory.patrol = 1;
+  p.buildings.push({ kind: "bench", x: 60, y: 60, level: 1, uid: p.nextSite++ });
+  return { w, p };
+}
+test("a rival recruits only with a free bed, spare meals and the gold to pay", () => {
+  function recruits(change: (p: World["players"][number]) => void) {
+    const { w, p } = settled();
+    p.buildings.find((b) => b.kind === "house")!.level = 2;
+    p.storage.food = 40;
+    p.gold = 100;
+    p.defenses = 1;
+    change(p);
+    const before = { workers: p.workers, food: p.storage.food };
+    for (let i = 0; i < 400 && p.workers === before.workers; i++) run(w, 1);
+    return { p, hired: p.workers - before.workers, before };
+  }
+  const { p, hired, before } = recruits(() => {});
+  assert.equal(hired, 1);
+  assert.ok(p.residents.length <= housing(p));
+  assert.ok(p.gold <= 90);
+  assert.ok(p.storage.food <= before.food - 10);
+  assert.equal(recruits((p) => (p.buildings.find((b) => b.kind === "house")!.level = 1)).hired, 0);
+  assert.equal(recruits((p) => (p.storage.food = 15)).hired, 0);
+  assert.equal(recruits((p) => (p.gold = 0)).hired, 0);
+  // Growth waits until the town has held off a raid.
+  assert.equal(recruits((p) => (p.defenses = 0)).hired, 0);
+});
+test("spears for the watch use up wood and fiber, and a town with neither makes none", () => {
+  function arm(wood: number, fiber: number) {
+    const { w, p } = settled();
+    for (const n of w.nodes) if (n.zone !== "Crossroads") n.ready = 99 * dayTicks;
+    p.gold = 0;
+    p.food = 2;
+    Object.assign(p.storage, { food: 12, wood, fiber, stone: 40 });
+    p.wood = p.fiber = 0;
+    const spent = () => wood + fiber - owned(p, "wood") - owned(p, "fiber");
+    run(w, 3000);
+    return { armed: p.residents.filter((r) => weaponType(r)).length, spent: spent() };
+  }
+  const { armed, spent } = arm(60, 24);
+  assert.ok(armed >= 3, armed + " armed");
+  assert.ok(spent >= armed * 4, spent + " spent on " + armed);
+  assert.equal(arm(0, 0).armed, 0);
+});
+test("a rival mends its wall for five stone and cannot mend without them", () => {
+  for (const stone of [30, 4]) {
+    const { w, p } = settled();
+    p.wallHP = 30;
+    p.gold = 0;
+    p.stone = 0;
+    Object.assign(p.storage, { stone, pebble: 0 });
+    let after = 0;
+    for (let i = 0; i < 60 && p.wallHP === 30; i++) { run(w, 1); after = owned(p, "stone"); }
+    assert.equal(p.wallHP, stone === 30 ? 90 : 30);
+    if (stone === 30) assert.equal(after, 25);
+  }
+});
+test("building sites leave two stone for repairs, counting pebbles", () => {
+  const { w, p } = settled();
+  p.stone = 0;
+  Object.assign(p.storage, { stone: 3, pebble: 4 });
+  command(w, p, { op: "upgrade", i: p.buildings.findIndex((b) => b.kind === "hall") });
+  const site = p.projects[0], before = needed(site, "stone");
+  tickConstruction(w, p);
+  assert.equal(owned(p, "stone"), 2);
+  assert.equal(before - needed(site, "stone"), 5);
+});
+test("rivals go to the Ridge for its stone only and leave most of it standing", () => {
+  const { w, p } = settled();
+  p.gold = 0;
+  p.stone = p.wood = 0;
+  Object.assign(p.storage, { stone: 6, pebble: 0, wood: 90, fiber: 40, food: 60 });
+  for (const n of w.nodes)
+    if (["rock", "pebble"].includes(n.kind) && n.zone !== "Ridge") n.ready = 99 * dayTicks;
+  const rocks = w.nodes.filter((n) => n.zone === "Ridge" && n.kind === "rock");
+  const others = w.nodes.filter((n) => n.zone === "Ridge" && n.kind !== "rock");
+  let visited = false;
+  for (let i = 0; i < 6000 && !rocks.some((n) => n.ready); i++) {
+    run(w, 1);
+    visited ||= p.zone === "Ridge";
+  }
+  assert.ok(visited);
+  assert.ok(rocks.some((n) => n.ready));
+  assert.ok(others.every((n) => !n.ready));
+  const floor = Math.ceil(rocks.length * 0.6);
+  for (const n of rocks.slice(floor)) n.ready = 99 * dayTicks;
+  for (const n of rocks.slice(0, floor)) n.ready = 0;
+  p.storage.stone = 0;
+  assert.equal(mayGather(w, p, rocks[0]), false);
+});
+test("a save from before rival towns had plans loads and carries on", () => {
+  const w = world(5174, true);
+  addSoloNeighbor(w, true);
+  run(w, 200);
+  for (const p of w.players.slice(1)) {
+    // Older towns had one gatherer, locked founding spears and no lessons.
+    p.questHistory = {};
+    grantSpear(p, p.residents[0]);
+    for (const r of p.residents) { r.militia = false; delete r.rescue; }
+  }
+  const old = restoreWorld(JSON.parse(JSON.stringify(w)));
+  run(old, 2400);
+  const again = restoreWorld(JSON.parse(JSON.stringify(old)));
+  for (const p of again.players.slice(1)) {
+    assert.equal(p.residents.length >= 5, true);
+    assert.ok(p.questHistory.patrol);
+    assert.ok(p.residents.every((r) => r.militia || r.escort || r.job === "guard"));
+  }
+  run(again, 200);
+});
+test("both towns hold their people, hall and beds through two raids", () => {
+  const w = world(2026, true);
+  addSoloNeighbor(w, true);
+  let falls = 0;
+  const down = new Set<number>();
+  run(w, 1);
+  while (w.players.slice(1).some((p) => p.defenses < 2) && w.t < 5 * dayTicks) {
+    run(w, 1);
+    for (const p of w.players.slice(1)) {
+      if (p.dead && !down.has(p.id)) falls++;
+      if (p.dead) down.add(p.id);
+      else down.delete(p.id);
+    }
+  }
+  assert.ok(falls <= 2, falls + " falls");
+  for (const p of w.players.slice(1)) {
+    assert.equal(p.defenses, 2);
+    assert.ok(p.residents.length >= 6);
+    assert.ok(p.residents.length <= housing(p));
+    assert.ok(p.buildings.some((b) => b.kind === "hall"));
+    assert.ok(p.residents.filter((r) => weaponType(r)).length >= 4);
+  }
 });
