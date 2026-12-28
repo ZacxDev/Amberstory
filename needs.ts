@@ -80,7 +80,6 @@ function feed(person: Player | Resident, town: Player, player: boolean) {
 // A newly available meal restores movement on this tick, before work is measured.
 export function feedBeforeMovement(p: Player) {
   if (
-    !p.bot &&
     !p.dead && !fasting(p) &&
     p.hunger <= hungry &&
     (p.food > 0 || (atHome(p) && homeMeals(p) > 0))
@@ -153,7 +152,7 @@ export function foodForecast(p: Player) {
   };
 }
 export function tickPlayerNeeds(w: World, p: Player, online = true) {
-  if (p.bot || !online) return;
+  if (!online) return;
   const log = p.foodLog;
   if (log.ticks && log.ticks % sampleTicks === 0) {
     for (const bins of [log.bins, log.spent]) {

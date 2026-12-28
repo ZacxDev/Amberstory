@@ -223,15 +223,17 @@ function showNext() {
   if (layer.showPopover) layer.showPopover();
   celebrateSound(event.kind, fx);
   if (!reduced.matches) {
+    // Give the skill name and perk the extra time, keeping the entrance short.
+    const skill = event.kind === "skill";
     banner.animate(
       [
         { opacity: 0, transform: "translateY(20px) scale(.7)" },
-        { opacity: 1, transform: "translateY(-4px) scale(1.06)", offset: 0.15 },
-        { opacity: 1, transform: "none", offset: 0.24 },
-        { opacity: 1, transform: "none", offset: 0.82 },
+        { opacity: 1, transform: "translateY(-4px) scale(1.06)", offset: skill ? 0.06 : 0.15 },
+        { opacity: 1, transform: "none", offset: skill ? 0.1 : 0.24 },
+        { opacity: 1, transform: "none", offset: skill ? 0.92 : 0.82 },
         { opacity: 0, transform: "translateY(-24px) scale(.96)" },
       ],
-      { duration, easing: "ease-out" },
+      { duration, easing: skill ? "linear" : "ease-out" },
     );
     if (fx && (event.kind !== "skill" || fx.tier > 0))
       burst(fx, event.kind === "skill");

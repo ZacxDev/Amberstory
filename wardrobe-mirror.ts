@@ -1,7 +1,6 @@
 // The mirror and the inspector preview only borrow the player's appearance.
 // Trying on an item never issues an inventory command or edits a live slot.
-import { renderAvatar, type Frame } from "./avatar";
-import { appearanceKey, type AvatarGear } from "./worn-detail";
+import { renderAvatar, appearanceKey, type Frame, type AvatarGear } from "./avatar";
 import { playerAppearance } from "./player-appearance";
 import { catalog, isTool, type Item, type Slot } from "./equipment";
 import type { Gear } from "./gear";

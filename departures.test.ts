@@ -107,3 +107,20 @@ test("a monster can kill a departing resident on the trail without creating a se
   assert.equal(people(w).filter((a) => a.id === id).length, 0);
   assert.ok(p.civilian.contacts.reed?.id);
 });
+
+test("hungry rival residents can leave without adding mouths to a human settlement", () => {
+  const run = preset("town"),
+    w = run.world,
+    [p, ai] = w.players;
+  const r = ai.residents[0],
+    count = p.residents.length;
+  r.hunger = 0;
+  r.starvingTicks = 3 * hourTicks - 1;
+  tickDepartures(w);
+  assert.equal(r.leavingFor, p.id);
+  const copy = decodeRun(encodeRun(run)).world;
+  for (let i = 0; i < 2500; i++) tickDepartures(copy);
+  assert.equal(copy.players[0].residents.length, count);
+  assert.ok(!copy.players[1].residents.some((a) => a.id === r.id));
+  assert.match(copy.players[1].departure, /left the valley/);
+});

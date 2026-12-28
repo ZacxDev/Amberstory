@@ -1,3 +1,4 @@
+import {mayGather} from "./rivals.ts";
 import {fieldTask,tendField} from "./fields.ts";
 import {fenceBlocked,residentFenceStep} from "./fence-grid.ts";
 import { season } from "./seasons.ts";
@@ -1395,6 +1396,7 @@ function gather(
   learn(r);
   if (w.t < r.cool) return;
   r.cool = w.t + Math.round(swingTicks / workRate(r));
+  if(p.bot && !mayGather(w,p,n)){r.node=-1;r.status="Reserves protected";r.cool=w.t+80;return;}
   const spec = resources[n.kind];
   const basket = kind === "food" && toolType(r) === "basket";
   const sickle = kind === "fiber" && toolType(r) === "sickle";
@@ -1584,7 +1586,7 @@ export function tickResidents(w: World, p: Player, online = true) {
     p.residents.length !== p.workers + p.specialists.length + p.recruits.length
   )
     ensureResidents(p);
-  if (!p.bot) dailyNeeds(w, p);
+  dailyNeeds(w, p);
   const crew = workCrew(p);
   if (p.founder && p.controlledCharacterId != null) {
     const home = playerHome(p);

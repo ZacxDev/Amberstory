@@ -31,7 +31,7 @@ const palettes = {
   pickup: [0xffdf69, 0xfff4ae, 0xffffff],
 };
 
-export function effects(root: Container, textures: Record<string, Texture>) {
+export function effects(root: Container, texture: (name: string) => Texture) {
   const layer = root.addChild(new Container());
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const active = new Set<{
@@ -99,7 +99,7 @@ export function effects(root: Container, textures: Record<string, Texture>) {
     }
     let icon: Sprite | undefined;
     if (event.type === "pickup") {
-      icon = node.addChild(new Sprite(textures[pickupSprite(event.source)]));
+      icon = node.addChild(new Sprite(texture(pickupSprite(event.source))));
       icon.anchor.set(0.5);
     }
     active.add({ node, start: performance.now(), event, icon });

@@ -80,6 +80,7 @@ export function editor() {
       draft[k] = (draft[k] + delta + n) % n;
       compose();
     },
+    refresh: compose,
     panel: () => html,
     choice: () => encodeLook(draft),
   };

@@ -72,6 +72,10 @@ export function canShoot(p: Player) {
 // Readiness references a physical item. A toggle never clones a tool or
 // consumes a stack, and spending the last unit elsewhere invalidates it.
 export function readyWeapon(w: World, p: Player, key: string) {
+  if (key === "auto") {
+    p.weaponMode = "auto";
+    return;
+  }
   if (key === "melee") {
     p.preferredDrop = 0;
     p.weaponMode = "melee";

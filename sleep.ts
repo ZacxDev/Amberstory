@@ -63,7 +63,7 @@ function party(w:World,online?:Set<number>){
  return w.players.filter(a=>!a.bot&&!a.offline&&(!online||online.has(a.id)))
 }
 export function beforeSleepTick(w:World,online?:Set<number>){
- if(!w.players.some(a=>a.sleepVote))return;
+ if(!w.players.some(a=>!a.bot&&a.sleepVote))return;
  const group=party(w,online),first=group[0]?.sleepVote;
  const sleeping=group.some(p=>p.sleepUntil);
  if(!sleeping){
@@ -81,7 +81,7 @@ export function beforeSleepTick(w:World,online?:Set<number>){
  }
 }
 export function tickRest(w:World,p:Player){
- if(p.bot||p.dead){wake(p);return}
+ if(p.dead){wake(p);return}
  if(p.sleepUntil){
  const rate=bedRate(w,p);
  p.rest=Math.min(100,p.rest+rate/hourTicks);
@@ -95,7 +95,10 @@ export function tickRest(w:World,p:Player){
  for(const n of [50,30,15])if(old>=n&&p.rest<n)note(w,p,"Rest below "+n+"% · Find your bed");
 }
 export function afterSleepTick(w:World,online?:Set<number>){
- if(!w.players.some(p=>p.sleepUntil))return;
+ // Rivals sleep in real world time. Their own bed and danger determine wakeup,
+ // independently of the multiplayer vote and human fast-forward.
+ for(const p of w.players)if(p.bot&&p.sleepUntil&&(p.sleepUntil<=w.t||p.raidAt||p.underAttack||!nearBed(w,p)||nightThreat(w,p)))wake(p);
+ if(!w.players.some(p=>!p.bot&&p.sleepUntil))return;
  const group=party(w,online);
  const why=group.map(p=>p.raidAt||p.underAttack?"Raid warning":p.dead||!nearBed(w,p)?"Shelter lost":nightThreat(w,p)).find(Boolean);
  if(why||group.some(p=>p.sleepUntil<=w.t))for(const p of group){
@@ -107,7 +110,7 @@ export function advanceWorld(w:World,online?:Set<number>){
  const deadline=performance.now()+22;
  for(let i=0;i<240;i++){
  tick(w,online);
- if(!w.players.some(a=>!a.offline&&a.sleepUntil))break;
+ if(!w.players.some(a=>!a.bot&&!a.offline&&a.sleepUntil))break;
  drain(w);
  if(performance.now()>=deadline)break
  }

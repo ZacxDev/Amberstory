@@ -174,7 +174,7 @@ const href = (id: string) =>
   "/atlas#/map/" + encodeURIComponent(id).replaceAll("%3A", ":");
 export function decorateAtlas(root: HTMLElement) {
   for (const cell of root.querySelectorAll<HTMLElement>(
-    ".cell[data-item],.slot[data-item]",
+    ".cell[data-item],.slot[data-item],.service-equipped[data-item]",
   )) {
     const item = cell.dataset.item!;
     if (
@@ -251,7 +251,7 @@ export function decorateAtlas(root: HTMLElement) {
       )
     )
       continue;
-    if (cell?.matches(".cell,[data-tool-slot],[data-slot]")) continue;
+    if (cell?.matches(".cell,.service-equipped,[data-tool-slot],[data-slot]")) continue;
     mark(image, id, label || id.split(":").at(-1)!);
   }
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -263,7 +263,7 @@ export function decorateAtlas(root: HTMLElement) {
       !parent ||
       !text.data.trim() ||
       parent.closest(
-        "a,[data-atlas],input,textarea,select,script,style,svg,kbd,code,label,[contenteditable],.game-settings,.binding-panel,.gear-socket",
+        "a,[data-atlas],input,textarea,select,script,style,svg,kbd,code,label,[contenteditable],.game-settings,.binding-panel,.gear-socket,.service-equipped",
       )
     )
       continue;

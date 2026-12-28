@@ -22,7 +22,8 @@ async function visit(kind) {
   const tree = w.nodes.findIndex((n) => n.zone === p.zone && n.kind === "tree");
   for (const n of w.nodes)
     if (n.zone === p.zone && n.kind === "tree") n.ready = 900;
-  Object.assign(w.nodes[tree], { x: 268, y: 65, ready: 0 });
+  // Keep the test tree just clear of the road, where it can receive a quest marker.
+  Object.assign(w.nodes[tree], { x: 275, y: 65, ready: 0 });
   if (kind === "melee") {
     w.mobs = [mob(p.zone, "slime", 190, 65), mob(p.zone, "slime", -460, 65)];
   }

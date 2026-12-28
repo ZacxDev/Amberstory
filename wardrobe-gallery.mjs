@@ -30,8 +30,9 @@ try {
   );
   await page.goto(server.resolvedUrls.local[0] + "gallery");
   const report = await page.evaluate(async () => {
-    const { renderAvatar, appearanceKey, standing } =
+    const { renderAvatar, appearanceKey, standing, avatarReady } =
       await import("/avatar.ts");
+    await avatarReady();
     const { defaultLook } = await import("/appearance.ts");
     const { itemsList, catalog } = await import("/equipment.ts");
     const { provinces } = await import("/field-data.ts");

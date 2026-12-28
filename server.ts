@@ -1,8 +1,8 @@
 import { localAtlas } from "./atlas-serve.ts";
 import { loopback, worldService } from "./world-service.ts";
 import { createServer } from "node:http";
-import { createReadStream, statSync } from "node:fs";
-import { resolve, extname } from "node:path";
+import { gamePolicy, staticFile } from "./static-files.ts";
+import { resolve } from "node:path";
 import { recordEvents } from "./event-log.ts";
 const prod = process.argv.includes("--production");
 const vite = prod
@@ -39,11 +39,7 @@ const server = createServer((req, res) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("Cache-Control", "no-store");
-  if (prod)
-    res.setHeader(
-      "Content-Security-Policy",
-      "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self' ws://127.0.0.1:* ws://localhost:*",
-    );
+  if (prod) res.setHeader("Content-Security-Policy", gamePolicy);
   if (req.url === "/healthz") {
     res.end("ok");
     return;
@@ -82,36 +78,7 @@ const server = createServer((req, res) => {
     res.end();
     return;
   }
-  const file = resolve(root, "." + (path === "/" ? "/index.html" : path));
-  if (
-    !file.startsWith(root + "/") ||
-    !statSync(file, { throwIfNoEntry: false })?.isFile()
-  ) {
-    res.writeHead(404);
-    res.end();
-    return;
-  }
-  res.setHeader(
-    "Content-Type",
-    (
-      {
-        ".html": "text/html",
-        ".js": "text/javascript",
-        ".json": "application/json",
-        ".css": "text/css",
-        ".webp": "image/webp",
-        ".wav": "audio/wav",
-        ".woff2": "font/woff2",
-      } as Record<string, string>
-    )[extname(file)] || "application/octet-stream",
-  );
-  if (path.startsWith("/assets/"))
-    res.setHeader("Cache-Control", "public,max-age=31536000,immutable");
-  if (path.startsWith("/art/"))
-    res.setHeader("Cache-Control", "public,max-age=3600");
-  createReadStream(file)
-    .on("error", () => res.destroy())
-    .pipe(res);
+  staticFile(root, path, req, res);
 });
 service.attach(server);
 for (const signal of ["SIGTERM", "SIGINT"])

@@ -43,6 +43,12 @@ export type Impact = Point & { zone: string; owner?: number } & (
 // Keep transient events out of saves and initial room snapshots.
 const queues = new WeakMap<World, Impact[]>();
 export function emit(w: World, impact: Impact) {
+  // Automated gathering across the valley must not evict local effects from
+  // the 64-entry queue. Nearby players still see the full strike and pickup.
+  const gatherer = impact.type==="pickup" ? impact.player :
+    impact.type==="harvest" ? impact.swing?.player : undefined;
+  if(gatherer!==undefined && w.players[gatherer]?.bot &&
+      !w.players.some(p=>!p.bot&&!p.offline&&p.zone===impact.zone))return;
   let queue = queues.get(w);
   if (!queue) queues.set(w, (queue = []));
   if (queue.length === 64) queue.shift();

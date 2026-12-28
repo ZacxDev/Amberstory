@@ -229,6 +229,7 @@ export const contentTables: Record<string, TableEntry> = {
 
   ...none("drawing, animation and layout", `
     appearance.ts:choices appearance.ts:features atlas.ts:atlas avatar.ts:standing
+    avatar-sources.ts:sheets avatar-sources.ts:implementsList avatar-sources.ts:avatarSources
     axe-craft.ts:axeStages axe-model.ts:axeTemplate creature-motion.ts:strideArt path-ui.ts:pathTool
     tent.ts:tent hive-ui.ts:flowerNames`),
   ...none("test worlds for playtesting", "playtest.ts:scenarios playtest.ts:scenarioGroups playtest.ts:speeds"),

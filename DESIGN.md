@@ -210,6 +210,7 @@ Acceptance cases are in [regional simulations](regional.test.ts) and [the browse
 
 ## Shared chests and personal drops
 
+- Controller focus starts on Take all when available, otherwise on the first chest slot. Keep the same physical slot highlighted after a transfer. Empty slots accept focus without performing an action. The D-pad follows the responsive grid, and the bumpers wrap through slots when navigating either grid. Preserve backpack filters and tab navigation. See [controller chest checks](controller-chest-preview.mjs).
 - Use [treasure tables](treasure.ts) and a saved per-player random stream. Keep playtest rolls repeatable. Rendering, re-entering and failed interactions do not reroll a cache. Give every participating player still alive in the fight's zone an independent reward when a monster falls.
 - Guarantee a Trail chest on the first trip without a fight. Major discoveries and guarded chests each have one persistent, shared set of 12 slots per world. Roll each once with its own world loot stream. Previously claimed major chests in older saves return empty so they can be used for storage. The Marsh chest and Wolf den stay locked until their guardians fall.
 - Show a painted trunk with a glint and a brighter hover cue. Keep its name in accessible controls and the container window. Animate the three lid poses with a latch, hinge and wooden stop. Show the open pose directly with reduced motion. No overhead text. Players can put items in and take items out. Supplies, equipment, gold, gems and patterns stay in slots until taken. Special items transfer to the purse, gem collection or recipe book on withdrawal. Resolve transfers against the live contents and reject them when out of range or after loading. Never spill chest rewards onto the ground.
@@ -378,7 +379,7 @@ Show the active payout and completed quests in the journal. Record inferred olde
 
 Award XP immediately in the simulation. Animate the visible player, town and skill values together with their respective fills. For particle trails, hold the original value until the first arrival, then move the leading edge and counter together. Briefly show full progress before rolling into the next level. Coalesce rapid gains without losing XP. Use short fills for ordinary gains. Reset to the authoritative total on load and respect reduced motion. See [timing](xp-flight.test.ts) and [browser checks](xp-flight-preview.mjs).
 
-When a single action triggers several milestones, queue a quest banner, then a three-second gold player-level reveal with maple leaves, light rings, XP-bar glow and fanfare, then a local town reveal when applicable, then shorter skill celebrations with their own icon, level and chime. Keep movement and input available. Respect sound effects settings and reduced motion.
+When a single action triggers several milestones, queue a quest banner, then a three-second gold player-level reveal with maple leaves, light rings, XP-bar glow and fanfare, then a local town reveal when applicable, then skill celebrations with their own icon, level and chime. Keep each skill banner visible for at least 4.5 seconds so the perk is readable. Keep movement and input available. Respect sound effects settings and reduced motion.
 
 Player, town and skill levels each use their own ten-level tiers. Levels 1–9 retain the original celebration. At 10 add a star crest, rays and richer harmonies. At 20 add flanking maple leaves and curved particle paths. At 30 crown the crest. Keep each tier through the next nine levels. Later tiers increase glow, reach, particle density and duration with diminishing growth to bound rendering cost. Exact multiples of ten also trigger a bonus wave, a banner glint and a closing chord. Skills keep a smaller green effect. Reduced motion preserves the crest and level text without moving particles. See [tier checks](level-effects.test.ts) and [milestone playtest](level-preview.mjs).
 
@@ -729,6 +730,8 @@ Show the active equipment on the weapon shortcut and both weapons in Auto when a
 
 Use the action list and defaults in [control-map.ts](control-map.ts). Device preferences live outside the campaign in `maple.controls.1` and `maple.touch.1`. Gameplay keys, auxiliary mouse buttons and standard gamepad buttons resolve to actions. Keep text editing and accessible menu activation available. Preserve the default pointing gestures, held work, simultaneous joystick movement and touch actions, and release on focus loss. Verify [binding changes](controls-management-preview.mjs) and [keyboard and touch](woodland-preview.mjs) in isolated profiles.
 
+Controller focus follows the nearest eligible rendered interaction. Use the painted position for a sign and keep its actual travel destination. X and A act on the highlighted target. Bumpers cycle unique interaction and combat targets clockwise and counterclockwise. Show a thin outline on the selected sprite, with a small marker for targets without sprites. Keep target text available to screen readers. In controller mode prioritize usable menu actions, omit redundant close controls and use B to return one layer. In controller mode hide the cursor until real mouse movement, then reveal it for two seconds after the last movement. A mouse click or keyboard input returns to desktop controls. See [controller menus](controller-menu-preview.mjs). The right stick changes selection, and LT locks a combat target. Allow 64 units of movement after aiming. A used object stays preferred through panel visits and movement up to 220 units. Keep weapon range, depletion and zone changes authoritative. Respect ammunition, equipped reach, neutral wildlife and enemy identity. The pad weapon chord can return to Auto. Keep dedicated path and field controls. Check [target selection](pad-target.test.ts) and [the controller journey](controller-target-preview.mjs).
+
 Share the walnut, parchment, warm brass and pine-green materials from [woodland.css](woodland.css) across menus. Use painted navigation icons and legible action hints. Preserve disabled, warning, rarity and quest states. Match wildlife stride to movement, use the painted wing and bounding poses and joint motion in [creature-motion.ts](creature-motion.ts), and preserve the base pose for reduced motion.
 
 ## Harvest feedback
@@ -765,11 +768,19 @@ At 400-tick intervals a rotating set of speakers considers nearby people in spat
 
 Use [social tests](social.test.ts), [civilian tests](civilian.test.ts), [diplomacy tests](diplomacy.test.ts), the [social browser journey](social-preview.mjs) and [agreement browser journey](accord-preview.mjs). The [Atlas social study](atlas-tools/social-study.ts) isolates social time for a month with fixed encounter positions. It measures information flow and directed relations separately from full survival simulations.
 
-## Local equipment diagnostics
+## Rival settlements
+
+[Rival leaders](rivals.ts) plan on staggered two-second intervals. Willowmere aims for 30 wood and 14 stone, Briar Glen for 24 wood and 18 stone. Both plan four fiber and at least two days of meals, with a 12-meal minimum. Unpaid stage costs raise demand. Work stops at the target, subject to a final bundle and in-flight deliveries. Leaders prefer home, then Maplewilds, then Whisperwood. Keep 60% of each shared node type standing, rounded up. Keep a quarter at home, rounded down. Check availability again at the swing to arbitrate simultaneous harvesting. These floors restrict automated collection only.
+
+Walk through the same exits as players. Rivals have individual hunger, fatigue, bedtime, repairs and risk of death. Their sleep never advances human time. A legacy leader receives its basic physical tools once. Preserve already worn tools, construction deliveries, depleted nodes and existing political agreements. Existing hostility gates and cooldowns continue to apply. [Regression tests](rivals.test.ts) exercise the planner and the [browser check](rivals-preview.mjs) exercises World map and Diplomacy. Multiplayer exposes the public decision without exposing the supply ledger.
+
+## Local diagnostics
 
 The [equipment report](equipment-report.ts) uses the same active character as the wardrobe. A local solo campaign with diagnostics enabled reports its restored outfit immediately on load. While visible it checks for changes every two seconds and refreshes unchanged gear every 30 seconds. Include manual F8 playtests and label the source as playtest or campaign. Skip browser automation and shared rooms. Settings → Pause diagnostics stops new reports. Equipped items, issued kit, uniform pieces, appearance and condition stay in the existing rotating local logs. Exclude bags, save contents, checkpoint names, credentials and other members.
 
-The [stdio MCP server](equipment-mcp.mjs) exposes only `get_equipment`. Run `npm run --silent equipment` in the game checkout to query it directly. The [reader](equipment-reader.ts) returns the most recent complete observation and marks it stale after 45 seconds. The [round-trip tests](equipment-report.test.ts) cover switched characters, privacy and incomplete reports. Run `PORT=5174 node --import tsx equipment-report-preview.mjs` against the built game to check delivery and the diagnostics switch.
+The [stdio MCP server](equipment-mcp.mjs) exposes `get_equipment`, `get_game_state` and `get_rival_history`. Run `npm run --silent equipment` in the game checkout to query it directly. The [reader](equipment-reader.ts) returns the most recent complete observation and marks it stale after 45 seconds. The [round-trip tests](equipment-report.test.ts) cover switched characters, privacy and incomplete reports. Run `PORT=5174 node --import tsx equipment-report-preview.mjs` against the built game to check delivery and the diagnostics switch.
+
+The [game report](rival-report.ts) samples a visible, customized local solo or F8 session at startup, on visibility return and every ten seconds when diagnostics are enabled. Run `npm run --silent game:state` or `npm run --silent game:history`. The [reader](game-reader.ts) returns the newest complete report or up to twelve samples from that session in chronological order. Include the tick, clock, movement, vitals, tool wear, recent events, current shortages and shared forest count. The event windows overlap. No raw saves, typed input, checkpoint names or multiplayer sessions are included. Reports older than 45 seconds are stale.
 
 ## Meals and food stocks
 
@@ -800,3 +811,16 @@ Barley and peas feed the town. Flax yields fiber. Each crop spends a seed and re
 The Farm priority yields to the next eligible task when no fieldwork is due. Pip has a separate fallback in Town. Fence lines connect on cell edges. Gates open for workers and close behind them. Animals seek exposed crops and raiders can breach panels, steal produce or trample plants. Damage leaves recoverable soil. Use the Atlas field comparisons and Playtest timeline → Fields to check the costs and outcomes. Keep the manual, automated and restored-world behavior covered by fields.test.ts, fences.test.ts and fields-preview.mjs.
 
 The five additional source records (field-rotation, field-peas, field-compost, field-flax and field-fences) are in Tangent and pinned in the lock, awaiting the operator's review there. They are proposed evidence records, not operator approvals. Timing, exact costs, the numerical fertility model, gate behavior and raid outcomes are game rules.
+
+### Launch and offline access
+
+The first playable world accepts input before full artwork arrives. Initial previews use the original camera coordinates and texture dimensions. Travel and indoor entry keep working during the download. The first interactive scene starts installation checks. A release is eligible for use offline only after verification. Updates wait for existing tabs to close. Network requests for rooms, private Atlas routes and diagnostics must never enter the release cache. Keep active, automatic, named and solo saves outside the updater.
+
+Run these checks after a production build with ImageMagick 7. Use disposable browser profiles. The timing check compares the first working HUD at 10 and 2 Mbps with 100 ms latency, then tests offline input. Pass BASELINE=1 and DIST pointing to a saved older build to measure the same HUD without launch markers.
+
+```sh
+node --import tsx launch-preview.mjs
+node --import tsx scene-art-preview.mjs
+node --import tsx avatar-loading-preview.mjs
+node --import tsx offline-preview.mjs
+```

@@ -32,7 +32,8 @@ export function hasWearable(gear?: Gear) {
 const layers = new Map<string, HTMLCanvasElement>();
 const hoods = new Set(["ranger", "hunter", "fen"]);
 const armor = new Set(["copper", "bronze", "sentinel"]);
-type Source = { sheet: HTMLImageElement; rect: readonly number[] };
+export const clearWearableCache = () => layers.clear();
+type Source = { sheet: HTMLImageElement | HTMLCanvasElement; rect: readonly number[] };
 
 function paints(c: Ctx, id: string) {
   const [dark, mid, lit, trim, jewel] = colors[id];

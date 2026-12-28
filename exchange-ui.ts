@@ -72,7 +72,7 @@ export function residentInventory(p: Player, r: Resident) {
     ? "Move closer to your companion to transfer items."
     : r.escort && !r.companion ? "Inspect only · Wait for arrival before trading."
     : close
-      ? "Drag between inventories, Shift-click or tap a stack to transfer."
+      ? '<span class="pointer-help">Drag between inventories, Shift-click or tap a stack to transfer.</span><span class="pad-help">Press A on a stack to transfer it.</span>'
       : r.status === "Resting" && r.home
         ? "Resting at home · Move closer to their bed to transfer."
         : p.zone === p.name

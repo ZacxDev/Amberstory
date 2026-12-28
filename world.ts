@@ -1,3 +1,4 @@
+import { mayGather, observeRival, rivalHarvest, rivalKit, tickRival } from "./rivals.ts";
 import {emptyFields,restoreFields,fieldCommand as farmCommand,tickFieldwork,growFields,cancelFields} from "./fields.ts";
 import {emptyFences,restoreFences,tickFences,finishFences,raidCrops,fenceCommand} from "./fences.ts";
 import {pathCenter} from "./paths.ts";
@@ -39,7 +40,7 @@ import { woodwork } from "./woodworking.ts";
 import {miningNodes,isMineOre,flintWorkplace} from "./mining.ts";
 import { updateMetalwork } from "./metal-saves.ts";
 import {handoffWork,industryCommand,retireBenchForging,tickIndustry,type IndustryState} from "./industry.ts";
-import {beforeSleepTick,afterSleepTick,restState,restoreRest,tickRest,sleepCommand} from "./sleep.ts";
+import {beforeSleepTick,afterSleepTick,wake,restState,restoreRest,tickRest,sleepCommand} from "./sleep.ts";
 import {rates,dayTicks,daylightTicks} from "./clock.ts";
 import {aidResident,finishWatch,type Watch} from "./night-report.ts";
 import {killXP} from "./night.ts";
@@ -542,7 +543,8 @@ export function player(
       : ([] as Site[]),
   };
   bindBag(result);
-  return result as typeof result & {offline?:boolean; tradeWith?:number; terrain?: TerrainState};
+  if (bot) rivalKit(result as Player);
+  return result as typeof result & {offline?:boolean; rivalEquipped?:boolean; tradeWith?:number; terrain?: TerrainState};
 }
 export type Player = ReturnType<typeof player>;
 export const levels = (p: Player, k: string) =>
@@ -1307,6 +1309,7 @@ function harvestRoll(w: World) {
 // A chip is part of the shared yield but remains a separate pickup.
 function strike(w: World, p: Player, n: Node) {
   if (n.ready || w.t < p.cool) return;
+  if(p.bot && !mayGather(w,p,n)){p.harvest=-1;p.harvestPending=false;return;}
   const hand = n.kind==="branch" || n.kind==="pebble" ? n.kind : handYield(n.kind);
   const tool = requiredTool(n.kind);
   if (hand) {
@@ -1449,6 +1452,7 @@ function strike(w: World, p: Player, n: Node) {
     });
   if (k === "wood") gatheringQuests(w,p);
   n.ready = w.t + maturityTicks(n);
+  if(p.bot)rivalHarvest(w,p,n.kind);
   p.harvest = -1;
   if (!tool || p.toolCondition[tool]?.hp)
     note(w, p, "Click the drop or press F nearby to collect");
@@ -1505,6 +1509,7 @@ export function restoreWorld(saved: World) {
     p.rubble ??= [];
     for (const b of p.rubble) p.nextSite = Math.max(p.nextSite ?? 1,(b.uid ?? 0)+1);
     p.toolCondition ??= {};
+    rivalKit(p);
     p.handoverUntil ??= 0;
     restoreWeapons(p);
     for (const r of [...(p.residents ?? []),p.founder]) if (r?.body) restoreWeapons(r.body);
@@ -2627,8 +2632,9 @@ export function tick(w: World, connected?: Set<number>) {
     if (p.zone.includes("/") && !campRoom(p.zone) && !roomSite(w, p))
       travel(p, p.name);
     tickVisitors(w, p);
-    if (p.dead && p.bot) command(w, p, { op: "respawn" });
-    const online = !connected || connected.has(p.id);
+    if (p.bot && p.sleepUntil && p.sleepUntil<=w.t) wake(p);
+    if (p.dead && p.bot) command(w,p,{op:"respawn"});
+    const online = p.bot || !connected || connected.has(p.id);
     if (online) feedBeforeMovement(p);
     if (!online || p.dead) stopProcessing(p);
     else tickProcessing(w,p);
@@ -2639,41 +2645,13 @@ export function tick(w: World, connected?: Set<number>) {
     if(online&&!p.bot)tickFieldwork(w,p);
     tickResidents(w, p, online || p.bot);
     if(!p.bot)tickIndustry(w,p,online);
-    if (online) {
+    if (online && !p.bot) {
       tickTutorial(w, p);
       tickRescue(w, p);
     }
     if (p.bot) {
       const hostile = soloBot(w, p) && p.relations[0] < 0;
-      if (accessible(p)) {
-        if (p.bag.some((s) => s && isMaterial(s.id)))
-          for (const k of materials) if (!hostile || k !== "food") deposit(p, k);
-        // Keep one raid ration in the solo guard's pack. Residents can
-        // still eat from town stores and successful attacks pay full cost.
-        if (hostile) {
-          const change = Math.min(15 - p.food, p.storage.food, roomFor(p, "food"));
-          if (change) {
-            p.food += change;
-            p.storage.food -= change;
-          }
-        }
-      }
-      if (w.t % 10 === 0 && nearestDrop(w, p)) collect(w, p, -1);
-      if (w.t % 400 === 0) {
-        assignWorker(p, p.job === "wood" ? "stone" : "wood", -1);
-        if (p.buildings.length < 8)
-          command(w, p, {
-            op: "build",
-            key: "tower",
-            x: [0, -440, 180][p.buildings.length - 5],
-            y: [130, -166, -223][p.buildings.length - 5],
-          });
-      }
-      if (w.t % 1200 === 0) {
-        travel(p, p.name);
-        command(w, p, { op: "upgrade", i: (w.t / 1200) % 5 });
-        if (!hostile || p.storage.food >= 10) command(w, p, { op: "hire" });
-      }
+      tickRival(w,p,hostile);
       if (w.t % dayTicks === 0 && (!soloBot(w, p) || hostile)) {
         const r = w.players
           .filter(
@@ -2687,18 +2665,6 @@ export function tick(w: World, connected?: Set<number>) {
           )
           .sort((a, b) => score(b) - score(a))[0];
         if (r) command(w, p, { op: "attack", i: r.id });
-      }
-      if (!hostile && w.t % 1200 === 300) travel(p, "Deepwood");
-      if (p.zone === "Deepwood" && w.t % 20 === 0 && p.harvest < 0) {
-        const n = w.nodes
-          .filter((n) => n.zone === p.zone && !n.ready)
-          .sort((a, b) => dist(p, a) - dist(p, b))[0];
-        if (n) {
-          p.target = { x: n.x, y: n.y };
-          p.focus = n.kind;
-        }
-        if (w.mobs.some((m) => m.zone === p.zone && dist(p, m) < 110))
-          use(w, p);
       }
     }
     if (p.craft && online) tickCraft(w,p);
@@ -2845,6 +2811,7 @@ export function tick(w: World, connected?: Set<number>) {
     if (p.offline) continue;
     if (p.dead && p.rescue.phase==="fighting") p.rescue=rescueState();
     succession(w,p);
+    if (p.bot) observeRival(w,p);
     if (p.cart.hitched) Object.assign(p.cart, { zone: p.zone, x: p.x, y: p.y });
     if (p.openChest && !activeChest(w, p)) closeChest(p);
     syncStorage(p);

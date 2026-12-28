@@ -148,3 +148,15 @@ test("the real Atlas page has the policy the server replaces, and the hash cover
   assert.match(atlasSource(), /^[a-f0-9]{128}$/);
   assert.equal(typeof localAtlas(process.cwd(), () => {}).handle, "function");
 });
+
+test("offline Atlas exports the original public document even on loopback", async (t) => {
+  const { get, world, publish } = await setup(t, { discuss: address, claims: [{ id: "wheat" }] });
+  assert.equal((await get("/atlas/public.html")).status, 503);
+  assert.equal(world.builds, 0);
+  publish(world.source);
+  const offline = await get("/atlas/public.html");
+  assert.equal(offline.status, 200);
+  assert.match(offline.headers.get("content-security-policy")!, /frame-ancestors 'none'/);
+  assert.equal(await offline.text(), '<html><head><meta http-equiv="Content-Security-Policy" content="default-src \'none\'"></head>Atlas a</html>');
+  assert.match(await (await get("/atlas")).text(), /atlasDiscuss/);
+});

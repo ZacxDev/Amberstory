@@ -117,7 +117,7 @@ export function companionPanel(p: Player, r: Resident, btn: Button) {
  <small class="party-info">${issue || (mode === "return" ? "Heading home to resume town duties." : mode ? "Gather outside town. Pack food in their inventory or share yours nearby. Return home to unload." : "Town duties pause. Auto issue can supply gear from storage when joining.")}</small>
  <div class="activity-priorities" data-worker="${r.id}" data-rank-command="partyJobs">
  <div class="priority-heading"><strong>Companion priorities</strong>${jobs.length ? btn("partyJobs::" + r.id, "Clear companion priorities", "Clear") : ""}</div>
- <small>Tap to toggle · Drag to rank · Follow when idle</small>
+ <small class="pointer-help">Tap to toggle · Drag to rank · Follow when idle</small><small class="pad-help">Select a job to toggle it. Use the arrows to reorder.</small>
  <ol class="priority-list" aria-label="Companion priorities">${rows}</ol>
  </div>
  <div class="duty-grid"><div class="duty-group"><div>${palette}</div></div></div>

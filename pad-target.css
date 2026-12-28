@@ -1,0 +1,62 @@
+/* The visible selection follows the sprite in Pixi. Keep the description for
+   screen readers without putting text or a hit target over the world. */
+.pad-description {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Only hide dismissals that the controller's B action already performs.
+   Craft cancellation, party removal and irreversible confirmations remain. */
+html.pad-mode:not(.pad-pointer)
+  dialog
+  :is(
+    [data-op="close"],
+    [data-op="closeGear"],
+    [data-op="backRepair"],
+    .multi-head [data-op="dismiss"],
+    [data-close],
+    [data-order="close"],
+    [aria-label="Close Atlas"],
+    [aria-label="Close playtest menu"]
+  ),
+html.pad-mode:not(.pad-pointer) dialog.quantity button[type="button"],
+html.pad-mode:not(.pad-pointer) #character-arrow,
+html.pad-mode:not(.pad-pointer) [data-op="closeSettings"],
+html.pad-mode .lighting-link kbd,
+html.pad-mode .pointer-help,
+html:not(.pad-mode) .pad-help {
+  display: none !important;
+}
+html.pad-mode
+  dialog
+  :is(button, a, input, select, textarea, summary, [tabindex="0"]):focus {
+  outline: 3px solid #ffd76e !important;
+  outline-offset: 1px;
+  box-shadow: 0 0 0 5px #382010 !important;
+}
+
+/* Inset focus stays visible at the clipped edges of either scrolling grid. */
+html.pad-mode dialog [data-loot] .cell:is([data-cell], [data-loot-slot]):focus {
+  outline: 3px solid #ffe27f !important;
+  outline-offset: -4px;
+  box-shadow: inset 0 0 0 6px #533115 !important;
+  z-index: 1;
+}
+html.pad-mode dialog [data-loot] .cell:focus:not([data-item]) {
+  background: #ae7639;
+}
+html.pad-mode dialog [data-loot] .atlas-corner {
+  display: none !important;
+}
+
+/* Include the game's custom canvas, action and disabled cursors. */
+html.pad-mode:not(.pad-pointer),
+html.pad-mode:not(.pad-pointer) *,
+html.pad-mode:not(.pad-pointer) dialog::backdrop {
+  cursor: none !important;
+}
