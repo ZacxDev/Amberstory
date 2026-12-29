@@ -17,7 +17,7 @@ import {restorePublicWorks} from "./public-works.ts";
 import { restoreResin } from "./pine-resin.ts";
 import { leaveCarcass, isCarcass, restoreCarcasses } from "./carcass.ts";
 import {validControl} from "./control-save.ts";
-import { workshopParts,benchParts,forgeParts,isForgePart } from "./workshop-parts.ts";
+import { benchParts,forgeParts,isForgePart } from "./workshop-parts.ts";
 import { restoreTerrain } from "./terrain-state.ts";
 import { assembleTool, validRecovered, wearCondition } from "./axe-model.ts";
 import {validRubble} from "./night-damage.ts";
@@ -539,6 +539,23 @@ export const isScenario = (key: string): key is Scenario =>
   typeof key === "string" && Object.hasOwn(scenarios, key);
 export const speeds = [0.5, 1, 2, 5];
 export const activeKey = "maple.playtest.2";
+export const refusedKey = activeKey + ".refused";
+// The active slot is about to be written. If it holds a test this version cannot
+// read, set the original aside first. Throws when it cannot be kept, so that
+// nothing is saved over it. True means a copy was made.
+export function protectActive(store: Pick<Storage, "getItem" | "setItem">) {
+  const raw = store.getItem(activeKey);
+  if (!raw) return false;
+  try {
+    decodeRun(raw);
+    return false;
+  } catch {
+    let key = refusedKey;
+    for (let n = 2; store.getItem(key) && store.getItem(key) !== raw; n++) key = refusedKey + "." + n;
+    store.setItem(key, raw);
+    return true;
+  }
+}
 export const namedPrefix = "maple.playtest.1.named.";
 export const automaticPrefix = activeKey + ".auto.";
 
@@ -1811,8 +1828,8 @@ export function decodeRun(raw: string): Run {
     p.basket ??= 0;
     p.binding ??= 0;
     p.fitting ??= 0;
-    for(const k of ["copperOre","tinOre","copper","tin","bronze","ironBloom","charcoal","flintStone","flake","pickHead","hammerHead","spearPoint","axeHead","plantCord","rawSinew","driedSinew","sinewCord","rawMeat","huntingKnife","treeResin","branch","pebble","bone","antler","flightFeather"] as const){p[k]??=0;if(p.storage)p.storage[k]??=0;}
-    for (const k of workshopParts) {p[k]??=0;if(p.storage)p.storage[k]??=0;}
+    // Every material, not a list. A save made before an item existed has none of it.
+    for (const k of materials) { p[k] ??= 0; if (p.storage) p.storage[k] ??= 0; }
     p.spearhead ??= 0;
     if (p.skills) { p.skills.hunting ??= 0; p.skills.processing ??= 0; p.skills.throwing ??= 0; p.skills.archery ??= 0; p.skills.beekeeping ??= 0; p.skills.leadership ??= 0; }
     if (
