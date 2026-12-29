@@ -460,25 +460,28 @@ export function engageGuard(w: World, p: Player, m: Mob) {
     m.y += (defender.y - m.y) * step;
   } else if (w.t >= m.cd) {
     m.cd = w.t + 24;
-    const stats = kitStats(defender);
-    const damage = Math.min(
-      defender.hp,
-      Math.max(1, 6 + monsterLevel(m, w.t) - stats.armor),
-    );
-    defender.hp -= damage;
-    emit(w, {
-      type: "hurt",
-      zone: p.name,
-      x: defender.x,
-      y: defender.y,
-      damage,
-      resident: defender.id,
-    });
-    wearKit(defender, "armor");
-    if (!defender.hp) {
-      if (nocturnal(m)) recordNightWound(w,p,defender);
-      fallResident(w, p, defender);
-    } else pushAway(m, defender, 14 * (1 - stats.knockbackResist / 100));
+    hurtDefender(w, p, m, defender, 6, 14);
   }
   return true;
+}
+export function hurtDefender(w: World, p: Player, m: Mob, defender: Resident, base: number, push = 0) {
+  const stats = kitStats(defender);
+  const damage = Math.min(
+    defender.hp,
+    Math.max(1, base + monsterLevel(m, w.t) - stats.armor),
+  );
+  defender.hp -= damage;
+  emit(w, {
+    type: "hurt",
+    zone: p.name,
+    x: defender.x,
+    y: defender.y,
+    damage,
+    resident: defender.id,
+  });
+  wearKit(defender, "armor");
+  if (!defender.hp) {
+    if (nocturnal(m)) recordNightWound(w,p,defender);
+    fallResident(w, p, defender);
+  } else if (push) pushAway(m, defender, push * (1 - stats.knockbackResist / 100));
 }

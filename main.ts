@@ -192,7 +192,7 @@ import { containerPanel } from "./storage-ui";
 import { currentContainer, containerRoom } from "./storage";
 import { furnishReason, upgradeReason } from "./construction";
 import { roomArt, furnishings } from "./rooms";
-import { buildingMaxHP, missingDefense, raidStatus } from "./raids";
+import { buildingMaxHP, missingDefense, raidAdvice, raidStatus } from "./raids";
 import {
   assignmentGuide,
   assignmentArt,
@@ -1763,6 +1763,7 @@ function panel() {
             ? "<br>New raids paused · " + missingDefense(p)
             : "<br>Next monster check · " + secs(p.nextRaid) + "s") +
         "</p>" +
+        (raidAdvice(p) ? "<p>" + raidAdvice(p) + "</p>" : "") +
         (p.assault.report ? "<p>" + p.assault.report + "</p>" : "") +
         (p.assault.destroyed.length
           ? "<p>Destroyed · " + p.assault.destroyed.join(", ") + "</p>"

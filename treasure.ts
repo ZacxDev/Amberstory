@@ -38,6 +38,7 @@ import {
   type Point,
 } from "./world.ts";
 import { emit } from "./feedback.ts";
+import { raiderNames, type RaiderRole } from "./raider-roles.ts";
 
 export const zoneLoot: Record<string, readonly [number, number]> = {
   Willowfen: [4, 7],
@@ -749,7 +750,7 @@ export function monsterLoot(
     kind: string;
     zone: string;
     level: number;
-    species?: Species;
+    role?: RaiderRole; species?: Species;
   },
 ) {
   if (
@@ -766,6 +767,8 @@ export function monsterLoot(
     enemy.kind as Source,
     enemy.species
       ? beasts[enemy.species][0]
+      : enemy.role
+        ? raiderNames[enemy.role]
       : enemy.kind === "npc3"
         ? "Guard"
         : enemy.kind,

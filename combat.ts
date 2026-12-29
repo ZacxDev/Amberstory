@@ -94,7 +94,14 @@ const attacks = {
   },
   "Tusk sweep": { windup: 14, travel: 0, radius: 95, damage: 8, push: 37, recovery: 27 },
   Bash: { windup: 9, travel: 3, radius: 54, damage: 8, push: 36, recovery: 20 },
+  Arrow: { windup: 18, travel: 0, radius: 34, damage: 6, push: 6, recovery: 44 },
 };
+export function startShot(w: World, m: Mob, hero: Player) {
+  m.threat = {
+    origin: { x: m.x, y: m.y }, move: "Arrow", x: hero.x, y: hero.y,
+    target: hero.id, at: w.t + attacks.Arrow.windup,
+  };
+}
 export type Threat = Point & {
   origin: Point;
   move: keyof typeof attacks;
@@ -293,7 +300,8 @@ export function fight(
       )
     )
       enemy.cd = w.t + 90;
-    const ground = ["Spores", "Spark", "Roots"].includes(threat.move);
+    const shot = threat.move === "Arrow";
+    const ground = shot || ["Spores", "Spark", "Roots"].includes(threat.move);
     const sweep = threat.move === "Tusk sweep";
     const center = sweep ? threat.origin : ground ? threat : enemy;
     if (hero.id !== threat.target) return;
@@ -312,7 +320,7 @@ export function fight(
         }
         return;
       }
-      const heavy = ground || threat.move === "Slam" || threat.move === "Charge" || sweep;
+      const heavy = (ground && !shot) || threat.move === "Slam" || threat.move === "Charge" || sweep;
       if (defend(w, hero, enemy, threat.origin, heavy)) return;
     }
     if (connects(hero)) {

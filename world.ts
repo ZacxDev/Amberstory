@@ -161,6 +161,7 @@ import {
   arrivalDelay,
   gate,
 } from "./recruitment.ts";
+import { raiderTurn, restoreRaiders, towerDamage, type RaiderRole } from "./raider-roles.ts";
 import { enemyLevel, revealEnemy, fight, pushAway, type Threat, tickSporeClouds, raiderDamage, restoreEncounters } from "./combat.ts";
 import { type Output, restockTicks } from "./production.ts";
 import { useRack, type Batch } from "./tanning.ts";
@@ -295,6 +296,8 @@ export type Site = Point & {
   raidDamage?: number;
 };
 export type Mob = Point & {
+  role?: RaiderRole;
+  entered?: Point;
   pillaged?:true;
   arrowAnchor?:number;
   stolen?:{owner:number;stack:import("./inventory.ts").Stack};
@@ -1489,6 +1492,7 @@ function strike(w: World, p: Player, n: Node) {
 export function restoreEnemyLevels(saved: World) {
   restoreTactics(saved);
   restoreEncounters(saved);
+  restoreRaiders(saved);
   for (const enemy of [...saved.mobs, ...saved.boars]) {
     if (enemy.level !== undefined) continue;
     enemy.level = enemyLevel(enemy.zone, enemy.kind);
@@ -2899,7 +2903,7 @@ export function tick(w: World, connected?: Set<number>) {
           hitMob(
             w,
             m,
-            10 * b.level + (hostActive(p, "tower") ? 5 : 0),
+            towerDamage(w, m, 10 * b.level + (hostActive(p, "tower") ? 5 : 0)),
             p,
             true,
           );
@@ -2924,6 +2928,7 @@ export function tick(w: World, connected?: Set<number>) {
       )
       .sort((a, b) => dist(m, a) - dist(m, b))[0];
     const blocked = owner && owner.wallHP > 0;
+    if (owner && raiderTurn(w, owner, m, connected)) continue;
     if (owner && engageGuard(w, owner, m)) continue;
     if (h && !blocked) {
       if (!owner && m.species && w.t % dayTicks >= daylightTicks)

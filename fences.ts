@@ -293,7 +293,7 @@ function moveToward(a: Point, to: Point, speed: number) {
 export function raidCrops(w: World, p: Player, m: Mob) {
   if (
     !p.underAttack ||
-    p.wallHP ||
+    (p.wallHP && m.role !== "pillager") ||
     !m.hp ||
     m.zone !== p.name ||
     m.route === undefined ||

@@ -663,6 +663,16 @@ Foragers search within 500 units of town center and avoid threats within 135 uni
 
 Protect a town without housing and a working wall or tower until its first attack begins. A canceled warning does not count. After a raid begins, breaking the wall no longer suspends raids. Wait for a remaining or rebuilt structure to attack. Rival AI towns can attack during the last eight hours before the next monster check. Each nine points of stored wealth adds one attacker, up to one per wave. Raiders prefer stocked buildings after breaching the wall and engaging defenders. See [food and danger checks](food-danger.test.ts).
 
+From the fifth raid, some attackers have a [role](raider-roles.ts). Roles replace ordinary attackers and never enlarge a wave. Monster raids keep an ordinary first wave. The same rules apply to the player and to rivals.
+
+| Role | What it does | Answer |
+|---|---|---|
+| Shield bearer | Has 60% more health. Cuts tower damage to a quarter for itself and raiders within 130 units. | Fight it hand to hand. |
+| Raider archer | Shoots guards and leaders within 270 units, over a standing wall. Shots at a player land where they stood. | Step aside or block, then close in or shoot back. |
+| Pillager | Comes through the north woods, out of reach of towers at the gate. Spoils one crop, or takes half of the largest stack in the nearest stocked building, up to 10. Then leaves the same way. | Catch it. Stolen goods return to storage. |
+
+The warning and the Defense panel list the roles to expect. Bigger raids alone did not trouble a maintained town, because towers stopped attackers before they reached anyone. See [role checks](raider-roles.test.ts).
+
 ### Night watch and settlement damage
 
 [Risk](night-risk.ts) is measured at dusk. Add three per settled resident, two per productive site, two per town level above one and one per five player levels capped at five. Use the same counts for the forecast and the simulation. Add the integer part of 4 × log₂(1 + shelved material units / 64). Exclude packs, overflow, decorations and the storage buildings themselves, homes, paths, walls, towers and unfinished work. Night one is safe and night two allows a single 16 HP visitor. At 0%, 25%, 50%, 75% and 100% coverage, apply 100%, 70%, 40%, 20% and 5% pressure. At full coverage roll once at dusk and admit visitors only from dark edges. Keep formal raids independent.
