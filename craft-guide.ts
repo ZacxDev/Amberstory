@@ -379,7 +379,7 @@ export function recipeGoal(p: Player, target: RecipeTarget, w?: import("./world.
   } else if (missing.includes("leather")) {
     if (
       available(p, "hide") ||
-      p.buildings.some((b) => b.kind === "rack" && b.batch)
+      p.buildings.some((b) => b.kind === "rack" && (b.batch||b.secondBatch))
     ) {
       hint = "rack";
       tip = "Tan hides and collect the leather from the rack.";

@@ -69,7 +69,7 @@ test("DESIGN · distinct pickups and progress use the same material art", () => 
       ore: "Ironstone", ironBloom: "Iron bloom", copperOre: "Copper ore", tinOre: "Tin ore", flintStone: "Flint",
       pickHead:"Pickaxe head", hammerHead:"Hammer head", spearPoint:"Flint spear point", flake: "Flint flake", axeHead: "Flint axe head", plantCord: "Plant cord",
       sinewCord: "Sinew cord", rawSinew: "Raw sinew", driedSinew: "Dried sinew",
-      flightFeather: "Feather", rawMeat: "Raw meat", huntingKnife: "Knife durability", treeResin:"Raw tree resin",
+      rackCrossbar: "Rack crossbar", flightFeather: "Feather", rawMeat: "Raw meat", huntingKnife: "Knife durability", treeResin:"Raw tree resin",
     };
     const label = isWorkshopPart(k) ? partNames[k] : labels[k] ?? k[0].toUpperCase() + k.slice(1);
     assert.ok(icon.includes('aria-label="'+label+'"'),k);

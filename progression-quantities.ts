@@ -113,6 +113,8 @@ export function walker(w: World, after?: After) {
     Object.assign(p, { zone, x, y, roomId, target: null, focus: "", harvest: -1 });
   }
   function act(c: Parameters<typeof command>[2]) {
+    // This probe isolates material requirements from duration and exertion.
+    p.stamina=100;
     p.cool = p.anim = 0;
     command(w, p, c);
   }

@@ -1,3 +1,4 @@
+import { openRail } from "./tanning.ts";
 import {contacts} from "./rooms.ts";
 import {isFern} from "./civilian-state.ts";
 import {arrowKeys} from "./workshop-parts.ts";
@@ -764,17 +765,17 @@ function currentObjective(
   function tan(required: number) {
     const leather = step("Tan leather", stock("leather"), required);
     const batches = p.buildings.flatMap((b) =>
-      b.kind === "rack" && b.batch && !b.batch.sinew ? [b.batch] : [],
+      b.kind === "rack" ? [b.batch,b.secondBatch].filter(v=>!!v).filter(v=>!v.sinew) : [],
     );
-    if (p.hide && !p.buildings.some(b => b.kind === "rack" && !b.batch) &&
-        p.buildings.some(b => b.kind === "rack" && b.batch?.sinew)) {
+    if (p.hide && !p.buildings.some(openRail) &&
+        p.buildings.some(b => b.kind === "rack" && (b.batch?.sinew||b.secondBatch?.sinew))) {
       return goal("Free the rack", "Collect dried sinew when ready, then load the hide.", "rack", [leather], {hint: "rack"});
     }
     const ready = batches.some((b) => b.ready <= t && !b.worker);
     if (
       ready ||
       (batches.length &&
-        (!p.hide || !p.buildings.some((b) => b.kind === "rack" && !b.batch)))
+        (!p.hide || !p.buildings.some(openRail)))
     )
       return goal(
         ready ? "Collect leather" : "Tanning in progress",
@@ -866,7 +867,7 @@ function currentObjective(
       world &&
       !world.boars.some((b) => b.zone === p.name && b.hp > 0) &&
       !stock("hide") &&
-      !p.buildings.some((b) => b.batch) &&
+      !p.buildings.some((b) => b.batch||b.secondBatch) &&
       stock("leather") < (j ? needed(j, "leather") : 2)
     )
       return tan(j ? needed(j, "leather") : 2);

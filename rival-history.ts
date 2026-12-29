@@ -1,3 +1,5 @@
+import {effortReport,startEffort} from "./tactics.ts";
+import { handoffMetrics, trackHandoffs } from "./handoff-metrics.ts";
 import {
   forestReserve,
   rivalEvents,
@@ -31,6 +33,7 @@ function sample(w: World) {
     towns: w.players.map((p) => ({
       stock: supplies(p),
       activity: activity(p),
+      handoffs: handoffMetrics(p),
       level: playerProgress(p.xp).level,
       townLevel: townLevel(p),
       skills: skillNames.map((k) => skillProgress(p.skills[k], k).level),
@@ -40,6 +43,8 @@ function sample(w: World) {
       hp: p.hp,
       hunger: Math.round(p.hunger),
       rest: Math.round(p.rest),
+      stamina:Math.round(p.stamina),
+      effort:effortReport(p),
       hungry: p.residents.filter((r) => r.hunger <= 25).length,
       people: p.residents.length,
       fallen: p.residents.filter((r) => !r.hp || r.fallen).length,
@@ -105,6 +110,8 @@ export function rivalHistory(w: World, scenario: string, local = false) {
   };
   for (const p of w.players)
     trackActivity(p, data.frames.at(-1)?.towns[p.id]?.activity);
+  for(const p of w.players) trackHandoffs(p,data.frames.at(-1)?.towns[p.id]?.handoffs);
+  for(const p of w.players)startEffort(p,data.frames.at(-1)?.towns[p.id]?.effort);
   const seen = new WeakSet<object>();
   const lastIntent = new Map<Player, unknown>();
   function observe() {

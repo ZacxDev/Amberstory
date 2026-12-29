@@ -1,3 +1,4 @@
+import { validRack } from "./tanning.ts";
 import { dayTicks, daylightTicks } from "./clock.ts";
 import { cancelUpgrades, hammerTicks, structureUid } from "./construction.ts";
 import { emit } from "./feedback.ts";
@@ -234,13 +235,7 @@ export function validRubble(p: Player) {
               Number.isFinite(f.x) &&
               Number.isFinite(f.y),
           ))) ||
-      (b.batch !== undefined &&
-        (b.kind !== "rack" ||
-          !b.batch ||
-          (b.batch.sinew !== undefined && (b.batch.sinew !== true || b.batch.worker)) ||
-          typeof b.batch.worker !== "boolean" ||
-          !Number.isSafeInteger(b.batch.ready) ||
-          b.batch.ready < 0)) ||
+      !validRack(b) ||
       b.raidDamage !== buildingMaxHP(b)
     )
       return false;

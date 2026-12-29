@@ -898,3 +898,16 @@ dialog section.resident-target {
   align-items: center;
   gap: 4px;
 }
+
+dialog.priority-choice[open] {
+  width:min(94vw,390px);
+  padding:15px;
+  max-height:88dvh;
+  overflow:auto;
+}
+dialog.priority-choice h2 {display:flex;align-items:center;gap:9px}
+dialog.priority-choice h2 img {width:32px;height:32px;object-fit:contain}
+dialog.priority-choice p {font-size:14px;line-height:1.5}
+dialog.priority-choice > div {display:grid;gap:10px;padding:5px}
+dialog.priority-choice button {width:100%;justify-content:flex-start;min-height:44px}
+dialog.priority-choice button:last-child {justify-content:center}

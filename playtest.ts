@@ -1,3 +1,4 @@
+import { validRack } from "./tanning.ts";
 import {rivalKit} from "./rivals.ts";
 import {seedLegacyFarm,restoreFields} from "./fields.ts";
 import {restoreFences} from "./fences.ts";
@@ -1914,9 +1915,7 @@ export function decodeRun(raw: string): Run {
     for(const b of sites)
       if((isWorks(b.kind)&&(!Number.isInteger(b.level)||b.level<1||b.level>works[b.kind].length)) || (b.industry!==undefined&&!validIndustry(b,p)))throw Error("Invalid metalworking site");
     for (const b of sites) {
-      if (b.batch && (b.kind !== "rack" || !Number.isSafeInteger(b.batch.ready) ||
-          b.batch.ready < 0 || typeof b.batch.worker !== "boolean" ||
-          (b.batch.sinew !== undefined && (b.batch.sinew !== true || b.batch.worker))))
+      if (!validRack(b))
         throw Error("Invalid rack batch.");
       const item = b.workItem;
       if (!validWorkItem(b) || (item?.gear && !validInstance(item.id,item.gear,item.tool)))

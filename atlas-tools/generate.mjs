@@ -1,3 +1,4 @@
+import {boarDuel} from "./tactical-study.ts";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { canonical, gameSource, root, toolSource, validate } from "./history.mjs";
@@ -41,6 +42,13 @@ async function assemble() {
     description:"Track both leaders, compare their supplies and see why they leave home.",
     assumptions:["A timber shortage tests the shared forest reserve. Four consecutive weeks follow a prepared town with its founder idle."],
     rows:studies.rivals.map(r=>({Run:r.scenario,Trees:r.frames.at(-1).forest.standing,Events:r.events.length}))
+  });
+  measurements.simulations.splice(2,0,{
+    id:"sim:boar-duel",title:"Spear and boar",system:"system:combat",
+    source:"atlas-tools/tactical-study.ts:1",seeds:[5174],
+    description:"Compare repeated attacks with a timed block and a fresh counter.",
+    assumptions:["Same starting spear, boar, 100-unit distance and open ground. The practiced fighter raises guard four ticks before the charge lands.","Damage is HP lost by the player. Stamina is total spent. Each run ends on victory, death or eight seconds."],
+    rows:[boarDuel(false),boarDuel(true)]
   });
   const file = "atlas-tools/campaign.ts";
   const line =

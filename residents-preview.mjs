@@ -139,6 +139,8 @@ try {
   assert.equal(await page.locator(".person-sheet .duty-foot").count(), 0);
   await page.screenshot({ path: "/tmp/fern-foraging.png" });
   await click("job:wood");
+  if (await page.locator('.priority-choice[open]').count())
+    await page.locator('[data-priority-choice="replace"]').click();
   await page
     .locator("#resident-0 .town-need")
     .filter({ hasText: "Needs axe" })

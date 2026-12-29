@@ -390,7 +390,7 @@ class Planner {
       n = this.reserve(k, n);
     }
     const busy = p.buildings.find((b) => (b.industry?.queue[0]?.elapsed && industryRecipes[b.industry.queue[0].key].id === k) ||
-      (b.batch && (b.batch.sinew ? "driedSinew" : "leather") === k));
+      [b.batch,b.secondBatch].some(batch=>batch && (batch.sinew ? "driedSinew" : "leather") === k));
     if (n && busy && this.once("wait-" + k)) {
       const order = busy.industry?.queue[0];
       this.credit(k, order ? industryRecipes[order.key].amount : 1);

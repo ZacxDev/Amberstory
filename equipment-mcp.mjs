@@ -28,7 +28,7 @@ server.registerTool(
 for (const [name, description] of [
   [
     "get_game_state",
-    "Latest local solo campaign or F8 observation. Includes clock, player position, rival stock and goals, decisions, tool durability, recent movement and Whisperwood tree reserve. Check status, observedAt and tick. No raw saves or room data.",
+    "Latest local solo campaign or F8 observation. Includes clock, player position, stamina, combat and effort counters, material handoffs, rival stock and goals, decisions, tool durability, recent movement and Whisperwood tree reserve. Check status, observedAt and tick. No raw saves or room data.",
   ],
   [
     "get_rival_history",

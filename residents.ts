@@ -1,3 +1,6 @@
+import { rackRails } from "./tanning.ts";
+import { residentWork } from "./tactics.ts";
+import { treeWork } from "./tree-work.ts";
 import {mayGather} from "./rivals.ts";
 import {fieldTask,tendField} from "./fields.ts";
 import {fenceBlocked,residentFenceStep} from "./fence-grid.ts";
@@ -134,6 +137,7 @@ export type Resident = Point &
     hunger: number;
     hungerTicks: number;
     rest: number;
+    stamina?:number; staminaAt?:number;
     exertion?: number;
     foodSkills?: import("./food-skills.ts").FoodSkills;
     diet?: Diet;
@@ -1247,11 +1251,11 @@ function hasWork(
       return p.buildings.some(
         (b) =>
           b.kind === "rack" &&
-          (!b.batch
-            ? p.storage.hide > 0
-            : b.batch.worker &&
-              (!w || b.batch.ready <= w.t) &&
-              room("leather") > 0),
+          rackRails(b).some(k=>{
+            const batch=b[k];
+            return !batch ? p.storage.hide > 0 :
+              batch.worker && (!w||batch.ready<=w.t) && room("leather")>0;
+          }),
       );
     case "fletcher":
       return (
@@ -1395,12 +1399,16 @@ function gather(
           : "Foraging";
   learn(r);
   if (w.t < r.cool) return;
-  r.cool = w.t + Math.round(swingTicks / workRate(r));
+  const axe = n.kind === "tree" ? activeTool(r) : undefined;
+  const effort = n.kind === "tree" ? treeWork(r.node,n.zone,n.hits+1,axe && "amount" in axe ? axe : undefined) : undefined;
   if(p.bot && !mayGather(w,p,n)){r.node=-1;r.status="Reserves protected";r.cool=w.t+80;return;}
+  if((kind==="wood"||kind==="stone")&&!residentWork(r,w.t,(kind==="wood"?5:6)*(effort?.time??1),.1*(effort?.time??1))) {r.status="Catching breath";return;}
+  r.cool = w.t + Math.round(swingTicks * (effort?.time ?? 1) / workRate(r));
   const spec = resources[n.kind];
   const basket = kind === "food" && toolType(r) === "basket";
   const sickle = kind === "fiber" && toolType(r) === "sickle";
   wearKit(r, "tool");
+  if (effort?.wear === 2 && activeTool(r) === axe) wearKit(r, "tool");
   const final = ++n.hits === spec.hits;
   if (w.players.some((a) => !a.bot && a.zone === p.name))
     emit(w, {

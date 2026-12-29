@@ -1,3 +1,5 @@
+import { tacticalState, restoreTactics, clearTactics, tickTactics, guard, counterPress, meleeCost, workEnergy, recordLoss } from "./tactics.ts";
+import { treeWork } from "./tree-work.ts";
 import { recordHit, recordWalk } from "./rival-activity.ts";
 import { mayGather, observeRival, rivalHarvest, rivalKit, tickRival } from "./rivals.ts";
 import {emptyFields,restoreFields,fieldCommand as farmCommand,tickFieldwork,growFields,cancelFields} from "./fields.ts";
@@ -159,7 +161,7 @@ import {
   arrivalDelay,
   gate,
 } from "./recruitment.ts";
-import { enemyLevel, revealEnemy, fight, pushAway, type Threat } from "./combat.ts";
+import { enemyLevel, revealEnemy, fight, pushAway, type Threat, tickSporeClouds, raiderDamage, restoreEncounters } from "./combat.ts";
 import { type Output, restockTicks } from "./production.ts";
 import { useRack, type Batch } from "./tanning.ts";
 import { spawnPrey, tickPrey } from "./prey.ts";
@@ -285,6 +287,8 @@ export type Site = Point & {
   chestKey?: string;
   placed?: Furniture[];
   batch?: Batch;
+  crossbar?: true;
+  secondBatch?: Batch;
   output?: Output;
   finished?: (Stack | null)[];
   flip?: boolean;
@@ -313,6 +317,7 @@ export type Mob = Point & {
   guard?: string;
   contributors?: number[];
   threat?: Threat;
+  sporeCloud?: Point & {until:number;next:number;target:number};
   kind: string;
   hp: number;
   zone: string;
@@ -466,11 +471,13 @@ export function player(
     binding: 0,
     spearhead: 0,
     fitting: 0,
+    rackCrossbar: 0,
     activeWorkshop: 0,
     tutorial: tutorialState(bot),
     rescue: rescueState(),
     ...toolState(bot),
     ...weaponState(),
+    ...tacticalState(),
     ...lootState(id, seed),
     knownSets: {} as KnownSets,
     ...townState(),
@@ -858,6 +865,7 @@ export function hitMob(
   const wave = attacker.rescue.enemies;
   const privateIndex = wave.indexOf(m);
   damage = Math.min(m.hp, encounterDamage(w, m, attacker, damage));
+  if (!tower && resident === undefined) damage = raiderDamage(w,m,attacker,damage);
   m.hp -= damage;
   recordHit(attacker, damage, m.hp <= 0, tower || resident !== undefined);
   if (damage > 0 && !tower) revealEnemy(m, attacker, w.t, resident);
@@ -1018,6 +1026,8 @@ function collect(w: World, p: Player, id: number) {
   );
 }
 export function travel(p: Player, zone: string, x = 0, y = 60) {
+  movingUses.delete(p);
+  clearTactics(p);
   if (p.rescue.phase === "fighting" && zone !== "Outskirts") p.rescue = rescueState();
   if (!p.discoveries.includes(zone)) {
     p.discoveries.push(zone);
@@ -1363,17 +1373,32 @@ function strike(w: World, p: Player, n: Node) {
   p.action = tool ? (p.equipped[tool] ?? tool) : "gather";
   p.motion.dir = direction(n.x - p.x, n.y - p.y);
   const buffs = bonuses(p);
+  const index = w.nodes.indexOf(n);
+  const effort = n.kind === "tree" ? treeWork(index,n.zone,n.hits+1,{
+    gear:p.wornGear.axe, tool:p.toolCondition.axe,
+  }) : undefined;
+  if (tool) {
+    const scale = p.toolCondition[tool]?.reinforced || p.wornGear[tool]?.material === "bronze" ? .8 : 1;
+    const cost=(tool==="axe"?5:6)*scale*(effort?.time??1);
+    if (!workEnergy(p,w.t,cost,.1*scale*(effort?.time??1))) {
+      p.harvestPending=true;
+      return;
+    }
+  }
   const swing = Math.round(
-    (swingTicks * 100) / (100 + buffs.gathering) / rates(p).work,
+    (swingTicks * 100 * (effort?.time ?? 1)) / (100 + buffs.gathering) / rates(p).work,
   );
   p.anim = w.t + (tool ? swing : 8);
   p.cool = w.t + swing;
   n.hits++;
-  if (tool) wearTool(w, p, tool);
+  if (tool) {
+    wearTool(w, p, tool);
+    if (effort?.wear === 2 && p.toolCondition[tool]?.hp) wearTool(w,p,tool);
+  }
   const impact: Impact = {
     type: "harvest",
     zone: n.zone,
-    node: w.nodes.indexOf(n),
+    node: index,
     swing: {player:p.id, start:w.t, end:p.anim, direction:n.x < p.x ? -1 : 1},
     x: n.x,
     y: n.y,
@@ -1462,6 +1487,8 @@ function strike(w: World, p: Player, n: Node) {
 
 // Old saves used an 18-second deadline. Keep their towns, and convert depleted nodes.
 export function restoreEnemyLevels(saved: World) {
+  restoreTactics(saved);
+  restoreEncounters(saved);
   for (const enemy of [...saved.mobs, ...saved.boars]) {
     if (enemy.level !== undefined) continue;
     enemy.level = enemyLevel(enemy.zone, enemy.kind);
@@ -1652,6 +1679,7 @@ function regrow(w:World,frozen?:Set<string>){
     Math.max(1, damage - armor(h.equipped) - bonuses(h).armor),
   );
   h.hp -= loss;
+  recordLoss(h,loss);
   if (source !== "poison") wearGear(h);
   if (h.hp <= 0) {
     h.poisonTicks = 0;
@@ -1679,6 +1707,8 @@ export function swingWeapon(w: World, p: Player, m: Point & { kind: string; spec
   if (improvisedMelee(p)) return improvisedHit(w,p,m);
   const buffs = bonuses(p);
   const weapon=equippedMelee(p);
+  const multiplier=meleeCost(w,p,m,weapon==="hammer"?15:weapon==="club"||weapon==="flail"?12:10);
+  if (!multiplier) return 0;
   let damage =
     (weapon ? weaponDamage(p,weapon,buffs.damage) : 10 + buffs.damage + Math.floor(p.skills.combat / skillStep) * 3) +
     (p.field.crafted.stocks ? 2 : 0) +
@@ -1706,12 +1736,13 @@ export function swingWeapon(w: World, p: Player, m: Point & { kind: string; spec
   const swing=swingProfile(p.action);
   p.anim = w.t + swing.ticks;
   p.meleeUntil=p.anim;
-  p.cool = w.t + Math.round(100*swing.recovery*rates(p).recovery / (100 + buffs.attackSpeed));
+  p.cool = w.t + Math.max(swing.ticks,Math.round(100*swing.recovery*(multiplier>1?.5:1)*rates(p).recovery / (100 + buffs.attackSpeed)));
+  p.meleeStart=w.t;p.meleeReady=p.cool;
   if (!p.rescue.enemies.includes(m as Mob)) {
     p.skills.combat++;
     p.xp++;
   }
-  return Math.round(damage * rates(p).damage);
+  return Math.round(damage * rates(p).damage * multiplier);
 }
 function attackMob(w: World, p: Player, m: Mob, ranged = false) {
   if (w.t < p.cool) return;
@@ -1944,7 +1975,62 @@ function use(w: World, p: Player, focus = "", dest?: Point & {siteUid?:number}) 
   }
   note(w, p, "Move closer to a doorway, resource or enemy");
 }
+// Keep one controller tap separate from steering while the player crosses
+// the outer targeting ring. Pending input never goes into a save or snapshot.
+type MovingUse = Point & {
+  key: string;
+  zone: string;
+  room: number;
+  actor?: number;
+  until: number;
+  siteUid?: number;
+};
+const movingUses = new WeakMap<Player, MovingUse>();
+function tryMovingUse(w: World, p: Player) {
+  const tap = movingUses.get(p);
+  if (!tap) return;
+  if (
+    p.dead ||
+    p.offline ||
+    p.sleepUntil ||
+    w.t > tap.until ||
+    p.zone !== tap.zone ||
+    p.roomId !== tap.room ||
+    p.controlledCharacterId !== tap.actor
+  ) {
+    movingUses.delete(p);
+    return;
+  }
+  const gap = dist(p, tap);
+  if (gap > 180 || p.motion.rollUntil > w.t || p.motion.jumpUntil > w.t) {
+    movingUses.delete(p);
+    return;
+  }
+  if (tap.key.startsWith("loot-") ? gap > 130 : gap >= interactionReach) return;
+  if (Object.hasOwn(resources, tap.key)) {
+    if (w.t < p.cool) return;
+    movingUses.delete(p);
+    const node = w.nodes.find(
+      (n) =>
+        n.zone === p.zone &&
+        n.kind === tap.key &&
+        n.x === tap.x &&
+        n.y === tap.y &&
+        !n.ready,
+    );
+    if (
+      node &&
+      !w.mobs.some((m) => m.zone === p.zone && dist(m, p) < interactionReach)
+    )
+      strike(w, p, node);
+    return;
+  }
+  movingUses.delete(p);
+  use(w, p, tap.key, tap);
+}
+
 export type Command = {
+  movingUse?: boolean;
   member?: number;
   cells?: number[];
   flip?: boolean;
@@ -2046,7 +2132,11 @@ function execute(w: World, p: Player, c: Command) {
     !Number.isInteger(i)
   )
     return;
+  if ((op === "go" && key) || op === "stop" || op === "roll" || op === "jump" ||
+      op === "use" || op === "pickup") movingUses.delete(p);
   const fail = (s = "Need more resources") => note(w, p, s);
+  if(op==="guard")return guard(w,p,key==="on",x,y);
+  if(op==="counterPress")return counterPress(w,p);
   if (op === "releaseLoom") return releaseLoom(p);
   if (op === "stopResin") { delete p.resinStep; return; }
   if (op === "leavePine") return closePine(p);
@@ -2134,7 +2224,7 @@ function execute(w: World, p: Player, c: Command) {
   if (weavingCommand(w, p, c) || tutorialCommand(w, p, c)) return;
   if (op==="putWork" || op==="takeWork" || op==="equipWork") return workSlotCommand(w,p,c);
   if (townCommand(w, p, c) || gearCommand(w, p, c)) return;
-  if (op === "tan") return useRack(w, p, i, key, x);
+  if (op === "tan") return useRack(w, p, i, key, x, y);
   if (op === "herd") return manageHerd(w, p, key);
   if (op === "look") {
     const look = decodeLook(key);
@@ -2397,6 +2487,21 @@ function execute(w: World, p: Player, c: Command) {
         return;
       chosenMob.set(p, enemy);
     } else chosenMob.delete(p);
+    if (c.movingUse === true && !p.bot && /^(enemy-|boar-)\d+$/.test(key)) {
+      // Recheck the actual target without ever assigning a movement
+      // destination, including on a lagged multiplayer controller press.
+      const boar = key.startsWith("boar-");
+      const enemy = boar ? w.boars[Number(key.slice(5))] : chosenMob.get(p);
+      chosenMob.delete(p);
+      if (!enemy || enemy.hp <= 0 || enemy.zone !== p.zone || p.cart.hitched ||
+          p.cool > w.t || p.motion.rollUntil > w.t || p.motion.jumpUntil > w.t) return;
+      const gap = dist(p,enemy);
+      const ranged = (gap > interactionReach || p.weaponMode === "ranged") && canShoot(p);
+      if (gap > (ranged ? rangedRange(p) : interactionReach)) return;
+      if ("anchor" in enemy) attackBoar(w,p,enemy,ranged);
+      else attackMob(w,p,enemy,ranged);
+      return;
+    }
     if (key.startsWith("animal") || key.startsWith("wild-")) {
       if (p.cart.hitched) return fail("Unhitch the cart to hunt");
       return huntAnimal(w,p,key);
@@ -2421,6 +2526,40 @@ function execute(w: World, p: Player, c: Command) {
       p.focus = "";
       p.harvest = -1;
       use(w, p, key, { x, y });
+      return;
+    }
+    if (
+      c.movingUse === true &&
+      !p.bot &&
+      key &&
+      !key.startsWith("enemy-") &&
+      !key.startsWith("boar-") &&
+      dist(p, { x, y }) <= 180
+    ) {
+      const tap: MovingUse = {
+        key,
+        x,
+        y,
+        zone: p.zone,
+        room: p.roomId,
+        actor: p.controlledCharacterId,
+        until: w.t + 12,
+      };
+      if (Object.hasOwn(plans, key)) {
+        const site = w.players
+          .find((owner) => owner.name === p.zone)
+          ?.buildings.find((b) => b.kind === key && b.x === x && b.y === y);
+        if (!site) return;
+        tap.siteUid = site.uid;
+      }
+      p.harvest = -1;
+      p.harvestPending = false;
+      if (p.focus) {
+        p.target = null;
+        p.focus = "";
+      }
+      movingUses.set(p, tap);
+      tryMovingUse(w, p);
       return;
     }
     // Resolve a nearby deposit before scheduling a walk. Repeated clicks
@@ -2621,7 +2760,7 @@ export function tick(w: World, connected?: Set<number>) {
   tickSocial(w);tickDiplomacy(w);
   if (w.throws.length) followSpears(w);
   for (const p of w.players) {
-    if (p.offline) continue;
+    if (p.offline) { clearTactics(p); continue; }
     if (!p.bot && w.t % 8 === 0 && !p.roomId && !names.includes(p.zone)) {
       for (const item of treasures(p, w)) {
         const key = "landmark." + item.key;
@@ -2651,6 +2790,7 @@ export function tick(w: World, connected?: Set<number>) {
       tickTutorial(w, p);
       tickRescue(w, p);
     }
+    if (!p.bot && online) tryMovingUse(w,p);
     if (p.bot) {
       const hostile = soloBot(w, p) && p.relations[0] < 0;
       tickRival(w,p,hostile);
@@ -2744,6 +2884,7 @@ export function tick(w: World, connected?: Set<number>) {
         } else p.harvest = -1;
       }
     }
+    if (online) tickTactics(w,p);
     tickPlayerNeeds(w,p,online);
     if(online)tickRest(w,p);
     if (dist(p, exits.town[0]) >= interactionReach) p.guardingGate = false;
@@ -2767,7 +2908,9 @@ export function tick(w: World, connected?: Set<number>) {
   }
   for (const m of [...w.mobs]) {
     if (m.parentDen !== undefined && !w.mobs.includes(m)) continue;
-    if (frozen?.has(m.zone) || fieldAI(w,m,connected)) continue;
+    if (frozen?.has(m.zone)) continue;
+    tickSporeClouds(w,m);
+    if (fieldAI(w,m,connected)) continue;
     const owner = w.players.find((p) => p.name === m.zone);
     const h = w.players
       .filter(

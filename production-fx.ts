@@ -13,7 +13,7 @@ export function workshopEffects(layer: Container) {
     i: number,
     b: Site,
     sprite: Sprite,
-    status: Activity,
+    status: Activity | undefined,
     now: number,
   ) {
     const g = (pool[i] ??= layer.addChild(new Graphics()));
@@ -24,6 +24,32 @@ export function workshopEffects(layer: Container) {
     g.scale.set(b.flip ? -1 : 1, 1);
     const t = now + i * 0.37;
     const h = sprite.height;
+    if (b.kind==="rack" && b.crossbar) {
+      // A low, bound rail follows the diagonal of the painted rack, mirrored
+      // with the structure. The timber and ties remain in reduced motion.
+      const alpha=sprite.alpha;
+      const beam=(dy:number,width:number,color:number)=>g.moveTo(-.38*h,(-.31+dy)*h)
+        .lineTo(.38*h,(-.48+dy)*h).stroke({width:width*h,color,alpha,cap:"round"});
+      beam(.01,.086,0x452417);beam(0,.056,0xb67636);beam(-.014,.013,0xffd480);
+      for(const x of [-.28,.28]){
+        for(const dx of [-.012,.012]){
+          const y=-.395-.224*x;
+          g.moveTo((x+dx-.01)*h,(y-.032)*h).lineTo((x+dx+.01)*h,(y+.035)*h)
+            .stroke({width:.016*h,color:0xffda8a,alpha,cap:"round"});
+        }
+      }
+      if(b.secondBatch?.sinew){
+        for(let i=-2;i<=2;i++){
+          const x=i*.06*h,y=-.395*h-.224*x;
+          g.moveTo(x,y).quadraticCurveTo(x+.05*h,y+.12*h,x,y+.21*h)
+            .stroke({width:.024*h,color:0xffc392,alpha});
+        }
+      }else if(b.secondBatch){
+        g.poly([-.19*h,-.35*h,.19*h,-.44*h,.15*h,-.21*h,.05*h,-.17*h,-.12*h,-.16*h])
+          .fill({color:0xdc8b3c,alpha}).stroke({width:.018*h,color:0x542b17,alpha});
+      }
+    }
+    if (!status) return;
     const star = (x: number, y: number, r: number, alpha: number) => {
       g.poly([
         x,
@@ -65,7 +91,7 @@ export function workshopEffects(layer: Container) {
     if (status.state === "working" && b.kind === "rack") {
       // Drying strands hang from the sloping top rail and tighten as they cure.
       const done = status.fraction ?? 0;
-      if (b.batch?.sinew) {
+      if (status.item==="driedSinew") {
         for (let strand = -2; strand <= 2; strand++) {
           const x = strand * h * .077;
           const y = -.735 * h - .25*x;

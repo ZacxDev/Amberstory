@@ -1,3 +1,4 @@
+import { craftFace } from "./craft-ring";
 import { toolSlots, type Tool } from "./equipment";
 import { partRecipes } from "./gear";
 import { pickComponent, partArrow } from "./component-picker";
@@ -308,7 +309,7 @@ export function componentPath(
     ? btn(
         "holdComponent:" + recipe,
         "Hold to continue · " + spec.name,
-        p.craft?.paused ? "Hold to resume" : "Keep holding",
+        craftFace(recipe, p.craft?.paused ? "Resume" : "", true),
       )
     : have < units && input !== "flake"
       ? find(input, qty)
@@ -317,7 +318,7 @@ export function componentPath(
         : btn(
             "makeComponent:" + recipe + ":" + n,
             "Hold to " + label + " · " + spec.name,
-            "Hold to " + label.toLowerCase(),
+            craftFace(recipe,"Hold to "+label.toLowerCase()),
             componentLock(p, recipe),
           );
   return `<div class="part-chain">${flow}</div>
@@ -424,12 +425,12 @@ export function axePanel(
             ? btn(
                 "holdComponent:" + tool,
                 "Hold to continue assembly",
-                p.craft?.paused ? "Hold to resume" : "Keep holding",
+                craftFace("avatar-"+tool,p.craft?.paused ? "Resume" : "",true),
               )
             : btn(
                 "craftTool:" + tool,
                 "Hold to assemble " + toolNames[tool],
-                "Hold to assemble",
+                craftFace("avatar-"+tool,"Hold to assemble"),
                 assemblyLock(p, cord, tool),
               )
         }

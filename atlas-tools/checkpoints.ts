@@ -1,3 +1,4 @@
+import { maximumTreeWear } from "../tree-work.ts";
 import assert from "node:assert/strict";
 import { pioneer } from "./pioneer.ts";
 import { route, traditional } from "./campaign.ts";
@@ -138,32 +139,30 @@ export function exhaustBinding(point: Point) {
     axe = p.toolCondition.axe!;
   const remaining = axe.parts!.cord.hp;
   assert.ok(
-    remaining > 0 && remaining < resources.tree.hits,
+    remaining > 0 && remaining < maximumTreeWear,
     "Expected preventive replacement before the next full tree",
   );
   assert.ok(
     p.plantCord > 0,
     "The route must already have made its replacement",
   );
-  const tree = w.nodes
-    .filter(
-      (n) =>
-        n.kind === "tree" &&
-        n.zone === p.zone &&
-        !n.ready &&
-        !n.hits &&
-        !covered(w, n),
-    )
-    .sort((a, b) => dist(p, a) - dist(p, b))[0];
-  assert.ok(tree, "Reach an uncut tree");
-  command(w, p, { op: "go", key: "tree", x: tree.x, y: tree.y });
-  for (let i = 0; i < 650 && axe.hp; i++) {
-    continueHarvest(w, p);
-    tick(w);
+  // A preventive replacement may now start with enough life for an
+  // ordinary tree. Stop one stroke before felling, then continue on another
+  // trunk so the tutorial never completes a quest or creates extra drops.
+  const trees = w.nodes.filter(n =>
+    n.kind === "tree" && n.zone === p.zone && !n.ready && !n.hits && !covered(w,n)
+  ).sort((a,b)=>dist(p,a)-dist(p,b));
+  for (const tree of trees) {
+    if (!axe.hp) break;
+    command(w,p,{op:"go",key:"tree",x:tree.x,y:tree.y});
+    for (let i=0; i<650 && axe.hp && tree.hits < resources.tree.hits-1; i++) {
+      continueHarvest(w,p);
+      tick(w);
+    }
+    command(w,p,{op:"stop"});
+    assert.ok(!tree.ready, "The tutorial must stop before felling the tree");
   }
   assert.equal(axe.parts!.cord.hp, 0, p.notice);
-  assert.equal(tree.hits, remaining);
-  command(w, p, { op: "stop" });
   // Finish the final swing before the player takes over. Do not spend any
   // of the first repair hold waiting for the strike cooldown.
   const ready = Math.max(p.cool, p.anim);

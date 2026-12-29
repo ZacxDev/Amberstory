@@ -1,3 +1,5 @@
+import {toolError} from "./tools";
+import {treeWork} from "./tree-work";
 import { art } from "./icons";
 import {
   currentPine,
@@ -15,6 +17,12 @@ export function resinPanel(w: World, p: Player) {
   if (!spot) return "";
   const loose = spot.elapsed >= loosenTicks;
   const blocked = resinReason(p, spot);
+  const axeError = toolError(p, "axe");
+  const index = p.activePine!;
+  const tree = w.nodes[index];
+  const remaining = 6 - tree.hits;
+  const wear = Array.from({length:remaining},(_,i)=>treeWork(index, tree.zone,
+    tree.hits+i+1,{gear:p.wornGear.axe,tool:p.toolCondition.axe}).wear).reduce((a,b)=>a+b,0);
   const stage = loose ? "collect" : "loosen";
   return `<div class="pine-card" data-stage="${stage}">
   <div class="pine-art" aria-hidden="true">
@@ -34,6 +42,10 @@ export function resinPanel(w: World, p: Player) {
     <button class="primary" data-op="gatherResin:${stage}:${p.activePine}" ${blocked ? "disabled" : ""}>Hold to ${stage}</button>
   </div>
   <small class="pine-hint">${blocked || (loose ? "Gather the loosened resin before felling the pine." : "Release to pause. Return to this pine to continue.")}</small>
+  <div class="pine-cut">
+    <button data-op="chopPine:${index}" ${axeError?"disabled":""}>${art("avatar-axe")}Chop pine</button>
+    <small>${axeError || `${remaining} swings · ${wear} axe wear. Gather resin first or lose it when the tree falls.`}</small>
+  </div>
  </div>`;
 }
 let previous = "";

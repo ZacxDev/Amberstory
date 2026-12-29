@@ -87,6 +87,8 @@ try {
   await page.locator('footer [data-op="town"]').click();
   await page.locator('[data-op="findResident:0"]').first().click();
   await page.locator('[data-op="job:farm"]').click();
+  if (await page.locator('.priority-choice[open]').count())
+    await page.locator('[data-priority-choice="replace"]').click();
   await page.locator('[data-op="close"]').click();
   const fed = await advance(900);
   assert.ok(fed.hunger > 25 && fed.residents.every((r) => r.hunger > 25));

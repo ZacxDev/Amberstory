@@ -16,6 +16,38 @@ function choices(dialog: HTMLElement) {
     dialog.querySelectorAll<HTMLElement>(focusable + "," + slot),
   ).filter(visible);
 }
+function craftAction(list: HTMLElement[]) {
+  const inPlan = (selector: string) => list.find(el=>el.matches(".axe-plan "+selector));
+  return inPlan('button[data-op^="holdComponent:"]') ??
+    inPlan('button[data-op^="holdService:"]') ??
+    inPlan('button[data-op^="craftTool:"]') ??
+    inPlan('button[data-op^="makeComponent:"]') ??
+    inPlan('.part-buttons > button[data-op^="partStep:"]') ??
+    inPlan('.part-buttons > button[data-op^="findPart:"]');
+}
+export function focusCraftAction(dialog: HTMLElement) {
+  if (!document.documentElement.classList.contains("pad-mode")) return false;
+  const action = craftAction(choices(dialog));
+  if (!action) return false;
+  focus(action);
+  return true;
+}
+// A live queue redraw may replace the grid several times per second.
+// Keep the selected stack if the station and slot are still the same.
+export function rememberStationFocus(dialog: HTMLElement) {
+  if (!document.documentElement.classList.contains("pad-mode")) return;
+  const grid = dialog.querySelector<HTMLElement>(".inventory-grid:has([data-service-drop],[data-rack])");
+  const selected = grid?.querySelector<HTMLElement>("[data-cell]:focus,[data-service-worn]:focus");
+  if (!grid || !selected) return;
+  const key = selected.hasAttribute("data-cell") ? "data-cell" : "data-service-worn";
+  const value = selected.getAttribute(key)!;
+  const selector = '.inventory-grid[data-view="'+grid.dataset.view+'"] ['+key+'="'+CSS.escape(value)+'"]';
+  return () => {
+    const next = dialog.querySelector<HTMLElement>(selector);
+    if (next && next.dataset.item === selected.dataset.item && visible(next))
+      next.focus({preventScroll:true});
+  };
+}
 function firstAction(list: HTMLElement[]) {
   const find = (selector: string) => list.find((el) => el.matches(selector));
   // Prefer the objective or an already occupied slot. Keep secondary links,
@@ -23,6 +55,12 @@ function firstAction(list: HTMLElement[]) {
   return (
     find(takeAll) ??
     find(chestSlot) ??
+    find('[data-hub][data-return]') ??
+    find('[data-hub]') ??
+    find('.pack-pane .cell[data-cell][data-fit="true"]') ??
+    find('[data-service-worn][data-fit="true"]') ??
+    find('[data-service-drop].occupied button:enabled,[data-rack]') ??
+    craftAction(list) ??
     find(
       "[autofocus], [data-op=controls], [data-stick], .quantity input, .order-stepper input",
     ) ??

@@ -93,7 +93,9 @@ export function productionStatus(
   b: Site,
   t: number,
 ): Activity | undefined {
-  const batch = b.batch;
+  // Show the earliest ready personal item, then the nearest completion.
+  const batch = !b.secondBatch ? b.batch : [b.batch,b.secondBatch].filter(s=>!!s)
+    .sort((a,b)=>Number(b.ready<=t&&!b.worker)-Number(a.ready<=t&&!a.worker)||a.ready-b.ready)[0];
   if (b.kind === "rack" && batch) {
     if (batch.sinew)
       return batch.ready > t

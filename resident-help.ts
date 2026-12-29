@@ -340,7 +340,7 @@ export function priorityBlocker(p: Player, r: Resident, job: Job) {
   if (
     job === "leather" &&
     !p.storage.hide &&
-    !p.buildings.some((b) => b.kind === "rack" && b.batch)
+    !p.buildings.some((b) => b.kind === "rack" && (b.batch||b.secondBatch))
   )
     return "Needs rack & hides";
   if (

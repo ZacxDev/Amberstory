@@ -1,4 +1,4 @@
-import {choosePadTarget, padSelection, combatPick, padPrompt, samePick, type Pickable} from "./pad-target";
+import {combatReach, lockRange, choosePadTarget, padSelection, combatPick, padPrompt, samePick, type Pickable} from "./pad-target";
 import {targetOutline} from "./target-outline";
 import {publicAsset,publicTitle,publicProgress,publicPlacement,bridgeSite,crossingBlocked,type PublicKind} from "./public-works";
 import {residentId} from "./social-identity";
@@ -121,7 +121,8 @@ import { carcassArt } from "./carcass-ui";
 import { harvestMotion } from "./harvest-motion";
 import type { Impact } from "./feedback";
 import { lootTextures } from "./loot";
-import { showEnemyHealth, warning, type Threat } from "./combat";
+import { guardingRaider, showEnemyHealth, sporeRadius, warning } from "./combat";
+import { paintThreat, showCloud } from "./threat-view";
 import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
 import {
   resources,
@@ -154,6 +155,7 @@ export async function scene(
   move: (p: Point, key: string, networkId?: number) => void,
   log: (event: string, details: Record<string, string | number>) => void,
   stop: () => void,
+  freshAttack: () => void,
   initialPlayer: Player,
   initialWorld: World,
 ) {
@@ -251,22 +253,6 @@ export async function scene(
   flakes.eventMode="none";app.stage.addChild(flakes);
   const reduceMotion=matchMedia("(prefers-reduced-motion: reduce)");
   root.addChild(bg, snow,banks.sprite, roads.sprite, fields.ground, inspectTerrain.sprite, grid, tentGrid,coverage, warnings, things,fields.overlay);
-  function showThreat(attack: Threat, enemy: Sprite) {
-    const { radius, progress, lift } = warning(attack, w.t);
-    const { x, y } = attack;
-    warnings
-      .ellipse(x, y, radius, radius / 1.45)
-      .fill({ color: 0xd93b18, alpha: 0.26 })
-      .stroke({ color: 0xa22214, width: 4 })
-      .ellipse(x, y, radius, radius / 1.45)
-      .stroke({ color: 0xffda84, width: 1.5 });
-    if (!fx.reduced.matches) {
-      warnings
-        .ellipse(x, y, radius * progress, (radius * progress) / 1.45)
-        .fill({ color: 0xff7726, alpha: 0.42 });
-      enemy.anchor.y += lift / enemy.height;
-    }
-  }
   things.sortableChildren = true;
   bg.anchor.set(0.5);
   const dot = document.createElement("canvas");
@@ -365,7 +351,11 @@ export async function scene(
   prompt.id = "pad-focus";
   prompt.className = "pad-description";
   prompt.hidden = true;
-  document.body.append(prompt);
+  const outOfRange = document.createElement("span");
+  outOfRange.className = "pad-out-of-range";
+  outOfRange.textContent = "Out of range";
+  outOfRange.hidden = true;
+  document.body.append(prompt, outOfRange);
   let selected: Pickable | undefined;
   let controllerZone = "";
   let controllerRoom = -1;
@@ -375,10 +365,10 @@ export async function scene(
   let padActive = false;
   let used = false;
   function resetTarget(keepUsed=false) {
-    prompt.hidden = true;
+    prompt.hidden = outOfRange.hidden = true;
     focusRing.clear();
     if (keepUsed && used && selected) {
-      locked=manual=false;
+      manual=false;
       return;
     }
     used=false;
@@ -399,7 +389,8 @@ export async function scene(
       if(threatened && Object.hasOwn(resources,hit.k))continue;
       const at=hit.post??hit.a;
       const x=root.x+at.x*root.scale.x,y=root.y+at.y*root.scale.y;
-      if(x<0 || y<0 || x>innerWidth || y>innerHeight)continue;
+      if((x<0 || y<0 || x>innerWidth || y>innerHeight) &&
+          !(locked && selected && samePick(selected,hit)))continue;
       if(!hit.post && padExtras.some(o=>o.post && o.k===hit.k))continue;
       list.push(hit);
     }
@@ -421,13 +412,13 @@ export async function scene(
       return;
     }
     if (lock && locked) return resetTarget();
-    if (locked && !cycle) return;
+    if (locked && !cycle && !dx && !dy) return;
     if(!dx && !dy && !cycle && !lock){
       if (manual && dist(p,aimedFrom)>64) manual=false;
       return;
     }
     const choice=padSelection(p,candidates(),selected,{
-      dx,dy,cycle,combatOnly:lock,pinned:lock||manual,used
+      dx,dy,cycle,combatOnly:lock,pinned:lock||manual,engaged:locked,used
     }).target;
     if(!choice)return;
     if(!selected || !samePick(selected,choice)){
@@ -459,6 +450,7 @@ export async function scene(
     const current=choosePadTarget(p,list.filter(o=>samePick(intended,o)),intended,0,0,0,attack,true);
     if(!current)return false;
     selected=current;
+    locked=combatPick(current.k);
     used=true;
     manual=false;
     const {a,k}=current;
@@ -470,6 +462,18 @@ export async function scene(
     }
     activate(a,k);
     return true;
+  }
+  // The resin panel can hand a held controller press back to the trunk.
+  function chopPine(tree: Point, controller: boolean) {
+    resetTarget();
+    checkZone();
+    if(controller) {
+      selected={a:tree,k:"tree"};
+      used=true;
+      targetPress={id:-1,key:"tree",zone:p.zone,room:p.roomId,started:performance.now(),
+        lastTick:w.t,repeat:pinTarget(w,p,"tree",tree)};
+    }
+    activate(tree,"tree");
   }
   function releasePad(){
     if(targetPress?.id!==-1)return;
@@ -533,6 +537,7 @@ export async function scene(
   function beginTarget(e: PointerEvent, at: Point, key: string) {
     if (e.button !== 0 || !e.isPrimary || mode || placing || p.dead) return;
     e.preventDefault();
+    if (combatPick(key)) freshAttack();
     if (key.startsWith("work-")) worksites.pin(key);
     app.canvas.setPointerCapture(e.pointerId);
     press = undefined;
@@ -555,13 +560,13 @@ export async function scene(
     });
     activate(at, key);
   }
-  function cancelAim() {
-    if (targetPress && (p.focus === targetPress.key || targetPress.repeat))
+  function cancelAim(steering = false) {
+    if (targetPress && !(steering && targetPress.id === -1) && (p.focus === targetPress.key || targetPress.repeat))
       stop();
     targetPress = undefined;
     press = undefined;
   }
-  function repeatTarget() {
+  function repeatTarget(steering = false) {
     if (!targetPress) return;
     const held = targetPress;
     if (
@@ -577,7 +582,7 @@ export async function scene(
     if (
       !held.repeat ||
       performance.now() - held.started < holdDelay ||
-      p.target ||
+      (p.target && !steering) ||
       p.focus ||
       w.t === held.lastTick ||
       p.motion.rollUntil > w.t ||
@@ -587,7 +592,15 @@ export async function scene(
     // Resource strikes are consumed by the following simulation tick.
     if (p.cool > w.t + Number(Object.hasOwn(resources, held.key))) return;
     const next = held.repeat(w, p);
-    if (!next) return cancelAim();
+    if (!next) return cancelAim(steering);
+    if (held.id === -1) {
+      const gap=dist(p,next.at);
+      if (combatPick(held.key)) {
+        if (!locked || gap > lockRange(p)) return cancelAim(steering);
+        // Wait for reach; holding X does not issue an approach.
+        if (gap > combatReach(p)) return;
+      } else if (gap > interactionReach) return cancelAim(steering);
+    }
     held.lastTick = w.t;
     move(next.at, next.key, next.networkId);
   }
@@ -1674,8 +1687,8 @@ export async function scene(
       if (b.flip) structure.scale.x *= -1;
       if (b.uid !== undefined) fx.building(structure, b.uid);
       const status = statuses.get(b);
-      if (status && !fx.reduced.matches)
-        workshops.paint(i, b, structure, status, now);
+      if (b.crossbar || (status && !fx.reduced.matches))
+        workshops.paint(i, b, structure, fx.reduced.matches ? undefined : status, now);
       if (owner === p && !placing && mode !== "build") {
         if (status) {
           // A running station is independent of the active quest. Automatic
@@ -1850,7 +1863,8 @@ export async function scene(
         if (owner.underAttack && serving) s.zIndex += 180;
         if (r.wounded) s.tint = 0xf49381;
         const idle = r.status === "Idle";
-        if (!placing && (broken || needsAid || r===jobTarget)) {
+        const blockedDelivery = owner===p && r.deliveryBlocked && !!r.cargo;
+        if (!placing && (broken || needsAid || blockedDelivery || r===jobTarget)) {
           const offset=labelOffset(s,74,42,39);
           const status=owner===p?visibleStatus(p,r):r.status;
           const accessible=r.name+" · "+(r===jobTarget?assignment+" · ":"")+status+(r.wounded||serving?" · "+r.hp+" HP":"")+(r.job==="archer"?" · "+r.quiver+"/30 arrows":"");
@@ -2646,13 +2660,28 @@ export async function scene(
       const animal = draw(key, pose.texture, b, 49, key, true);
       animal.scale.x *= pose.scaleX;
       animal.anchor.y = 1;
-      if (!fx.reduced.matches && b.threat) animal.scale.y *= 1 - .12 * Math.sin(Math.PI * warning(b.threat,w.t).progress);
+      const stunned = (b.stunnedUntil ?? 0) > w.t;
+      if (stunned) {
+        animal.scale.y *= .8;
+        for (const shift of [-12,0,12])
+          warnings.circle(b.x+shift,b.y-49+Math.abs(shift)*.22,3)
+            .fill(0xffe678).stroke({color:0x774319,width:1.5});
+      }
+      if (!fx.reduced.matches && b.threat) {
+        const brace = Math.sin(Math.PI * warning(b.threat,w.t).progress);
+        animal.scale.y *= 1 - .16 * brace;
+        animal.skew.x = (b.left ? 1 : -1)*.12*brace;
+        if (!b.moving && b.threat.move === "Charge") {
+          const hoof = b.x+(b.left?-1:1)*(12+4*Math.sin(w.t*1.5));
+          warnings.ellipse(hoof, b.y, 5, 2).fill({color:0xf5d899,alpha:.85});
+        }
+      } else animal.skew.x=0;
       fx.recoil(animal, b);
-      if (b.threat) showThreat(b.threat, animal);
+      if (b.threat) paintThreat(warnings,b.threat,animal,w.t,fx.reduced.matches,false);
       if (
         !fx.reduced.matches &&
         b.target >= 0 &&
-        !b.moving &&
+        !stunned && !b.moving &&
         b.cd > w.t + 18
       ) {
         const lunge = Math.sin(((b.cd - w.t - 18) * Math.PI) / 7);
@@ -2662,7 +2691,7 @@ export async function scene(
       if (placing) return;
       const engaged = showEnemyHealth(b, p, w.t);
       if(!engaged)return;
-      const label=tag("act"+key,"Boar · Lv "+b.level+(b.threat?" · "+b.threat.move:""),b,labelOffset(animal,56,145),"enemy");
+      const label=tag("act"+key,"Boar · Lv "+b.level+(stunned?" · Stunned":b.threat?" · "+b.threat.move:""),b,labelOffset(animal,56,145),"enemy");
       label.dataset.boar=key;
       label.dataset.level=String(b.level);
       healthBar(label,b.hp,boarHealth(b.zone),b.visibleUntil![p.id]);
@@ -2753,7 +2782,9 @@ export async function scene(
       // Keep raiders and defenders visible behind the gate and tall walls.
       if (owner?.underAttack) enemy.zIndex += 180;
       fx.recoil(enemy, m);
-      if (m.threat) showThreat(m.threat, enemy);
+      if (m.sporeCloud && m.sporeCloud.target===p.id && m.sporeCloud.until>w.t)
+        showCloud(warnings,m.sporeCloud,sporeRadius());
+      if (m.threat) paintThreat(warnings,m.threat,enemy,w.t,fx.reduced.matches,guardingRaider(m,w.t));
       const aiming = canShoot(p) && (dist(mouse,m)<38 || selected?.k===enemyKey);
       const visible = showEnemyHealth(m,p,w.t);
       if (!visible) return;
@@ -3251,19 +3282,26 @@ export async function scene(
       checkZone();
       const prior=selected;
       const state=padSelection(p,candidates(),prior,{
-        pinned:locked || manual || targetPress?.id===-1, used
+        pinned:locked || manual || targetPress?.id===-1, engaged:locked, used
       });
       selected=state.target;
       if(!selected || !prior || !samePick(prior,selected))locked=manual=used=false;
       prompt.hidden=!selected;
+      outOfRange.hidden=true;
       if(selected){
         const at=selected.post??selected.a;
         const combat=combatPick(selected.k);
-        const color=locked?0xffb74a:combat?0xff9979:0xffed91;
+        const far=locked && combat && dist(p,at)>combatReach(p);
+        const color=far?0xb5c6cc:locked?0xffb74a:combat?0xff9979:0xffed91;
+        if (far) {
+          outOfRange.hidden=false;
+          outOfRange.style.left=Math.max(55,Math.min(innerWidth-55, root.x+at.x*root.scale.x))+"px";
+          outOfRange.style.top=Math.max(8,Math.min(innerHeight-32,root.y+at.y*root.scale.y+10))+"px";
+        }
         const sprite = "sprite" in selected ? selected.sprite as Sprite | undefined : undefined;
         focusRing.draw(sprite, at, color);
         // Keep the action available to assistive technology without covering the world.
-        const label=(locked?"Locked · ":"")+padPrompt(w,p,selected);
+        const label=(far?"Out of range · ":locked?"Locked · ":"")+padPrompt(w,p,selected);
         if(prompt.textContent!==label)prompt.textContent=label;
         prompt.dataset.target=selected.k;
         prompt.dataset.index=String(state.index+1);
@@ -3382,10 +3420,12 @@ export async function scene(
   return {
     render,
     highlightHome,
-    gamepadAim, gamepadUse, resetTarget, padDevice, releasePad,
+    gamepadAim, gamepadUse, chopPine, resetTarget, padDevice, releasePad,
     aim,
     cancelAim,
     repeatTarget,
     holdingTarget: () => !!targetPress,
+    steeringHold: () => targetPress?.id===-1 && (combatPick(targetPress.key) || Object.hasOwn(resources,targetPress.key)),
+    guardTarget: () => selected && combatPick(selected.k) ? selected.a : undefined,
   };
 }

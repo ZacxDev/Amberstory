@@ -3,9 +3,17 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#211c18" />
     <title>Amberstory</title>
     <style>
       html[data-mode="dark"] { color-scheme: dark; background: #211c18; }
+      #enable-audio[hidden] { display: none !important; }
+      #enable-audio:not([hidden]) {
+        position: fixed; z-index: 9999; top: max(12px,env(safe-area-inset-top));
+        left: 50%; transform: translateX(-50%); padding: 10px 16px;
+        border: 1px solid #f5ce8a; border-radius: 14px; background: #211c18;
+        color: #fff4da; font: 600 15px system-ui,sans-serif; pointer-events: auto;
+      }
       #launch-status {
         position: fixed; inset: 0; z-index: 10000; display: grid;
         justify-items: center; align-content: center; gap: 12px;
@@ -25,6 +33,7 @@
       <a href="">Retry</a>
     </section>
     <main id="game"></main>
+    <button id="enable-audio" type="button" hidden>Tap to start audio</button>
     <div id="ui">
       <header>
         <div class="profile">

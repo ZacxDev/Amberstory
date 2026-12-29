@@ -1,10 +1,10 @@
+import { maximumTreeWear, treeProfile } from "../tree-work.ts";
 import { doors } from "../world.ts";
 import { command, tick, collect, continueHarvest } from "./route-input.ts";
 import { daylightTicks, dayTicks } from "../clock.ts";
 import { containers, currentContainer } from "../storage.ts";
 import {
   dist,
-  resources,
   isBuildable,
   type World,
   type Kind,
@@ -132,7 +132,7 @@ export function pioneer(w: World, built: Set<Kind>) {
                 ? "grass"
                 : key;
         // A resin scrape can leave too little cord life for a full tree.
-        if (kind === "tree") repair("axe", resources.tree.hits);
+        if (kind === "tree") repair("axe", maximumTreeWear);
         if (["rock", "copperOre", "tinOre", "ore"].includes(kind))
           repair("pickaxe");
         const sites = w.nodes
@@ -152,9 +152,15 @@ export function pioneer(w: World, built: Set<Kind>) {
           .sort(
             (a, b) =>
               route(p.zone, a.zone,undefined,w).length - route(p.zone, b.zone,undefined,w).length ||
+              // Within a region, preserve resin pines and save the axe edge.
+              (kind==="tree" ? treeProfile(w.nodes.indexOf(a),a.zone).extra -
+                treeProfile(w.nodes.indexOf(b),b.zone).extra : 0) ||
               dist(p, a) - dist(p, b),
           );
         for (const site of sites) {
+          // Treat wounds at home before leaving storage for an exposed node.
+          if (p.zone === p.name && site.zone !== p.name && p.hp <= 60 &&
+              p.storage.food + p.food >= 4) command(w, p, { op: "eat" });
           travel(site.zone);
           go(site.kind, site);
           for (let i = 0; i < 400 && !site.ready && p.harvest >= 0; i++) {

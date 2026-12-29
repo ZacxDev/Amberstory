@@ -38,7 +38,10 @@ export function keyHint(action: Action, forDevice = device) {
   const row = prefs.map[action];
   if (forDevice === "touch") return "";
   if (forDevice === "gamepad")
-    return row.pad || (action === "toggleWeapon" || action==="flip" ? prefs.map.toggleWeapon.pad||"LT + Y" : "");
+    return row.pad || (action==="hub" && prefs.map.settings.pad==="Start" ? "Hold Start" :
+      action==="guard" && prefs.map.lock.pad==="LT" ? "Hold LT" :
+      action==="give" && prefs.map.pickup.pad==="X" ? "X" :
+      action==="giveAll" && prefs.map.pickup.pad==="X" ? "LT + X" : action === "toggleWeapon" || action==="flip" ? prefs.map.toggleWeapon.pad||"LT + Y" : "");
   return row.primary || row.secondary;
 }
 const help = () =>
@@ -58,8 +61,8 @@ let query = "",
   filter = "";
 const groups: Record<string, Action[]> = {
   Movement: ["up", "down", "left", "right", "jump", "roll"],
-  Combat: ["toggleWeapon", "attack", "lock", "previous", "next"],
-  Interaction: ["use", "pickup", "flip", "grid", "cancel"],
+  Combat: ["guard", "toggleWeapon", "attack", "lock", "previous", "next"],
+  Interaction: ["give", "giveAll", "use", "pickup", "flip", "grid", "cancel"],
   Character: [
     "inventory",
     "skills",
@@ -70,6 +73,7 @@ const groups: Record<string, Action[]> = {
     "previousMember",
   ],
   Menus: [
+    "hub",
     "map",
     "town",
     "build",
@@ -118,7 +122,7 @@ function panel() {
  </div>${
    pads
      ? `<label class="binding-zone">Stick dead zone <input aria-label="Stick dead zone" type="range" min="5" max="60" step="5" value="${Math.round(prefs.deadzone * 100)}" data-stick><output>${Math.round(prefs.deadzone * 100)}%</output></label>
- <p>Left stick moves. X or A uses the highlighted target. Aim with the right stick. LB / RB cycle nearby targets. A thin outline marks your selection. After use, that target stays preferred until it disappears, goes out of reach or you choose another. LT locks a combat target. RT attacks. LT + Y cycles Auto, ranged and melee with a ranged weapon readied. In menus use the D-pad or stick, A or X to choose, B to go back and LB / RB for tabs. Use left and right to adjust quantities.</p>`
+ <p>Left stick moves. X or A uses the highlighted target. Aim with the right stick. LB / RB cycle nearby targets. A thin outline marks your selection. After use, that target stays preferred until it disappears, goes out of reach or you choose another. Tap LT to lock a target. Hold LT in melee to guard. RT attacks. Hold Start for the action menu. Tap Start for Settings. At a material request press X to give or LT + X to supply the batch. LT + Y cycles Auto, ranged and melee with a ranged weapon readied. In menus use the D-pad or stick, A or X to choose, B to go back and LB / RB for tabs. Use left and right to adjust quantities.</p>`
      : ""
  }
  <div class="binding-tools binding-filter"><input type="search" data-bind-search placeholder="Find an action or key" aria-label="Search controls">
@@ -317,6 +321,8 @@ export function bindControlsPanel(root: HTMLElement) {
   });
 }
 type Hooks = {
+  controllerInput: () => void;
+  canGuard: () => boolean;
   press: (action: Action) => void | boolean;
   release: (action: Action) => void;
   changed: () => void;
@@ -334,7 +340,15 @@ export function createControls(hooks: Hooks) {
   }
   let moveStick = stick(),
     aimStick = stick();
+  // Release a short press as the original binding. Once the long action
+  // fires (or a chord wins), never play the short action on release.
+  let startAt: number | undefined, lockAt: number | undefined;
+  function cancelTrigger() {
+    lockAt = undefined;
+    release("pad6");
+  }
   function clear() {
+    startAt = lockAt = undefined;
     for (const id of heldKeys.keys()) release(id);
     moveStick = stick();
     aimStick = stick();
@@ -563,6 +577,7 @@ export function createControls(hooks: Hooks) {
     if (connected !== !!pad) {
       connected = !!pad;
       if (!connected) {
+        startAt = lockAt = undefined;
         for (const i of pressed) release("pad" + i);
         window.dispatchEvent(new Event("padrelease"));
         pressed.clear();
@@ -577,7 +592,10 @@ export function createControls(hooks: Hooks) {
     const [x, y, a, b] = pad.axes;
     const l = stick(x, y, prefs.deadzone),
       r = stick(a, b, prefs.deadzone);
-    if (l.dx || l.dy || r.dx || r.dy) switchDevice("gamepad");
+    if (l.dx || l.dy || r.dx || r.dy) {
+      if (device !== "gamepad") hooks.controllerInput();
+      switchDevice("gamepad");
+    }
     const menu = hooks.inMenu() || !!document.querySelector("dialog[open]");
     moveStick = menu ? stick() : l;
     aimStick = menu ? stick() : r;
@@ -591,6 +609,7 @@ export function createControls(hooks: Hooks) {
             ? 12
             : 13
         : -1;
+    const leftTrigger = pad.buttons[6]?.pressed || pad.buttons[6]?.value > 0.55;
     for (let i = 0; i < padKeys.length; i++) {
       const btn = pad.buttons[i];
       if (btn?.pressed || btn?.value > 0.55) {
@@ -598,17 +617,45 @@ export function createControls(hooks: Hooks) {
           dir = i;
         if (!pressed.has(i)) {
           pressed.add(i);
+          hooks.controllerInput();
           endPointerPreview();
           switchDevice("gamepad");
-          if (i === 3 && (pad.buttons[6]?.pressed || pad.buttons[6]?.value > 0.55) && !menu && !prefs.map.toggleWeapon.pad) {
+          if (!menu && !hooks.placing?.() && i === 9 && prefs.map.settings.pad === "Start" && !prefs.map.hub.pad) {
+            startAt = now;
+          } else if (!menu && !hooks.placing?.() && i === 6 && prefs.map.lock.pad === "LT" && !prefs.map.guard.pad) {
+            lockAt = now;
+          } else if (i === 3 && leftTrigger && !menu && !prefs.map.toggleWeapon.pad) {
+            cancelTrigger();
             pressed.add(6);
             down("pad3","toggleWeapon");
+          } else if (i === 2 && leftTrigger && !menu && !prefs.map.giveAll.pad && prefs.map.pickup.pad==="X" && hooks.press("giveAll")) {
+            cancelTrigger();
+            pressed.add(6);
+          } else if (i === 2 && !menu && !prefs.map.give.pad && prefs.map.pickup.pad==="X" && hooks.press("give")) {
+            // A transfer consumes the press before it can interact or attack.
           } else if (dir !== i) padButton(i);
         }
       } else if (pressed.delete(i)) {
+        if (i===9 && startAt !== undefined) {
+          startAt = undefined;
+          if (!menu) padButton(i);
+        }
+        if (i===6 && lockAt !== undefined) {
+          lockAt = undefined;
+          if (!menu) padButton(i);
+        }
         if (i === 0 || i===2) window.dispatchEvent(new Event("padrelease"));
         release("pad" + i);
       }
+    }
+    if (menu) startAt = lockAt = undefined;
+    if (startAt !== undefined && now - startAt >= 450) {
+      startAt = undefined;
+      down("pad9", "hub");
+    }
+    if (lockAt !== undefined && now - lockAt >= 180) {
+      lockAt = undefined;
+      down("pad6", hooks.canGuard() ? "guard" : "lock");
     }
     if (dir >= 0 && (dir !== lastDirection || now >= repeat)) {
       padButton(dir);

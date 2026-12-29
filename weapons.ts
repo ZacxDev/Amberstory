@@ -195,7 +195,7 @@ export function weaponDamage(
 // Attack animation and recovery are measured in simulation ticks. Applying
 // stagger after damage preserves the enemy's guard during the incoming hit.
 const swings = {
-  spear: { ticks: 6, recovery: 9, push: 42, stagger: 0 },
+  spear: { ticks: 7, recovery: 15, push: 42, stagger: 0 },
   club: { ticks: 7, recovery: 10, push: 32, stagger: 4 },
   flail: { ticks: 8, recovery: 11, push: 24, stagger: 0 },
   axe: { ticks: 7, recovery: 11, push: 26, stagger: 0 },

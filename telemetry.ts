@@ -95,7 +95,14 @@ export function diagnostics(
       if (reporting || !logging() || document.hidden) return;
       const { w, p, multi, speed, paused } = read();
       if (multi || w.pvp !== undefined || !p.customized) return;
-      const json = JSON.stringify(gameReport(w, p, mode, speed, paused));
+      const report = gameReport(w,p,mode,speed,paused);
+      let json=JSON.stringify(report);
+      // Preserve the newest sample under the diagnostic transport limit.
+      while(json.length>2400 && report.rivals.some(a=>a.events.length)){
+        const oldest=report.rivals.filter(a=>a.events.length).sort((a,b)=>Number(a.events[0][0])-Number(b.events[0][0]))[0];
+        oldest.events.shift();
+        json=JSON.stringify(report);
+      }
       const batch = reportBatch(json, session, w.t, Date.now()).map((part) => ({
         ...part,
         event: "game-v1",

@@ -143,7 +143,7 @@ test("working spear bonuses cap parry, speed up strikes, and preserve uses", () 
   wearTool(w, p, "spear");
   assert.equal(p.toolCondition.spear!.hp, before);
   swingWeapon(w, p, { kind: "wolf", x: p.x + 35, y: p.y });
-  assert.equal(p.cool - w.t, 8);
+  assert.equal(p.cool - w.t, 13);
   p.toolCondition.spear!.hp = 0;
   assert.equal(bonuses(p).parry, 0);
   assert.equal(bonuses(p).attackSpeed, 0);

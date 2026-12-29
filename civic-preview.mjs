@@ -131,6 +131,8 @@ try {
   await menu("roster");
   await click("findResident:0");
   await click("job:guard");
+  if (await page.locator('.priority-choice[open]').count())
+    await page.locator('[data-priority-choice="replace"]').click();
   await click("residentTab:equipment");
   await click("issue:" + stock.uid + ":0");
   assert.equal((await state()).residents[0].kit.weapon.uid, stock.uid);
@@ -143,6 +145,8 @@ try {
   await click("returnKit:weapon:0");
   await click("residentTab:activities");
   await click("job:wood");
+  if (await page.locator('.priority-choice[open]').count())
+    await page.locator('[data-priority-choice="replace"]').click();
   await click("militia::0");
   const fern = (await state()).residents[0];
   assert.equal(fern.militia, true);

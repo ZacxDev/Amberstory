@@ -49,6 +49,7 @@ export const materials = [
   "bone",
   "antler",
   "flightFeather",
+  "rackCrossbar",
 ] as const;
 export type Material = (typeof materials)[number];
 export const emptyStock = () => ({
@@ -95,6 +96,7 @@ export const emptyStock = () => ({
   bone: 0,
   antler: 0,
   flightFeather: 0,
+  rackCrossbar: 0,
 });
 export const materialArt = {
   wood: "tree",
@@ -140,6 +142,7 @@ export const materialArt = {
   bone: "bone",
   antler: "raw-antler",
   flightFeather: "feather",
+  rackCrossbar: "plank",
 } as const satisfies Record<Material, string>;
 export const packs = [
   { name: "Field pouch", bonus: 0 },
@@ -182,6 +185,7 @@ export const isMaterial = (id: string): id is Material =>
   materials.some((k) => id === k);
 export const materialName = (id: Material | "gold") =>
   isWorkshopPart(id) ? partNames[id] :
+  id === "rackCrossbar" ? "Rack crossbar" :
   id === "flintStone" ? "Flint" :
   id === "flake" ? "Flint flake" :
   id === "pickHead" ? "Pickaxe head" :

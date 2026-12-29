@@ -12,6 +12,10 @@ export const actions = {
   toggleWeapon: "Switch melee / ranged",
   attack: "Attack",
   lock: "Lock target",
+  guard: "Guard",
+  give: "Give materials",
+  giveAll: "Give all for batch",
+  hub: "Action menu",
   previous: "Previous target",
   next: "Next target",
   inventory: "Character menu",
@@ -61,6 +65,10 @@ export const padKeys = [
   "D-pad →",
 ];
 const keyboard: Partial<Record<Action, string>> = {
+  hub: "`",
+  guard: "Z",
+  give: "N",
+  giveAll: ",",
   up: "W",
   down: "S",
   left: "A",

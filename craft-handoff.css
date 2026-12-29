@@ -1,0 +1,41 @@
+#craft-handoff:not([hidden]) {
+  position: fixed;
+  z-index: 4;
+  bottom: max(100px, 13vh);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: min(460px, 74vw);
+  padding: 9px;
+  background: #322316f5;
+  color: #fff4da;
+  border-radius: 12px;
+  border: 2px solid #e0b965;
+  box-shadow: 0 3px 12px #170f0a80;
+  text-align: center;
+  font-size: 14px;
+  pointer-events: auto;
+}
+#craft-handoff b {
+  width: 100%;
+}
+#craft-handoff button:not([hidden]) {
+  flex: 1 1 140px;
+  background: #375b39;
+  border: 1px solid #ffd473;
+  border-radius: 8px;
+  color: #fff4da;
+  white-space: normal;
+  padding: 6px;
+  min-height: 42px;
+  touch-action: manipulation;
+}
+#craft-handoff button[hidden] {
+  display: none;
+}
+#craft-handoff button:enabled:is(:hover, :focus-visible) {
+  outline: 3px solid #ffe89b;
+}

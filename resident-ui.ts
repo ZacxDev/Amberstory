@@ -368,7 +368,7 @@ function priorityPanel(p: Player, r: Resident, jobs: Job[], btn: Button) {
     })
     .join("");
   return `<div class="activity-priorities" data-worker="${r.id}">
-    <div class="priority-heading" title="Drag to rank or use Shift + Enter to append a focused job"><strong>Priorities</strong>${jobs.length > 1 ? btn(priorityCommand(r, []), "Clear priorities for " + r.name, "Clear priorities") : '<small class="pointer-help">Drag to rank · Click for one job</small><small class="pad-help">Select a job to assign it.</small>' }</div>
+    <div class="priority-heading" title="Drag to rank or use Shift + Enter to append a focused job"><strong>Priorities</strong>${jobs.length > 1 ? btn(priorityCommand(r, []), "Clear priorities for " + r.name, "Clear priorities") : '<small class="pointer-help">Drag to rank · Add or replace</small><small class="pad-help">Select a job to add or replace.</small>' }</div>
     <ol class="priority-list" aria-label="Job priorities">${rows}</ol>
     ${jobs.includes("farm")?`<small>Seasonal · Farm work runs only when due. Place another job below it for the rest of the season.</small>`:""}
   </div>`;
@@ -450,7 +450,7 @@ function activityPanel(
     keys.filter((k) => jobUnlocked(p, k)),
   );
   const guided = guide?.id === r.id ? guide : undefined;
-  const multiple = jobs.length > 1;
+
   function task(job: Exclude<Job, "idle">) {
     const text = workerJobs[job],
       chosen = r.job === job;
@@ -465,18 +465,18 @@ function activityPanel(
           label + " · " + r.name,
           questCue(jobSprites[job]) + "<b>" + label + "</b>",
           reason,
-        ) +
+        ).replace("<button ", '<button data-duty="' + text + '" ') +
         "</span>"
       );
     }
     return btn(
       op,
-      multiple
-        ? "Replace priorities with " + text
+      jobs.length && !jobs.includes(job)
+        ? "Add or replace · " + text
         : r.name + " · " + text + " · " + workNotes[job],
       jobIcon(job) + "<span>" + (chosen ? "✓ " : "") + text + "</span>",
       reason,
-    ).replace("<button ", '<button aria-pressed="' + chosen + '" ');
+    ).replace("<button ", '<button data-duty="' + text + '" aria-pressed="' + chosen + '" ');
   }
   const militia = kitButtons(p, r, btn);
   return (

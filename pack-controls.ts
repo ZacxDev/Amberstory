@@ -50,10 +50,10 @@ export function packControls(
   }
   const rackSlot = () => modal.querySelector<HTMLElement>("[data-rack]");
   const rackItem = (id?: string) => id === "hide" || id === "rawSinew";
-  function loadRack(source: HTMLElement) {
-    const rack = rackSlot(), i = Number(source.dataset.cell), id = source.dataset.item;
+  function loadRack(source: HTMLElement, rack = rackSlot()) {
+    const i = Number(source.dataset.cell), id = source.dataset.item;
     if (!rack || !rackItem(id) || player().bag[i]?.id !== id) return;
-    send("tan", id === "hide" ? "load" : "dry", Number(rack.dataset.rack), i, 0);
+    send("tan", id === "hide" ? "load" : "dry", Number(rack.dataset.rack), i, Number(rack.dataset.rail??0));
     requestAnimationFrame(refresh);
   }
   let pending: HTMLElement | undefined;
@@ -85,7 +85,7 @@ export function packControls(
       return;
     }
     if (pending && (e.target as Element).closest("[data-rack]")) {
-      if (modal.contains(pending)) loadRack(pending);
+      if (modal.contains(pending)) loadRack(pending,(e.target as Element).closest<HTMLElement>("[data-rack]"));
       unselect();
       return;
     }
@@ -133,6 +133,16 @@ export function packControls(
         el.dataset.tip = (el.dataset.tip || el.getAttribute("aria-label") || el.dataset.item) +
           " · " + (reason || "Fits the work slot");
       }
+    }
+    if (drop && !drop.classList.contains("occupied")) {
+      const tip = drop.querySelector<HTMLElement>(".pad-help");
+      if (tip) tip.textContent = modal.querySelector('.pack-pane [data-cell][data-fit="true"]')
+        ? "Choose a matching item and press A to inspect it."
+        : "No compatible item in your backpack. Check equipped gear or the recipes below.";
+    }
+    if (rack && !modal.querySelector('.pack-pane [data-cell][data-fit="true"]')) {
+      const hint = modal.querySelector<HTMLElement>(".rack-hint");
+      if (hint) hint.textContent = "Bring hide or raw sinew from a hunt.";
     }
     if (pending && !pending.isConnected) {
       const key = workKey(pending);
@@ -611,7 +621,7 @@ export function packControls(
       const message = modal.querySelector<HTMLElement>(".rack-hint")!;
       unselect();
       if (!rackItem(id)) message.textContent = "Only hide and raw sinew fit this rack.";
-      else if (target?.dataset.rack || (click && e.shiftKey)) loadRack(source);
+      else if (target?.dataset.rack || (click && e.shiftKey)) loadRack(source,target?.dataset.rack ? target : slot);
       else if (click) {
         pending = source;
         source.classList.add("selected-work");

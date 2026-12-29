@@ -51,6 +51,9 @@ test("boars are neutral until clicked, respond to attacks and leave collectible 
   assert.equal(b.hp, 10);
   run(9);
   command(w, p, { op: "use" });
+  assert.equal(b.hp, 10, "the old nine-tick spear recovery is too soon");
+  run(p.cool - w.t);
+  command(w, p, { op: "use" });
   assert.equal(b.hp, 0);
   assert.equal(w.drops.length, 1);
   assert.equal(w.drops[0].kind, "hide");

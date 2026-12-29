@@ -1,3 +1,4 @@
+import { crossbarCost } from "./tanning.ts";
 // The progression rules every recipe must keep, worked out from the live tables.
 // progression-invariants.test.ts enforces them and the Atlas reports them.
 import { kitRecipes } from "./armory.ts";
@@ -39,6 +40,7 @@ export function progressionRules() {
       rule(`assemble:${t}:${cord}`, inputs(assemblyCost(cord, undefined, t)), "t:" + t);
   for (const [k, r] of Object.entries(kitRecipes))
     rule("kit:" + k, [...inputs(r.cost), ...(r.station ? [`s:${r.station}:1`] : [])], "k:" + k, [kitGates[k]]);
+  rule("rackCrossbar", [...inputs(crossbarCost), "s:rack:1"], "m:rackCrossbar");
   rule("tan", ["m:hide", "s:rack:1"], "m:leather");
   rule("dry", ["m:rawSinew", "s:rack:1"], "m:driedSinew");
   for (const k of Object.keys(plans) as Kind[]) {

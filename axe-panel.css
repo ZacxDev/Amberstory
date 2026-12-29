@@ -219,3 +219,40 @@ dialog .axe-plan .tool-action button:is([data-op^="craftTool:"],[data-op^="holdC
 dialog .axe-plan .resin-input > img {width:28px;height:32px;object-fit:contain}
 .resin-input span {flex:1}
 .resin-input strong {color:#315d2b;white-space:nowrap}
+
+/* A raised brass rim surrounds the actual part the player is making. */
+dialog button:has(.craft-face) {
+  touch-action:none;
+  padding:2px 6px !important;
+  min-height:46px !important;
+  height:auto !important;
+  border-radius:12px;
+  color:#fff8d9;
+  background:linear-gradient(#426444,#203f32);
+  border:2px solid #bb853f;
+  box-shadow:inset 0 1px #ffeeb57a,0 2px #513116;
+}
+dialog .craft-face {display:flex;justify-content:center;align-items:center;gap:5px;pointer-events:none;font-size:12px;line-height:1.1;text-wrap:balance}
+dialog .craft-dial {
+  display:grid;place-items:center;width:34px;height:34px;flex:none;
+  border-radius:50%;background:#cf9c52;box-shadow:0 0 0 1px #392211;
+}
+dialog .craft-dial[data-working=true] {background:conic-gradient(#ffe56c var(--turn,0deg),#142b26 0)}
+dialog button .craft-dial img {display:block;width:26px;height:26px;box-sizing:border-box;padding:2px;border-radius:50%;object-fit:contain;background:#f8e3b7;box-shadow:0 0 0 1px #563913}
+dialog button:disabled .craft-dial {filter:grayscale(1)}
+dialog .work-meter button .craft-dial {width:30px;height:30px}
+dialog .work-meter button .craft-dial img {width:22px;height:22px}
+dialog .axe-plan .tool-recipe :is(.part-buttons,.tool-action) button:has(.craft-face) {
+  height:50px !important;
+}
+dialog button .craft-dial[data-working=true] {
+  position:relative;
+  width:38px;height:38px;
+}
+dialog button .craft-dial[data-working=true]::after {
+  content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:conic-gradient(#ffdf57 var(--turn,0deg),#11241f 0);
+  mask:radial-gradient(closest-side,transparent 68%,black 72%);
+  box-shadow:inset 0 0 0 1px #533510;
+}
+dialog button .craft-dial img {width:26px!important;height:26px!important}

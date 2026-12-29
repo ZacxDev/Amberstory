@@ -1,3 +1,5 @@
+import {effortReport} from "./tactics.ts";
+import { handoffReport } from "./handoff-metrics.ts";
 // Only local solo diagnostics use these projections. Never send a Player,
 // World, resident, private room identifier or raw command to the recorder.
 import {
@@ -27,6 +29,8 @@ function actor(p: Player) {
     hp: p.hp,
     hunger: Math.round(p.hunger),
     rest: Math.round(p.rest),
+    stamina: Math.round(p.stamina),
+    effort: effortReport(p),
     dead: p.dead,
   };
 }
@@ -46,6 +50,7 @@ export function gameReport(
     hour: time.hour,
     minute: time.minute,
     hero: actor(p),
+    handoffs: handoffReport(p),
     forest: forestReserve(w),
     rivals: w.players
       .filter((a) => a.bot)

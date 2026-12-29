@@ -38,6 +38,7 @@ export type Boar = Point & Hunted & {
   partyHits?: number[];
   visibleUntil?: Record<number, number>;
   threat?: Threat;
+  stunnedUntil?: number;
   zone: string;
   anchor: Point;
   target: number;
@@ -167,7 +168,10 @@ export function hitBoar(
   });
   if (b.hp > 0) {
     if (resident !== undefined) return;
-    pushAway(p, b, (ranged ? 10 : meleeImpact(w.t,p,b)) * (1 + bonuses(p).knockback / 100));
+    // Keep the warned lane fixed. Rapid hits cannot push a committed
+    // charge out of range or prolong a collision stun.
+    if (!b.threat && !(b.stunnedUntil && b.stunnedUntil > w.t))
+      pushAway(p, b, (ranged ? 10 : meleeImpact(w.t,p,b)) * (1 + bonuses(p).knockback / 100));
     b.target = p.id;
     if (ranged) b.rangedAggro = true;
     return note(
@@ -175,10 +179,11 @@ export function hitBoar(
       p,
       ranged
         ? "Boar charging · Click again to shoot"
-        : "Hold Space to fight the boar",
+        : "Sidestep the rush · Back away from sweeping tusks",
     );
   }
   delete b.visibleUntil;
+  delete b.stunnedUntil;
   awardDefense(w,b);
   b.target = -1;
   delete b.rangedAggro;
@@ -232,6 +237,7 @@ export function tickWildlife(w: World, connected?: Set<number>) {
       });
     }
     b.moving = false;
+    if (b.stunnedUntil !== undefined && b.stunnedUntil <= w.t) delete b.stunnedUntil;
     const enemy =
       b.target === -1 ? undefined : w.players.find((p) => p.id === b.target);
     if (
@@ -242,7 +248,7 @@ export function tickWildlife(w: World, connected?: Set<number>) {
       dist(enemy, b.anchor) < (b.rangedAggro ? bowRange + 200 : 340) &&
       dist(enemy, b) < (b.rangedAggro ? bowRange + 110 : 250)
     ) {
-      b.left = enemy.x < b.x;
+      b.left = b.threat ? b.threat.x < b.threat.origin.x : enemy.x < b.x;
       const { x, y } = b;
       fight(w, b, enemy);
       b.moving = dist(b, { x, y }) > 0.1;
@@ -252,6 +258,7 @@ export function tickWildlife(w: World, connected?: Set<number>) {
     if (b.target >= 0) {
       delete b.threat;
       delete b.rangedAggro;
+      delete b.stunnedUntil;
       b.cd = 0;
       delete b.contributors;
       delete b.partyHits;

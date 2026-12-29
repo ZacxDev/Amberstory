@@ -428,7 +428,7 @@ try {
     const count = await supplyCards.count();
     assert.ok(count>=4);
     assert.equal(await page.locator(".rv-supplies .rv-plot:visible").count(),count);
-    assert.equal(await page.locator(".rv-progress .rv-plot:visible").count(),33);
+    assert.equal(await page.locator(".rv-progress .rv-plot:visible").count(),46);
     assert.equal(await page.locator(".rv-progress select").count(),0);
     assert.ok(await page.locator(".rv-chips img").evaluateAll(async imgs=>{await Promise.all(imgs.map(i=>i.decode()));return imgs.every(i=>i.naturalWidth>0)}));
     await page.locator('[data-supply="wood"]').click();

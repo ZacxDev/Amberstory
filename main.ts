@@ -1,3 +1,6 @@
+import { actionHub } from "./action-hub";
+import { staminaMeter } from "./combat-hud";
+import { craftHandoff } from "./craft-handoff-ui";
 import {rivalPanel} from "./rival-panel";
 import { fullnessLimit } from "./food-skills.ts";
 import {atlasDialog} from "./atlas-dialog";
@@ -25,7 +28,7 @@ import {staffPanel} from "./regional-staff-ui";
 import {commerceAction,commercePanel} from "./commerce-ui";
 import {maintenanceWarning,partBars,wearLevel} from "./maintenance";
 import { soloPause } from "./solo-pause";
-import { bindSettings, fullscreen, loadZoom, returnPrompt, saveZoom, settingsPanel } from "./settings";
+import { bindSettings, fullscreen, restoreFullscreen, loadZoom, returnPrompt, saveZoom, settingsPanel } from "./settings";
 import { activeId, canLead, cycle, founderId, founderJobs, members, rosterPanel, switchButton } from "./roster-ui";
 import { ammo, hasBow, rangedWeapon, improvisedMelee } from "./archery";
 import {activeResident} from "./character-control";
@@ -52,7 +55,7 @@ import "./build-catalog.css";
 import { fieldsLink, fieldTool } from "./fields-ui";
 import { pathLink, pathTool } from "./path-ui";
 import {paintHints} from "./binding-hints";
-import { rememberLootFocus } from "./control-menu";
+import { focusCraftAction, rememberLootFocus, rememberStationFocus } from "./control-menu";
 import { createControls, controlsPanel, bindControlsPanel, keyHint, rebindAction, type Action } from "./controls";
 import { secondaryButtons, actionHints, applyLayout } from "./secondary-actions";
 import { touchControls, touchPanel } from "./touch-controls";
@@ -170,7 +173,7 @@ import { chapterFor, chapters } from "./chapters";
 import { questIds, rewardText, type QuestId } from "./quest-rewards";
 import { startPlaytest, playtestMenu } from "./playtest-ui";
 import { icon, art } from "./icons";
-import { nearbyRack, tanTicks, dryTicks } from "./tanning";
+import { nearbyRack, tanTicks, dryTicks, rackRails, crossbarReason } from "./tanning";
 import {
   roomSite,
   placement,
@@ -246,7 +249,7 @@ import {
   maxUses,
 } from "./tools";
 import { objective, findPip } from "./journal";
-import { regionAmbience, footsteps, beep, toggleAudio, goldSound } from "./audio";
+import { controllerAudio, regionAmbience, footsteps, beep, toggleAudio, goldSound } from "./audio";
 import { drain, type Impact } from "./feedback";
 import { paintExperience } from "./experience";
 import { skillProgress, huntingDamageBonus, huntingStealth, processingSpeedBonus, processingYieldChance, type Skill } from "./progression";
@@ -267,6 +270,7 @@ import {
 import { shopCost } from "./gear";
 import {
   Hammer,
+  LayoutGrid,
   Users,
   Handshake,
   Map as MapIcon,
@@ -396,12 +400,13 @@ function filterHistory() {
 }
 modal.addEventListener("input", filterHistory);
 const trace = diagnostics(() => ({ w, p, zoom, multi: !!room, speed:run?.speed??1, paused:!!run?.paused||pause.paused }), room ? undefined : run ? "playtest" : "campaign");
-function send(op: string, key = "", i = -1, x = 0, y = 0, cells?: number[]) {
+function send(op: string, key = "", i = -1, x = 0, y = 0, cells?: number[], movingUse = false) {
   if (op !== "go" && op !== "use")
     trace.log("command", { op, target: key, node: i });
 
   const c: Command = { op, key, i, x, y, member:activeId(p) };
   if (cells) c.cells = cells;
+  if (movingUse) c.movingUse = true;
   if (op === "build") c.flip = planFlip;
   if (room) {
     online.send(c);
@@ -410,6 +415,7 @@ function send(op: string, key = "", i = -1, x = 0, y = 0, cells?: number[]) {
     if (run) playtest?.observe();
   }
 }
+const handoff=craftHandoff(send);
 const releaseComponent = componentHold((op, key, count) => {
   if(op==="holdService"){ gear.repair.replace(true); refreshPanel(); return; }
   if (op === "craftBasket") {
@@ -449,7 +455,7 @@ launchScreen.querySelector("a")!.href = location.href;
 const phase = launchScreen.querySelector('[role="status"]')!;
 phase.textContent = "Growing your village…";
 performance.mark("amberstory:scene-start");
-const { render, highlightHome, gamepadAim, gamepadUse, resetTarget, padDevice, releasePad, aim, cancelAim, repeatTarget, holdingTarget } =
+const { render, highlightHome, gamepadAim, gamepadUse, chopPine, resetTarget, padDevice, releasePad, aim, cancelAim, repeatTarget, holdingTarget, steeringHold, guardTarget } =
   await scene(
     (a, key, networkId) => {
       if (p.dead || building === "paths" || building === "fields") return;
@@ -509,13 +515,19 @@ const { render, highlightHome, gamepadAim, gamepadUse, resetTarget, padDevice, r
         show("nature");
       } else {
         const before = p.interacted;
-        send("go", key, networkId ?? -1, a.x, a.y);
+        const stick = input.move();
+        // Pad attacks resolve in place, including when the target moved
+        // between rendering, send and authoritative room processing.
+        const moving = !!key && input.device() === "gamepad" &&
+          (!!(stick.dx || stick.dy) || /^(enemy-|boar-)/.test(key));
+        send("go", key, networkId ?? -1, a.x, a.y, undefined, moving);
         // A nearby interaction can complete without another simulation tick.
         if (run?.paused && p.interacted !== before) paint();
       }
     },
     trace.log,
     () => send("stop"),
+    () => send("counterPress"),
     p,
     w,
   ).catch((error) => {
@@ -1310,7 +1322,20 @@ function tile(s: Stack | null | undefined, index?: number) {
 function tanningPanel() {
   const rack = nearbyRack(p, p.activeRack);
   if (!rack) return "<p>Move closer to your tanning rack.</p>";
-  const batch = rack.batch;
+  const reason = crossbarReason(p);
+  const removeLock = rack.batch || rack.secondBatch ? "Empty both slots first" : "";
+  const module = rack.crossbar
+    ? `<section class="crossbar-panel"><strong>Crossbar installed · 2 slots</strong>
+        <small>${removeLock||"Dismantling returns 1 plank and 1 plant cord to storage."}</small>
+        ${btn("rackModule:removeCrossbar","Dismantle crossbar","Dismantle",removeLock)}</section>`
+    : `<section class="crossbar-panel"><strong>Rack crossbar · Add a second curing slot</strong>
+        <small>${art("plank")} 2 planks + ${art("plantCord")} 2 plant cords · ${p.rackCrossbar} in pack</small>
+        ${p.rackCrossbar ? btn("rackModule:installCrossbar","Install crossbar on this rack","Install crossbar") :
+          btn("rackModule:craftCrossbar","Craft crossbar","Craft crossbar",reason)}
+        ${!p.rackCrossbar&&reason?`<small>${reason}</small>`:""}</section>`;
+  const trays = rackRails(rack).map((k,rail)=>{
+  const batch = rack[k];
+  const suffix=rail?":1":"";
   const output = batch?.sinew ? "driedSinew" : "leather";
   const label = batch?.sinew ? "Dried sinew" : "Leather";
   const ready = batch && batch.ready <= w.t;
@@ -1322,22 +1347,24 @@ function tanningPanel() {
       ? "Tap an item in your pack, then tap the slot."
       : "Drag an item here or Shift-click it in your pack.";
     return `<div class="tanning-tray">
-      <button class="rack-slot" data-rack="${p.activeRack}" aria-label="Load one hide or raw sinew" data-tip="${hint}">
+      <button class="rack-slot" data-rack="${p.activeRack}" data-rail="${rail}" aria-label="Load one hide or raw sinew${rail?" on crossbar":""}" data-tip="${hint}">
         ${art("hide")}${art("rawSinew")}
       </button>
-      <div><strong>One hide or raw sinew</strong><small class="rack-hint" role="status">${hint}</small></div>
+      <div><strong>${rail?"Crossbar · ":""}One hide or raw sinew</strong><small class="rack-hint" role="status">${hint}</small></div>
     </div>
-    <div class="rack-recipes">${inputs.map(([input,result,duration]) =>
+    ${rail ? "" : `<div class="rack-recipes">${inputs.map(([input,result,duration]) =>
       `<div>${art(input)}${itemName(input)} <span>→</span> ${art(result)}${itemName(result)} <b>${seconds(stationTicks(rack,duration))}</b></div>`
-    ).join("")}</div>`;
+    ).join("")}</div>`}`;
   }
   const visual = ready ? art(output) : art(batch.sinew ? "rawSinew" : "hide");
   const slot = ready && !batch.worker
-    ? `<button class="rack-slot finished" data-op="takeRack" aria-label="Take ${label.toLowerCase()} from rack" ${blocked ? "disabled" : ""}>${visual}</button>`
+    ? `<button class="rack-slot finished" data-op="takeRack${suffix}" aria-label="Take ${label.toLowerCase()} from ${rail?"crossbar":"rack"}" ${blocked ? "disabled" : ""}>${visual}</button>`
     : `<div class="rack-slot ${ready ? "finished" : ""}">${visual}</div>`;
-  return `<div class="tanning-tray">${slot}
-    <div>${ready ? `<strong>${label} ready</strong>${batch.worker ? "" : btn(collect, "Collect "+label.toLowerCase(), undefined,blocked)}` : workMeter(p,rack,output,"tan",label)}</div>
+  return `<div class="tanning-tray" data-curing="${rail}">${slot}
+    <div>${ready ? `<strong>${label} ready</strong>${batch.worker ? "" : btn(collect+suffix, "Collect "+label.toLowerCase()+(rail?" from crossbar":""), undefined,blocked)}` : workMeter(p,rack,output,"tan",label)}</div>
   </div>${batch.worker ? "<small>Assigned to town storage</small>" : ""}`;
+  });
+  return trays.join("") + module;
 }
 function ammoPanel() {
   const index = p.bag.findIndex((s) => s?.id === "bow");
@@ -1526,6 +1553,7 @@ function actorPortrait(){
 }
 function panel() {
   switch (tab) {
+    case "hub": return actionHub();
     case "catalog":return catalogShell;
     case "resin": return resinPanel(w,p);
     case "carcass": return carcassPanel(w,p);
@@ -1959,6 +1987,7 @@ function update(sel: string, html: string) {
   if (cache.get(sel) !== html) {
     const root = el(sel);
     // Visitor timers and work status update while players navigate with Tab.
+    const restoreStation = root===modal && workspaceTabs.includes(tab) ? rememberStationFocus(modal) : undefined;
     const restoreLoot = root === modal && tab === "loot" ? rememberLootFocus(modal) : undefined;
     const focused =
       root === modal && (tab === "roster" || tab === "town" || tab === "meet" || tab === "nature" || tab === "hive" || workspaceTabs.includes(tab))
@@ -2026,6 +2055,7 @@ function update(sel: string, html: string) {
           cell.classList.toggle("part-match",compatible.includes(cell.dataset.item!));
       }
       controls.decorate();
+      restoreStation?.();
       paintStationUpgrade(modal,p);
       if (residentGuide) {
         const button = modal.querySelector<HTMLButtonElement>(
@@ -2167,6 +2197,7 @@ function show(
   tab = k;
   building = "";
   if (!k) {
+    hubOrigin="";
     modal.close();
     return;
   }
@@ -2250,7 +2281,7 @@ function refreshPanel() {
     nav.find(([k]) => k === tab)?.[1] ||
     (
       {
-        catalog:"Recipe catalog",public:"Site",commerce:"Trade",staff:"Assign workers",
+        hub:"Action menu",catalog:"Recipe catalog",public:"Site",commerce:"Trade",staff:"Assign workers",
         resin: "Gather pine resin",
         carcass: "Field dressing",
         hive: "Wild beehive",
@@ -2438,6 +2469,8 @@ function paint(impacts: Impact[] = drain(w), initial = false) {
   }
   const quest = currentGoal();
   render(w, p, tab, building, zoom, impacts, quest, planFlip);
+  handoff.paint(w,p,!tab && !building && !p.dead && !travelBlocked() && !document.querySelector("dialog[open]"),
+    keyHint("give"),keyHint("giveAll"));
   const buildButton = el('footer [data-op="build"]');
   const guiding = !building && !tab && !p.dead;
   const canPlan =
@@ -2487,12 +2520,13 @@ function paint(impacts: Impact[] = drain(w), initial = false) {
       '</strong><div class="bar" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + p.hp + '" tabindex="0" data-vitals data-tip="Health · ' + p.hp + ' / 100 · Below 36 HP, work and damage drop. Open the clock for effects."><i style="width:' +
       p.hp +
       '%"></i>' + vitalIcon("health") + '</div>' +
-      hungerHud(p)+restMeter(p) + statusCue(p,initial) + '</div>',
+      hungerHud(p)+restMeter(p)+staminaMeter(p,w.t) + statusCue(p,initial) + '</div>',
   );
   update(
     "header .buttons",
       (run ? "" : btn("online", "Multiplayer", icon(Users)+(room?"<small>"+online.count+"</small>":""))) +
-      btn("settings", "Settings", icon(Settings)),
+      btn("settings", "Settings", icon(Settings))+
+      btn("hub","Action menu",icon(LayoutGrid)+"Menu<small>"+keyHint("hub","gamepad")+"</small>"),
   );
   paintClock(el("#world-clock"),w,p);
  el("#night-veil").hidden=!p.sleepUntil;
@@ -2615,7 +2649,24 @@ if (!room) {
   setInterval(save, 3000);
   window.addEventListener("pagehide", save);
 }
-const touch = touchControls(modal, (action) => pressAction(action, true));
+let guardHeading: {x:number;y:number} | undefined;
+function updateGuard() {
+  const aim = input.aim(), target = guardTarget(), motion = keyboard();
+  const dx=aim.dx||aim.dy ? aim.dx : target ? target.x-p.x : motion.dx;
+  const dy=aim.dx||aim.dy ? aim.dy : target ? target.y-p.y : motion.dy;
+  const length=Math.hypot(dx,dy)||1;
+  const x=dx/length, y=dy/length;
+  // Small stick jitter should not create new network commands.
+  if (guardHeading && Math.hypot(x-guardHeading.x,y-guardHeading.y)<0.16) return;
+  guardHeading={x,y};
+  send("guard","on",-1,x,y);
+}
+function endGuard() {
+  if(!guardHeading)return;
+  guardHeading=undefined;
+  send("guard","off");
+}
+const touch = touchControls(modal, (action) => pressAction(action, true), endGuard);
 const moveButtons=document.querySelectorAll<HTMLButtonElement>("[data-secondary]");
 applyLayout();
 let singleThrow=false;
@@ -2623,8 +2674,14 @@ document.addEventListener("click", (e) => {
   if ((e.target as Element).closest?.("button:enabled")) firstInput();
 }, true);
 const input = createControls({
+  controllerInput() {
+    controllerAudio();
+    restoreFullscreen();
+  },
+  canGuard: () => p.weaponMode !== "ranged",
   press: pressAction,
   release: (action) => {
+    if(action==="guard")endGuard();
     if(action==="attack")singleThrow=false;
     if(action==="use")releasePad();
     if (building === "paths" && action === "use") pathTool.release();
@@ -2711,8 +2768,10 @@ function frame() {
   if (building === "fields") fieldTool.steer(stick.dx, stick.dy);
   else if (building === "paths") pathTool.steer(stick.dx, stick.dy);
   else if (!tab && (stick.dx || stick.dy || (input.device()==="gamepad" && (dx || dy)))) gamepadAim(stick.dx, stick.dy);
-  if (holdingTarget() && (dx || dy)) cancelAim();
-  if (holdingTarget()) {
+  if (guardHeading && !tab && !building) updateGuard();
+  const steer = steeringHold() && input.device() === "gamepad";
+  if (holdingTarget() && (dx || dy) && !steer) cancelAim(input.device() === "gamepad");
+  if (holdingTarget() && !steer) {
     walking = false;
     repeatTarget();
   } else if (pointer) {
@@ -2726,9 +2785,10 @@ function frame() {
     send("stop");
     walking = false;
   }
+  if (steer) repeatTarget(!!(dx || dy));
   if (!tab && building !== "paths" && building !== "fields" && !holdingTarget() && !travelBlocked()) {
     if (input.held("attack")) {
-      if (!singleThrow && !p.focus && !p.target && w.t>=p.cool && !(p.weaponMode==="ranged" && p.readyThrow)){
+      if (!singleThrow && !p.focus && (!p.target || walking) && w.t>=p.cool && !(p.weaponMode==="ranged" && p.readyThrow)){
         gamepadUse(true);
       }
     } else if ((input.held("use") && input.device()!=="gamepad") || touch.held("use")) send("use");
@@ -2780,6 +2840,10 @@ function handleAction(action: Action, touchPress: boolean): boolean {
     if (action === "cancel") send("wake");
     return true;
   }
+  if(action==="hub" && !p.dead && !building && !controls.busy() && !playtest?.held && (!tab || tab==="hub")){
+    if(tab==="hub") closePanel(); else show("hub");
+    return true;
+  }
   if (action === "playtest" && playtest) {
     playtest.open();
     return true;
@@ -2800,7 +2864,7 @@ function handleAction(action: Action, touchPress: boolean): boolean {
       send("stop");
     }
     building = "";
-    show();
+    closePanel();
     return true;
   }
   if (p.dead || tab === "creator") return false;
@@ -2837,6 +2901,13 @@ function handleAction(action: Action, touchPress: boolean): boolean {
     show();
   if (moving) return !tab;
   if (!tab) {
+    if (action==="give" || action==="giveAll") return !building && handoff.give(action==="giveAll");
+    if (action==="guard") {
+      if(building || p.weaponMode==="ranged") return false;
+      updateGuard();
+      return true;
+    }
+    if (!building && (action==="use" || action==="attack")) send("counterPress");
     if (action === "roll" || action === "jump") {
       perform(action);
       return true;
@@ -2854,7 +2925,10 @@ function handleAction(action: Action, touchPress: boolean): boolean {
     }
     if (action === "use") {
       if (input.device() === "gamepad") {
-        if(gamepadUse())walking=false;
+        if(gamepadUse()){
+          const {dx,dy}=input.move();
+          walking=!!(dx||dy);
+        }
         return true;
       }
       trace.log("interact");
@@ -2863,7 +2937,7 @@ function handleAction(action: Action, touchPress: boolean): boolean {
     }
     if (action === "attack") {
       singleThrow=p.weaponMode==="ranged" && !!p.readyThrow;
-      if (!p.focus && !p.target && w.t >= p.cool) gamepadUse(true);
+      if (!p.focus && (!p.target || walking) && w.t >= p.cool) gamepadUse(true);
       return true;
     }
     if (action === "lock" || action === "previous" || action === "next") {
@@ -2944,9 +3018,23 @@ window.onblur = () => {
     send("stop");
   }
 };
+let hubOrigin = "";
+function closePanel() {
+  const from=hubOrigin;
+  const hub=tab==="hub";
+  show();
+  if (!tab && from && !hub && !p.dead) {
+    show("hub");
+    const entry=modal.querySelector<HTMLElement>('[data-hub="'+from+'"]');
+    entry?.setAttribute("data-return","");
+    entry?.focus();
+  } else if (!tab && hub) {
+    el('header [data-op="hub"]').focus({preventScroll:true});
+  }
+}
 modal.oncancel = (e) => {
   e.preventDefault();
-  show();
+  closePanel();
 };
 function showBook(key = "main", page = 0) {
   book.page = page;
@@ -3112,6 +3200,7 @@ function openCatalogRecipe(r:Entry,track=false){
     if(key==="sinewCord"||key==="plantCord") selectAssemblyCord(assemblyTool,key);
     if(isComponent(key))chooseAxePart("partStep",key,1);
     refreshPanel();
+    if (focusCraftAction(modal)) return;
     return highlightRecipe(r.family==="hand"?".axe-plan":'[data-op^="makeComponent:'+key+':"]');
   }
   const site=key==="arrow"?arrowBench(p):stationFor(p,r);
@@ -3181,6 +3270,13 @@ document.onclick = (e) => {
   if (!data) return;
   if(commerceAction(data,send)){refreshPanel();return;}
   const [op, k, i] = data.split(":");
+  if(op==="hub"){pressAction("hub");return;}
+  if(op==="hubAction" && tab==="hub"){
+    if(k==="calendar")show("calendar");
+    else pressAction(k as Action);
+    if(tab!=="hub")hubOrigin=k;
+    return;
+  }
   if(op==="catalog"){show("catalog");return;}
   if(op==="path"){beginPath(k);return;}
   if(op==="pathSteps"){toggleSteps();paint();return;}
@@ -3345,16 +3441,25 @@ document.onclick = (e) => {
     packExpanded = !packExpanded;
     refreshPanel(); return;
   }
+  if (op === "chopPine" && tab === "resin") {
+    if (p.activePine !== Number(k) || !currentPine(w,p)) return;
+    const tree = w.nodes[p.activePine];
+    show();
+    paint();
+    chopPine(tree,input.device()==="gamepad");
+    return;
+  }
   if (op === "openAxe" || op === "openTool" || op === "axeBack") {
     assembling = op !== "axeBack";
     if (assembling) assemblyTool = op==="openTool" && isTool(k) ? k : "axe";
     selectSlot();
     refreshPanel();
+    if (assembling && focusCraftAction(modal)) return;
     modal.querySelector<HTMLElement>(assembling ? ".axe-slot[aria-pressed=true]" : assemblyTool==="axe" ? '[data-op="openAxe"]' : '[data-op="openTool:'+assemblyTool+'"]' )?.focus({preventScroll:true});
     return;
   }
   if (op === "axeSlot") {
-    selectSlot(k); refreshPanel(); return;
+    selectSlot(k); refreshPanel(); focusCraftAction(modal); return;
   }
   if (op === "findPart") {
     const target = axeGuide(k,Number(i),assemblyTool);
@@ -3366,12 +3471,15 @@ document.onclick = (e) => {
       if (collecting?.action === "craftTool:"+assemblyTool)
         collecting.cost = assemblyCost(assemblyCord(p,assemblyTool),p,assemblyTool);
       refreshPanel();
+      focusCraftAction(modal);
     });
     return;
   }
   if (op === "partCount" || op === "partStep") {
     chooseAxePart(op, k, Number(i));
-    refreshPanel(); return;
+    refreshPanel();
+    if (op === "partStep") focusCraftAction(modal);
+    return;
   }
   if (op === "craftBasket" || op === "makeComponent" || op === "holdComponent" || op === "campCraft" || op === "processCarcass" || op === "gatherResin") return;
   if (op === "craftTool" && assembling) return;
@@ -3932,8 +4040,13 @@ document.onclick = (e) => {
     return;
   }
   trace.log("menu", { op, target: k ?? "" });
+  if (op === "rackModule" && tab === "tanning") {
+    send("tan",k,p.activeRack);
+    refreshPanel();
+    return;
+  }
   if (op === "collectLeather" || op === "collectSinew" || op === "takeRack") {
-    send("tan", "collect", p.activeRack);
+    send("tan", "collect", p.activeRack, 0, k==="1"?1:0);
     return;
   }
   if (op === "tame") {
@@ -3945,7 +4058,7 @@ document.onclick = (e) => {
     planFlip = !planFlip;
     return;
   }
-  if (op === "close") show();
+  if (op === "close") closePanel();
   else if (op === "furniture") {
     const room = roomSite(w, p);
     if (!room?.placed) return;
