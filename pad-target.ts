@@ -61,6 +61,19 @@ export function samePick(a: Pickable, b: Pickable) {
 export function combatReach(p: Player) {
   return canShoot(p) ? rangedRange(p) : interactionReach;
 }
+// A boar can be inspected without being huntable. Mirror the simulation's
+// Auto choice at close range, where a loaded bow still needs ranged mode.
+function needsMelee(p: Player, gap: number, ranged: boolean) {
+  return (!ranged || (gap <= interactionReach && p.weaponMode !== "ranged")) &&
+    !equippedMelee(p) && !improvisedMelee(p);
+}
+export function boarHint(p: Player, target: Pickable) {
+  if (!target.k.startsWith("boar-")) return "";
+  const ranged = canShoot(p);
+  if (!needsMelee(p, dist(p, target.a), ranged)) return "";
+  return ranged ? "Boar · Switch to ranged" : "Boar · Equip a melee weapon";
+}
+
 // Tracking range only keeps an engaged opponent identifiable. Neither aiming
 // nor pressing a button can select a new opponent outside physical reach.
 export function lockRange(p: Player) {
@@ -108,17 +121,16 @@ export function padSelection(
     if (combatOnly && !combat) continue;
     const gap = dist(p, a);
     const current = !!previous && samePick(previous, target);
+    let blockedBoar = false;
     if (combat) {
       const tracking = current && engaged;
       if (p.cart.hitched || gap > (tracking ? lockRange(p) : reach)) continue;
       if ("hp" in a && Number(a.hp) <= 0) continue;
-      if (
-        !tracking && !k.startsWith("enemy-") &&
-        (!ranged || (gap <= interactionReach && p.weaponMode !== "ranged")) &&
-        !equippedMelee(p) &&
-        !improvisedMelee(p)
-      )
-        continue;
+      if (!tracking && !k.startsWith("enemy-") && needsMelee(p, gap, ranged)) {
+        if (!k.startsWith("boar-")) continue;
+        // Keep useful nearby actions first, but allow aim, lock and cycling.
+        blockedBoar = true;
+      }
     } else {
       if (
         k.startsWith("wild-") &&
@@ -153,6 +165,7 @@ export function padSelection(
     // Immediate threats take precedence over scenery, never over deliberate aim.
     const priority = aim
       ? 0
+      : blockedBoar ? -1
       : k.startsWith("enemy-") && gap <= interactionReach
         ? 2
         : ranged && p.weaponMode === "ranged" && combat
@@ -216,6 +229,8 @@ export function padPrompt(w: World, p: Player, target: Pickable) {
   if (target.post)
     return "Travel · " + (k === "Outside" ? "Outside" : place(k));
   if (combatPick(k)) {
+    const hint = boarHint(p,target);
+    if (hint) return hint;
     const gap = dist(p, a);
     const ranged =
       canShoot(p) && (p.weaponMode === "ranged" || gap > interactionReach);
