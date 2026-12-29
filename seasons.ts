@@ -1,4 +1,4 @@
-import { dayTicks, seasonAt } from "./clock.ts";
+import { dayTicks, seasonAt, seasonDays, yearDays } from "./clock.ts";
 import { homeCapacity, structureUid, playerHome } from "./construction.ts";
 import type { Player, World } from "./world.ts";
 import type { Resident } from "./residents.ts";
@@ -72,9 +72,31 @@ export function cold(p: Player, r?: Resident) {
   const home = playerHome(p) ?? p.buildings.find((b) => homeCapacity(b) > 0);
   return !home || !h.heated.includes(structureUid(home));
 }
+// Seven days of dried portions, with a margin for long shifts and combat.
+// This is planning advice only. Actual consumption still follows needs.ts.
+export function winterPlan(w: World, p: Player) {
+  const date = Math.floor((w.t - w.spring) / dayTicks) % yearDays;
+  const days = Math.min(seasonDays, yearDays - date);
+  const homes = p.buildings.filter((b) => homeCapacity(b) > 0).length;
+  const meals = Math.ceil((p.residents.length + 1) * days * 1.5);
+  return { days, meals, wood: homes * days };
+}
 export function seasonText(w: World, p: Player) {
   const homes = p.buildings.filter((b) => homeCapacity(b) > 0);
+  const plan = winterPlan(w, p);
+  const preserved = preservedMeals(p);
+  const advice = `Winter target · ${preserved}/${plan.meals} stored rations or preserved meals for ${plan.days} days. Dry produce in the pantry. A cellar doubles shelf life.`;
   return season(w) === "Winter"
-    ? `Winter · ${homes.filter((b) => p.hearths?.heated.includes(structureUid(b))).length}/${homes.length} homes warm · ${p.storage.wood} wood stored. ${cold(p) ? "Cold · Hunger rises 25% faster." : "Warm at home."} Each home burns one stored wood per day. Farms pause and wild food is scarce.`
-    : `Winter in ${21 - (Math.floor((w.t - w.spring) / dayTicks) % 28)} days · Store preserved meals and ${homes.length * 7} wood for seven days of heating. Farms pause in winter.`;
+    ? `Winter · ${homes.filter((b) => p.hearths?.heated.includes(structureUid(b))).length}/${homes.length} homes warm · ${p.storage.wood} wood stored. ${cold(p) ? "Cold · Hunger rises 25% faster." : "Warm at home."} Each home burns one stored wood per day. Farms pause and wild food is scarce. ${advice}`
+    : `Winter in ${21 - (Math.floor((w.t - w.spring) / dayTicks) % 28)} days · Store ${plan.wood} wood for heating. Farms pause in winter. ${advice}`;
+}
+export function preservedMeals(p: Player) {
+  return p.pantry.shelf.reduce(
+    (n, b) =>
+      n +
+      (b.food === "dried" || b.food === "smoked" || b.food === "ration"
+        ? b.count
+        : 0),
+    0,
+  );
 }

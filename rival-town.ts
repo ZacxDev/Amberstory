@@ -52,6 +52,12 @@ export const wantsRecruit = (p: Player) =>
   p.workers > 0 && p.workers < housing(p) && canHouseAnother(p) &&
   p.residents.length < wantedPeople(p);
 
+// Nobody new is taken in on winter stores.
+const growing = (w: World) => season(w) === "Spring" || season(w) === "Summer";
+// Cellar stone is set aside before the gate is patched.
+const savingForCellar = (w: World, p: Player) =>
+  !p.pantry.cellar && (season(w) === "Summer" || season(w) === "Autumn");
+
 // Everyone on call who has nothing that still works to fight with.
 export function unarmed(p: Player) {
   const crew = p.residents.filter(
@@ -65,12 +71,12 @@ export const spearsWanted = (p: Player) =>
   Math.max(0, unarmed(p) + spareSpears - spears(p) - p.orders.length);
 
 // Upkeep the town can already see coming, on top of its normal reserves.
-export function upkeep(p: Player) {
+export function upkeep(p: Player, w?: World) {
   const lacking = patrolled(p) ? Math.min(4, spearsWanted(p)) : 0;
   const wall = p.wall > 0 && p.wall < wantedWall(p) && !p.projects.length ? p.wall + 1 : 0;
   const rebuild = p.rubble.length ? rebuildCost(p.rubble[0]) : { wood: 0, stone: 0 };
   return {
-    food: wantsRecruit(p) ? 10 : 0,
+    food: wantsRecruit(p) && (!w || growing(w)) ? 10 : 0,
     wood: 2 * lacking + 12 * wall + rebuild.wood,
     stone: (wallNeedsMending(p) ? 5 : 0) + 6 * wall + rebuild.stone,
     fiber: 2 * lacking,
@@ -218,12 +224,15 @@ function armTown(w: World, p: Player, plan: Plan) {
 
 // Close the gate first, then roofs, then rubble.
 function restoreTown(w: World, p: Player, plan: Plan) {
-  if (wallNeedsMending(p) && available(p, "stone") >= 5) {
+  const ruinedHome = p.rubble.some((b) => b.kind === "house");
+  if (wallNeedsMending(p) && available(p, "stone") >= 5 && !ruinedHome && !savingForCellar(w, p)) {
     command(w, p, { op: "mend" });
     plan.choose("Repairing", "Damaged wall", "stone");
     return true;
   }
-  if (p.health <= maxHP(p) - 50 && available(p, "wood") >= 20) {
+  // Keep a day of heating wood back in winter.
+  const heating = season(w) === "Winter" ? p.buildings.filter((b) => homeCapacity(b) > 0).length : 0;
+  if (p.health <= maxHP(p) - 50 && available(p, "wood") >= 20 + heating) {
     command(w, p, { op: "repair" });
     plan.choose("Repairing", "Town damage", "wood");
     return true;
@@ -286,7 +295,7 @@ export function runTown(w: World, p: Player, plan: Plan) {
   if (keepCrafting(w, p, plan)) return true;
   if (restoreTown(w, p, plan)) return true;
   if (
-    wantsRecruit(p) && !p.underAttack && p.gold >= 15 && p.hunger > 25 &&
+    growing(w) && wantsRecruit(p) && !p.underAttack && p.gold >= 15 && p.hunger > 25 &&
     p.storage.food >= Math.max(12, 2 * (p.residents.length + 1)) + 10
   ) {
     command(w, p, { op: "hire" });

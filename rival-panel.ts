@@ -32,7 +32,7 @@ export function rivalPanel(w: World, viewer: Player) {
     let details = "";
     if (solo) {
       const stock = rivalStock(p),
-        goals = rivalGoals(p);
+        goals = rivalGoals(p, w);
       const history = rivalEvents(p)
         .slice(-3)
         .reverse()

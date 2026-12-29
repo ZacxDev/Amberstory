@@ -1,3 +1,4 @@
+import { recordCraft } from "./rival-activity.ts";
 import {
   ate,
   feast,
@@ -386,6 +387,7 @@ export function foodCommand(w: World, p: Player, op: string, key: string) {
   const { place, b } = selected,
     list = p.pantry[place];
   if (!--b.count) list.splice(list.indexOf(b), 1);
+  recordCraft(p, true);
   put(list, key, 1, w.t);
   return "Made " + dishes[key][0];
 }

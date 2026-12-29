@@ -56,3 +56,18 @@ Open **Experiment** and select Copper ingot. Change the yield to 2 and apply. In
 To model new content, add a recipe with a unique key and an output such as `sortedOre`. Enter `copperOre=1` as its input. Apply the edit and change an existing smelting recipe to consume `sortedOre`. Try a missing input or a cycle to see which dependent products have a broken chain.
 
 The editor estimates sequential batch time, material demand, surplus and downstream recipe effects. It prefers existing hand recipes, then other existing producers, then draft alternatives. It lists alternatives without optimizing the choice. It does not run arbitrary new behavior, update live rules, simulate travel or modify saves. Run the campaign checks against implemented rules to verify actual play.
+
+## Rival settlements
+
+Seed 5174 follows a prepared town and both solo neighbors. Spring starts 80 ticks after dawn and ends at the first summer dawn. All four weeks share one world and the final sample of each week is the next boundary. The idle founder provides a comparison, with different starting supplies and defenses from the rivals. A separate 3,600-tick shortage clears initial enemies, empties both rivals’ wood, gives them fiber and limits timber to Whisperwood with three trees above the reserve.
+
+Leader events count completed harvests and distinguish crossings, knockback, falls and respawns. Forest readings include regrowth and all actors. Positions sample once a second and on decisions and events. Stocks and survival sample every 600 ticks, at harvests and at the end. Local F8 history thins old samples and bounds each path and event list separately. Fast-forward can skip intermediate observations. Local recordings stay on the game origin and never enter a generated snapshot.
+
+
+The first-winter check requires each rival to finish with more than half its opening winter population on their feet. It compares counts. New arrivals can replace departed residents. Check departures, downed residents, spoiled food, heated homes and pantry totals alongside this result. Only the player town receives the prepared-study setup. Neither rival receives winter supplies.
+
+### Supplies and progress
+
+The overview shows food, wood, stone, fiber, gold and materials held in the pack or storage at any sample. Wood and stone include their normal substitutes. Town targets apply to the four core supplies. Samples exclude goods in transit, pending overflow and distant containers.
+
+Each season, shortage or local recording starts its own activity counters. The combat counters use actual monster HP removed and credit the finishing hit to the leader or to defenders (residents and towers). Movement counts walking steps before travel, so door transitions, rolls and respawns add no distance. Craft counts measure completed batches from hand crafting, workshop production, carts and armory orders. Cooking and drying count separately. Levels and equipped gear come from the live progression and equipment rules at each sample. The leader follows the active character. Older F8 observations have gaps where the recorder previously had no counter.

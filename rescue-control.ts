@@ -24,11 +24,9 @@ export function fallResident(w: World, p: Player, r: Resident) {
   r.wounded = !r.escort;
   r.moving = false;
   r.status = r.escort ? "Needs revival" : "Wounded";
-  if (!p.bot) {
-    chargeResident(r);
-    r.fallen = true;
-    note(w, p, r.name + " fell · Bring 1 food to revive");
-  }
+  chargeResident(r);
+  r.fallen = true;
+  note(w, p, r.name + " fell · Bring 1 food to revive");
 }
 export function revive(w: World, p: Player, r: Resident, actor=actorId(p)) {
   socialEvent(w,"rescue",actor,residentId(p,r),{x:r.x,y:r.y,zone:r.escort?.zone??p.name,room:r.body?.roomId??0});

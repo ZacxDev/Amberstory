@@ -531,6 +531,12 @@ export function gearStats(g: Omit<Gear,"uid">) {
   return total;
 }
 type Loadout = Pick<Player, "wornGear" | "equipped" | "toolCondition"> & Partial<Pick<Player,"meleeSlot">>;
+export function equippedGearLevels(p: Loadout) {
+  return slots.flatMap(slot => {
+    const gear = active(p, slot);
+    return gear ? [gear.level] : [];
+  });
+}
 function active(p: Loadout, slot: Slot) {
   const g = p.wornGear?.[slot];
   if (

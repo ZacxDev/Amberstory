@@ -36,6 +36,10 @@ export function render(snapshot, diff = null) {
   const names = new Set(trip?.pictures ? [...Object.values(trip.pictures), ...trip.stops.map((s) => s.picture)] : []);
   const small = Object.fromEntries(Object.entries(thumbs).filter(([name]) => names.has(name))
     .map(([name, [, image]]) => [name, "data:image/webp;base64," + image]));
+  for (const [, file] of Object.values(snapshot.rivalSupplies ?? {})) {
+    if (!/^[a-zA-Z0-9_-]+$/.test(file)) throw Error("Invalid supply artwork");
+    small[file] ??= "data:image/webp;base64," + (thumbs[file]?.[1] ?? asset("../public/art/" + file + ".webp").toString("base64"));
+  }
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>Amberstory · Mechanics Atlas</title>
@@ -47,6 +51,7 @@ export function render(snapshot, diff = null) {
 }
 const styles = () => `${asset("viewer.css")}
 ${asset("timeline.css")}
+${asset("rivals-view.css")}
 ${asset("experiment.css")}
 ${asset("sources.css")}
 ${asset("quests.css")}
@@ -70,7 +75,7 @@ const shell = (icon) => `<header><div class="row frame"><img width="46" height="
 <footer class="frame">Generated from Amberstory · Artwork © <a href="https://github.com/ZacxDev/Amberstory">ZacxDev</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · The atlas works offline. Source links open GitHub.</footer>
 `;
 function scripts(){
-  return [paceChanges.toString(),...["experiment","desk-view","sources-view","quests-view","social-view","timeline","diagram-camera","viewer-client"].map(name=>asset(name+".js"))].join("\n;\n");
+  return [paceChanges.toString(),...["experiment","desk-view","sources-view","quests-view","social-view","timeline","rival-dashboard","rivals-view","diagram-camera","viewer-client"].map(name=>asset(name+".js"))].join("\n;\n");
 }
 
 // A separate same-origin script for the dialog. No code or markup from

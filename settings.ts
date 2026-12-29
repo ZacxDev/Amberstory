@@ -129,6 +129,7 @@ export function settingsPanel(
     ${btn("questlog", "Quest journal", icon(BookOpen) + " Quest journal")}
     <a href="/atlas" target="_blank" rel="noopener">${icon(ScrollText)} Atlas${guideKey?" · "+guideKey:""}</a>
     <a href="/atlas#/simulations/sim:timeline${mode==="playtest"?"?run=local":""}" target="_blank" rel="noopener">Simulations</a>
+    <a href="/atlas#/simulations/sim:rivals${mode==="playtest"?"?run=local":""}" target="_blank" rel="noopener">Rival settlements</a>
   </div>
   <div class="settings-box">
     <h3>Sound</h3>
