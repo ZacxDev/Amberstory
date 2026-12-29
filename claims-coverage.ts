@@ -245,7 +245,7 @@ export const contentTables: Record<string, TableEntry> = {
   ...none("numbers that balance the game", `
     tanning.ts:crossbarCost tanning.ts:crossbarRefund
     carcass.ts:sizeProfiles progression.ts:growingSkills
-    archery.ts:ranges field-data.ts:respawnSeconds gear.ts:rarities gear.ts:rarityColor gear.ts:stats
+    archery.ts:ranges field-data.ts:respawnSeconds gear.ts:rarities gear.ts:rarityColor raider-roles.ts:roleTint gear.ts:stats
     gear.ts:statNames gear.ts:statCaps gear.ts:setBonuses gear.ts:setNames gear.ts:improvementRecipes
     inventory.ts:packs inventory.ts:carryingMilestones regional.ts:postCosts tools.ts:repairCost
     tools.ts:upgradeCost axe-craft.ts:axeTicks
@@ -258,7 +258,7 @@ export const contentTables: Record<string, TableEntry> = {
     atlas-links.ts:villagers atlas-links.ts:characters
     chapters.ts:chapters field-book.ts:book field-data.ts:provinces field-data.ts:partNames
     field-data.ts:skins field-data.ts:specialties field-guide.ts:guide geography.ts:names
-    geography.ts:valley geography.ts:regions geography.ts:trails geography.ts:settlementTrails geography.ts:bridgeSite military.ts:rallyPoints
+    geography.ts:valley geography.ts:regions geography.ts:trails geography.ts:settlementTrails geography.ts:bridgeSite military.ts:rallyPoints raider-roles.ts:raiderRoles raider-roles.ts:raiderNames
     progression.ts:skillNames quest-rewards.ts:quests quest-rewards.ts:buildQuests quest-rewards.ts:questIds
     recruitment.ts:gate regional.ts:postSite rescue.ts:mossSpot residents.ts:workerJobs
     rooms.ts:reed rooms.ts:specialists rooms.ts:contacts rooms.ts:hosts rooms.ts:stations
