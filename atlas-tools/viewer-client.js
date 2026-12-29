@@ -1671,7 +1671,29 @@
         slice("catalog", filtered, cards, 32),
     );
   }
+  const pendingSections = new Map();
+  function neededSections() {
+    if (view === "Health") return ["health"];
+    if (view !== "Simulations") return [];
+    const id = simulations[selectedSim].id;
+    if (id === "sim:rivals") return ["rivalStudy"];
+    return id === "sim:timeline" ? ["health", "automatic"] : [];
+  }
+  function loadSection(key) {
+    if (!pendingSections.has(key)) {
+      const request = fetch(snapshot.sections[key], {mode:"same-origin", redirect:"error"})
+        .then(response => {
+          if (!response.ok) throw Error("Section unavailable");
+          return response.json();
+        }).then(value => { snapshot[key] = value; })
+        .finally(() => pendingSections.delete(key));
+      pendingSections.set(key, request);
+    }
+    return pendingSections.get(key);
+  }
+  let revision = 0;
   function render(track = true) {
+    const current = ++revision;
     if (track) drawn = { y: scrollY, pages: drawn.pages };
     $("#build").textContent =
       "v" + snapshot.version + " / " + snapshot.sourceHash.slice(0, 10);
@@ -1722,6 +1744,20 @@
             kind,
           )
         : "");
+    const missing = neededSections().filter(key => snapshot.sections?.[key] && !snapshot[key]);
+    if (missing.length) {
+      const output = $("#output");
+      output.innerHTML = '<p role="status">Loading study…</p>';
+      if (track) sync();
+      Promise.all(missing.map(loadSection)).then(() => {
+        if (revision === current) render(false);
+      }, () => {
+        if (revision !== current) return;
+        output.innerHTML = '<p role="alert">Study unavailable. Reopen the Atlas if it has updated.</p><button>Retry</button>';
+        output.querySelector("button").onclick = () => render(false);
+      });
+      return;
+    }
     $("#output").innerHTML =
       view === "Quests"
         ? quests.view(stop, chosen)

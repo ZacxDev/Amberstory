@@ -91,13 +91,87 @@
 .binding-panel .binding-filter input { flex:1 }
 .binding-panel [data-binding-row]:not([hidden]) {display:contents}
 .binding-panel [hidden] {display:none!important}
-.secondary-layout {
-  margin:10px 0; padding:5px 8px; border:1px solid #b48a55; border-radius:10px;
-  font-size:13px; min-width:0;
+.binding-panel .binding-tools:not(.binding-filter){position:static}
+.binding-panel:has([data-bind-action][aria-pressed=true]) .binding-tools:not(.binding-filter){
+  position:sticky;top:0;z-index:4;border:2px solid var(--border-default);
+  background:var(--surface-panel);color:var(--text-primary)
 }
-.secondary-layout legend {font-weight:800}
-.secondary-layout > div {display:flex;align-items:center;gap:6px}
-.secondary-layout label {flex:1;display:flex;align-items:center;gap:5px}
-.binding-panel .secondary-layout button {min-width:36px;min-height:32px;padding:3px 7px;font-size:13px;margin:2px 0}
-.binding-panel .secondary-layout [data-reset-actions] {margin-top:4px}
-.binding-panel .secondary-layout input[type=checkbox]{width:18px;height:18px;accent-color:#456534;flex:none;margin:0}
+.binding-panel .binding-filter select{flex:1}
+.binding-panel .pad-guide{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
+  color:var(--text-secondary);font:700 13px/1.2 Nunito,system-ui;
+}
+.binding-panel .pad-guide span{display:flex;align-items:center;gap:6px}
+.binding-panel .pad-guide kbd{white-space:nowrap;min-width:30px;text-align:center}
+.binding-panel .binding-grid.pad{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.binding-panel .binding-grid.pad [data-binding-row]:not([hidden]){
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(56px,31%) 32px;
+  gap:4px;align-items:center;padding:6px 4px 6px 10px;
+  border:1px solid var(--border-default);background:var(--surface-raised);
+  border-radius:12px;color:var(--text-primary);height:100%;box-sizing:border-box
+}
+.binding-panel .binding-grid.pad button[data-bind-reset]{
+  background:transparent;color:var(--text-secondary);box-shadow:none;border:none;text-shadow:none
+}
+.woodland dialog .binding-panel .binding-grid.pad [data-bind-action]{font-weight:800;min-height:40px}
+.binding-panel .binding-grid.pad button[data-bind-action][aria-pressed=true]{background:#2e5338;color:#fff6da}
+.binding-panel :is(input[type=range],select){min-height:36px}
+.secondary-layout,.touch-settings{
+  padding:12px;margin:12px 0;min-width:0;
+  background:var(--surface-panel);color:var(--text-primary);
+  border:1px solid var(--border-default);border-radius:14px;
+  font:700 14px/1.35 Nunito,system-ui;
+}
+.secondary-layout .layout-title,.touch-side,.touch-settings .touch-toggle{
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+}
+.secondary-layout .layout-title b{font:700 18px Lora,serif}
+.secondary-layout small{display:block;color:var(--text-secondary);margin:4px 0 10px;font-size:13px}
+.layout-board{display:grid;grid-template-columns:1.4fr 1fr;gap:9px}
+.layout-lane{
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+  padding:8px 3px;border-radius:12px;border:1px dashed var(--border-default);
+  background:var(--surface-background);font-size:12px;min-height:90px
+}
+.layout-lane > div{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:auto}
+.layout-empty{color:var(--text-secondary);font-weight:600}
+.woodland dialog .secondary-layout button,.woodland dialog .touch-side button{
+  font-size:13px;margin:0;padding:6px 10px;min-height:38px;
+}
+.woodland dialog .secondary-layout [data-tile]{
+  touch-action:none;user-select:none;cursor:grab;width:70px;height:64px;padding:2px;
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;
+  border-radius:14px;font-size:12px;position:relative
+}
+.secondary-layout [data-tile] svg{width:21px;height:21px}
+.secondary-layout [data-tile] *{pointer-events:none}
+.woodland dialog .secondary-layout [data-tile].dragging{
+  cursor:grabbing;pointer-events:none;z-index:10;opacity:.9;box-shadow:0 7px 12px #20160b66
+}
+.layout-target{outline:3px dashed #e39521!important;outline-offset:1px}
+.secondary-layout:not(.choosing) .lane-end{display:none}
+.secondary-layout[data-layout=touch] .layout-board{grid-template-columns:1fr 1fr}
+.secondary-layout[data-layout=touch] .layout-lane>div{max-width:150px}
+.touch-side b{margin-right:auto}
+.woodland dialog .touch-side button[aria-pressed=true]{background:#2e5338;color:#fff6da}
+.touch-settings input[data-touch=enabled]{
+  flex:none;box-sizing:border-box;
+  appearance:none;width:52px;height:30px;border-radius:20px;
+  background:#77614d;cursor:pointer;padding:3px;border:none;margin:0
+}
+.touch-settings input[data-touch=enabled]::before{
+  content:"";display:block;width:24px;height:24px;border-radius:50%;background:#fff7da
+}
+.touch-settings input[data-touch=enabled]:checked{background:#396345}
+.touch-settings input[data-touch=enabled]:checked::before{transform:translateX(22px)}
+.touch-settings label{margin:6px 0}
+#ui #touch-pad [data-touch-action][hidden]{display:none!important}
+@media(max-width:560px) {
+  .binding-panel .binding-grid.pad{grid-template-columns:1fr}
+  .binding-panel .pad-guide{grid-template-columns:1fr 1fr}
+  .secondary-layout{padding:8px}
+  .secondary-layout[data-layout=keyboard] .layout-board{grid-template-columns:1fr}
+  .secondary-layout .layout-lane{min-height:64px}
+  .woodland dialog .secondary-layout [data-tile]{width:clamp(47px,15vw,65px);height:57px;font-size:11px}
+  .touch-settings label{font-size:13px;gap:4px}
+}

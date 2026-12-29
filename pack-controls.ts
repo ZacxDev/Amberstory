@@ -1,3 +1,4 @@
+import { stationNext } from "./station-next";
 import { decorateAtlas } from "./atlas-links";
 import { loadReason, workKey } from "./work-slot-ui";
 import { stationSite } from "./stations";
@@ -706,8 +707,9 @@ export function packControls(
       } else send("store", id, i, 0, 0);
     }
   };
+  const next = stationNext(modal, player, exchangeItem, stage, loadRack);
   return {
-    decorate,
+    decorate() { decorate(); next(); },
     busy: () => !!drag || !!prompt,
     reset: () => {
       unselect();

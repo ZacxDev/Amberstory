@@ -28,11 +28,13 @@ const fields = [
 for (const [key, , min, max] of fields)
   layout[key] = Math.max(min, Math.min(max, layout[key]));
 export function touchPanel() {
-  return `<div class="touch-settings"><label><input type="checkbox" data-touch="enabled" ${layout.enabled ? "checked" : ""}> Floating joystick and action buttons</label>
- <p>Drag in the movement circle. Tap elsewhere to walk. Hold Use to work or fight.</p>
- <label><input type="checkbox" data-touch="left" ${layout.left ? "checked" : ""}> Left-handed actions</label>
- ${fields.map(([key, title, min, max]) => `<label>${title}<input data-touch="${key}" type="range" min="${min}" max="${max}" value="${layout[key]}"><output>${layout[key]}${key === "opacity" ? "%" : "px"}</output></label>`).join("")}
- <button data-touch-reset>Restore touch defaults</button></div>`;
+  return `<div class="touch-settings">
+    <label class="touch-toggle">Touch controls<input role="switch" type="checkbox" data-touch="enabled" ${layout.enabled ? "checked" : ""}></label>
+    <div class="touch-side"><b>Buttons on</b>
+      ${["Left","Right"].map((side,i)=>`<button data-side-choice="${side}" aria-pressed="${layout.left===(i===0)}">${side}</button>`).join("")}
+    </div>
+    ${fields.map(([key, title, min, max]) => `<label>${title}<input data-touch="${key}" type="range" min="${min}" max="${max}" value="${layout[key]}"><output>${layout[key]}${key === "opacity" ? "%" : "px"}</output></label>`).join("")}
+    <button data-touch-reset>Restore touch defaults</button></div>`;
 }
 export function touchControls(
   modal: HTMLDialogElement,
@@ -101,6 +103,14 @@ export function touchControls(
     save();
   });
   modal.addEventListener("click", (e) => {
+    const side=(e.target as Element).closest<HTMLElement>("[data-side-choice]");
+    if(side) {
+      layout.left=side.dataset.sideChoice==="Left";
+      for(const el of modal.querySelectorAll("[data-side-choice]"))
+        el.setAttribute("aria-pressed",String(el===side));
+      save();
+      return;
+    }
     if (!(e.target as Element).closest("[data-touch-reset]")) return;
     Object.assign(layout, initial);
     save();

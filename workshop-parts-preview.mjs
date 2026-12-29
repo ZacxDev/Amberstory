@@ -39,7 +39,11 @@ try{
   await click("industryQueue:stoneWeight");
   await advance(65);
   const weight=page.locator('.station-output [data-item="stoneWeight"]');
-  await weight.click({modifiers:["Shift"]});
+  await weight.waitFor();
+  const next=page.locator("[data-station-next]");
+  assert.match(await next.innerText(),/Collect/i);
+  if(mobile) await next.tap();
+  else await page.keyboard.press("n");
   assert.equal((await advance(1)).stoneWeight,1);
   await click("industryQueue:stoneFlail");
   const after=await advance(110);

@@ -291,3 +291,18 @@
 .inventory-shell .crossbar-panel img {width:24px;height:24px;object-fit:contain;vertical-align:middle}
 .inventory-shell .crossbar-panel button {justify-self:start;min-height:38px}
 .inventory-shell .tanning-tray + .tanning-tray {margin-top:8px}
+
+.inventory-shell h2 [data-station-next] {
+  max-width: 46%;
+  margin-inline: auto;
+  padding: 5px 10px;
+  background: #255345;
+  color: #fff3ca;
+  border: 1px solid #d7ab69;
+  font: 700 clamp(12px, 1.2vw, 15px)/1.2 system-ui;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.inventory-shell h2 [data-station-next][data-blocked=true] {
+  background: #5c4433;
+}

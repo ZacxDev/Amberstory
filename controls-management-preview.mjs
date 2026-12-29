@@ -80,6 +80,7 @@ try {
   assert.equal(await binding("map").innerText(), "K");
   await binding("map", "secondary").click();
   await key("z");
+  await page.locator('[data-binding="swap"]').click();
   await page.screenshot({ path: "/tmp/maple-controls-keys.png" });
   await page.locator("[data-bind-tab=gamepad]").click();
   await binding("map", "pad").click();

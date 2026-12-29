@@ -90,12 +90,16 @@ ${asset("../theme-init.mjs")}
  styles.textContent=${data(styles())};
  document.head.append(styles);
  try{
+   const index=await fetch("/atlas/index.json",{mode:"same-origin",redirect:"error"}).catch(()=>null);
+   async function fallback(){
    const res=await fetch("/atlas",{mode:"same-origin",redirect:"error",cache:"no-store"});
    if(!res.ok)throw Error("Atlas unavailable");
    const html=await res.text(), start='<script type="application/json" id="atlas-data">';
    const i=html.indexOf(start),end=html.indexOf("</script>",i);
    if(i<0 || end<0)throw Error("Atlas unavailable");
-   const {snapshot,comparison,icons,pictures}=JSON.parse(html.slice(i+start.length,end));
+   return JSON.parse(html.slice(i+start.length,end));
+   }
+   const {snapshot,comparison,icons,pictures}=index?.ok && index.headers.get("content-type")?.includes("application/json") ? await index.json() : await fallback();
    document.body.innerHTML=${data(shell("/art/fieldbook.webp"))};
    document.dispatchEvent(new Event("amberstory:display"));
    ${asset("embed-navigation.js")}
