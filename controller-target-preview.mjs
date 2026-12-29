@@ -16,7 +16,16 @@ const browser = await chromium.launch({
   args: ["--enable-unsafe-swiftshader"],
 });
 try {
-  for (const scenario of ["explore", "tree", "travel", "duel", "deer-hunt"]) {
+  for (const scenario of [
+    "explore",
+    "running",
+    "mining",
+    "engage",
+    "tree",
+    "travel",
+    "duel",
+    "deer-hunt",
+  ]) {
     const page = await browser.newPage({
       serviceWorkers: "block",
       viewport: { width: 1200, height: 760 },
@@ -28,13 +37,32 @@ try {
     });
     page.setDefaultTimeout(20000);
     const run = preset(
-        scenario === "travel" || scenario === "tree" ? "explore" : scenario,
+        scenario === "engage" ? "duel" :
+        scenario === "travel" || scenario === "tree" || scenario === "running" || scenario === "mining"
+          ? "explore"
+          : scenario,
       ),
       w = run.world,
       p = w.players[0];
     if (scenario === "travel")
       Object.assign(p, signPosition(w, p.zone, doors(p, w)[0]));
     if (scenario === "explore") Object.assign(p, { x: 60, y: -2 });
+    if (scenario === "engage") {
+      p.x = 10;
+      p.weaponMode = "melee";
+    }
+    if (scenario === "mining") Object.assign(p, { x: 156, y: -95 });
+    if (scenario === "running") {
+      w.drops.push({
+        id: w.nextDrop++,
+        kind: "stone",
+        source: "rock",
+        zone: p.zone,
+        x: p.x + 18,
+        y: p.y,
+        amount: 1,
+      });
+    }
     if (scenario === "tree") {
       Object.assign(p, { x: -464, y: 88 });
       const nearby = w.nodes.find(
@@ -80,7 +108,8 @@ try {
         async ([buttons, axes]) => {
           pad.buttons.forEach((b, i) => (b.pressed = buttons.includes(i)));
           pad.axes = axes;
-          for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+          // Keep an LT tap distinct from the timed defensive hold.
+          for (let i = 0; i < (buttons.includes(6) ? 1 : 3); i++) await new Promise(requestAnimationFrame);
         },
         [buttons, axes],
       );
@@ -95,10 +124,62 @@ try {
     console.log(scenario, await target.innerText());
     if (scenario === "explore") {
       assert.equal(await target.getAttribute("data-target"), "pebble");
-      await press(2);
-      assert.ok((await advance(3)).players[0].pebble > p.pebble);
+      const right = [1, 0, 0, 0];
+      await pad([], right);
+      await advance(1);
+      await pad([2], right);
+      await advance(1);
+      await pad([], right);
+      const moving = (await advance(3)).players[0];
+      assert.ok(moving.pebble > p.pebble);
+      assert.ok(moving.x > p.x + 30);
+      await pad([]);
       await page.keyboard.press("i");
       await target.waitFor({ state: "hidden" });
+    } else if (scenario === "mining") {
+      const rock = w.nodes.findIndex(n => n.zone === p.zone && n.kind === "rock" && n.x === 170);
+      assert.equal(await target.getAttribute("data-target"), "rock");
+      await pad([2],[0.36,0,0,0]);
+      const first = await advance(1);
+      assert.ok(first.players[0].x > p.x);
+      await pad([2]);
+      await page.waitForTimeout(360);
+      const held = await advance(48);
+      assert.ok(held.nodes[rock].hits >= 4, "first press keeps mining after centering");
+      assert.equal(held.players[0].x, first.players[0].x);
+      await pad([]);
+      assert.equal((await advance(48)).nodes[rock].hits, held.nodes[rock].hits);
+    } else if (scenario === "engage") {
+      assert.match(await target.innerText(), /Attack/);
+      const identity = await target.getAttribute("data-target");
+      await press(2);
+      await advance(2);
+      assert.equal(await target.getAttribute("data-target"), identity);
+      await page.locator(".pad-out-of-range:visible").waitFor();
+      await press(2);
+      const still = (await advance(1)).players[0];
+      assert.equal(still.x, p.x);
+      assert.equal(still.target, null);
+      assert.equal(still.focus, "");
+      await press(6);
+      await advance(1);
+      await page.locator(".pad-out-of-range:visible").waitFor({state:"hidden"});
+    } else if (scenario === "running") {
+      const right = [1, 0, 0, 0];
+      await pad([], right);
+      const before = (await advance(1)).players[0];
+      assert.match(await target.getAttribute("data-target"), /^loot-/);
+      await pad([2], right);
+      const after = await advance(1);
+      assert.equal(after.drops.length, 0);
+      assert.ok(after.players[0].x > before.x);
+      await pad([], right);
+      const end = (await advance(4)).players[0];
+      assert.ok(end.x > after.players[0].x + 20);
+      assert.equal(end.y, before.y);
+      console.log(
+        "Moving X picked up the highlighted drop without pausing or steering",
+      );
     } else if (scenario === "tree") {
       assert.match(await target.innerText(), /Chop · Tree/);
       // The action remains accessible, but no text or cycle strip covers the scene.
@@ -151,7 +232,9 @@ try {
       );
     } else if (scenario === "travel") {
       assert.match(await target.innerText(), /Travel · Maplewilds/);
-      await press(2);
+      await pad([2], [1, 0, 0, 0]);
+      await advance(1);
+      await pad([]);
       assert.equal((await advance(14)).players[0].zone, "Outskirts");
     } else if (scenario === "duel") {
       assert.match(await target.innerText(), /Attack/);

@@ -261,7 +261,7 @@ export function migrateQuests(p: Player) {
     if (b.kind === "farm" && (!b.placed || b.placed.some((f) => f.index === 2)))
       mark("produce");
   }
-  if (p.hide + p.storage.hide || p.buildings.some((b) => b.batch))
+  if (p.hide + p.storage.hide || p.buildings.some((b) => b.batch||b.secondBatch))
     mark("hunt", "hides");
   if (
     p.leather + p.storage.leather ||

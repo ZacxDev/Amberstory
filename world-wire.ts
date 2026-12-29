@@ -88,7 +88,13 @@ export function viewFor(w: World, id: number) {
             rescue: undefined,
             pathUndo: undefined,
             rubble: p.rubble.map(({kind,x,y,level,uid,flip,raidDamage})=>({kind,x,y,level,uid,flip,raidDamage})),
-            buildings: p.buildings.map(({workItem,workOrigin,...site})=>site),
+            buildings: p.buildings.map(({workItem,workOrigin,...site})=>{
+              // A pending supply request reveals the owner's pack contents.
+              const st = site.industry;
+              if (!st?.queue[0]?.load?.ask) return site;
+              return {...site,industry:{...st,queue:st.queue.map(o=>o.load?.ask
+                ? {...o,load:{...o.load,ask:undefined}} : o)}};
+            }),
             fields:{...p.fields,savedSoil:undefined,queue:[],progress:0,seeds:{barley:0,peas:0,flax:0},hoe:0,compost:0},
             pantry: {pack:[],shelf:[]},
             bag: [],

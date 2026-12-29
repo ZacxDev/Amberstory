@@ -29,6 +29,7 @@ export const recipeLinks: LinkEntry[] = [
   { claims: ["plant-bowstrings"], needs: ["m:fiber"], makes: ["m:bowstring"] },
   { claims: ["dried-sinew"], needs: ["m:rawSinew", "s:rack:1"], makes: ["m:driedSinew"] },
   { claims: ["raw-sinew"], needs: ["m:driedSinew"], makes: ["m:sinewCord"] },
+  { claims: ["hide-frames", "split-timber", "plant-cord", "building-bills"], needs: ["m:plank", "m:plantCord","s:rack:1"], makes: ["m:rackCrossbar"] },
   { claims: ["bark-tanning", "early-hide-curing"], needs: ["m:hide", "s:rack:1"], makes: ["m:leather"] },
   { claims: ["cooked-meat"], needs: ["m:rawMeat"], makes: ["m:food"] },
   { claims: ["reed-and-fern-baskets", "old-basketry"], needs: ["m:reed", "m:fern", "s:weaver:1"], makes: ["m:basket", "k:basket"] },
@@ -242,6 +243,7 @@ export const contentTables: Record<string, TableEntry> = {
     party.ts:fieldLabels party.ts:fieldJobs regional.ts:postLabels stations.ts:serviceNames workshop-ui.ts:stationTitle
     multiplayer-client.ts:namesOnline telemetry.ts:local`),
   ...none("numbers that balance the game", `
+    tanning.ts:crossbarCost tanning.ts:crossbarRefund
     carcass.ts:sizeProfiles progression.ts:growingSkills
     archery.ts:ranges field-data.ts:respawnSeconds gear.ts:rarities gear.ts:rarityColor gear.ts:stats
     gear.ts:statNames gear.ts:statCaps gear.ts:setBonuses gear.ts:setNames gear.ts:improvementRecipes

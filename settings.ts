@@ -48,7 +48,26 @@ function audioRow(channel: "music" | "effects", label: string) {
   </div>`;
 }
 
+// An installed tablet game can remember fullscreen, but only request it
+// during a browser-recognized user gesture. Never trap an explicit exit.
+const fullscreenKey = "amberstory.standalone.fullscreen";
+const installed = matchMedia("(display-mode: standalone)").matches;
+let restorePending = installed && localStorage.getItem(fullscreenKey) === "on";
+export function restoreFullscreen(event?: Event) {
+  if (!restorePending || !document.fullscreenEnabled || document.fullscreenElement ||
+      !navigator.userActivation?.isActive || document.hidden ||
+      (event?.target instanceof Element && event.target.closest('[data-op="fullscreen"]'))) return;
+  restorePending = false;
+  void document.documentElement.requestFullscreen().catch(() => {
+    // Gamepad activation can be weaker than a tap on mobile browsers.
+    if (!event) restorePending = true;
+  });
+}
 export function bindSettings(modal: HTMLDialogElement, refresh: () => void) {
+  if (restorePending) {
+    window.addEventListener("pointerup", restoreFullscreen, true);
+    window.addEventListener("keydown", restoreFullscreen, true);
+  }
   bindDownloads(modal);
   modal.addEventListener("input", (e) => {
     const slider = e.target;
@@ -65,8 +84,11 @@ export function bindSettings(modal: HTMLDialogElement, refresh: () => void) {
 }
 export async function fullscreen(modal: HTMLDialogElement) {
   try {
-    if (document.fullscreenElement) await document.exitFullscreen();
-    else await document.documentElement.requestFullscreen();
+    restorePending = false;
+    const enter = !document.fullscreenElement;
+    if (enter) await document.documentElement.requestFullscreen();
+    else await document.exitFullscreen();
+    if (installed) localStorage.setItem(fullscreenKey, enter ? "on" : "off");
   } catch {
     const message = modal.querySelector("[data-settings-status]");
     if (message)

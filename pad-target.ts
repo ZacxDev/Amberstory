@@ -1,3 +1,4 @@
+import { treeProfile } from "./tree-work.ts";
 import {
   ammo,
   canShoot,
@@ -56,11 +57,20 @@ export function samePick(a: Pickable, b: Pickable) {
   );
 }
 
+export function combatReach(p: Player) {
+  return canShoot(p) ? rangedRange(p) : interactionReach;
+}
+// Tracking range only keeps an engaged opponent identifiable. Neither aiming
+// nor pressing a button can select a new opponent outside physical reach.
+export function lockRange(p: Player) {
+  return Math.max(320, combatReach(p) + 120);
+}
 type TargetOptions = {
   dx?: number;
   dy?: number;
   cycle?: number;
   combatOnly?: boolean;
+  engaged?: boolean;
   pinned?: boolean;
   used?: boolean;
 };
@@ -76,6 +86,7 @@ export function padSelection(
     dy = 0,
     cycle = 0,
     combatOnly = false,
+    engaged = false,
     pinned = false,
     used = false,
   }: TargetOptions = {},
@@ -97,10 +108,11 @@ export function padSelection(
     const gap = dist(p, a);
     const current = !!previous && samePick(previous, target);
     if (combat) {
-      if (p.cart.hitched || gap > reach) continue;
+      const tracking = current && engaged;
+      if (p.cart.hitched || gap > (tracking ? lockRange(p) : reach)) continue;
       if ("hp" in a && Number(a.hp) <= 0) continue;
       if (
-        !k.startsWith("enemy-") &&
+        !tracking && !k.startsWith("enemy-") &&
         (!ranged || (gap <= interactionReach && p.weaponMode !== "ranged")) &&
         !equippedMelee(p) &&
         !improvisedMelee(p)
@@ -133,7 +145,9 @@ export function padSelection(
       y = at.y - p.y;
     const cosine = (dx * x + dy * y) / (aim * Math.hypot(x, y) || 1);
     if (aim && cosine < 0.3) continue;
-    let score = distance;
+    // The resin beads sit on the same point as the trunk. Prefer chopping
+    // on an automatic tie, while keeping the beads in the bumper cycle.
+    let score = distance + (k.startsWith("resin-") ? 0.5 : 0);
     if (aim) score += (1 - cosine) * 460;
     // Immediate threats take precedence over scenery, never over deliberate aim.
     const priority = aim
@@ -171,7 +185,7 @@ export function padSelection(
   const index =
     cycle && current >= 0
       ? (current + cycle + count) % count
-      : (pinned || used) && current >= 0 && !aim
+      : (pinned || used || engaged) && current >= 0 && !aim
         ? current
         : choices.indexOf(best);
   return { target: choices[index].target, index, count };
@@ -248,7 +262,7 @@ export function padPrompt(w: World, p: Player, target: Pickable) {
     return (
       verb +
       " · " +
-      resources[id].label +
+      (id==="tree" ? treeProfile(w.nodes.indexOf(a as World["nodes"][number]),p.zone).name : resources[id].label) +
       (tool && toolError(p, tool) ? " · Needs " + tool : "")
     );
   }

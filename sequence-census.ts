@@ -86,6 +86,8 @@ function countSite(c: Tally, b: Site) {
   b.finished?.forEach((s) => c.stack(s));
   // Hide becomes leather when it leaves the frame, not while it hangs there.
   if (b.batch) c.add(b.batch.sinew ? "rawSinew" : "hide");
+  if (b.secondBatch)c.add(b.secondBatch.sinew?"rawSinew":"hide");
+  if (b.crossbar)c.add("rackCrossbar");
   for (const o of b.industry?.queue ?? []) {
     c.map(o.load?.items);
     if (o.elapsed && loaded[o.key]) c.map(loaded[o.key]);

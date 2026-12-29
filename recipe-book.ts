@@ -1,3 +1,4 @@
+import {crossbarCost,openRail} from "./tanning.ts";
 import { catalogGates, closed, cobbleGate, locked, roomGates } from "./unlock-rules";
 import { indexRecipes, type Formula } from "./recipe-index";
 import { plans, type Player, type Kind, type Site } from "./world";
@@ -318,6 +319,8 @@ export function makeBook() {
           : "",
     });
   }
+  add("rack", "rackCrossbar", "Rack crossbar", "Processing", "Tanning", "Tanning rack",
+    crossbarCost, {site:"rack", methods:["Workstation"], note:"Install on a nearby rack for two independent curing slots. Dismantling returns half the materials."});
   add(
     "rack",
     "leather",
@@ -532,7 +535,7 @@ export function stock(p: Player, r: Entry, k: string, site?: Site) {
       site?.finished?.filter((s) => s?.id === "wheel").length ?? 0,
     );
   if (
-    (r.family === "public" || r.family === "road" || r.family === "rack") &&
+    (r.family === "public" || r.family === "road" || (r.family === "rack" && r.key!=="rackCrossbar")) &&
     isMaterial(k)
   )
     return p[k];
@@ -622,7 +625,7 @@ export function inspectRecipe(
       issue = sawReason(p);
       break;
     case "rack":
-      if (site?.batch) issue = "Finish the batch on the rack first.";
+      if (key!=="rackCrossbar"&&site&&!openRail(site)) issue = "Finish the batch on the rack first.";
       else if (site && !atStation(p, site)) issue = "Visit the tanning rack.";
       break;
     case "plan": {

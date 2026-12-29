@@ -1,3 +1,4 @@
+import { treeProfile } from "./tree-work.ts";
 import { visiting } from "./multiplayer.ts";
 import { dayTicks } from "./clock.ts";
 import { working } from "./activity.ts";
@@ -21,7 +22,7 @@ export const loosenTicks = 40,
 export const resinPrompt = "Inspect resin";
 // Existing tree IDs never move. A stable subset of the forest grows pine.
 export function resinPine(w: World, i: number) {
-  return w.nodes[i]?.kind === "tree" && i % 11 === 3;
+  return w.nodes[i]?.kind === "tree" && treeProfile(i,w.nodes[i].zone).name === "Pine";
 }
 export function resinAvailable(w: World, i: number) {
   const n = w.nodes[i];

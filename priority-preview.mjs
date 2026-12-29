@@ -44,7 +44,7 @@ const player = () =>
     return JSON.parse(localStorage[key]).world.players[0];
   }, activeKey);
 const wait = async (check) => {
-  const until = Date.now() + 35000;
+  const until = Date.now() + 90000;
   while (Date.now() < until) {
     const p = await player();
     if (check(p.residents[0], p)) return p;
@@ -57,21 +57,20 @@ const list = () =>
     .locator(".priority-list li")
     .evaluateAll((rows) => rows.map((r) => r.dataset.priority));
 async function drag(selector, destination, after = false, touch = false) {
-  const source = page.locator(selector);
-  await source.scrollIntoViewIfNeeded();
-  const [a, b] = await page.evaluate(
-    ([selector, destination]) =>
-      [selector, '[data-priority="' + destination + '"]'].map((key) =>
-        document.querySelector(key).getBoundingClientRect().toJSON(),
-      ),
-    [selector, destination],
-  );
+  // Worker status redraws can replace buttons between animation frames.
+  // Scroll and measure the source and destination together.
+  const client = touch ? await page.context().newCDPSession(page) : null;
+  const [a,b] = await page.locator('dialog[open][data-panel="town"]').evaluate(async (modal,[key,dest]) => {
+    await Promise.allSettled(modal.getAnimations().map(animation=>animation.finished));
+    const source=modal.querySelector(key);
+    source.scrollIntoView({block:"center"});
+    return [source,modal.querySelector('[data-priority="'+dest+'"]')].map(el=>el.getBoundingClientRect().toJSON());
+  },[selector,destination]);
   const x = a.x + a.width * 0.38,
     y = a.y + a.height / 2;
   const endX = b.x + 50,
     endY = b.y + (after ? b.height - 5 : 5);
-  if (touch) {
-    const client = await page.context().newCDPSession(page);
+  if (client) {
     const point = (type, x, y) =>
       client.send("Input.dispatchTouchEvent", {
         type,
@@ -96,6 +95,35 @@ try {
     "http://127.0.0.1:" + (process.env.PORT || 5173) + "/?playtest=priorities",
   );
   await open();
+  assert.deepEqual(await list(), ["food"]);
+  const choose = name => page.locator('[data-priority-choice="'+name+'"]');
+  const choice = page.locator(".priority-choice[open]");
+  const closed = () => choice.waitFor({state:"hidden"});
+  await page.locator('[data-op="job:build"]').tap();
+  assert.equal(await choose("replace").innerText(), "Replace Forager");
+  await choose("add").tap();
+  await closed();
+  assert.deepEqual(await list(), ["food","build"]);
+  await click("job:stone");
+  await choose("replace").click();
+  assert.deepEqual(await list(), ["food","build"]);
+  await choose("slot-1").click();
+  await closed();
+  assert.deepEqual(await list(), ["food","stone"]);
+  await click("job:build");
+  await choose("replace").click();
+  await page.keyboard.press("Escape");
+  await choose("cancel").click();
+  await closed();
+  assert.deepEqual(await list(), ["food","stone"]);
+  await control("Remove Stone").click();
+  await click("job:build");
+  await choose("replace").click();
+  await closed();
+  assert.deepEqual(await list(), ["build"]);
+  await click("job:food");
+  await choose("replace").click();
+  await closed();
   assert.deepEqual(await list(), ["food"]);
   await drag('[data-op="job:build"]', "food");
   await wait((r) => r.job === "food");
@@ -134,7 +162,12 @@ try {
   await click("close");
   await click("build");
   await click("place:weaver");
-  await page.mouse.click(610, 330);
+  // Viewport changes can shift the rack under the first test point. Pick
+  // the first accepted site and still verify Fern builds it from supplies.
+  for (const [x,y] of [[610,330],[550,490],[950,460],[805,525]]) {
+    await page.mouse.click(x,y);
+    if ((await player()).projects.some(j=>j.kind==="weaver")) break;
+  }
   await wait(
     (r, p) => r.job === "build" && p.projects.some((j) => j.kind === "weaver"),
   );

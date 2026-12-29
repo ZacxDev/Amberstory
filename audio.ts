@@ -19,6 +19,7 @@ export function setVolume(k: Channel, level: number) {
   if(!Number.isFinite(level))return;
   localStorage.setItem("maple.volume."+k,String(Math.min(100,Math.max(0,level))));
   mixer?.mix(k);
+  audioPrompt();
 }
 export function audioLabel(k: Channel) {
   return (
@@ -71,22 +72,49 @@ export function regionAmbience(zone: string) {
   landscape = zone;
   mixer?.ambience(zone);
 }
+// Gamepad input is polled, so it may arrive without a pointer or key event.
+// Some mobile browsers still need a physical tap to resume Web Audio.
+let promptTimer: number | undefined;
+function audible() {
+  return (enabled.music && volume("music") > 0) ||
+    (enabled.effects && volume("effects") > 0);
+}
+function audioPrompt() {
+  const hint = document.getElementById("enable-audio");
+  if (hint) hint.hidden = document.hidden || !mixer || mixer.ctx.state === "running" || !audible();
+}
 function unlock() {
-  if (!window.AudioContext) return;
-  mixer ??= createMixer();
-  if (mixer.ctx.state === "suspended") void mixer.ctx.resume();
+  if (!window.AudioContext || document.hidden) return;
+  if (!mixer) {
+    mixer = createMixer();
+    mixer.ctx.addEventListener("statechange", audioPrompt);
+  }
+  if (mixer.ctx.state !== "running") void mixer.ctx.resume().catch(audioPrompt);
+}
+export function controllerAudio() {
+  if (mixer?.ctx.state === "running" || !audible()) return;
+  unlock();
+  if (mixer && promptTimer === undefined) {
+    promptTimer = window.setTimeout(() => {
+      promptTimer = undefined;
+      audioPrompt();
+    }, 900);
+  }
 }
 window.addEventListener("pointerdown", unlock, true);
 window.addEventListener("keydown", unlock, true);
+window.addEventListener("pointerup", unlock, true);
+document.getElementById("enable-audio")?.addEventListener("click", unlock);
 document.addEventListener("visibilitychange", () => {
   if (!mixer) return;
   if (document.hidden) void mixer.ctx.suspend();
-  else void mixer.ctx.resume();
+  else unlock();
 });
 export function toggleAudio(k: Channel) {
   enabled[k] = !enabled[k];
   localStorage.setItem("maple." + k, enabled[k] ? "on" : "off");
   mixer?.mix(k);
+  audioPrompt();
 }
 const fieldEffects = [
   "fall", "hide", "cord", "cut", "roast", "pelt", "tuft", "pluck", "slice", "bone", "antler", "feather", "blade",

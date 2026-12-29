@@ -1,3 +1,4 @@
+import { spendEnergy,workDone } from "./tactics.ts";
 import {bindCarcass} from "./thrown.ts";
 import { processingSpeedBonus, processingYieldChance } from "./progression.ts";
 import { working } from "./activity.ts";
@@ -345,6 +346,14 @@ export function tickProcessing(w: World, p: Player) {
   }
   // All personal work clocks check the actor's cooldown. Reserve this tick
   // before cart work, manual industry and hand crafting run.
+  const seconds = Math.min(part.ticks-part.elapsed,processingRate(p))/20;
+  const effort = seconds / processingRate(p);
+  if (p.workRest && p.stamina < 25) return false;
+  if (!spendEnergy(p,w.t,20*effort/4.2,.97*effort/4.2)) {
+    p.workRest=true;
+    return false;
+  }
+  p.workRest=false;
   p.cool = Math.max(p.cool, w.t + 1);
   working(p, w.t, "Gathering");
   const knife = hasHuntingKnife(p);
@@ -355,6 +364,7 @@ export function tickProcessing(w: World, p: Player) {
     Math.round((part.elapsed + processingRate(p)) * 1000) / 1000,
   );
   if (part.elapsed < part.ticks) return true;
+  workDone(p);
   stopProcessing(p);
   part.done = true;
   if (knife) wearHuntingKnife(p, profileFor(d.species).wear);

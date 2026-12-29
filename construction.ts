@@ -1,3 +1,5 @@
+import { rackRails } from "./tanning.ts";
+import { workEnergy } from "./tactics.ts";
 import { locked, planGates, roomGates, tierGates } from "./unlock-rules.ts";
 import {cutPath} from "./path-build.ts";
 import { repairStone } from "./rivals.ts";
@@ -365,16 +367,16 @@ export function cancelUpgrades(p: Player, uid: number) {
   }
 }
 export function tickConstruction(w: World, p: Player) {
-  // A rack earns XP on its one completion tick, even with a full tray.
+  // Each rail earns XP on its completion tick, even with a full tray.
   for (const b of p.buildings)
-    if (b.kind === "rack" && b.batch?.ready === w.t) awardStation(b, rackTicks(b.batch));
+    if (b.kind === "rack") for(const k of rackRails(b)) { const batch=b[k]; if(batch?.ready===w.t)awardStation(b,rackTicks(batch)); }
   // An unassigned or lost tanner must not strand a hide in the only slot.
   if (
     !p.residents.some(
       (r) => !r.companion && (r.job === "leather" || r.priorities?.includes("leather")),
     )
   )
-    for (const b of p.buildings) if (b.batch?.worker) b.batch.worker = false;
+    for (const b of p.buildings) if (b.kind==="rack") for(const k of rackRails(b)) {const batch=b[k];if(batch?.worker)batch.worker=false;}
   for (const j of [...p.projects]) {
     if (j.upgrade && !p.buildings.some((b) => b.uid === j.upgrade)) {
       p.projects.splice(p.projects.indexOf(j), 1);
@@ -520,6 +522,7 @@ function workStage(w: World, p: Player, j: Project, manual: boolean) {
   if (manual && w.t >= p.cool) {
     const error = toolError(p, "hammer");
     if (error) return note(w, p, error);
+    if (!workEnergy(p,w.t,.65,.025)) return;
     const points = hammerPoints(p);
     wearTool(w, p, "hammer");
     p.motion.dir = { x: Math.sign(j.x - p.x) || 1, y: 0 };

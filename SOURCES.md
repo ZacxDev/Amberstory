@@ -450,8 +450,8 @@ Directly supported, or plainly invented.
 - Source: [Archaeology Magazine 2014, The Neolithic Toolkit](https://archaeology.org/issues/november-december-2014/features/germany-recreating-neolithic-toolkit/), [archived copy](https://web.archive.org/web/20261022091431/https://archaeology.org/issues/november-december-2014/features/germany-recreating-neolithic-toolkit/) (passages read). “a trio of toppled trees is being split using wooden wedges and mallets”
 - Evidence check: **One source.** One study of timbers from four wells states every step. Later experiments show the methods work, not that they were used.
 - In the game: The game splits planks with an axe alone, in four seconds, without wedges or mauls. Four wood always give two planks.
-- Used by: materials: wood, plank; industry: plank, stoneAxe; resources: tree
-- Stands behind: wood → plank
+- Used by: materials: wood, plank, rackCrossbar; industry: plank, stoneAxe; resources: tree
+- Stands behind: wood → plank; plank, plant cord, rack 1 → rack crossbar
 
 ### wooden-spears
 
@@ -475,8 +475,8 @@ Directly supported, or plainly invented.
 - Evidence check: **One source.** All the evidence comes from one team at one site. Its 2021 paper gives the second fiber as nettle or flax, while the 2023 paper names nettle.
 - In the game: The game's fiber is drawn as grass, is ready at once and needs no stripping, soaking or drying. Grass was used too: the Iceman mended clothes with grass fibers.
 - Options: (1) Keep generic grass fiber. (2) Describe the patch as nettle or bast in its inspection text.
-- Used by: materials: fiber, plantCord; components: plantCord; resources: grass
-- Stands behind: fiber → plant cord, binding
+- Used by: materials: rackCrossbar, fiber, plantCord; components: plantCord; resources: grass
+- Stands behind: fiber → plant cord, binding; plank, plant cord, rack 1 → rack crossbar
 
 ### bound-arrows
 
@@ -1396,8 +1396,8 @@ Directly supported, or plainly invented.
 - Source: [The Ancient and Arduous Art of Brain Tanning (Vore Buffalo Jump Foundation)](https://vorebuffalojump.org/wp-content/uploads/2021/05/VBJF-Brain-tanning.pdf) (passages read). “Wooden frames were sometimes constructed for scraping hides, especially of smaller animals such as deer.”
 - Evidence check: **Supported.** Two early studies and a buffalo jump museum agree. Pegging to the ground was more usual than a frame.
 - In the game: One rack both dries sinew and tans leather, and scraping is skipped.
-- Used by: plans: rack
-- Stands behind: wood, stone, hammer → rack 1
+- Used by: materials: rackCrossbar; plans: rack
+- Stands behind: plank, plant cord, rack 1 → rack crossbar; wood, stone, hammer → rack 1
 
 ### smithing-blooms
 
@@ -1608,7 +1608,8 @@ Directly supported, or plainly invented.
 **abstraction** · What each building costs, and the need for a hammer on every site, are set to balance the game.
 
 - In the game: Real buildings needed far more material and time, and many needed no hammer. Costs only put the buildings in a sensible order.
-- Stands behind: wood, stone, hammer → rack 1; wood, leather, hammer → tent 1; stone, wood, plank, hammer → storehouse 1; wood, fiber, hammer → weaver 1; wood, stone, plank, hammer → wagonshop 1; wood, stone, hammer → bench 1; wood, stone, fiber, hide, copper, bronze, hammer → haft 1, haft 2, haft 3, leatherworks 1, leatherworks 2, leatherworks 3; stone, wood, copper, hammer → furnace 1, furnace 2; stone, wood, hammer → furnace 3; stone, wood, hammer → kiln 1; wood, stone, iron bar, hammer → jeweler 1; wood, hammer → crate 1; stone, wood, plank, hammer → house 1; stone, wood, plank, hammer → farm 1; stone, wood, plank, hammer → tower 1; stone, wood, plank, hammer → market 1; stone, wood, plank, hammer → forge 1; stone, wood, plank, hammer → hall 1
+- Used by: materials: rackCrossbar
+- Stands behind: plank, plant cord, rack 1 → rack crossbar; wood, stone, hammer → rack 1; wood, leather, hammer → tent 1; stone, wood, plank, hammer → storehouse 1; wood, fiber, hammer → weaver 1; wood, stone, plank, hammer → wagonshop 1; wood, stone, hammer → bench 1; wood, stone, fiber, hide, copper, bronze, hammer → haft 1, haft 2, haft 3, leatherworks 1, leatherworks 2, leatherworks 3; stone, wood, copper, hammer → furnace 1, furnace 2; stone, wood, hammer → furnace 3; stone, wood, hammer → kiln 1; wood, stone, iron bar, hammer → jeweler 1; wood, hammer → crate 1; stone, wood, plank, hammer → house 1; stone, wood, plank, hammer → farm 1; stone, wood, plank, hammer → tower 1; stone, wood, plank, hammer → market 1; stone, wood, plank, hammer → forge 1; stone, wood, plank, hammer → hall 1
 
 ### split-handles
 

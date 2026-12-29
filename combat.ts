@@ -1,3 +1,4 @@
+import { defend, dodge } from "./tactics.ts";
 import { monsterLevel } from "./night.ts";
 import { beasts } from "./field-data.ts";
 import { bonuses, randomLoot } from "./gear.ts";
@@ -91,6 +92,7 @@ const attacks = {
     push: 46,
     recovery: 24,
   },
+  "Tusk sweep": { windup: 14, travel: 0, radius: 95, damage: 8, push: 37, recovery: 27 },
   Bash: { windup: 9, travel: 3, radius: 54, damage: 8, push: 36, recovery: 20 },
 };
 export type Threat = Point & {
@@ -104,7 +106,7 @@ export function warning(threat: Threat, t: number) {
   const left = threat.at - t;
   return {
     radius: spec.radius,
-    progress: 1 - left / (spec.windup + spec.travel),
+    progress: Math.max(0, Math.min(1, 1 - left / (spec.windup + spec.travel))),
     lift:
       threat.move === "Slam" && left < spec.travel
         ? Math.sin((Math.PI * left) / spec.travel) * 52
@@ -175,6 +177,83 @@ function contact(
   if (!hero.dead) pushAway(source, hero, force * (1 - resist / 100));
 }
 
+// Angles in the same aspect-correct plane as the collision tests.
+function inFront(threat: Threat, target: Point) {
+  const { origin } = threat;
+  const facing = direction(threat.x - origin.x, threat.y - origin.y);
+  const towards = direction(target.x - origin.x, target.y - origin.y);
+  return facing.x * towards.x + (facing.y * 1.45) * (towards.y * 1.45);
+}
+
+export function guardingRaider(m: Mob, tick: number) {
+  return m.kind === "npc3" && m.threat?.move === "Bash" &&
+    m.threat.at - tick >= attacks.Bash.travel;
+}
+
+export function raiderDamage(w: World, m: Mob, attacker: Player, damage: number) {
+  if (damage <= 0 || !guardingRaider(m, w.t) || !m.threat || inFront(m.threat, attacker) < 0.5) return damage;
+  return Math.max(1, Math.round(damage * 0.35));
+}
+
+// The target can avoid the first burst and still walk back into the spores.
+// Keep the cloud in the world snapshot; it never follows or retargets players.
+export function sporeRadius() { return attacks.Spores.radius; }
+const cloudDuration = 25;
+export function tickSporeClouds(w: World, m: Mob) {
+  const cloud = m.sporeCloud;
+  if (!cloud) return;
+  if (w.t >= cloud.until) {
+    delete m.sporeCloud;
+    return;
+  }
+  if (w.t < cloud.next) return;
+  cloud.next = w.t + 10;
+  const p = w.players.find(a => a.id === cloud.target);
+  if (!p || p.offline || p.dead || p.zone !== m.zone ||
+      dist(p, cloud) > attacks.Spores.radius || p.invulnerable > w.t ||
+      p.motion.rollUntil > w.t) return;
+  const damage = hurtPlayer(p, 2);
+  emit(w, { type: "hurt", x: p.x, y: p.y, zone: p.zone, player: p.id, damage });
+}
+
+export function restoreEncounters(w: World) {
+  for (const m of w.mobs) {
+    const cloud = m.sporeCloud;
+    if (!cloud) continue;
+    if (![cloud.x, cloud.y].every(Number.isFinite) ||
+        !Number.isSafeInteger(cloud.next) || !Number.isSafeInteger(cloud.until) ||
+        cloud.next < 0 || cloud.until < 0 || cloud.until > w.t + cloudDuration ||
+        cloud.next > cloud.until + 10 || !Number.isSafeInteger(cloud.target))
+      throw Error("Invalid spore cloud");
+  }
+  for (const boar of w.boars) {
+    if (boar.stunnedUntil !== undefined &&
+        (!Number.isSafeInteger(boar.stunnedUntil) || boar.stunnedUntil < 0 ||
+         boar.stunnedUntil > w.t + 44)) throw Error("Invalid boar stun");
+  }
+}
+
+// A committed charge can travel 36 units per tick. Test the swept segment
+// against trunks and solid structures to prevent tunnelling through a tree.
+function blockedCharge(w: World, boar: Boar, start: Point) {
+  const dx = boar.x - start.x, dy = (boar.y - start.y) * 1.45;
+  const length = dx * dx + dy * dy;
+  if (length === 0) return false;
+  function clips(obstacle: Point, radius: number) {
+    const x = obstacle.x - start.x, y = (obstacle.y - start.y) * 1.45;
+    const t = (x * dx + y * dy) / length;
+    return t > 0 && Math.hypot(x - Math.min(t,1)*dx, y - Math.min(t,1)*dy) < radius;
+  }
+  return w.nodes.some(n => !n.ready && n.zone === boar.zone &&
+      (n.kind === "tree" || n.kind === "rock") && clips(n, 22)) ||
+    w.players.find(p => p.name === boar.zone)?.buildings.some(b => !b.hauled && clips(b, 35));
+}
+
+function stun(boar: Boar, tick: number, duration: number) {
+  boar.stunnedUntil = boar.cd = tick + duration;
+  delete boar.threat;
+}
+
 export function fight(
   w: World,
   enemy: Mob | Boar,
@@ -189,8 +268,17 @@ export function fight(
   if (threat) {
     const spec = attacks[threat.move];
     const left = threat.at - w.t;
-    if (left >= 0 && left < spec.travel)
+    if (left >= 0 && left < spec.travel) {
+      const start = { x: enemy.x, y: enemy.y };
       approach(enemy, threat, Math.min(36, dist(enemy, threat) / (left + 1)));
+      if (threat.move === "Charge" && enemy.kind === "boar" && "anchor" in enemy &&
+          blockedCharge(w, enemy, start)) {
+        Object.assign(enemy, start);
+        stun(enemy, w.t, 44);
+        if (!("hit" in hero) && hero.id === threat.target) dodge(w, hero, enemy);
+        return;
+      }
+    }
     if (left > 0) return;
     delete enemy.threat;
     enemy.cd = w.t + spec.recovery;
@@ -206,8 +294,28 @@ export function fight(
     )
       enemy.cd = w.t + 90;
     const ground = ["Spores", "Spark", "Roots"].includes(threat.move);
-    const center = ground ? threat : enemy;
-    if (hero.id === threat.target && dist(center, hero) <= spec.radius) {
+    const sweep = threat.move === "Tusk sweep";
+    const center = sweep ? threat.origin : ground ? threat : enemy;
+    if (hero.id !== threat.target) return;
+    const connects = (target: Point) => dist(center, target) <= spec.radius &&
+      (!sweep || inFront(threat, target) >= 0);
+    if (!("hit" in hero)) {
+      if (threat.move === "Spores" && !("anchor" in enemy))
+        enemy.sporeCloud = {x:threat.x, y:threat.y, next:w.t+10, until:w.t+cloudDuration, target:hero.id};
+      if (!connects(hero)) {
+        const roll = hero.lastRoll;
+        if (threat.move === "Charge" && "anchor" in enemy) {
+          stun(enemy, w.t, 24);
+          dodge(w, hero, enemy);
+        } else if (roll && roll.at >= threat.at - spec.windup - spec.travel && connects(roll)) {
+          dodge(w, hero, enemy);
+        }
+        return;
+      }
+      const heavy = ground || threat.move === "Slam" || threat.move === "Charge" || sweep;
+      if (defend(w, hero, enemy, threat.origin, heavy)) return;
+    }
+    if (connects(hero)) {
       if ("field" in hero && hero.invulnerable <= w.t) {
         const factor = 1 - bonuses(hero).resistance / 100;
         if (id === "sporecap" || id === "direcap")
@@ -281,6 +389,7 @@ export function fight(
     boar = kind === "boar";
   if (w.t < enemy.cd) {
     // Break contact, then seek a flank or set up a fresh rush.
+    if ("anchor" in enemy && (enemy.stunnedUntil ?? 0) > w.t) return;
     if (cap || boar) {
       if (range < (cap ? 155 : 100)) pushAway(hero, enemy, cap ? 2.4 : 3);
     } else if (kind !== "slime") {
@@ -299,7 +408,8 @@ export function fight(
     return;
   }
   if (wolf && range <= 52) {
-    contact(w, enemy, hero, 7, 20, monsterLevel(enemy, w.t), owner);
+    if ("hit" in hero || !defend(w, hero, enemy, enemy, false))
+      contact(w, enemy, hero, 7, 20, monsterLevel(enemy, w.t), owner);
     enemy.cd = w.t + 22;
     return;
   }
@@ -321,7 +431,7 @@ export function fight(
     : wolf
       ? "Pounce"
       : boar
-        ? "Charge"
+        ? (range < 65 ? "Tusk sweep" : "Charge")
         : kind === "slime"
           ? "Slam"
           : "Bash";

@@ -37,7 +37,8 @@ try {
     page.evaluate(async (i) => {
       for (const state of [true, false]) {
         window.pad.buttons[i].pressed = state;
-        for (let n = 0; n < 4; n++) await new Promise(requestAnimationFrame);
+        // One poll down is a tap even on slow software renderers.
+        for (let n = 0; n < (i===9 && state ? 1 : 4); n++) await new Promise(requestAnimationFrame);
       }
     }, i);
   const active = () =>

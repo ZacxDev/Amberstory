@@ -71,6 +71,7 @@ export function forHosting(source: World): World {
   for (const m of [...w.mobs, ...w.boars]) {
     if (m.partyHits) m.partyHits = m.partyHits.filter(id => id !== 2);
     if (m.threat?.target === 2) delete m.threat;
+    if ("sporeCloud" in m && m.sporeCloud?.target === 2) delete m.sporeCloud;
     if ("target" in m && m.target === 2) m.target = -1;
   }
   return w;
@@ -127,6 +128,7 @@ function disconnect(w: World, p: Player) {
     travel(p, p.zone.split("/")[0], p.entrance.x, p.entrance.y);
   for (const enemy of [...w.mobs, ...w.boars]) {
     const target = enemy.threat?.target;
+    if ("sporeCloud" in enemy && enemy.sporeCloud?.target === p.id) delete enemy.sporeCloud;
     // Escort target IDs encode both resident and town.
     if (
       target === p.id ||
@@ -165,6 +167,10 @@ function freezeEnemy(m: Mob, t: number) {
   if (m.expires && m.expires > t) m.expires++;
   if (m.alert && m.alert > t) m.alert++;
   if (m.threat) m.threat.at++;
+  if (m.sporeCloud) {
+    m.sporeCloud.until++;
+    m.sporeCloud.next++;
+  }
 }
 
 // The calendar is shared. Shift each absolute deadline by exactly one tick,
@@ -202,6 +208,7 @@ export function freezeTowns(w: World) {
     for (const a of p.assault.incoming) a.at++;
     for (const b of p.buildings) {
       if (b.batch && b.batch.ready > t) b.batch.ready++;
+      if (b.secondBatch && b.secondBatch.ready > t) b.secondBatch.ready++;
       if (b.output && b.output.at + 32 > t) b.output.at++;
     }
     for (const r of p.founder?[p.founder,...p.residents]:p.residents) {
@@ -229,6 +236,8 @@ export function freezeTowns(w: World) {
   for (const b of w.boars)
     if (frozen.has(b.zone)) {
       if (b.respawn > t) b.respawn++;
+      if (b.threat) b.threat.at++;
+      if (b.stunnedUntil && b.stunnedUntil > t) b.stunnedUntil++;
       if (b.cd > t) b.cd++;
     }
   for (const a of w.prey)

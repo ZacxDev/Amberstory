@@ -1,3 +1,4 @@
+import { recoverResident } from "./tactics.ts";
 import { cold } from "./seasons.ts";
 import { type FoodSkills, durationBonus, fasting, train, endFast } from "./food-skills.ts";
 import { emptyPantry, type Diet, appetite, nourish, portion, type Food } from "./pantry.ts";
@@ -87,6 +88,7 @@ export function feedBeforeMovement(p: Player) {
     feed(p, p, true);
 }
 export function tickResidentNeeds(p: Player, r: Resident, t = 0) {
+  recoverResident(r,t);
   const activity = residentActivity(r, t);
   const rates = effortRates(r, activity);
   r.rest =

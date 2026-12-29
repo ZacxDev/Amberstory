@@ -1,0 +1,157 @@
+#ui header .buttons {
+  position: relative;
+}
+#ui header .buttons [data-op="hub"] {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: auto;
+  height: 38px;
+  padding: 4px 9px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  color: #fff4d8;
+  background: linear-gradient(#4b7356, #263d32);
+  border-radius: 12px;
+  border: 2px solid #ca995e;
+  font:
+    800 13px Nunito,
+    sans-serif;
+}
+#ui header .buttons [data-op="hub"] svg {
+  width: 19px;
+  height: 19px;
+}
+#ui header .buttons [data-op="hub"] small {
+  font-size: 10px;
+  color: #ffde8c;
+}
+html:not(.pad-mode) [data-op="hub"] small {
+  display: none;
+}
+dialog[data-panel="hub"] {
+  width: min(620px, 96vw);
+  max-height: 94dvh;
+  padding: 14px;
+}
+dialog[data-panel="hub"] .hub-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+}
+dialog[data-panel="hub"] .hub-grid button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 86px;
+  padding: 7px 3px;
+  gap: 3px;
+  border: 2px solid #c18f54;
+  border-radius: 13px;
+  background: linear-gradient(#456949, #203932);
+  color: #fff1d1;
+  font-size: 14px;
+  line-height: 1.15;
+  white-space: normal;
+}
+dialog[data-panel="hub"] .hub-grid button:hover {
+  background: #577d52;
+}
+dialog[data-panel="hub"] .hub-grid svg {
+  width: 25px;
+  height: 25px;
+  color: #ffdc91;
+}
+dialog[data-panel="hub"] .hub-grid kbd {
+  font-size: 11px;
+  color: #ffdc91;
+}
+@media (max-width: 540px) {
+  dialog[data-panel="hub"] .hub-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  dialog[data-panel="hub"] .hub-grid button {
+    min-height: 72px;
+    font-size: 12px;
+  }
+  #ui header .buttons [data-op="hub"] {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+}
+@media (max-height: 520px) {
+  dialog[data-panel="hub"] .hub-grid button {
+    min-height: 54px;
+    flex-direction: row;
+    font-size: 12px;
+  }
+  dialog[data-panel="hub"] .hub-grid kbd {
+    display: none;
+  }
+}
+#ui #skill-gains {
+  margin-top: 5px;
+  gap: 3px;
+}
+#ui #skill-gains .skill-gain {
+  padding: 3px 6px;
+  border-radius: 7px;
+  font-size: 12px;
+  line-height: 1.15;
+}
+#ui .skill-gain .xp-track {
+  height: 5px;
+}
+#ui .skill-gain > div:first-child {
+  margin-bottom: 2px;
+}
+#ui #character-info [data-vitals].stamina-meter {
+  position: relative;
+  height: 6px;
+  margin-top: 6px;
+  background: #14343a;
+}
+#ui #character-info .stamina-meter i {
+  background: linear-gradient(#a1fff4, #39c5c0);
+}
+#ui #character-info .stamina-meter[data-low="true"] i {
+  background: #ff9356;
+}
+#ui #character-info .stamina-meter svg {
+  color: #9df9ed;
+  height: 13px;
+}
+#ui #character-info .effort-state {
+  position: absolute;
+  bottom: -4px;
+  right: 0;
+  font:
+    900 12px/16px Nunito,
+    sans-serif;
+  background: #1c392f;
+  color: #ffe481;
+  border-radius: 6px;
+  padding: 0 5px;
+}
+#ui #character-info .effort-state[data-counter="true"] {
+  background: #b2ffe8;
+  color: #133f3e;
+}
+#ui #character-info .melee-arc {
+  position: absolute;
+  right: -21px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  background: conic-gradient(#ffe07d var(--charge), #281a16 0);
+  mask: radial-gradient(closest-side, transparent 53%, black 60%);
+}
+#ui #character-info [data-vitals]:not(.stamina-meter) {
+  margin-top: 5px;
+  height: 10px;
+}

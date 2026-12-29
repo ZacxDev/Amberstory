@@ -1,3 +1,5 @@
+import { residentWork } from "./tactics.ts";
+import { treeWork } from "./tree-work.ts";
 import { working } from "./activity.ts";
 import { activeTool, toolType, wearKit } from "./armory.ts";
 import { transfer } from "./chests.ts";
@@ -243,11 +245,15 @@ function harvest(w: World, p: Player, r: Resident, n: Node, i: number) {
   );
   learn(r, skill);
   if (w.t < r.cool) return;
-  r.cool = w.t + Math.round(swingTicks / workRate(r, skill));
+  const axe = n.kind === "tree" ? activeTool(r) : undefined;
+  const effort = n.kind === "tree" ? treeWork(i,n.zone,n.hits+1,axe && "amount" in axe ? axe : undefined) : undefined;
+  if(required && !residentWork(r,w.t,(mining?6:5)*(effort?.time??1),.1*(effort?.time??1))) {r.status="Catching breath";return;}
+  r.cool = w.t + Math.round(swingTicks * (effort?.time ?? 1) / workRate(r, skill));
   const final = ++n.hits === resources[n.kind].hits;
   const amount = final ? bundle(r, n) : 0;
   if (required || toolType(r) === (kind === "food" ? "basket" : "sickle"))
     wearKit(r, "tool");
+  if (effort?.wear === 2 && activeTool(r) === axe) wearKit(r, "tool");
   emit(w, {
     type: "harvest",
     node: w.nodes.indexOf(n),

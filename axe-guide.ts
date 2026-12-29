@@ -93,12 +93,12 @@ export function axeGuideGoal(p: Player, target: RecipeTarget, w?: World): Goal {
     return result(find.tip, find.hint, find.gather);
   }
   if (key === "driedSinew") {
-    const rack = p.buildings.find((b) => b.kind === "rack" && b.batch?.sinew);
-    if (rack?.batch || p.rawSinew || p.storage.rawSinew) {
+    const drying = p.buildings.flatMap(b=>[b.batch,b.secondBatch]).find(batch=>batch?.sinew);
+    if (drying || p.rawSinew || p.storage.rawSinew) {
       if (p.zone !== p.name) return home();
-      if (rack?.batch)
+      if (drying)
         return result(
-          rack.batch.ready <= (w?.t ?? 0)
+          drying.ready <= (w?.t ?? 0)
             ? "Collect dried sinew at the rack."
             : "Sinew is drying on the rack.",
           "rack",

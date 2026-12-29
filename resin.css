@@ -185,3 +185,6 @@
     font-size: 12px;
   }
 }
+.pine-cut {display:flex;align-items:center;gap:12px;padding-top:10px;margin-top:10px;border-top:1px solid #98653070}
+.pine-cut button {display:flex;align-items:center;gap:7px;flex:none}
+.pine-cut img {width:30px;height:30px;object-fit:contain}

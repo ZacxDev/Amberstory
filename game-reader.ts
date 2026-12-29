@@ -22,6 +22,8 @@ const actor = z.object({
   hp: n,
   hunger: n,
   rest: n,
+  stamina:n.min(0).max(100).optional(),
+  effort:z.object({spent:n,denied:counter,exhausted:counter,counters:counter,blocked:counter,dodged:counter,taken:n,work:counter}).optional(),
   dead: z.boolean(),
 });
 const change = z.tuple([
@@ -39,6 +41,7 @@ const report = z.object({
   hour: counter,
   minute: counter,
   hero: actor,
+  handoffs: z.object({ asked: counter, given: counter, waitTicks: counter }).optional(),
   forest: z.object({ total: counter, standing: counter, floor: counter }),
   rivals: z
     .array(

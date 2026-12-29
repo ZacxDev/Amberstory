@@ -47,6 +47,17 @@ globalThis.amberRivalDashboard = (
       ],
     ],
     [
+      "effort",
+      "Stamina and defense",
+      [
+        ["Stamina",p=>p.stamina],["Daily rest",p=>p.rest],
+        ["Stamina spent",p=>p.effort?.spent],["Exhausted seconds",p=>p.effort?.exhausted/20],
+        ["Denied exertions",p=>p.effort?.denied],["Successful counters",p=>p.effort?.counters],
+        ["Blocks",p=>p.effort?.blocked],["Dodged hits",p=>p.effort?.dodged],
+        ["Damage taken",p=>p.effort?.taken],["Work strikes and portions",p=>p.effort?.work],
+      ],
+    ],
+    [
       "combat",
       "Combat",
       [
@@ -64,6 +75,9 @@ globalThis.amberRivalDashboard = (
       [
         ["Distance walked", (p) => p.activity?.walked],
         ["Crafts completed", (p) => p.activity?.crafts],
+        ["Material requests", (p) => p.handoffs?.asked],
+        ["Units handed over", (p) => p.handoffs?.given],
+        ["Worker seconds waiting", (p) => p.handoffs?.waitTicks / 20],
         ["Meals prepared", (p) => p.activity?.meals],
         ["Buildings", (p) => p.buildings],
         ["Building levels combined", (p) => p.structures],

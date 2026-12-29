@@ -1,3 +1,4 @@
+import { craftFace, paintCraftRing } from "./craft-ring";
 import { TriangleAlert, X } from "lucide";
 import { art, icon } from "./icons";
 import {
@@ -233,7 +234,7 @@ export function maintenance(
           ? ""
           : `<div class="install-part">
       <span><b>${uses} uses after repair</b><small>${labels[limit]} limits use${next.hp > uses ? " · " + (next.hp - uses) + " left on new " + labels[part].toLowerCase() : ""}</small></span>
-      ${action("holdService:" + key, "Hold to replace " + title, holding && job ? "Keep holding" : job ? "Hold to resume" : "Hold to replace", reason)}
+      ${action("holdService:" + key, "Hold to replace " + title, craftFace(key === "wood" ? "branch" : key,holding && job ? "" : job ? "Resume" : "Hold to replace",!!job), reason)}
       <progress aria-label="Installation" max="${serviceTicks}"></progress>
       </div>`
       }
@@ -274,12 +275,13 @@ export function maintenance(
     const bar = dialog.querySelector<HTMLProgressElement>(
       ".install-part progress",
     );
-    if (bar) bar.value = job?.elapsed ?? 0;
+    if (bar) {bar.value = job?.elapsed ?? 0;paintCraftRing(dialog,bar.position);}
     const gauge = dialog.querySelector<HTMLProgressElement>(
       ".part-progress progress",
     );
     if (gauge && p.craft) {
       gauge.value = p.craft.elapsed;
+      paintCraftRing(dialog,gauge.position);
       dialog.querySelector("output")!.value =
         Math.floor(gauge.position * 100) + "%";
     }

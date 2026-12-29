@@ -1,3 +1,4 @@
+import { craftFace, paintCraftRing } from "./craft-ring";
 import { icon } from "./icons";
 import { Pause, Play } from "lucide";
 import {isTool} from "./equipment";
@@ -85,7 +86,7 @@ export function workMeter(
     <div><div class="work-readout"><strong>${label}</strong><span></span></div>
     <progress aria-label="${label} progress" max="100" value="0"></progress>
     <small></small>${mode === "craft" && (key === "basket" || isComponent(key) || key === "food" || key === "huntingKnife" || p.craft?.cord)
-      ? `<button data-op="holdComponent:${key}">${p.craft?.paused ? "Hold to continue" : "Keep holding"}</button>`
+      ? `<button data-op="holdComponent:${key}" aria-label="Hold to continue · ${label}">${craftFace(base,p.craft?.paused?"Resume":"",true)}</button>`
       : mode === "craft" || mode === "cart"
       ? `<button data-op="pauseCraft" aria-label="${(mode === "cart" ? p.cart : p.craft)?.manualPause ? "Resume" : "Pause"}">${icon((mode === "cart" ? p.cart : p.craft)?.manualPause ? Play : Pause)}</button>`
       : ""}</div></div>`;
@@ -163,10 +164,11 @@ function updateMeter(
     pace = rates(p).work;
     reason = p.cart.paused;
   } else if (mode === "tan") {
-    if (!b?.batch) return;
-    total = stationTicks(b, rackTicks(b.batch));
-    elapsed = total - Math.max(0, b.batch.ready - w.t);
-    status = b.batch.sinew ? "Drying" : "Tanning";
+    const batch=el.closest<HTMLElement>("[data-curing]")?.dataset.curing==="1"?b?.secondBatch:b?.batch;
+    if (!b || !batch) return;
+    total = stationTicks(b, rackTicks(batch));
+    elapsed = total - Math.max(0, batch.ready - w.t);
+    status = batch.sinew ? "Drying" : "Tanning";
   } else {
     const job = p.craft;
     if (!job) return;
@@ -194,6 +196,11 @@ function updateMeter(
     if (node.textContent !== value) node.textContent = value;
   };
   const gauge = el.querySelector("progress")!;
+  paintCraftRing(el,fraction);
+  if (mode === "industry" && b?.industry?.queue[0]?.key === "basket") {
+    for (const button of el.closest("dialog")?.querySelectorAll('[data-op="craftBasket"]') ?? [])
+      paintCraftRing(button, fraction);
+  }
   if (gauge.value !== fraction * 100) gauge.value = fraction * 100;
   text(
     ".work-readout span",
@@ -228,6 +235,7 @@ export function paintWork(
   if (part && p.craft) {
     const gauge = part.querySelector("progress")!;
     gauge.value = p.craft.elapsed;
+    paintCraftRing(part.parentElement!,gauge.position);
     const label = paused ? "Paused" : Math.floor(gauge.position * 100) + "%";
     const output = part.querySelector("output")!;
     if (output.value !== label) output.value = label;

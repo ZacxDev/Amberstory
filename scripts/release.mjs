@@ -16,7 +16,7 @@ export function release(dir) {
     scope: "/",
     start_url: "/",
     display: "standalone",
-    theme_color: "#382c21",
+    theme_color: "#211c18",
     background_color: "#211c18",
     icons: [
       { src: "/assets/amberstory.svg", sizes: "any", type: "image/svg+xml" },

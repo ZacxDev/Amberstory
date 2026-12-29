@@ -91,6 +91,8 @@ try {
     await op("town").click();
     await op("findResident:0").click();
     await op("job:craft").click();
+    if (await page.locator('.priority-choice[open]').count())
+      await page.locator('[data-priority-choice="replace"]').click();
     const tasked = await advance(600);
     assert.equal(tasked.buildings.find(b=>b.kind==="bench").finished.filter(s=>s?.id==="binding").length,2);
     assert.equal(tasked.buildings.find((b) => b.kind === "bench").workXP, 104);

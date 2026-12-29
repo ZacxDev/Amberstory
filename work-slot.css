@@ -277,3 +277,17 @@
   .inventory-shell .rack-recipes > div {grid-template-columns:24px 1fr auto 24px 1fr auto;gap:3px}
   .inventory-shell .rack-recipes img {width:24px;height:24px}
 }
+
+.inventory-shell .crossbar-panel {
+  margin-block:10px;
+  padding:10px;
+  border:1px solid #b47b3f;
+  border-radius:10px;
+  background:var(--parchment);
+  display:grid;
+  gap:7px;
+}
+.inventory-shell .crossbar-panel small {display:block}
+.inventory-shell .crossbar-panel img {width:24px;height:24px;object-fit:contain;vertical-align:middle}
+.inventory-shell .crossbar-panel button {justify-self:start;min-height:38px}
+.inventory-shell .tanning-tray + .tanning-tray {margin-top:8px}

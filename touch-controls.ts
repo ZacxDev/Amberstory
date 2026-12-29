@@ -37,10 +37,11 @@ export function touchPanel() {
 export function touchControls(
   modal: HTMLDialogElement,
   press: (action: Action) => void,
+  releaseGuard: () => void,
 ) {
   const pad = document.createElement("div");
   pad.id = "touch-pad";
-  const buttons = ["use", "pickup"] as const;
+  const buttons = ["use", "pickup", "guard"] as const;
   pad.innerHTML =
     '<div id="touch-stick" aria-label="Move"><i></i></div><div class="touch-actions">' +
     buttons
@@ -60,6 +61,7 @@ export function touchControls(
     dx = 0,
     dy = 0;
   function reset() {
+    if([...fingers.values()].includes("guard"))releaseGuard();
     fingers.clear();
     id = -1;
     dx = dy = 0;
@@ -143,7 +145,9 @@ export function touchControls(
     pad.onpointercancel =
     pad.onpointerup =
       (e) => {
+        const guard=fingers.get(e.pointerId)==="guard";
         fingers.delete(e.pointerId);
+        if(guard && ![...fingers.values()].includes("guard")) releaseGuard();
         if (id === e.pointerId) {
           id = -1;
           dx = dy = 0;

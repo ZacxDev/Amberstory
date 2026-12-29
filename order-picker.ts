@@ -1,3 +1,4 @@
+import { craftFace } from "./craft-ring";
 import { Plus, Minus, ChevronDown, X } from "lucide";
 import { icon } from "./icons";
 import { requirements } from "./material-ui";
@@ -45,14 +46,14 @@ export function makeAction(
               ? "Finish the current craft first"
               : "");
     const label = b.industry?.manual
-      ? "Keep holding"
+      ? "Hold to weave"
       : needed && !order
         ? "Queue basket"
         : order && needed
           ? "Queued"
           : "Hold to weave";
     return `<span class="make-split" data-queue-key="basket" data-delegate="0">
-      <button type="button" data-op="craftBasket" aria-label="${label}${why ? " · " + why : ""}" ${why ? "disabled" : ""}>${label}</button>
+      <button type="button" data-op="craftBasket" aria-label="${label}${why ? " · " + why : ""}" ${why ? "disabled" : ""}>${craftFace("basket",b.industry?.manual ? "" : label,!!b.industry?.manual)}</button>
       <button type="button" data-op="orderOptions:basket" aria-label="Queue baskets" aria-haspopup="dialog">${icon(ChevronDown)}</button></span>`;
   }
   const why =

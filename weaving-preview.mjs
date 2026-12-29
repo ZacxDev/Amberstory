@@ -57,7 +57,11 @@ try {
   await page.locator(".bag-tabs [data-op='bagView:weaver']").click();
   const make = page.locator('[data-op="craftBasket"]:visible');
   assert.equal(await make.innerText(), "Queue basket");
-  await make.click();
+  // The hold handler queues on pointerdown and immediately replaces this
+  // button with a disabled one. Release at the original coordinates.
+  const releaseQueue = await beginPart(page, "craftBasket");
+  await releaseQueue();
+  assert.equal(loom(await advance(0)).industry.queue.length, 1);
   assert.equal(elapsed(await advance(3)), 0);
   assert.equal(
     await page

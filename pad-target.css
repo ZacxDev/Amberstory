@@ -60,3 +60,34 @@ html.pad-mode:not(.pad-pointer) *,
 html.pad-mode:not(.pad-pointer) dialog::backdrop {
   cursor: none !important;
 }
+
+/* The dark and light strokes sit inside the slot so scrollers cannot clip
+   the controller selection. Color and brightness distinguish it from hover. */
+html.pad-mode dialog:is(.inventory-shell,.component-picker,[aria-labelledby="repair-title"])
+  :is(button, a, input, select, textarea, summary, [tabindex="0"]):focus,
+html.pad-mode dialog.inventory-shell [data-loot] .cell:is([data-cell],[data-loot-slot]):focus {
+  position:relative;
+  z-index:3;
+  outline:3px solid #fff5a1 !important;
+  outline-offset:-3px !important;
+  box-shadow:inset 0 0 0 5px #5a2c0a,0 0 0 2px #48200a,0 0 0 5px #ffb521,0 0 12px 5px #ffb52180 !important;
+  filter:brightness(1.12) saturate(1.25);
+  scroll-margin:9px;
+}
+html.pad-mode dialog.inventory-shell .cell:focus {
+  background-color:#996228 !important;
+  background-image:linear-gradient(145deg,#e6aa47,#784119) !important;
+}
+.pad-out-of-range:not([hidden]) {
+  position: fixed;
+  transform: translateX(-50%);
+  background: #211b17ed;
+  color: #f8edd9;
+  border: 1px solid #e6cf9f;
+  border-radius: 7px;
+  font: 600 11px/1.2 system-ui,sans-serif;
+  padding: 3px 6px;
+  z-index: 8;
+  pointer-events: none;
+  white-space: nowrap;
+}

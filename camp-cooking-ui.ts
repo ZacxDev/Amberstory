@@ -1,3 +1,4 @@
+import {craftFace} from "./craft-ring";
 import {
   campRecipes,
   campReason,
@@ -53,7 +54,7 @@ export function campCookingPanel(_w: World, p: Player, browse = false) {
       <div><output></output><progress aria-label="${name} progress" max="${ticks}"></progress></div></div>`
           : requirements(p, cost)
       }
-      <button data-op="${job ? "holdComponent" : "campCraft"}:${key}" aria-label="${name} · ${job ? "Hold to continue" : label}${reason ? " · " + reason : ""}" ${reason ? 'disabled data-tip="' + reason + '"' : ""}>${job ? (job.paused ? "Hold to resume" : "Keep holding") : label}</button>
+      <button data-op="${job ? "holdComponent" : "campCraft"}:${key}" aria-label="${name} · ${job ? "Hold to continue" : label}${reason ? " · " + reason : ""}" ${reason ? 'disabled data-tip="' + reason + '"' : ""}>${craftFace(cook ? "rawMeat" : "flint-knife",job?(job.paused?"Resume":""):label,!!job)}</button>
       </div></section>`;
   };
   return `<div class="craft-family">Fieldcraft</div><div class="camp-recipes">${recipe("huntingKnife")}${recipe("food")}</div>

@@ -144,3 +144,42 @@ test("preferred combat targets lose priority on lost ammunition or when they mov
   p.arrow = 0;
   assert.equal(choose(), plant);
 });
+
+test("engagement holds a living foe beyond strike distance, without enlarging acquisition or taking over movement", () => {
+  const w = preset("duel").world;
+  const p = w.players[0];
+  const target = w.mobs.find(m => m.zone === p.zone)!;
+  const foe = {k: "enemy-0", a:target};
+  const alternate = hit("rock", p.x+5,p.y);
+  const targets = [alternate,foe];
+  p.weaponMode="melee";
+  target.x=p.x+175;
+  target.y=p.y;
+  assert.equal(padSelection(p,targets).target,alternate);
+  assert.equal(padSelection(p,targets,foe,{engaged:true}).target,foe);
+  assert.equal(padSelection(p,targets,foe,{engaged:true,cycle:1}).target,alternate);
+  const hp=target.hp;
+  command(w,p,{op:"go",key:foe.k,x:p.x+5,y:p.y,movingUse:true});
+  assert.equal(p.target,null);
+  assert.equal(p.focus,"");
+  assert.equal(target.hp,hp);
+  target.x=p.x+321;
+  assert.equal(padSelection(p,targets,foe,{engaged:true}).target,alternate);
+  target.x=p.x+80;
+  target.hp=0;
+  assert.equal(padSelection(p,targets,foe,{engaged:true}).target,alternate);
+});
+
+test("boar targeting remains sticky across knockback and an out-of-reach press never chases",()=>{
+  const w=preset("explore").world;
+  const p=w.players[0];
+  const b=w.boars[0];
+  Object.assign(b,{zone:p.zone,x:p.x+175,y:p.y});
+  p.weaponMode="melee";
+  const target={k:"boar-0",a:b};
+  assert.equal(padSelection(p,[target],target,{engaged:true}).target,target);
+  command(w,p,{op:"go",key:target.k,x:b.x,y:b.y,movingUse:true});
+  assert.equal(p.target,null);
+  assert.equal(p.focus,"");
+  assert.equal(b.target,-1);
+});

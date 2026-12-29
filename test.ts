@@ -90,6 +90,9 @@ test("clear land, hunt, tan leather, raise a tent, build a cottage and employ a 
   assert.equal(p.buildings.length, 0);
   complete(w, p);
   assert.equal(objective(p, w.t).title, "Hunt a boar");
+  // Recover enough for three spear thrusts and a full skinning job.
+  for(let i=0;i<120 && p.stamina<60;i++)tick(w);
+  assert.ok(p.stamina>=60);
   const boar = w.boars[0];
   go("boar-0", boar.x, boar.y);
   for (let i = 0; i < 60 && boar.hp; i++) {

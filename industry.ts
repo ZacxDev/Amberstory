@@ -1,7 +1,7 @@
 import { recordCraft } from "./rival-activity.ts";
 import { locked, recipeGates } from "./unlock-rules.ts";
 import { arrowCost,benchParts,bowCost,forgeParts,isForgePart,partNames } from "./workshop-parts.ts";
-import { releaseUnattended, returnLoad, validLoad, type Load } from "./craft-supply.ts";
+import { consumeLoad, giveSupplies, releaseUnattended, returnLoad, validLoad, type Load } from "./craft-supply.ts";
 import { craftInterruption, holdLoom, loomHeld, releaseLoom } from "./active-craft.ts";
 import { assemblyCost, assemblyTicks, flintAxe, validFlintAxe } from "./axe-model.ts";
 import { maxUses, tickCraft, toolError } from "./tools.ts";
@@ -47,7 +47,7 @@ import {
 } from "./inventory.ts";
 import { flintAssigned } from "./mining.ts";
 import { completeQuest } from "./quest-rewards.ts";
-import { workRate, type Resident } from "./residents.ts";
+import { workCrew, workRate, type Resident } from "./residents.ts";
 import { smithOutput, smithReason } from "./smith.ts";
 import { containerRoom, containers, syncStorage } from "./storage.ts";
 import {
@@ -863,8 +863,9 @@ export function residentCraft(w: World, p: Player, b: Site, r: Resident) {
   );
   order.elapsed+=stationStep(b,order.elapsed,workRate(splitter ?? r)*rate);
   if(order.elapsed>=recipe.ticks){
-    delete order.load;
+    consumeLoad(order,orderCost(p,order.key));
     finish(w,p,b,order);
+    if (order.load && b.industry!.queue[0] !== order) returnLoad(p,order);
   }
   if (!order.elapsed && splitter) wearKit(splitter, "tool");
   if (!order.elapsed && needsCraftHammer(recipe)) wearKit(r, "tool");
@@ -1017,6 +1018,18 @@ function activate(p: Player, b: Site) {
 }
 export function industryCommand(w: World, p: Player, c: Command) {
   const { op, key = "", x = 0, i, y } = c;
+  if (op === "industryGive") {
+    const b = p.buildings.find(a=>stationAddress(p,a)===y);
+    const order = b?.industry?.queue[0];
+    const r = workCrew(p).find(a=>a.id===i);
+    if (!b || !order || !r || !jobUnlocked(p,"craft") || !residentOrder(p,b,w.t) ||
+        (r.priorities && !r.priorities.includes("craft")) ||
+        (x !== 0 && x !== 1) ||
+        !giveSupplies(w,p,b,r,order,orderCost(p,order.key),x===1,key))
+      note(w,p,"Request changed · Check the current order");
+    else note(w,p,"Supplies given to "+r.name);
+    return true;
+  }
   if (!commands.has(op)) return false;
   const fail = (reason: string) => {
     note(w, p, reason);
@@ -1134,6 +1147,7 @@ export function industryCommand(w: World, p: Player, c: Command) {
           x > queueCapacity(p, b, key, o.delegate, i)
         )
           return fail("Check the remaining quantity");
+        if (o.load && x !== o.count) returnLoad(p,o);
         o.count = x;
       } else if (op === "industryMove") {
         if (x >= st.queue.length) return fail("Check the queue position");

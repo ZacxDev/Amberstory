@@ -544,6 +544,7 @@ export const coverage: Record<string, Links> = {
     hide: ["hide-clothing"],
     leather: ["bark-tanning"],
     plank: ["split-timber"],
+    rackCrossbar: ["hide-frames", "split-timber", "plant-cord", "building-bills"],
     fiber: ["plant-cord"],
     arrow: ["bound-arrows"],
     reed: ["reed-and-fern-baskets"],

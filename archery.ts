@@ -1,3 +1,4 @@
+import { spendEnergy,clearGuard } from "./tactics.ts";
 import {
   equippedMelee,
   issuedWeapon,
@@ -165,6 +166,8 @@ export function improvisedHit(w: World, p: Player, m: Point) {
   const id = improvisedMelee(p);
   if (!id || p.dead || p.cool > w.t || dist(p, m) > interactionReach) return 0;
   p.harvest = -1;
+  if(!spendEnergy(p,w.t,7,.03))return 0;
+  clearGuard(p);
   p.action = id;
   p.motion.dir = direction(m.x - p.x, m.y - p.y);
   p.anim = p.meleeUntil = w.t + 6;
@@ -248,6 +251,8 @@ export function rangedHit(w: World, p: Player, m: Target) {
     (p.weaponMode !== "ranged" && dist(p, m) <= interactionReach)
   )
     return 0;
+  if (!spendEnergy(p,w.t,id==="bow"?6:9,.035)) return 0;
+  clearGuard(p);
   const profile =
     id === "bow"
       ? undefined

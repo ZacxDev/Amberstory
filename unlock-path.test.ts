@@ -33,7 +33,7 @@ test("every goal leads to something to do now, and looking changes nothing", () 
   const all = targets();
   assert.equal(new Set(all).size, all.length);
   assert.ok(all.length > 280, String(all.length));
-  assert.equal(all.filter((id) => recipeBook().byId.has(id)).length, 180);
+  assert.equal(all.filter((id) => recipeBook().byId.has(id)).length, 181);
   for (const id of all) assert.ok(targetName(id), id);
   assert.equal(targetName("job-idle"), undefined);
   assert.equal(targetName("typo-axe"), undefined);

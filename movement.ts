@@ -1,3 +1,4 @@
+import { clearGuard, spendEnergy } from "./tactics.ts";
 import { inTent, tentPoint } from "./tent.ts";
 import { emit } from "./feedback.ts";
 import type { Player, Point, World } from "./world.ts";
@@ -68,6 +69,9 @@ export function maneuver(
     w.t < m[op === "roll" ? "rollReady" : "jumpReady"]
   )
     return;
+  if (!spendEnergy(p,w.t,op==="roll"?22:8,op==="roll"?.16:.05)) return;
+  clearGuard(p);
+  if(op==="roll")p.lastRoll={x:p.x,y:p.y,at:w.t};
   p.harvest = -1;
   p.anim = 0;
   if (p.focus) p.target = null;

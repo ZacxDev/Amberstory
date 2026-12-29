@@ -61,7 +61,7 @@ import { workerJobs } from "../residents.ts";
 import { jobUnlocked, kitUnlocked } from "../unlocks.ts";
 import { lots } from "../market.ts";
 import { fieldLabels } from "../party.ts";
-import { dryTicks, tanTicks } from "../tanning.ts";
+import { crossbarCost, crossbarRefund, dryTicks, tanTicks } from "../tanning.ts";
 import { riskBand } from "../night-risk.ts";
 import { rarities, gems, gemStats } from "../gear.ts";
 
@@ -720,6 +720,9 @@ export async function extract(
         requirement: output === "food" ? "Fueled home campfire nearby" : "No knife in pack" });
     if (output === "food") link("lighting:campfire", "recipe:" + id, "hosts", "declared", src);
   }
+  recipe("rackCrossbar", "industry", "Rack crossbar", "rackCrossbar",
+    loc("tanning", "crossbarCost"), crossbarCost,
+    {amount:1, ticks:1, slots:2, refund:crossbarRefund, requirement:"One command tick to craft. Install on one rack. Empty both slots before dismantling."}, "rack");
   recipe(
     "drySinew",
     "industry",
