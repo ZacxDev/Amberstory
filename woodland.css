@@ -457,11 +457,6 @@
 .woodland dialog [data-view="skills"] section progress {
   width: min(30vw, 200px);
 }
-.woodland .touch-settings input[type="checkbox"] {
-  width: 20px;
-  flex: none;
-  accent-color: var(--pine);
-}
 .woodland dialog[data-panel="controls"] .binding-tools {
   top: -10px;
 }

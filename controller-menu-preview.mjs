@@ -60,8 +60,15 @@ try {
   await focus('[data-op="controls"]');
   assert.equal(await close.isVisible(), false);
   await page.screenshot({ path: "/tmp/pad-menu-settings.png" });
+  await press(5);
+  await focus("[data-volume=music]");
+  const level = await page.locator("[data-volume=music]").inputValue();
+  await press(14);
+  assert.equal(Number(await page.locator("[data-volume=music]").inputValue()),Math.max(0, Number(level)-5));
+  await press(4);
+  await focus('[data-op="controls"]');
   await press(0);
-  await focus("[data-stick]");
+  await focus("[data-bind-action=use]");
   assert.equal(
     await page.locator("[data-bind-tab=gamepad]").getAttribute("aria-pressed"),
     "true",

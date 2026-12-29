@@ -53,6 +53,8 @@ function firstAction(list: HTMLElement[]) {
   // Prefer the objective or an already occupied slot. Keep secondary links,
   // navigation, reset and destructive actions out of the initial selection.
   return (
+    find('.game-settings [data-op=closeSettings]') ??
+    find('.binding-grid.pad [data-bind-action]') ??
     find(takeAll) ??
     find(chestSlot) ??
     find('[data-hub][data-return]') ??
@@ -307,7 +309,12 @@ export function menuStep(dialog: HTMLElement, button: number) {
     const next =
       items[(at + (button === 4 ? -1 : 1) + items.length) % items.length];
     focus(next);
-    if (tabButtons.length) next.click();
+    if (tabButtons.length) {
+      next.click();
+      const pane = dialog.querySelector<HTMLElement>("[data-settings-page]:not([hidden])");
+      const entry = pane?.querySelector<HTMLElement>("[data-volume]") ?? pane?.querySelector<HTMLElement>("button:enabled, a[href]");
+      if (entry) focus(entry);
+    }
     return;
   }
   if (!current) return focus(firstAction(list));
@@ -316,7 +323,8 @@ export function menuStep(dialog: HTMLElement, button: number) {
     current.type === "range" &&
     button >= 14
   ) {
-    button === 14 ? current.stepDown() : current.stepUp();
+    const amount=current.dataset.volume ? 5 : 1;
+    button === 14 ? current.stepDown(amount) : current.stepUp(amount);
     current.dispatchEvent(new Event("input", { bubbles: true }));
     return;
   }
@@ -328,6 +336,12 @@ export function menuStep(dialog: HTMLElement, button: number) {
     if (button === 14) current.stepDown();
     else current.stepUp();
     current.dispatchEvent(new Event("input", { bubbles: true }));
+    return;
+  }
+  if (current instanceof HTMLInputElement && current.type === "time" && button >= 14) {
+    const minutes = current.valueAsNumber / 60000;
+    current.valueAsNumber = ((minutes + (button===14 ? -15 : 15) + 1440) % 1440) * 60000;
+    current.dispatchEvent(new Event("change",{bubbles:true}));
     return;
   }
   if (current instanceof HTMLSelectElement && button >= 14) {

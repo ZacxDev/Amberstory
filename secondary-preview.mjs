@@ -52,6 +52,7 @@ try {
   await find("#moves [data-op=toggleWeapon]").click({ button: "right" });
   await find("[data-bind-action=toggleWeapon][aria-pressed=true]").waitFor();
   await press("z");
+  if (await find('[data-binding="swap"]').count()) await find('[data-binding="swap"]').click();
   assert.equal(
     await find(
       "[data-bind-action=toggleWeapon][data-bind-slot=primary]",
@@ -63,8 +64,10 @@ try {
   await find("[data-bind-group]").selectOption("Combat");
   await find("[data-empty]").waitFor();
   await find("[data-bind-search]").fill("");
-  await find("[data-visible=roll]").uncheck();
-  await find('[data-shift=toggleWeapon][value="-1"]').click();
+  await find("[data-tile=roll]").dragTo(find("[data-lane=hidden]"));
+  await find("[data-lane=hidden] [data-tile=roll]").waitFor();
+  await find("[data-tile=toggleWeapon]").dragTo(find("[data-tile=jump]"));
+  assert.equal(await find("[data-lane=visible] [data-tile]").first().getAttribute("data-tile"),"toggleWeapon");
   await close();
   await page.reload();
   await load();
@@ -86,6 +89,11 @@ try {
   await page.screenshot({ path: "/tmp/secondary-prefs.jpg" });
   await find("[data-bind-tab=touch]").click();
   await find("[data-touch=enabled]").check();
+  const a=await find("[data-tile=guard]").boundingBox(), b=await find("[data-tile=use]").boundingBox();
+  const cdp=await page.context().newCDPSession(page);
+  for (const [type,box] of [["touchStart",a],["touchMove",b],["touchEnd",null]])
+    await cdp.send("Input.dispatchTouchEvent",{type,touchPoints:box?[{x:box.x+18,y:box.y+18}]:[]});
+  await page.waitForFunction(()=>document.querySelector("[data-lane=visible] [data-tile]")?.dataset.tile==="guard");
   await close();
   assert.equal(await find("#moves [data-secondary]:visible").count(), 0);
   assert.equal(await find("#touch-pad [data-secondary]:visible").count(), 3);

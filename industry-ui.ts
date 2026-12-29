@@ -22,6 +22,7 @@ import { stationAddress } from "./exchanges";
 import { finishedInventory } from "./exchange-ui";
 import { flintAssigned } from "./mining";
 import {
+  industryStatus,
   industryRecipes,
   townWorkshop,
   generalCraft,
@@ -73,7 +74,7 @@ function queuePanel(p: Player, b: Site) {
   if (!st?.queue.length) return "";
   const busy =
     industryRecipes[st.queue[0].key].passive && st.queue[0].elapsed > 0;
-  return `<div class="work-queue"><div class="queue-head"><strong>Queue · ${st.queue.length}/${queueLimit}</strong>
+  return `<div class="work-queue" data-status="${encodeURIComponent(industryStatus(p,b))}"><div class="queue-head"><strong>Queue · ${st.queue.length}/${queueLimit}</strong>
  ${b.kind!=="weaver" && !st.queue[0].delegate && !st.manual ? command("industryWork", "Resume work", "Work") : ""}
  ${command("industryPause", st.paused ? "Resume" : "Pause", icon(st.paused ? Play : Pause))}
  </div>${st.queue

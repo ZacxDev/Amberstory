@@ -41,7 +41,7 @@ async function setup(t: TestContext, { tools = true, discuss = "", tangent = "",
   t.after(() => { atlas.stop(); server.close(); rmSync(root, { recursive: true }); });
   const base = "http://127.0.0.1:" + (server.address() as AddressInfo).port;
   const get = (path: string, init?: RequestInit) => fetch(base + path, { redirect: "manual", ...init });
-  return { atlas, world, publish, get, status: async () => (await get("/atlas/status")).json() };
+  return { atlas, world, publish, get, output, status: async () => (await get("/atlas/status")).json() };
 }
 
 test("a first visit builds the Atlas, then serves it", async (t) => {
@@ -159,4 +159,25 @@ test("offline Atlas exports the original public document even on loopback", asyn
   assert.match(offline.headers.get("content-security-policy")!, /frame-ancestors 'none'/);
   assert.equal(await offline.text(), '<html><head><meta http-equiv="Content-Security-Policy" content="default-src \'none\'"></head>Atlas a</html>');
   assert.match(await (await get("/atlas")).text(), /atlasDiscuss/);
+});
+
+test("the served index defers studies and pictures, while the download stays complete", async t => {
+  const {get,world,publish,output} = await setup(t,{discuss:address});
+  publish(world.source);
+  const snapshot = {health:{note:"<private-looking text>"},automatic:[1],rivalStudy:[2]};
+  const html = '<script type="application/json" id="atlas-data">'+JSON.stringify({snapshot,icons:{cat:"data:image/webp;base64,Y2F0"}})+'</script>';
+  writeFileSync(join(output,"index.html"),html);
+  const response = await get("/atlas/index.json");
+  const data = await response.json();
+  assert.equal(response.headers.get("content-encoding"),"gzip");
+  assert.equal((await get("/atlas/index.json",{headers:{"If-None-Match":response.headers.get("etag")!}})).status,304);
+  assert.equal(data.snapshot.health,undefined);
+  for (const [key,value] of Object.entries(snapshot)) {
+    const part = await get(data.snapshot.sections[key]);
+    assert.match(part.headers.get("cache-control")!,/immutable/);
+    assert.deepEqual(await part.json(),value);
+  }
+  assert.equal(await (await get(data.icons.cat)).text(),"cat");
+  assert.equal((await get("/atlas/section/"+"0".repeat(64))).status,404);
+  assert.equal(await (await get("/atlas/public.html")).text(),html);
 });
