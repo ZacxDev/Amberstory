@@ -337,6 +337,8 @@ test("AI builders pay real materials, deploy a worker and commit only available 
   bot.storage.food = 0;
   bot.food = 0;
   bot.relations[0] = 0;
+  // Two settlers, so one can leave for the counter.
+  bot.workers = 2;
   ensureResidents(bot);
   for (let t = 200; t <= 3600; t += 200) {
     w.t = t;
@@ -355,4 +357,18 @@ test("AI builders pay real materials, deploy a worker and commit only available 
   assert.equal(bot.storage.stone, 0);
   assert.ok(bot.residents.some((r) => r.assignment?.site === built.id));
   assert.match(closedReason(w, built), /merchant/);
+});
+test("a town with a single settler keeps them at home instead of staffing its stall", () => {
+  const { w, buyer: bot } = market();
+  bot.storage.wood = 35;
+  bot.storage.stone = 2;
+  bot.relations[0] = 0;
+  ensureResidents(bot);
+  for (let t = 200; t <= 3600; t += 200) {
+    w.t = t;
+    tickCommerce(w);
+  }
+  assert.ok(w.publicWorks.sites.some((s) => s.owner === bot.id && s.built));
+  assert.equal(bot.workers, 1);
+  assert.ok(bot.residents.every((r) => !r.assignment));
 });

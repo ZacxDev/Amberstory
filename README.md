@@ -32,7 +32,7 @@ Open **Diplomacy** to trade or exchange gifts with Willowmere and Briar Glen. Ea
 
 Expand **Rival decisions** in **World map** or **Diplomacy**. Each town shows its current plan, destination and reason. Solo play also shows supplies held versus targets, projects, tool condition and recent events. A dotted line identifies a shortage. An unexplored region appears as Away.
 
-Rivals provision their own households, repair their tools, walk to exits and sleep at home. They prefer local materials. They leave at least 60% of each shared resource type standing in the Maplewilds and Whisperwood. Already depleted land keeps its regrowth date. Starvation, lack of housing and unsafe towns can cost the neighbors residents. Hungry emigrants from AI towns seek another provisioned AI town or leave at Crossroads. They never join your town automatically.
+Rivals provision their own households, repair their tools, walk to exits and sleep at home. They prefer local materials. They leave at least 60% of each shared resource type standing in the Maplewilds, Whisperwood and Moonstone Ridge. They recruit residents, arm guards with spears they make, mend walls and buildings and buy shortages with their market’s gold. Beating raids lets them grow. Already depleted land keeps its regrowth date. Starvation, lack of housing and unsafe towns can cost the neighbors residents. Hungry emigrants from AI towns seek another provisioned AI town or leave at Crossroads. They never join your town automatically.
 
 Older solo campaigns gain Briar Glen on load. Hosting a copy reserves its seat for a friend and leaves the AI town and its relationships in the solo save.
 
@@ -77,6 +77,10 @@ Switching to another browser tab pauses your campaign until you return and choos
 Adjust music and effects separately in Settings. The speaker buttons mute each channel without losing its level. Scroll the wheel over the world to zoom. Settings → Display also has zoom, reset and fullscreen controls. Sound and zoom preferences stay on this device.
 
 ## Playtest timeline
+
+Open **Time and rest** to compare stored rations and preserved food against the winter target. Dry produce in the pantry and build a cellar to slow spoilage. Keep wood for heating and a carried meal for rescuing a fallen resident.
+
+Open **Settings → Rival settlements** to play back a timber shortage or follow one year across four seven-day runs. Under **Supplies**, select item icons to show or hide individual materials. **Only** isolates one chart and **All** restores every item. Scroll through the supply, population, combat, work, gear and skill charts. Select a point on any graph to move the shared clock or press **End** to see final totals. Under **Movement & decisions**, select **Harvests** and press **Later** to jump to the next cut. Choose **My F8 playtest** on the same site and browser for recent observations from your current playtest. Earlier saves begin recording when you resume them. The offline Atlas file includes only the seeded runs.
 
 Open **Settings → Simulations** or **Atlas → Balance → Simulations → Playtest timeline**. Switch between the automatic player, the prepared and unprepared towns, and **My F8 playtest**. Choose a metric and move the time slider to read all indicators at that moment. **Latest** follows the newest sample. **Save CSV** exports the displayed runs.
 

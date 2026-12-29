@@ -451,3 +451,15 @@ test("another Produce shelf can still be a goal after the farm lesson", () => {
   assert.ok("produce" in p.questHistory);
   assert.equal(resolvePath(p, "room-farm-2").steps.at(-1)?.id, "furnish-farm-2");
 });
+
+test("the first field asks for the wood its hoe still needs before planting", () => {
+  const w = freshWorld(5174), p = w.players[0];
+  p.questHistory.patrol = 1;
+  p.buildings.push({ kind: "bench", x: 0, y: 0, level: 1, uid: 1 });
+  Object.assign(p, { flake: 2, plantCord: 1, wood: 1 });
+  const last = () => pathGuide(w, p, "quest-farm").steps.at(-1)!;
+  assert.equal(last().id, "quest-farm");
+  assert.deepEqual(last().guide(w).gather, ["wood"]);
+  p.wood = 2;
+  assert.deepEqual(last().guide(w).gather, []);
+});

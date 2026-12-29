@@ -1,3 +1,4 @@
+import { recordCraft } from "./rival-activity.ts";
 import { working } from "./activity.ts";
 import { craftInterruption } from "./active-craft.ts";
 import { rates } from "./clock.ts";
@@ -315,6 +316,7 @@ export function tickCart(w: World, p: Player) {
     c.remaining = 1;
     return;
   }
+  recordCraft(p);
   emit(w, {
     type: "craft",
     item: c.job,

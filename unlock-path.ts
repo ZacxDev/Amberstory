@@ -311,7 +311,9 @@ class Planner {
     if (id === "secondHome") return this.bed();
     if (id === "bed" || id === "hearth") return this.furnish(id === "bed" ? "house-0" : "house-1", true);
     const gather = this.inputs(id==="farm"&&!p.fields.hoe?{wood:2,flake:2,plantCord:1}:rule.cost ?? {});
-    this.add({ id: "quest-" + id, label: prize(id).title, quest: id, gather, guide: (w) => questGuide(id)(w, p) });
+    this.add({ id: "quest-" + id, label: prize(id).title, quest: id, gather, guide: (w) =>
+      // The field lesson only talks about planting, so ask for the hoe's wood first.
+      id === "farm" && gather.length ? supplies(w, p, "Gather wood for a hand hoe", gather) : questGuide(id)(w, p) });
   }
 
   person(key: string, working?: boolean): void {

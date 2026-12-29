@@ -1,3 +1,4 @@
+import { recordCraft } from "./rival-activity.ts";
 import { locked, recipeGates } from "./unlock-rules.ts";
 import { arrowCost,benchParts,bowCost,forgeParts,isForgePart,partNames } from "./workshop-parts.ts";
 import { releaseUnattended, returnLoad, validLoad, type Load } from "./craft-supply.ts";
@@ -764,6 +765,7 @@ function finish(w: World, p: Player, b: Site, o: IndustryOrder) {
     if (slots[i]) output.amount += slots[i]!.amount;
     slots[i] = output;
   }
+  recordCraft(p);
   awardStation(b, r.ticks);
   if (r.id === "plank") {
     awardTown(p, "plank");

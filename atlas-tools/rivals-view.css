@@ -1,0 +1,226 @@
+#rival-study {
+  nav,
+  .rv-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0;
+  }
+  nav a {
+    padding: 6px 10px;
+    border: 1px solid var(--control);
+    border-radius: 9px;
+    text-decoration: none;
+  }
+  nav .active {
+    background: var(--action);
+    color: var(--page);
+  }
+  input {
+    flex: 1;
+    min-width: 120px;
+    accent-color: var(--action);
+  }
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  text:not([fill]) {
+    fill: var(--ink);
+  }
+  .rv-actors,
+  .rv-values {
+    line-height: 1.7;
+    margin: 8px 0;
+  }
+  .rv-bar h3 {
+    margin: 0 auto 0 0;
+  }
+  .rv-log {
+    display: grid;
+    gap: 4px;
+  }
+  .rv-log button {
+    text-align: left;
+    white-space: normal;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .rv-log small {
+    display: inline-block;
+    min-width: 6ch;
+    font-variant-numeric: tabular-nums;
+  }
+  .rv-log [aria-current="true"] {
+    background: var(--network);
+    border-color: var(--action);
+    box-shadow: inset 3px 0 var(--action);
+  }
+  td {
+    white-space: nowrap;
+  }
+  details {
+    margin: 16px 0;
+  }
+}
+#rival-study {
+  .rv-clock {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--paper);
+    padding: 10px 0;
+    border-bottom: 1px solid var(--rule);
+    font-variant-numeric: tabular-nums;
+  }
+  .rv-clock output {
+    font-size: 13px;
+  }
+  .rv-jumps,
+  .rv-chips,
+  .rv-card-title,
+  .rv-stat-values {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .rv-jumps {
+    margin-bottom: 20px;
+  }
+  .rv-jumps button {
+    padding: 5px 8px;
+    font-size: 13px;
+  }
+  [data-view] {
+    scroll-margin-top: 110px;
+    margin-bottom: 24px;
+  }
+  @media (max-width: 640px) {
+    [data-view] {
+      scroll-margin-top: 150px;
+    }
+  }
+  @media (max-height: 450px) {
+    .rv-clock {
+      position: static;
+    }
+  }
+  .rv-chips button {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 9px;
+    font-size: 14px;
+  }
+  .rv-chips [aria-pressed="true"] {
+    background: var(--network);
+    border-color: var(--action);
+    box-shadow: inset 0 -2px var(--action);
+  }
+  .rv-chips [aria-pressed="false"] {
+    text-decoration: line-through;
+    opacity: 0.72;
+  }
+  img {
+    object-fit: contain;
+  }
+  .rv-help {
+    font-size: 13px;
+    line-height: 1.45;
+    margin: 10px 0;
+  }
+  .rv-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    gap: 12px;
+  }
+  .rv-card {
+    border: 1px solid var(--rule);
+    padding: 12px;
+    border-radius: 12px;
+    min-width: 0;
+    background: var(--page);
+    font-variant-numeric: tabular-nums;
+  }
+  .rv-card-title {
+    font-size: 17px;
+    margin-bottom: 6px;
+  }
+  .rv-card-title img {
+    width: 30px;
+    height: 30px;
+  }
+  .rv-card-title button {
+    margin-left: auto;
+    font-size: 12px;
+    padding: 4px 10px;
+  }
+  .rv-numbers > div {
+    display: grid;
+    grid-template-columns: 1fr auto 70px;
+    text-align: right;
+    align-items: center;
+    gap: 6px;
+    min-height: 29px;
+    font-size: 14px;
+  }
+  .rv-numbers b {
+    text-align: left;
+  }
+  .rv-numbers span {
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 6px;
+    text-align: center;
+  }
+  .rv-numbers small {
+    font-weight: 400;
+    font-size: 13px;
+  }
+  .rv-met {
+    color: var(--action);
+    background: var(--network);
+  }
+  .rv-low {
+    color: var(--ink);
+    background: color-mix(in srgb, var(--series-1) 22%, var(--page));
+  }
+  .rv-plot {
+    cursor: crosshair;
+    margin-top: 8px;
+    font-size: 19px;
+  }
+  .rv-supplies .rv-card:only-child .rv-plot {
+    font-size: 16px;
+  }
+  .rv-stat-values {
+    display: grid;
+    grid-template-columns: repeat(var(--towns), minmax(0, 1fr));
+    margin-top: 8px;
+    font-size: 13px;
+    gap: 4px 12px;
+  }
+  .rv-stat-values span {
+    overflow-wrap: anywhere;
+  }
+  .rv-stat-values strong {
+    display: block;
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+  }
+  .rv-progress h3 {
+    margin-bottom: 10px;
+  }
+  .rv-gear {
+    line-height: 1.7;
+  }
+  .rv-card {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 210px;
+  }
+}

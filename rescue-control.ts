@@ -24,11 +24,9 @@ export function fallResident(w: World, p: Player, r: Resident) {
   r.wounded = !r.escort;
   r.moving = false;
   r.status = r.escort ? "Needs revival" : "Wounded";
-  if (!p.bot) {
-    chargeResident(r);
-    r.fallen = true;
-    note(w, p, r.name + " fell · Bring 1 food to revive");
-  }
+  chargeResident(r);
+  r.fallen = true;
+  note(w, p, r.name + " fell · Bring 1 food to revive");
 }
 export function revive(w: World, p: Player, r: Resident, actor=actorId(p)) {
   socialEvent(w,"rescue",actor,residentId(p,r),{x:r.x,y:r.y,zone:r.escort?.zone??p.name,room:r.body?.roomId??0});
@@ -47,7 +45,7 @@ export function revive(w: World, p: Player, r: Resident, actor=actorId(p)) {
 }
 const zoneOf = (p: Player, r: Resident) => r.escort?.zone ?? p.name;
 export function reviveMember(w: World, p: Player, id: number) {
-  if (p.dead || p.offline || p.bot || !p.hp) return;
+  if (p.dead || p.offline || !p.hp) return;
   const r = workCrew(p).find((a) => a.id === id);
   if (!r || r.controlled || (r.hp > 0 && !r.wounded) || zoneOf(p, r) !== p.zone)
     return;

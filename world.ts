@@ -1,3 +1,4 @@
+import { recordHit, recordWalk } from "./rival-activity.ts";
 import { mayGather, observeRival, rivalHarvest, rivalKit, tickRival } from "./rivals.ts";
 import {emptyFields,restoreFields,fieldCommand as farmCommand,tickFieldwork,growFields,cancelFields} from "./fields.ts";
 import {emptyFences,restoreFences,tickFences,finishFences,raidCrops,fenceCommand} from "./fences.ts";
@@ -858,6 +859,7 @@ export function hitMob(
   const privateIndex = wave.indexOf(m);
   damage = Math.min(m.hp, encounterDamage(w, m, attacker, damage));
   m.hp -= damage;
+  recordHit(attacker, damage, m.hp <= 0, tower || resident !== undefined);
   if (damage > 0 && !tower) revealEnemy(m, attacker, w.t, resident);
   m.contributors ??= [];
   if (!m.contributors.includes(attacker.id)) m.contributors.push(attacker.id);
@@ -2641,7 +2643,7 @@ export function tick(w: World, connected?: Set<number>) {
     if(online && !p.dead)tickResin(w,p);else closePine(p);
     if (online && !p.bot) tickService(w, p);
     if (online && !p.bot) tickCart(w, p);
-    if (online && !p.bot) tickArmory(w, p);
+    if (online) tickArmory(w, p);
     if(online&&!p.bot)tickFieldwork(w,p);
     tickResidents(w, p, online || p.bot);
     if(!p.bot)tickIndustry(w,p,online);
@@ -2704,7 +2706,10 @@ export function tick(w: World, connected?: Set<number>) {
           fieldPace(w, p),
       );
       if (zoneType(p.zone) !== "indoor") Object.assign(p,crossingLand(w,p,p.x,p.y));
-      if (p.x !== startX || p.y !== startY) working(p,w.t,"Walking");
+      if (p.x !== startX || p.y !== startY) {
+        recordWalk(p,startX,startY);
+        working(p,w.t,"Walking");
+      }
       if (
         p.motion.jumpUntil <= w.t &&
         (dist(p, p.target) < 2 || (p.focus && dist(p, p.target) < 68))

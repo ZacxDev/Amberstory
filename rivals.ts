@@ -6,6 +6,7 @@ import {
   dist,
   doors,
   interactionReach,
+  maxHP,
   interactions,
   nearestDrop,
   type Player,
@@ -21,22 +22,29 @@ import {
   roomFor,
 } from "./inventory.ts";
 import { maxUses, requiredTool, toolError, toolLock } from "./tools.ts";
-import { assignWorker } from "./residents.ts";
+import {
+  assignCrew,
+  defendHome,
+  fallenAbroad,
+  nextProject,
+  runTown,
+  shop,
+  upkeep,
+  type Need,
+} from "./rival-town.ts";
 import {
   supplied,
-  housing,
   needed,
   projectAction,
-  upgradeReason,
   homeCapacity,
 } from "./construction.ts";
 import { nextExit } from "./geography.ts";
 import { daylightTicks, dayTicks, hungry } from "./clock.ts";
 import { nearBed, sleepDuration, sleepReason } from "./sleep.ts";
+import { season, winterPlan } from "./seasons.ts";
 import { syncPantry } from "./pantry.ts";
 import { syncStorage } from "./storage.ts";
 
-type Need = "food" | "wood" | "stone" | "fiber";
 type Node = World["nodes"][number];
 type Intent = {
   since: number;
@@ -127,22 +135,42 @@ export function rivalKit(p: Player) {
   }
   p.rivalEquipped = true;
 }
-export function rivalGoals(p: Player) {
+export function rivalGoals(p: Player, w?: World) {
+  const time = w && season(w);
+  const plan =
+    w && (time === "Autumn" || time === "Winter") ? winterPlan(w, p) : null;
+  const cellar = (time === "Summer" || time === "Autumn") && !p.pantry.cellar;
+
   const population = p.residents.length + 1;
   const need = (k: Need | "plank") =>
     p.projects.reduce((n, j) => n + Math.max(0, needed(j, k)), 0);
+  const extra = upkeep(p, w);
   return {
     food:
-      Math.max(12, Math.ceil(population * Math.max(2, p.foodReserve))) +
-      need("food"),
+      Math.max(
+        12,
+        plan?.meals ?? 0,
+        Math.ceil(population * Math.max(2, p.foodReserve)),
+      ) +
+      need("food") +
+      extra.food,
     wood:
-      (p.id === 1 ? 30 : 24) +
+      Math.max(p.id === 1 ? 30 : 24, plan?.wood ?? 0) +
+      (cellar ? 10 : 0) +
+      extra.wood +
       need("wood") +
       2 * Math.max(0, need("plank") - p.storage.plank),
-    stone: (p.id === 1 ? 14 : 18) + need("stone"),
-    fiber: 4 + need("fiber"),
+    stone:
+      Math.max(p.id === 1 ? 14 : 18, cellar ? 15 : 0) +
+      need("stone") +
+      extra.stone,
+    fiber: 4 + need("fiber") + extra.fiber,
   };
 }
+// Kept back from building sites, so a worn hammer or axe can still be repaired.
+export const repairStone = 2;
+// Regions every town shares. Rivals leave most of each resource for others.
+const shared = ["Outskirts", "Deepwood", "Ridge"];
 function material(n: Node): Need | undefined {
   switch (n.kind) {
     case "tree":
@@ -167,7 +195,7 @@ function reserves(w: World, zone: string, kind: string) {
       if (!n.ready) standing++;
     }
   const floor =
-    zone === "Outskirts" || zone === "Deepwood"
+    shared.includes(zone)
       ? Math.ceil(total * 0.6)
       : Math.floor(total * 0.25);
   return { total, standing, floor };
@@ -177,7 +205,7 @@ export function forestReserve(w: World) {
 }
 export function mayGather(w: World, p: Player, n: Node) {
   const k = material(n);
-  if (!k || n.ready || covered(w, n) || owned(p, k) >= rivalGoals(p)[k])
+  if (!k || n.ready || covered(w, n) || owned(p, k) >= rivalGoals(p, w)[k])
     return false;
   const { standing, floor } = reserves(w, n.zone, n.kind);
   return standing > floor;
@@ -215,17 +243,6 @@ function findPatch(w: World, p: Player, need: Need, zone: string) {
     }
   }
   return best;
-}
-function balanceJobs(p: Player, needs: Need[]) {
-  const crew = p.residents.filter(
-    (r) =>
-      !r.specialty && !r.fallen && !r.escort && !r.assignment && !r.companion,
-  );
-  for (let i = 0; i < crew.length; i++) {
-    const r = crew[i],
-      job = needs[i] ?? "idle";
-    if (!r.cargo && r.job !== job) assignWorker(p, job, r.id);
-  }
 }
 export function rivalPhase(w: World, p: Player) {
   return (w.t + (w.terrain.seed % 997) + 137 * p.id) % 1200;
@@ -302,6 +319,9 @@ export function tickRival(w: World, p: Player, hostile: boolean) {
       syncStorage(p);
     }
   }
+  function go(key: string, at: { x: number; y: number }) {
+    command(w, p, { op: "go", key, x: at.x, y: at.y });
+  }
   if (p.hp <= 60 && p.food + (accessible(p) ? p.storage.food : 0) >= 4)
     command(w, p, { op: "eat" });
   if (
@@ -314,6 +334,7 @@ export function tickRival(w: World, p: Player, hostile: boolean) {
     choose("Defending", "Enemy in reach");
     return;
   }
+  if (defendHome(w, p, { choose, go })) return;
   const drop = nearestDrop(w, p);
   if (
     drop &&
@@ -345,9 +366,6 @@ export function tickRival(w: World, p: Player, hostile: boolean) {
     }
     return;
   }
-  function go(key: string, at: { x: number; y: number }) {
-    command(w, p, { op: "go", key, x: at.x, y: at.y });
-  }
   function walk(to: string, why: string, resource?: Need) {
     const key = nextExit(p.zone, to, w);
     const exit = doors(p, w).find((d) => d.kind === key);
@@ -355,7 +373,34 @@ export function tickRival(w: World, p: Player, hostile: boolean) {
     go(exit.kind, exit);
     choose("Travelling", why, resource, to);
   }
-  const goals = rivalGoals(p);
+  if (outdoors && p.food > 0 && !p.underAttack) {
+    const fallen = p.residents.find(
+      (r) => r.fallen && !r.escort && !r.controlled,
+    );
+    if (fallen) {
+      go("revive-" + fallen.id, fallen);
+      return choose("Rescuing", "Bring a meal to a fallen resident", "food");
+    }
+  }
+  const time = season(w);
+  const preparing = time === "Autumn" || time === "Summer";
+  if (preparing && accessible(p) && !hostile && !p.underAttack) {
+    if (!p.pantry.cellar && owned(p, "wood") >= 10 && owned(p, "stone") >= 15) {
+      command(w, p, { op: "cookMeal", key: "cellar" });
+      if (p.pantry.cellar)
+        return choose("Building", "Cellar for winter stores");
+    }
+    if (
+      (time === "Autumn" || p.pantry.cellar) &&
+      p.pantry.shelf.some((b) =>
+        ["grain", "peas", "mushroom", "herb"].includes(b.food),
+      )
+    ) {
+      command(w, p, { op: "cookMeal", key: "dried" });
+      return choose("Preserving", "Drying food for winter", "food");
+    }
+  }
+  const goals = rivalGoals(p, w);
   const order: Need[] =
     p.id === 1
       ? ["food", "stone", "wood", "fiber"]
@@ -363,18 +408,8 @@ export function tickRival(w: World, p: Player, hostile: boolean) {
   const needs = order
     .filter((k) => owned(p, k) < goals[k])
     .sort((a, b) => owned(p, a) / goals[a] - owned(p, b) / goals[b]);
-  if (phase % 200 === 0)
-    balanceJobs(
-      p,
-      p.storage.food < goals.food && needs.includes("food")
-        ? [
-            ...Array<Need>(
-              p.storage.food === 0 ? Math.max(1, p.workers) : 1,
-            ).fill("food"),
-            ...needs.filter((k) => k !== "food"),
-          ]
-        : needs,
-    );
+  const plan = { choose, go };
+  if (phase % 200 === 0) assignCrew(w, p, needs);
   if (
     !home &&
     (hostile ||
@@ -382,7 +417,7 @@ export function tickRival(w: World, p: Player, hostile: boolean) {
       p.hp <= 50 ||
       rest ||
       p.hunger <= hungry ||
-      !needs.length)
+      (!needs.length && !fallenAbroad(w, p)))
   )
     return walk(
       p.name,
@@ -421,6 +456,9 @@ export function tickRival(w: World, p: Player, hostile: boolean) {
       if (night) return choose("Waiting", "Waiting for safe rest");
     }
   }
+  const starved = owned(p, "food") <= p.residents.length / 2;
+  if (home && !rest && (p.zone.endsWith("/market") || starved) && shop(w, p, plan, needs))
+    return;
   if (home && !outdoors) return walk(p.name, "Leaving shelter");
   if (outdoors) {
     for (const id of ["axe", "pickaxe", "hammer", "spear"] as const) {
@@ -429,38 +467,28 @@ export function tickRival(w: World, p: Player, hostile: boolean) {
         return choose("Repairing", "Worn " + id);
       }
     }
-    if (
-      !phase &&
-      p.storage.food >= goals.food + 10 &&
-      p.residents.length < housing(p) &&
-      p.gold >= 15
-    )
-      command(w, p, { op: "hire" });
+    if (!rest && runTown(w, p, plan)) return;
     if (
       phase % 400 === 0 &&
       !p.projects.length &&
       owned(p, "food") >= goals.food &&
-      p.storage.wood >= goals.wood &&
-      p.storage.stone >= goals.stone
-    ) {
-      const houseIndex = p.buildings.findIndex(
-        (b) => b.kind === "house" && !upgradeReason(p, b),
-      );
-      if (housing(p) < p.residents.length && houseIndex >= 0)
-        command(w, p, { op: "upgrade", i: houseIndex });
-      else if (!p.buildings.some((b) => b.kind === "tower"))
-        command(w, p, { op: "build", key: "tower", x: 450, y: 30 });
-      else {
-        const i = p.buildings.findIndex((b) => !upgradeReason(p, b));
-        if (i >= 0) command(w, p, { op: "upgrade", i });
-      }
-    }
+      owned(p, "wood") >= goals.wood &&
+      owned(p, "stone") >= goals.stone
+    )
+      nextProject(w, p);
     const site = p.projects.find(supplied);
     if (site && !toolError(p, "hammer")) {
       if (dist(p, site) < interactionReach) projectAction(w, p, site.uid, true);
       else go("work-" + site.uid, site);
       return choose("Building", "Supplied " + site.kind);
     }
+  }
+  const fallen = hostile || rest || p.hp <= 50 ? undefined : fallenAbroad(w, p);
+  if (fallen) {
+    const zone = fallen.escort!.zone;
+    if (zone !== p.zone) return walk(zone, "Helping a fallen resident");
+    go("revive-" + fallen.id, fallen);
+    return choose("Rescuing", "Helping a fallen resident", undefined, zone);
   }
   if (!needs.length) return choose("Home", "Reserves met");
   const allowed =
@@ -471,10 +499,12 @@ export function tickRival(w: World, p: Player, hostile: boolean) {
     p.hunger <= hungry ||
     night
       ? [p.name]
-      : [p.name, "Outskirts", "Deepwood"];
+      : [p.name, ...shared];
   for (const k of needs) {
     if (!roomFor(p, k)) continue;
     for (const zone of allowed) {
+      // The long walk to the Ridge is only worth it for its rock.
+      if (zone === "Ridge" && k !== "stone") continue;
       const n = findPatch(w, p, k, zone);
       if (!n) continue;
       if (zone !== p.zone) return walk(zone, "Below reserve", k);
@@ -483,6 +513,7 @@ export function tickRival(w: World, p: Player, hostile: boolean) {
     }
   }
   if (!home) return walk(p.name, "No available supply");
+  if (!rest && shop(w, p, plan, needs)) return;
   if (p.toolCondition.hammer?.hp === 0 && p.projects.length)
     return choose("Waiting", "Hammer needs stone and fiber", "stone");
   choose("Waiting", "No harvestable surplus", needs[0]);

@@ -417,7 +417,10 @@ function botStall(w: World, p: Player) {
       (r) => r.assignment?.site === site.id && r.assignment.role === "merchant",
     )
   ) {
-    for (const r of p.residents) {
+    // A town with one pair of hands keeps them at home. Later arrivals serve
+    // the counter so the first settlers stay at their work.
+    const crew = p.residents.filter((r) => !r.specialty && !r.assignment);
+    for (const r of crew.length > 1 ? crew.reverse() : []) {
       if (!r.assignment && !assignRegional(w, p, site.id, r.id, "merchant"))
         break;
     }

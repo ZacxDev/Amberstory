@@ -1,3 +1,4 @@
+import { recordCraft } from "./rival-activity.ts";
 import { nearResident } from "./exchanges.ts";
 import {
   type ComponentKey,
@@ -509,6 +510,7 @@ export function tickCraft(w: World, p: Player, order?: object) {
     else if (isPart(key)) finishPart(w, p, key);
     else finishForge(w, p, key);
     if (!p.craft) {
+      recordCraft(p);
       if (station) awardStation(station, craftTicks);
       if (job.batches && job.batches > 1) {
         // Continue only the quantity explicitly requested.
@@ -528,6 +530,7 @@ export function tickCraft(w: World, p: Player, order?: object) {
         : { hp: maxUses(key), reinforced: false },
     };
     if (job.cord) setRecovered(p, key);
+    recordCraft(p);
     p.crafted[key] = true;
     completeQuest(w, p, `craft_${key}`);
     p.craft = null;

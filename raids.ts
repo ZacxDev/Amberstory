@@ -10,7 +10,7 @@ import { returnBatch } from "./tanning.ts";
 import { completeQuest } from "./quest-rewards.ts";
 import { cancelUpgrades, homeCapacity } from "./construction.ts";
 import { materials } from "./inventory.ts";
-import { workCrew, loseResident } from "./residents.ts";
+import { workCrew } from "./residents.ts";
 import { rampart } from "./rooms.ts";
 import {
   dist,
@@ -206,20 +206,16 @@ function overrun(w: World, p: Player, b: Site) {
     )[0];
   if (victim) {
     const name = victim.name;
-    if (p.bot) loseResident(p, victim, w.t);
-    else if (victim.hp) fallResident(w,p,victim);
+    if (victim.hp) fallResident(w,p,victim);
     report.push(name + " fell");
   }
-  const gold = p.bot ? Math.ceil(p.gold * 0.35) : 0;
-  p.gold -= gold;
   let stolen = 0;
   for (const k of materials) {
     const n = Math.min(p.storage[k], Math.ceil(p.storage[k] * 0.35));
     stolen += n;
     p.storage[k] -= n;
   }
-  if (gold || stolen)
-    report.push("Lost " + gold + " gold and " + stolen + " stored units");
+  if (stolen) report.push("Lost " + stolen + " stored units");
   p.health = Math.ceil(maxHP(p) / 2);
   p.shield = w.t + 2400;
   p.assault.report = report.join(" · ");

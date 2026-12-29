@@ -1,3 +1,4 @@
+import { recordCraft } from "./rival-activity.ts";
 import {isFern} from "./civilian-state.ts";
 import {weapons} from "./kit-weapons.ts";
 import { bowCost } from "./workshop-parts.ts";
@@ -834,6 +835,7 @@ export function tickArmory(w: World, p: Player) {
       if (!job.remaining) {
         p.orders.shift();
         awardStation(station, recipe.ticks);
+        recordCraft(p);
         grantKit(p, job.id);
         syncStorage(p);
         awardTown(p, recipe.station === "forge" ? "forgeKit" : "kit");
