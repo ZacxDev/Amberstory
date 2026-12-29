@@ -183,3 +183,46 @@ test("boar targeting remains sticky across knockback and an out-of-reach press n
   assert.equal(p.focus,"");
   assert.equal(b.target,-1);
 });
+
+test("unarmed boars stay in the bumper cycle without stealing focus or taking damage", () => {
+  const w = preset("explore").world, p = w.players[0], b = w.boars[0];
+  delete p.equipped.spear;
+  delete p.toolCondition.spear;
+  const boar = {k:"boar-0", a:b}, branch = hit("branch",p.x+45,p.y);
+  Object.assign(b,{x:p.x+9, y:p.y});
+  const list = [boar, branch];
+  assert.equal(padSelection(p,list).target,branch);
+  for(const cycle of [-1,1]) {
+    const pick=padSelection(p,list,branch,{cycle});
+    assert.equal(pick.count,2);
+    assert.equal(pick.target,boar);
+    assert.equal(padSelection(p,list,boar,{pinned:true}).target,boar);
+    assert.equal(padSelection(p,list,boar,{cycle}).target,branch);
+  }
+  assert.equal(padSelection(p,list,undefined,{combatOnly:true}).target,boar);
+  assert.equal(padSelection(p,list,undefined,{dx:1}).target,boar);
+  assert.match(padPrompt(w,p,boar), /Boar.*melee weapon/);
+  const hp=b.hp;
+  command(w,p,{op:"go",key:boar.k,x:b.x,y:b.y,movingUse:true});
+  assert.equal(b.hp,hp);
+  assert.equal(b.target,-1);
+  assert.equal(p.target,null);
+  b.x=p.x+interactionReach+1;
+  assert.equal(padSelection(p,[boar]).count,0);
+  b.x=p.x+9;
+  b.hp=0;
+  assert.equal(padSelection(p,[boar]).count,0);
+});
+
+test("a close boar distinguishes Auto with only a bow from a usable ranged or melee attack", () => {
+  const w = preset("deer-hunt").world, p = w.players[0];
+  const boar = hit("boar-0", p.x + 40, p.y);
+  p.weaponMode = "auto";
+  assert.match(padPrompt(w,p,boar), /^Hunt/);
+  delete p.equipped[p.meleeSlot];
+  delete p.toolCondition[p.meleeSlot];
+  p.readyMelee = null;
+  assert.match(padPrompt(w,p,boar), /Switch to ranged/);
+  p.weaponMode = "ranged";
+  assert.match(padPrompt(w,p,boar), /^Shoot/);
+});
