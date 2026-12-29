@@ -123,6 +123,7 @@ import type { Impact } from "./feedback";
 import { lootTextures } from "./loot";
 import { guardingRaider, showEnemyHealth, sporeRadius, warning } from "./combat";
 import { paintThreat, showCloud } from "./threat-view";
+import { raiderNames, roleTint } from "./raider-roles";
 import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
 import {
   resources,
@@ -2781,16 +2782,25 @@ export async function scene(
       if (boss && dist(m, p) < 88 && m.y >= p.y) enemy.alpha = 0.65;
       // Keep raiders and defenders visible behind the gate and tall walls.
       if (owner?.underAttack) enemy.zIndex += 180;
+      if (m.role) enemy.tint = roleTint[m.role];
       fx.recoil(enemy, m);
       if (m.sporeCloud && m.sporeCloud.target===p.id && m.sporeCloud.until>w.t)
         showCloud(warnings,m.sporeCloud,sporeRadius());
       if (m.threat) paintThreat(warnings,m.threat,enemy,w.t,fx.reduced.matches,guardingRaider(m,w.t));
       const aiming = canShoot(p) && (dist(mouse,m)<38 || selected?.k===enemyKey);
       const visible = showEnemyHealth(m,p,w.t);
+      // Roles need an answer before the first blow, so name them on sight.
+      if (!visible && m.role) {
+        const label = tag("act"+enemyKey, raiderNames[m.role] + (m.stolen ? " · Carrying goods" : ""), m,
+          labelOffset(m, h + 10 + (enemy.anchor.y - 1) * enemy.height, 142), "enemy");
+        label.dataset.enemy = enemyKey;
+      }
       if (!visible) return;
       const name = m.species
         ? beasts[m.species][0]
-        : m.kind === "npc3"
+        : m.role
+          ? raiderNames[m.role]
+          : m.kind === "npc3"
           ? "Guard"
           : m.kind === "cap"
             ? "Cap"

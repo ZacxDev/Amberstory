@@ -27,7 +27,7 @@ const op = (id) =>
     .locator('[data-op="' + id + '"]:visible')
     .first()
     .click();
-const settings = () => op("settings");
+const settings = async () => { await op("settings"); await page.locator("[data-settings-tab=preferences]").click(); };
 const select = page.locator("#theme");
 const mode = (resolved, preference) =>
   page.waitForFunction(

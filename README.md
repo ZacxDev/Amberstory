@@ -50,9 +50,9 @@ Open [Amberstory](http://127.0.0.1:5174/). A campaign belongs to its browser ori
 
 ### Fast launch and offline play
 
-Use ImageMagick 7 on the build machine for compact startup artwork. The production client opens with preview textures and loads the original paintings as you play. **Settings → Launch timings** shows when the world and controls became ready.
+Use ImageMagick 7 on the build machine for compact startup artwork. The production client opens with preview textures and loads the original paintings as you play.
 
-On HTTPS or loopback, **Settings → Offline play** shows the automatic download. Wait for “Solo and F8 ready offline” before disconnecting. Use Check now to request an update, or pause downloads on limited connections. After an update finishes, close all game tabs and reopen to switch versions. Browser storage can be evicted. Keep the same browser profile and origin, and avoid clearing site data. Saved games are separate from downloaded files.
+On HTTPS or loopback, **Settings → Device → Offline play** shows the automatic download. Wait for “Solo and F8 ready offline” before disconnecting. Use Check now to request an update, or pause downloads on limited connections. After an update finishes, close all game tabs and reopen to switch versions. Browser storage can be evicted. Keep the same browser profile and origin, and avoid clearing site data. Saved games are separate from downloaded files.
 
 The public Atlas is an optional download. Online rooms and private Atlas tools require a live server. For a workstation reached through SSH, see the [optional laptop mirror](scripts/laptop/README.md).
 
@@ -74,7 +74,7 @@ Open the gear or press **O** to pause your campaign. **Esc** opens Settings duri
 
 Switching to another browser tab pauses your campaign until you return and choose **Resume**. Ordinary menus opened directly keep time moving. Multiplayer stays live. Solo playtests also pause in Settings and retain their previous pause and speed controls.
 
-Adjust music and effects separately in Settings. The speaker buttons mute each channel without losing its level. Scroll the wheel over the world to zoom. Settings → Display also has zoom, reset and fullscreen controls. Sound and zoom preferences stay on this device.
+Use Settings → Multiplayer to host or join. Adjust music and effects in Settings → Sound & display. The speaker buttons mute each channel without losing its level. Scroll the wheel over the world to zoom. Settings → Sound & display also has zoom, reset and fullscreen controls. Sound and zoom preferences stay on this device.
 
 ## Playtest timeline
 
@@ -90,7 +90,7 @@ An active F8 playtest saves its timeline in this browser on the game’s origin.
 
 Hover or focus the heart, food or moon meter to check its value. Use the arrows on your portrait to switch characters. Drag the Quest journal and Recruitment headings to position each card. Focus a heading and press Shift + Home to restore its position. The weapon shortcut shows your active weapon, or both weapons in Auto when available.
 
-Open the gear button → **Controls**, or press **O** and choose Controls. Select a primary or alternate binding, then press a key or mouse button 2–5. Delete clears the binding. If a binding is taken, choose Swap or Cancel. Search by action or category. Right-click a secondary action to rebind it directly. Choose which buttons to show and reorder them. Classic restores Space for interaction, J for jumping and E for switching weapons. Each row has a reset button. Keyboard, controller and touch preferences stay in this browser across worlds and checkpoints.
+Open the gear button → **Controls**, or press **O** and choose Controls. Select a primary or alternate binding, then press a key or mouse button 2–5. Delete clears the binding. If a binding is taken, choose Swap or Cancel. Search by action or category. Right-click a secondary action to rebind it directly. Drag buttons into position or into Hidden. You can also select a button and then its destination. Keyboard and touch layouts are saved separately. The Controller tab opens on common actions. Change the category for more bindings. Classic restores Space for interaction, J for jumping and E for switching weapons. Each row has a reset button. Keyboard, controller and touch preferences stay in this browser across worlds and checkpoints.
 
 | Default | Action |
 | --- | --- |
@@ -112,7 +112,9 @@ Open the gear button → **Controls**, or press **O** and choose Controls. Selec
 
 **Resident requests** · Choose Add to end or Replace when assigning another duty. A crafter missing materials can approach you. Check the quantities, then press X or N for Give, LT + X or comma for Give All. Give All covers the outstanding batch up to what you carry. Use the same two buttons on touch.
 
-Controller input starts audio. If the browser requires a tap, choose **Tap to start audio**. The installed app remembers **Settings → Fullscreen** for the next launch and requests it on the first input the browser accepts.
+Controller input starts audio. If the browser requires a tap, choose **Tap to start audio**. On a Galaxy tablet, open [Amberstory](https://maple.zacx.dev/) in Samsung Internet, tap **Install web app** beside the address bar and choose **Add**. Launch Amberstory from Apps for fullscreen play. An older standalone shortcut can still request fullscreen on the first input the browser accepts. Solo saves and F8 slots stay in the browser that created them.
+
+**Workstations** · Press controller **Y**, keyboard **N**, or tap the header button to do the action shown. Finished output comes first. To choose between compatible inputs, focus the one you want. The button shows what’s missing or still running. Press again after the job finishes to collect it. Each press performs one action.
 
 In Character → Craft, opening a tool plan focuses the available component or assembly action on controller. Hold X or A while the ring fills around the part. Release to pause, then hold again to finish.
 
@@ -435,6 +437,8 @@ An equipped spear pushes enemies farther than the iron sword or ember blade and 
 Watch the red ground markers. Wolves circle for a pounce, slimes leap and slam, mushroom caps retreat and aim spores, and guards sidestep before a bash. A provoked boar charges your marked position. Move outside the ring or roll through the impact.
 
 Defense shows when a town is ready for a raid. You can call monsters early after meeting the housing and defense requirements. A 20-second warning names the attacker and their first approach. Click the warning to review defense. Follow trails back to town. The banner tracks the current wave, total enemies remaining, wall or town health and the next arrival. Monsters enter in three waves, guards in two. Waves begin 12 seconds apart, with 3 seconds between each arrival in a wave. The eastern approaches run from the northeast woods to the riverbank.
+
+From your fifth raid, some attackers have a job. **Shield bearers** shrug off tower shots and cover raiders beside them, so meet them hand to hand. **Raider archers** shoot guards over the wall. Step out of the marked circle or block, then close in. **Pillagers** come through the north woods to spoil a crop or carry off up to 10 goods. Defeat one before it escapes to get stolen goods back. The warning and **Defense** list who is coming.
 
 Hold E near attackers. They attack separate sections of the outer wall, then engage defenders and seek stocked buildings before empty ones. Large stockpiles raise the Night Watch forecast and draw more raiders. Hits on buildings also reduce town health. Use **Defense** beside a damaged structure with a working hammer. Each repair restores up to 40 HP and uses 1 wood per 10 missing HP, rounded up. A destroyed building and its furniture must be rebuilt.
 

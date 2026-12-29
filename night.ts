@@ -36,6 +36,7 @@ import { besideWaypoint, waypoint } from "./resident-routing.ts";
 import { postSite } from "./regional.ts";
 import { randomLoot } from "./gear.ts";
 import { syncStorage } from "./storage.ts";
+import { recoverPillage } from "./raider-roles.ts";
 import { fallResident } from "./rescue-control.ts";
 
 export function nocturnal(m: Mob) {
@@ -113,7 +114,7 @@ const nocturnalRewards: Record<NightSpecies, Good> = {
   phantom: "moonstone",
 };
 export function nightKill(w: World, m: Mob) {
-  if(m.stolen) returnStolen(w,m);
+  if(m.stolen && !recoverPillage(w,m)) returnStolen(w,m);
   recordNightKill(w, m);
   if (!m.species || !danger(w.t)) return;
   const visitor = nocturnal(m);

@@ -41,7 +41,7 @@ try {
     k: "inventory",
     q: "questlog",
     v: "build",
-    b: "nature",
+    b: "atlas",
     p: "town",
     c: "inventory",
     x: "inventory",
@@ -51,6 +51,11 @@ try {
     o: "settings",
   })) {
     await page.keyboard.press(key);
+    if (panel === "atlas") {
+      await page.locator("#atlas-dialog[open]").waitFor();
+      await page.locator('[aria-label="Close Atlas"]').click();
+      continue;
+    }
     await open(panel);
     if (key === "k") await page.locator('[data-view="skills"]').waitFor();
     if (key === "p") await page.locator(".party-section").waitFor();
@@ -65,7 +70,7 @@ try {
   await page.setViewportSize({ width: 375, height: 780 });
   await page.locator("[data-bind-tab=touch]").tap();
   await page.locator("[data-touch=enabled]").check();
-  await page.locator("[data-touch=left]").check();
+  await page.locator("[data-side-choice=Left]").tap();
   await shot("touch-options");
   await click("close");
   await page.reload();

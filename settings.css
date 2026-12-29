@@ -208,3 +208,35 @@
 #theme-error:empty {display:none}
 #theme-error,#theme-save {color:var(--status-danger)}
 #theme-mode {color:var(--pine)}
+
+.woodland dialog[data-panel=settings] {width:min(96vw,600px);max-height:92dvh}
+.game-settings [hidden],.game-settings .settings-pad{display:none!important}
+.pad-mode .game-settings .settings-pad{display:block!important;text-align:center;color:var(--text-secondary)}
+.game-settings .settings-nav,.binding-panel .binding-tabs{
+  display:flex;gap:4px;padding:4px;border:1px solid var(--border-default);
+  background:var(--surface-panel);border-radius:14px;flex-wrap:nowrap;
+}
+.woodland dialog :is(.settings-nav,.binding-tabs) button{
+  flex:1;min-width:0;min-height:42px;margin:0;padding:6px 4px;border:0;
+  background:transparent;color:var(--text-secondary);font:700 14px/1.2 Nunito,system-ui;
+  box-shadow:none;text-shadow:none;white-space:normal;border-radius:10px;
+}
+.woodland dialog :is(.settings-nav,.binding-tabs) button[aria-pressed=true]{
+  background:linear-gradient(#42664d,#294838);color:#fff4cd;box-shadow:0 2px 0 #233729;
+}
+.woodland .settings-nav button:nth-child(2){flex:1.6}
+.game-settings [data-settings-page]{display:grid;gap:11px;min-width:0}
+.game-settings .session-link{grid-template-columns:1fr}
+.game-settings .session-link small{margin-left:auto;padding-right:8px}
+.game-settings .settings-links :is(button,a){margin:0;font:700 15px/1.2 Nunito,system-ui}
+.game-settings [data-settings-page=game] h3{margin:5px 0 -3px}
+.game-settings [data-settings-page=device] .settings-tools{margin-top:10px}
+.woodland dialog:is([data-panel=settings],[data-panel=controls]) :is(button,a,input,select):focus-visible,
+.pad-mode .woodland dialog:is([data-panel=settings],[data-panel=controls]) :focus{
+  outline:3px solid #ffa833;outline-offset:2px;box-shadow:0 0 0 6px #46301c;
+}
+@media(max-width:500px) {
+  .game-settings .settings-nav svg{display:none}
+  .woodland dialog :is(.settings-nav,.binding-tabs) button{font-size:13px}
+  .game-settings .settings-links :is(button,a){font-size:13px;overflow-wrap:anywhere}
+}

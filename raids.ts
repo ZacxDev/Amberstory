@@ -1,3 +1,4 @@
+import { rolesFrom, rolesSummary, shieldHealth, waveRoles, type RaiderRole } from "./raider-roles.ts";
 import { defenseAid } from "./diplomacy.ts";
 export { repairBuilding } from "./night-damage.ts";
 import { dayTicks } from "./clock.ts";
@@ -36,7 +37,11 @@ const approaches = [
   { name: "River trail", x: 535, y: 318, offset: -1 },
   { name: "East woods", x: 784, y: 174, offset: 0 },
 ];
-type Arrival = { at: number; wave: number; kind: string; route: number };
+type Arrival = { at: number; wave: number; kind: string; route: number; role?: RaiderRole };
+// Pillagers skip the road and come through the trees, out of reach of towers at the gate.
+const northWoods = { name: "North woods", x: 40, y: -430 };
+const aroundWall = 3;
+const entrance = (a: Arrival) => (a.role === "pillager" ? northWoods : approaches[a.route]);
 export const newRaid = () => ({
   wave: 0,
   waves: 0,
@@ -66,9 +71,14 @@ function planAssault(p: Player) {
   for (let wave = 1; wave <= waves; wave++) {
     const count = 2 + Number(monsters && wave > 3 - Math.min(3, Math.floor(p.defenses / 3))) +
       Number(wave > waves - extra);
+    const roles = waveRoles(p.defenses, wave, waves, count);
+    const together = (wave + p.defenses) % aroundWall;
     for (let i = 0; i < count; i++) {
-      const route = (incoming.length + p.defenses) % approaches.length;
-      const kind = monsters
+      const role = roles[i];
+      // A band walks in together so the shield covers the archers.
+      const route = role === "pillager" ? aroundWall : role ? together
+        : (incoming.length + p.defenses) % approaches.length;
+      const kind = role ? "npc3" : monsters
         ? wave === 3 && i === 0
           ? "wolf"
           : (wave + i) % 2
@@ -76,10 +86,11 @@ function planAssault(p: Player) {
             : "cap"
         : "npc3";
       incoming.push({
-        at: p.raidAt + (wave - 1) * 240 + i * 60,
+        at: p.raidAt + (wave - 1) * 240 + i * (role ? 8 : 60),
         wave,
         kind,
         route,
+        ...(role && { role }),
       });
     }
   }
@@ -124,7 +135,7 @@ export function raidTick(w: World, p: Player) {
   const next = assault.incoming[0];
   if (next) {
     if (w.t >= next.at) {
-      const entry = approaches[next.route];
+      const entry = entrance(next);
       const enemy = mob(
         p.name,
         next.kind,
@@ -133,6 +144,11 @@ export function raidTick(w: World, p: Player) {
         next.wave + Math.min(5, Math.floor(p.defenses / 2)),
       );
       enemy.route = next.route;
+      if (next.role) {
+        enemy.role = next.role;
+        enemy.entered = { x: entry.x, y: entry.y };
+        if (next.role === "shield") enemy.full = enemy.hp = Math.round(enemy.hp * shieldHealth);
+      }
       w.mobs.push(enemy);
       assault.wave = next.wave;
       assault.incoming.shift();
@@ -152,6 +168,13 @@ export function raidTick(w: World, p: Player) {
   p.nextRaid = w.t + 2 * dayTicks;
   assault.report = "Raid repelled · +20 gold";
   note(w, p, assault.report);
+}
+
+// What the Defense panel says to prepare for.
+export function raidAdvice(p: Player) {
+  if (p.assault.incoming.some((a) => a.role)) return "Expect " + rolesSummary(p.assault.incoming);
+  if (p.defenses < rolesFrom) return "";
+  return "Expect shield bearers, archers and pillagers";
 }
 
 export function wallTarget(m: Mob) {
@@ -246,14 +269,15 @@ export function raidHit(w: World, p: Player, b: Site) {
 export function raidStatus(w: World, p: Player) {
   const { incoming, wave, waves } = p.assault;
   const next = incoming[0];
-  const route = next ? approaches[next.route].name : "";
+  const route = next ? entrance(next).name : "";
   const seconds = (t: number) => Math.max(0, Math.ceil((t - w.t) / 20)) + "s";
   if (p.raidAt)
     return (
       p.attacker +
       " approaching · " +
       seconds(p.raidAt) +
-      (route ? " · " + route : "")
+      (route ? " · " + route : "") +
+      (rolesSummary(incoming) && " · " + rolesSummary(incoming))
     );
   if (!p.underAttack) return "";
   const left =

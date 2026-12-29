@@ -7,6 +7,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { setPriority } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { atlasSections } from "./atlas-sections.ts";
 import { desk } from "./atlas-desk.ts";
 import { claimPage } from "./tangent-links.ts";
 
@@ -27,7 +28,7 @@ type Options = {
 };
 
 const policy =
-  "default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'";
+  "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'";
 // Runs only in the served copy. The downloaded Atlas never contacts a server.
 const watcher = `(()=>{const bar=document.createElement("div");bar.id="atlas-served";bar.setAttribute("role","status");
 bar.style.cssText="position:fixed;right:12px;bottom:12px;z-index:50;padding:8px 12px;border-radius:8px;background:#3f2a1c;color:#fff6e3;font:600 14px system-ui;box-shadow:0 2px 8px #0006";
@@ -93,6 +94,13 @@ export function atlasServer({ root, source, build, discuss = "", tangent = "", d
     if (!over) running = stop;
     return over ? (failed ? "failed" : "current") : "building";
   }
+  let cached: { time: number; report: ReturnType<typeof atlasSections> } | undefined;
+  function report() {
+    const time = statSync(page).mtimeMs;
+    if (cached?.time !== time)
+      cached = { time, report: atlasSections(readFileSync(page, "utf8")) };
+    return cached.report;
+  }
   const send = (res: ServerResponse, type: string, body: string) => {
     res.setHeader("Content-Type", type + "; charset=utf-8");
     res.end(body);
@@ -100,9 +108,36 @@ export function atlasServer({ root, source, build, discuss = "", tangent = "", d
   async function handle(req: IncomingMessage, res: ServerResponse, own: boolean) {
     if (await desk?.handle(req, res, own)) return true;
     const path = (req.url ?? "").split("?")[0].replace(/\/$/, "");
-    if (path !== "/atlas" && path !== "/atlas/status" && path !== "/atlas/public.html") return false;
+    const image = /^\/atlas\/art\/[a-f0-9]{64}\.webp$/.test(path);
+    const section = /^\/atlas\/section\/[a-f0-9]{64}$/.test(path);
+    const index = path === "/atlas/index.json";
+    if (!image && !index && !section && path !== "/atlas" && path !== "/atlas/status" && path !== "/atlas/public.html") return false;
     if (req.method !== "GET" && req.method !== "HEAD") {
       res.writeHead(405).end();
+      return true;
+    }
+    if (image) {
+      const bytes = built() && report().images.get(path);
+      if (!bytes) { res.writeHead(404).end(); return true; }
+      res.setHeader("Content-Type", "image/webp");
+      res.setHeader("Cache-Control", "public,max-age=31536000,immutable");
+      res.end(bytes);
+      return true;
+    }
+    if (index || section) {
+      const part = built() && report().parts.get(path);
+      if (!part) { res.writeHead(404).end(); return true; }
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+      res.setHeader("Cache-Control", section ? "public,max-age=31536000,immutable" : "private,no-cache");
+      res.setHeader("Vary", "Accept-Encoding");
+      if (index) {
+        const tag = 'W/"' + built() + '"';
+        res.setHeader("ETag", tag);
+        if (req.headers["if-none-match"] === tag) { res.writeHead(304).end(); return true; }
+      }
+      const gzip = /\bgzip\b/.test(req.headers["accept-encoding"] ?? "");
+      if (gzip) res.setHeader("Content-Encoding", "gzip");
+      res.end(gzip ? part.gzip : part.raw);
       return true;
     }
     // Offline copies must never include the local desk, links or activity.
@@ -138,7 +173,7 @@ export function atlasServer({ root, source, build, discuss = "", tangent = "", d
       (Object.keys(made.reviews).length
         ? `<script>globalThis.atlasTangent=${JSON.stringify(made.reviews).replace(/</g, "\\u003c")}</script>` : "") +
       `<script>${watcher}</script>`;
-    send(res, "text/html", readFileSync(page, "utf8").replace(
+    send(res, "text/html", report().html.replace(
       /<meta http-equiv="Content-Security-Policy" content="[^"]*">/,
       () => `<meta http-equiv="Content-Security-Policy" content="${policy}">` + extra));
     return true;

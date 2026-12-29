@@ -2,7 +2,7 @@
 // local tab reads browser storage and it never appends a run to the snapshot.
 globalThis.amberRivals = (snapshot, { e, link, table }) => {
   const key = "amberstory.playtest.rivals.1",
-    runs = snapshot.rivalStudy ?? [];
+    runs = () => snapshot.rivalStudy ?? [];
   const titles = {
     shortage: "Timber shortage",
     spring: "Spring",
@@ -119,7 +119,7 @@ globalThis.amberRivals = (snapshot, { e, link, table }) => {
     cancel();
     if (!root) return;
     const data =
-      mode === "local" ? local() : runs.find((r) => r.scenario === mode);
+      mode === "local" ? local() : runs().find((r) => r.scenario === mode);
     root.innerHTML =
       "<nav>" +
       Object.entries(titles)
@@ -210,7 +210,7 @@ globalThis.amberRivals = (snapshot, { e, link, table }) => {
      "Buildings",
      "Whisperwood standing",
    ],
-   runs.slice(1).flatMap((r) => {
+   runs().slice(1).flatMap((r) => {
      const f = r.frames.at(-1);
      return f.towns.map((p, i) => [
        link("simulations/sim:rivals?run=" + r.scenario, titles[r.scenario]),

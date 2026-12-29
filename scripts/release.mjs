@@ -15,18 +15,19 @@ export function release(dir) {
     id: "/",
     scope: "/",
     start_url: "/",
-    display: "standalone",
+    display: "fullscreen",
     theme_color: "#211c18",
     background_color: "#211c18",
     icons: [
-      { src: "/assets/amberstory.svg", sizes: "any", type: "image/svg+xml" },
+      ...["icon-192", "icon-512", "maskable"].map(name => {
+        const bytes = readFileSync(new URL("../offline/" + name + ".png", import.meta.url));
+        const file = "assets/" + name + "-" + digest(bytes).slice(0,12) + ".png";
+        write(file, bytes);
+        return { src: "/" + file, sizes: name === "icon-192" ? "192x192" : "512x512",
+          type: "image/png", purpose: name === "maskable" ? "maskable" : "any" };
+      }),
     ],
   };
-  const icon = read("art/cat.webp").toString("base64");
-  write(
-    "assets/amberstory.svg",
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><rect width="512" height="512" rx="88" fill="#382c21"/><image x="25" y="25" width="462" height="462" href="data:image/webp;base64,${icon}"/></svg>`,
-  );
   write("manifest.webmanifest", JSON.stringify(manifest));
   write("sw.js", readFileSync(new URL("../offline/sw.js", import.meta.url)));
   // Some gateways rewrite served HTML. Use the exact built bytes when
@@ -35,7 +36,7 @@ export function release(dir) {
   const link = '<link rel="manifest" href="/manifest.webmanifest">';
   const shell = source.includes(link)
     ? source
-    : source.replace("</head>", link + "</head>");
+    : source.replace("</head>", link + `<link rel="icon" type="image/png" href="${manifest.icons[0].src}"><link rel="apple-touch-icon" href="${manifest.icons[0].src}"></head>`);
   write("index.html", shell);
   const binary = "assets/shell-" + digest(shell) + ".bin";
   write(binary, shell);

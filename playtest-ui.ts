@@ -21,6 +21,7 @@ import {
   milestones,
   namedPrefix,
   preset,
+  protectActive,
   scenarios,
   scenarioGroups,
   speeds,
@@ -99,8 +100,14 @@ export function playtestMenu(
   bar.id = "playtest-bar";
   let switching = false;
   let storageError = false;
+  let checked = false;
   function write(key: string, value: Run) {
     try {
+      if (key === activeKey && !checked) {
+        if (protectActive(localStorage))
+          message("An earlier test could not be opened. A copy of it was kept.");
+        checked = true;
+      }
       const data=encodeRun(value);
       try { localStorage.setItem(key,data); }
       catch (error) {

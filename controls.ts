@@ -17,7 +17,7 @@ import {
 import { activeMenu, controllerMenus, menuStep } from "./control-menu";
 import "./controls.css";
 import "./pad-target.css";
-import { changeLayout, layoutPanel } from "./secondary-actions";
+import { bindLayout, layoutPanel } from "./secondary-actions";
 export type { Action, Device } from "./control-map";
 const storage = "maple.controls.1";
 const prefs = (() => {
@@ -87,12 +87,13 @@ const groups: Record<string, Action[]> = {
     "playtest",
   ],
 };
+const common: Action[] = ["use","pickup","attack","roll","lock","guard","toggleWeapon","jump","inventory","map","hub","settings"];
 function filterRows(pane: Element) {
   let shown = 0;
   pane.querySelectorAll<HTMLElement>("[data-binding-row]").forEach((row) => {
     const action = row.dataset.bindingRow as Action;
     const visible =
-      (!filter || groups[filter].includes(action)) &&
+      (!filter || (filter==="Common" ? common : groups[filter]).includes(action)) &&
       (
         actions[action] +
         " " +
@@ -115,18 +116,18 @@ function panel() {
   return `<div class="binding-tabs">${(["keyboard", "gamepad", "touch"] as const).map((d, i) => `<button data-bind-tab="${d}" aria-pressed="${d === page}">${["Keyboard", "Controller", "Touch"][i]}</button>`).join("")}</div>
  ${
    page === "touch"
-     ? layoutPanel()
+     ? layoutPanel(true)
      : `<div class="binding-tools">
  <div role="status">${help() || (pads ? (connected ? "Controller connected" : "Press a controller button to connect") : "Choose a binding. Press a key or mouse button 2–5. Delete clears it.")}</div>
  ${capture ? `${capture.swap ? '<button data-binding="swap">Swap</button>' : ""}<button data-binding="clear">Clear</button><button data-binding="cancel">Cancel</button>` : `<button data-binding="reset">Reset all</button>${pads ? "" : '<button data-binding="classic" data-tip="Space to work, J to jump and E to switch weapons">Classic</button>'}`}
  </div>${
    pads
      ? `<label class="binding-zone">Stick dead zone <input aria-label="Stick dead zone" type="range" min="5" max="60" step="5" value="${Math.round(prefs.deadzone * 100)}" data-stick><output>${Math.round(prefs.deadzone * 100)}%</output></label>
- <p>Left stick moves. X or A uses the highlighted target. Aim with the right stick. LB / RB cycle nearby targets. A thin outline marks your selection. After use, that target stays preferred until it disappears, goes out of reach or you choose another. Tap LT to lock a target. Hold LT in melee to guard. RT attacks. Hold Start for the action menu. Tap Start for Settings. At a material request press X to give or LT + X to supply the batch. LT + Y cycles Auto, ranged and melee with a ranged weapon readied. In menus use the D-pad or stick, A or X to choose, B to go back and LB / RB for tabs. Use left and right to adjust quantities.</p>`
+ <div class="pad-guide"><span><kbd>LS</kbd> Move</span><span><kbd>RS</kbd> Aim</span><span><kbd>Y</kbd> Station action</span><span><kbd>A</kbd> Select</span><span><kbd>B</kbd> Back</span><span><kbd>LB RB</kbd> Tabs</span></div>`
      : ""
  }
- <div class="binding-tools binding-filter"><input type="search" data-bind-search placeholder="Find an action or key" aria-label="Search controls">
- <select data-bind-group aria-label="Control category"><option value="">All actions</option>${Object.keys(
+ <div class="binding-tools binding-filter">${pads ? "<b>Bindings</b>" : '<input type="search" data-bind-search placeholder="Find an action or key" aria-label="Search controls">'}
+ <select data-bind-group aria-label="Control category">${pads ? '<option value="Common">Common actions</option>' : ""}<option value="">All actions</option>${Object.keys(
    groups,
  )
    .map(
@@ -136,11 +137,11 @@ function panel() {
    .join("")}</select></div>
  ${pads ? "" : layoutPanel()}
  <div class="binding-grid ${pads ? "pad" : ""}">
- <b>Action</b>${pads ? "<b>Button</b>" : "<b>Primary</b><b>Alternate</b>"}<span></span>
+ ${pads ? "" : "<b>Action</b><b>Primary</b><b>Alternate</b><span></span>"}
  ${actionList
    .map(
      (action) =>
-       `<div data-binding-row="${action}"><span>${pads && action==="pickup" ? "Use highlighted target" : actions[action]}</span>${slots
+       `<div data-binding-row="${action}"><span>${pads && action==="pickup" ? "Interact / pick up" : actions[action]}</span>${slots
          .map((slot) => {
            const active = capture?.action === action && capture.slot === slot;
            const key = prefs.map[action][slot];
@@ -161,7 +162,7 @@ function panel() {
 // Keep the surrounding game panel's cache key independent of capture,
 // focus and range changes. Only replace the binding picker itself.
 export function controlsPanel(touchHTML = "") {
-  return `<section class="binding-panel"><div data-bindings></div><div data-bind-touch hidden>${touchHTML}</div></section>`;
+  return `<div class="binding-panel"><div data-bindings></div><div data-bind-touch hidden>${touchHTML}</div></div>`;
 }
 let lastFocus = "";
 function refresh() {
@@ -174,6 +175,8 @@ function refresh() {
   pane.innerHTML = panel();
   const search = pane.querySelector<HTMLInputElement>("[data-bind-search]");
   if (search) search.value = query;
+  const category = pane.querySelector<HTMLSelectElement>("[data-bind-group]");
+  if (category) category.value = filter;
   filterRows(pane);
   (pane.nextElementSibling as HTMLElement).hidden = page !== "touch";
   if (lastFocus)
@@ -222,6 +225,7 @@ function captureKey(key: string) {
   save();
 }
 export function bindControlsPanel(root: HTMLElement) {
+  bindLayout(root);
   const mount = () => {
     const pane = root.querySelector("[data-bindings]");
     if (!pane) {
@@ -229,9 +233,10 @@ export function bindControlsPanel(root: HTMLElement) {
       return;
     }
     if (!pane.childElementCount) {
-      if (device === "gamepad" && !capture) {
-        page="gamepad";
-        query=filter=lastFocus=status="";
+      if (!capture) {
+        page=device;
+        query=lastFocus=status="";
+        filter=page==="gamepad"?"Common":"";
       }
       refresh();
     }
@@ -242,21 +247,13 @@ export function bindControlsPanel(root: HTMLElement) {
     const el = (e.target as HTMLElement).closest<HTMLButtonElement>(
       "[data-bindings] button",
     );
-    if (!el) return;
+    if (!el || el.closest("[data-layout]")) return;
     e.stopPropagation();
     const { bindTab, bindAction, bindSlot, binding, bindReset } = el.dataset;
     status = "";
     if (binding === "swap" && capture?.swap) return captureKey(capture.swap);
     if (binding === "clear") return captureKey("");
     capture = undefined;
-    if (el.matches("[data-shift],[data-reset-actions]")) {
-      changeLayout(el);
-      lastFocus = el.dataset.shift
-        ? `[data-shift="${el.dataset.shift}"][value="${el.value}"]`
-        : "[data-reset-actions]";
-      refresh();
-      return;
-    }
     if (binding === "classic") {
       const preset=defaults(true);
       for (const action of actionList) {
@@ -270,6 +267,7 @@ export function bindControlsPanel(root: HTMLElement) {
     if (bindTab) {
       filter = query = "";
       page = bindTab as Device;
+      if(page==="gamepad")filter="Common";
       lastFocus = `[data-bind-tab="${page}"]`;
       root.scrollTop = 0;
     }
@@ -295,9 +293,13 @@ export function bindControlsPanel(root: HTMLElement) {
     }
     refresh();
   });
+  root.addEventListener("change", e => {
+    const el=e.target as HTMLSelectElement;
+    if(el.matches("[data-bind-group]")){ filter=el.value;filterRows(root); }
+  });
   root.addEventListener("input", (e) => {
     const input = e.target as HTMLInputElement;
-    if (input.matches("[data-visible]")) return changeLayout(input);
+
     if (input.matches("[data-bind-search],[data-bind-group]")) {
       if (input.matches("[data-bind-search]")) query = input.value;
       else filter = input.value;
@@ -487,6 +489,13 @@ export function createControls(hooks: Hooks) {
         e.target.closest("input,select,textarea,[contenteditable=true]"))
     )
       return;
+    const next = e.key.toLowerCase() === "n" && !e.shiftKey &&
+      activeMenu()?.querySelector<HTMLButtonElement>("[data-station-next]");
+    if (next) {
+      e.preventDefault();
+      if (!e.repeat) next.click();
+      return;
+    }
     const key = keyName(e.key);
     const binding = keyboardAction(e, hooks.placing?.());
     if (!binding) return;
@@ -545,6 +554,10 @@ export function createControls(hooks: Hooks) {
         if (menu.dispatchEvent(new Event("cancel", { cancelable: true })))
           menu.close();
         return;
+      }
+      if (i === 3) {
+        const next = menu.querySelector<HTMLButtonElement>("[data-station-next]");
+        if (next) return next.click();
       }
       if (i===2) return menuStep(menu,0);
       if ([0, 4, 5, 12, 13, 14, 15].includes(i)) return menuStep(menu, i);

@@ -1,3 +1,4 @@
+import { raiderNames, type RaiderRole } from "./raider-roles.ts";
 import { treeProfile } from "./tree-work.ts";
 import {
   ammo,
@@ -219,13 +220,15 @@ export function padPrompt(w: World, p: Player, target: Pickable) {
     const ranged =
       canShoot(p) && (p.weaponMode === "ranged" || gap > interactionReach);
     const weapon = rangedWeapon(p);
-    const mob = a as Point & { kind?: string; species?: keyof typeof beasts };
+    const mob = a as Point & { kind?: string; role?: RaiderRole; species?: keyof typeof beasts };
     const name = k.startsWith("boar-")
       ? "Boar"
       : k.startsWith("wild-")
         ? animals[Number(k.slice(5))].name
         : mob.species
           ? beasts[mob.species][0]
+          : mob.role
+            ? raiderNames[mob.role]
           : mob.kind === "npc3"
             ? "Guard"
             : title(mob.kind || "Enemy");

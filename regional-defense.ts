@@ -57,8 +57,8 @@ export function validStolen(
       !!(
         loot &&
         m.hp > 0 &&
-        m.species &&
-        Object.hasOwn(nightBeasts, m.species) &&
+        (m.role === "pillager" ||
+          (m.species && Object.hasOwn(nightBeasts, m.species))) &&
         Number.isSafeInteger(loot.owner) &&
         w.players[loot.owner] &&
         loot.stack &&

@@ -28,7 +28,7 @@ import {staffPanel} from "./regional-staff-ui";
 import {commerceAction,commercePanel} from "./commerce-ui";
 import {maintenanceWarning,partBars,wearLevel} from "./maintenance";
 import { soloPause } from "./solo-pause";
-import { bindSettings, fullscreen, restoreFullscreen, loadZoom, returnPrompt, saveZoom, settingsPanel } from "./settings";
+import { selectSettings, bindSettings, fullscreen, restoreFullscreen, loadZoom, returnPrompt, saveZoom, settingsPanel } from "./settings";
 import { activeId, canLead, cycle, founderId, founderJobs, members, rosterPanel, switchButton } from "./roster-ui";
 import { ammo, hasBow, rangedWeapon, improvisedMelee } from "./archery";
 import {activeResident} from "./character-control";
@@ -192,7 +192,7 @@ import { containerPanel } from "./storage-ui";
 import { currentContainer, containerRoom } from "./storage";
 import { furnishReason, upgradeReason } from "./construction";
 import { roomArt, furnishings } from "./rooms";
-import { buildingMaxHP, missingDefense, raidStatus } from "./raids";
+import { buildingMaxHP, missingDefense, raidAdvice, raidStatus } from "./raids";
 import {
   assignmentGuide,
   assignmentArt,
@@ -1562,7 +1562,7 @@ function panel() {
     case "flower":
       return inspectedFlower() ? flowerPanel(inspectedFlower()) : "";
     case "creator":
-      return creator.panel()+(!room&&!run?btn("online","Multiplayer"):"");
+      return creator.panel();
     case "industry":
     case "weaver":
     case "workshop":
@@ -1763,6 +1763,7 @@ function panel() {
             ? "<br>New raids paused · " + missingDefense(p)
             : "<br>Next monster check · " + secs(p.nextRaid) + "s") +
         "</p>" +
+        (raidAdvice(p) ? "<p>" + raidAdvice(p) + "</p>" : "") +
         (p.assault.report ? "<p>" + p.assault.report + "</p>" : "") +
         (p.assault.destroyed.length
           ? "<p>Destroyed · " + p.assault.destroyed.join(", ") + "</p>"
@@ -1987,10 +1988,12 @@ function update(sel: string, html: string) {
   if (cache.get(sel) !== html) {
     const root = el(sel);
     // Visitor timers and work status update while players navigate with Tab.
+    const settingsSection = root === modal && tab === "settings"
+      ? modal.querySelector<HTMLElement>('[data-settings-tab][aria-pressed=true]')?.dataset.settingsTab : undefined;
     const restoreStation = root===modal && workspaceTabs.includes(tab) ? rememberStationFocus(modal) : undefined;
     const restoreLoot = root === modal && tab === "loot" ? rememberLootFocus(modal) : undefined;
     const focused =
-      root === modal && (tab === "roster" || tab === "town" || tab === "meet" || tab === "nature" || tab === "hive" || workspaceTabs.includes(tab))
+      root === modal && (tab === "settings" || tab === "roster" || tab === "town" || tab === "meet" || tab === "nature" || tab === "hive" || workspaceTabs.includes(tab))
         ? modal.querySelector<HTMLButtonElement>("button:focus")?.dataset.op
         : undefined;
     const disclosures = root === modal
@@ -2003,6 +2006,7 @@ function update(sel: string, html: string) {
     const results = root.querySelector(".pages>div:first-child");
     const search = root.querySelector<HTMLInputElement>("#chronicle");
     root.innerHTML = html;
+    if (settingsSection) selectSettings(modal, settingsSection);
     if (root === modal && tab === "settings") document.dispatchEvent(new Event("amberstory:display"));
     if(foldedTools)root.querySelector(".service-equipment")?.removeAttribute("open");
     if (disclosures.length) for(const d of root.querySelectorAll<HTMLDetailsElement>(".guide-topics details,.skill-help,.pantry,.rival-panel"))
@@ -2194,6 +2198,7 @@ function show(
     if (requested === "crafting") assembling = !!inProgress;
     if(repairReturn){assembling=false;packView="bags";}
   }
+  const previousPanel = tab;
   tab = k;
   building = "";
   if (!k) {
@@ -2204,6 +2209,11 @@ function show(
   if (!modal.open) modal.showModal();
   refreshPanel();
   modal.scrollTop = 0;
+  if (k === "settings") {
+    selectSettings(modal, "game");
+    const back = ["controls","creator","questlog"].includes(previousPanel) ? previousPanel : "closeSettings";
+    modal.querySelector<HTMLElement>('.game-settings [data-op="' + back + '"]')?.focus({preventScroll:true});
+  }
   focusStationRecipe();
   if(repairReturn){gear.repair.open(repairReturn);return;}
   // On narrow screens a recipe or its action can start below the fold.
@@ -2309,6 +2319,8 @@ function refreshPanel() {
     "dialog",
     "<h2>" +
       title +
+      (workspaceTabs.includes(tab) && viewedStation()
+        ? '<button type="button" data-station-next aria-live="polite"></button>' : "") +
       (tab === "inventory" ? `<span class="character-gold" aria-label="${p.gold} gold">${art("gold")}${p.gold}</span>` : "") +
       (tab === "town" ? '<small id="feedback"></small>' : "") +
       (tab === "questlog" && book.page === 1
