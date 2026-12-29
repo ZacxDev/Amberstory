@@ -800,6 +800,10 @@ Begin a fast to pause automatic meals. Six uninterrupted hours at 1–25 hunger 
 ### A year in the valley
 Spring, summer, autumn and winter last seven days each. The first dawn in a migrated world counts as Spring 1 without moving the simulation clock. Growth and all needs still run on the same ticks. In winter the fields rest, each picked wild food node yields a single portion, and foragers find one portion per day or two with a basket. Each home with beds burns one stored wood at dawn or when supplies arrive. Unheated households and travelers use 25% more food.
 
+Time and rest shows the same winter estimate the rival planners use. Budget 1½ meals per person per day for the remaining winter, including the leader. This is a planning margin for effort and cold. The real hunger, healing, food aging and heating rules still determine consumption. The counter includes stored rations, smoked food and dried food. A portion can still expire before spring.
+
+Rivals pay for cellars, dry one portion at a time, and maintain homes and defenses through the same actions available to players. Autumn and winter take priority over hiring. Downed residents need an in-range rescue with a carried meal in both player and rival towns. The Atlas checks whether each rival still has more than half its winter starting population on their feet at the next spring dawn.
+
 Time and rest reports the season, current heating and wood requirements. Atlas → Simulations → Playtest timeline → First winter compares two defended town presets starting at the first winter dawn. Each has a cellar and 75 stored wood after setup. Start with 65 or 31 dried portions. Repair broken spears at spring dawn with five carried fiber and stored wood. The comparison covers the full winter and the first spring day, including the fourth raid. The smaller reserve must run short and recover without losing people or buildings.
 
 

@@ -1,3 +1,4 @@
+import {rivalStudy,shortage} from "./rival-study.ts";
 import {timeline} from "../playtest-history.ts";
 import {dayTicks} from "../clock.ts";
 import {Autoplayer,freshSolo} from "./autoplay.ts";
@@ -23,7 +24,7 @@ function automatic(){
  if(outcome.stop || outcome.missing.length) throw Error("Incomplete Atlas playthrough: "+JSON.stringify(outcome.stop));
  return {...record.read(),quests:outcome.quests,plans:outcome.plans.length,regions:outcome.regions.length,outposts:outcome.outposts.length,deaths:outcome.deaths.length};
 }
-const studies = { automatic,campaign, town: townStudy, prepared: preparedStudy, delegator };
+const studies = { rivals:()=>[shortage(),...rivalStudy()], automatic,campaign, town: townStudy, prepared: preparedStudy, delegator };
 // The campaign already plays the baseline.
 for (const { id, scope } of profiles)
   if (scope !== "baseline") studies["style:" + id] = () => playstyles(undefined, id)[0];

@@ -1785,7 +1785,7 @@ function panel() {
               available(p, "wood") < 10 ? "Need 10 wood" : "",
             )
           : "") +
-        "<p>Raids come in waves after a 20s warning. Hold Space near attackers at the east wall. After a breach, buildings can fall. Defeat costs a resident and 35% of stored supplies and carried gold.</p>" +
+        "<p>Raids come in waves after a 20s warning. Hold Space near attackers at the east wall. After a breach, buildings can fall. Defeat costs 35% of stored supplies. Bring one meal to rescue a fallen resident.</p>" +
         btn(
           "wave",
           "Call monsters",

@@ -78,6 +78,10 @@ Adjust music and effects separately in Settings. The speaker buttons mute each c
 
 ## Playtest timeline
 
+Open **Time and rest** to compare stored rations and preserved food against the winter target. Dry produce in the pantry and build a cellar to slow spoilage. Keep wood for heating and a carried meal for rescuing a fallen resident.
+
+Open **Settings → Rival settlements** to play back a timber shortage or follow one year across four seven-day runs. Under **Supplies**, select item icons to show or hide individual materials. **Only** isolates one chart and **All** restores every item. Scroll through the supply, population, combat, work, gear and skill charts. Select a point on any graph to move the shared clock or press **End** to see final totals. Under **Movement & decisions**, select **Harvests** and press **Later** to jump to the next cut. Choose **My F8 playtest** on the same site and browser for recent observations from your current playtest. Earlier saves begin recording when you resume them. The offline Atlas file includes only the seeded runs.
+
 Open **Settings → Simulations** or **Atlas → Balance → Simulations → Playtest timeline**. Switch between the automatic player, the prepared and unprepared towns, and **My F8 playtest**. Choose a metric and move the time slider to read all indicators at that moment. **Latest** follows the newest sample. **Save CSV** exports the displayed runs.
 
 An active F8 playtest saves its timeline in this browser on the game’s origin. The chart refreshes in a second tab as the game saves. A new scenario or restored checkpoint starts a new timeline. The downloaded Atlas contains the built-in studies only.

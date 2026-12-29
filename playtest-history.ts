@@ -1,3 +1,4 @@
+import { rivalHistory, rivalKey } from "./rival-history.ts";
 // Numeric observations only. A playtest series is separate from the world,
 // checkpoints, and any generated or published Atlas file.
 import { cropFor, forecastYield } from "./fields.ts";
@@ -203,11 +204,20 @@ export function localHistory(w: World, scenario: string) {
       previous = v;
   } catch {}
   const recorder = timeline(w, scenario, previous);
+  const rivals = rivalHistory(w, scenario, true);
   return {
-    observe: recorder.observe,
+    observe() {
+      recorder.observe();
+      rivals.observe();
+    },
     save() {
       try {
         localStorage.setItem(historyKey, JSON.stringify(recorder.read()));
+        try {
+          localStorage.setItem(rivalKey, JSON.stringify(rivals.read()));
+        } catch {
+          localStorage.removeItem(rivalKey);
+        }
       } catch {
         clearHistory();
       }
@@ -217,5 +227,6 @@ export function localHistory(w: World, scenario: string) {
 export function clearHistory() {
   try {
     localStorage.removeItem(historyKey);
+    localStorage.removeItem(rivalKey);
   } catch {}
 }

@@ -52,7 +52,7 @@ export function gameReport(
       .map((a) => ({
         ...actor(a),
         stock: rivalStock(a),
-        goals: rivalGoals(a),
+        goals: rivalGoals(a, w),
         intent: rivalIntent(a),
         workers: a.workers,
         underAttack: !!a.underAttack,
