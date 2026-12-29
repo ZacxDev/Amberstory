@@ -17,6 +17,7 @@ const browser = await chromium.launch({
 });
 try {
   for (const scenario of [
+    "boar",
     "explore",
     "running",
     "mining",
@@ -38,12 +39,17 @@ try {
     page.setDefaultTimeout(20000);
     const run = preset(
         scenario === "engage" ? "duel" :
-        scenario === "travel" || scenario === "tree" || scenario === "running" || scenario === "mining"
+        scenario === "boar" || scenario === "travel" || scenario === "tree" || scenario === "running" || scenario === "mining"
           ? "explore"
           : scenario,
       ),
       w = run.world,
       p = w.players[0];
+    if (scenario === "boar") {
+      delete p.equipped.spear;
+      delete p.toolCondition.spear;
+      Object.assign(w.boars[0], { x: p.x + 9, y: p.y, zone: p.zone });
+    }
     if (scenario === "travel")
       Object.assign(p, signPosition(w, p.zone, doors(p, w)[0]));
     if (scenario === "explore") Object.assign(p, { x: 60, y: -2 });
@@ -122,7 +128,24 @@ try {
     await pad([]);
     await target.waitFor();
     console.log(scenario, await target.innerText());
-    if (scenario === "explore") {
+    if (scenario === "boar") {
+      const selected = () => target.getAttribute("data-target");
+      assert.notEqual(await selected(), "boar-0");
+      const count = Number(await target.getAttribute("data-count"));
+      for (let i = 0; i < count && await selected() !== "boar-0"; i++)
+        await press(5);
+      assert.equal(await selected(), "boar-0");
+      await press(5);
+      assert.notEqual(await selected(), "boar-0");
+      await press(4);
+      assert.equal(await selected(), "boar-0");
+      assert.match(await page.locator(".pad-out-of-range:visible").innerText(), /Equip a melee weapon/);
+      await press(7);
+      const after = await advance(1);
+      assert.equal(after.boars[0].hp, w.boars[0].hp);
+      assert.equal(after.boars[0].target, -1);
+      assert.equal(after.players[0].target, null);
+    } else if (scenario === "explore") {
       assert.equal(await target.getAttribute("data-target"), "pebble");
       const right = [1, 0, 0, 0];
       await pad([], right);

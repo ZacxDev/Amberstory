@@ -1,4 +1,4 @@
-import {combatReach, lockRange, choosePadTarget, padSelection, combatPick, padPrompt, samePick, type Pickable} from "./pad-target";
+import {boarHint, combatReach, lockRange, choosePadTarget, padSelection, combatPick, padPrompt, samePick, type Pickable} from "./pad-target";
 import {targetOutline} from "./target-outline";
 import {publicAsset,publicTitle,publicProgress,publicPlacement,bridgeSite,crossingBlocked,type PublicKind} from "./public-works";
 import {residentId} from "./social-identity";
@@ -454,6 +454,7 @@ export async function scene(
     locked=combatPick(current.k);
     used=true;
     manual=false;
+    if (boarHint(p,current)) return true;
     const {a,k}=current;
     if(!attack && !targetPress){
       const repeat=pinTarget(w,p,k,a);
@@ -3303,9 +3304,12 @@ export async function scene(
         const combat=combatPick(selected.k);
         const far=locked && combat && dist(p,at)>combatReach(p);
         const color=far?0xb5c6cc:locked?0xffb74a:combat?0xff9979:0xffed91;
-        if (far) {
+        const warning = far ? "Out of range" : boarHint(p,selected);
+        if (warning) {
+          if (outOfRange.textContent !== warning) outOfRange.textContent = warning;
           outOfRange.hidden=false;
-          outOfRange.style.left=Math.max(55,Math.min(innerWidth-55, root.x+at.x*root.scale.x))+"px";
+          const margin = far ? 55 : 100;
+          outOfRange.style.left=Math.max(margin,Math.min(innerWidth-margin, root.x+at.x*root.scale.x))+"px";
           outOfRange.style.top=Math.max(8,Math.min(innerHeight-32,root.y+at.y*root.scale.y+10))+"px";
         }
         const sprite = "sprite" in selected ? selected.sprite as Sprite | undefined : undefined;
